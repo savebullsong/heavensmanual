@@ -1379,6 +1379,12 @@ body.room-ui .stance .st-run { opacity: 0.42; filter: grayscale(0.7); }
 .yacht-alarm.hot .ya-t { color: #ffd2c8; }
 @keyframes ya-pulse { 50% { box-shadow: 0 0 0 6px rgba(255, 60, 50, 0), 0 6px 18px rgba(0, 0, 0, 0.45); border-color: rgba(255, 120, 100, 0.95); } }
 @keyframes ya-blink { 50% { opacity: 0.25; } }
+/* 293차 테메나크 매장 경비 표: 남색 바탕 · 금빛 점 · 남은 시간 (20초 아래면 붉게) */
+.tm-timer { position: fixed; z-index: 15; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 126px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 11px; border-radius: 13px; background: linear-gradient(180deg, rgba(14, 22, 40, 0.92), rgba(8, 14, 28, 0.94)); border: 1px solid rgba(201, 162, 62, 0.7); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42); color: #f2ead2; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tm-timer .tm-dot { width: 8px; height: 8px; border-radius: 50%; background: #e2c45a; box-shadow: 0 0 7px #e2c45a; }
+.tm-timer b { font-size: 14px; font-weight: 700; letter-spacing: 0.02em; }
+.tm-timer.hot { border-color: rgba(255, 90, 70, 0.85); }
+.tm-timer.hot .tm-dot { background: #ff4a3a; box-shadow: 0 0 8px #ff4a3a; animation: ya-blink 0.6s steps(2) infinite; }
 .lock-chip .lc-ic { color: #ff8a6a; display: inline-flex; }
 .lock-chip b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .lock-chip .lc-hp { flex: 0 0 64px; height: 5px; background: #2a0e0a; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px #5a2a1e; }

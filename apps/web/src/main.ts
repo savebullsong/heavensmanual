@@ -43,6 +43,7 @@ import { X279W } from './i279w.ts';
 import { X280 } from './i280.ts';
 import { X281 } from './i281.ts';
 import { X283 } from './i283.ts';
+import { X293, type TmKind } from './i293.ts'; // 293차 의뢰는 이틀에 하나 · 테메나크 문자 임무 · 임무 다섯
 import { X284 } from './i284.ts';
 import { X285 } from './i285.ts'; // 285차 거울 · 비석 · 별을 세는 자 · 재가입
 import { X277, GHOST_FLOORS, instEnterReset, instLeave, floorClear, instDay, type InstSave } from './inst277.ts'; // 277차 명월빌딩
@@ -97,7 +98,7 @@ import { ARRIVALS, rollArrival, arrivalLook, SKIN_COLORS, HAIR_COLORS, HAIR_STYL
 import { t, lang, setLang, LANGS, dictFor, type Lang } from './i18n.ts';
 import { X168 } from './i168.ts';
 import { X169, X169d, COP_STATION, PARIS_FINE_EUR } from './i169.ts';
-import { load, save, freezeSaves, syncBank, bankCityOf, type Slot, type Stash, type BankCity, type Save } from './state.ts';
+import { load, save, freezeSaves, syncBank, bankCityOf, type Slot, type Stash, type BankCity, type Save, type TmOrderSave } from './state.ts';
 import { X156b, nationalTax, REBIRTH_LEVY, TAX, type Illness, type TaxKey } from './i156b.ts';
 import { X190 } from './i190.ts';
 import { X194 } from './i194.ts';
@@ -1444,6 +1445,7 @@ async function boot() {
     set: (o: Record<string, unknown>) => { Object.assign(state, o); save(state); },
     boss1: () => { const h = hellState(); (h.bossBack ??= {})[1] = Date.now() + 600_000; save(state); },
     lobby: () => { const w = world, b = w?.zone.buildings.find((x) => x.cat === 'rebirth'); if (w && b) w.placeNear(b.i0 + Math.floor(b.w / 2), b.j0 + b.d + 1, state.hp ?? maxHp()); return !!b; },
+    to: (x: Parameters<typeof adminTeleport>[0]) => { devTp = true; adminTeleport(x); }, // 293차 시험용: 관리자 이동 그대로
     tp: () => { devTp = true; openAdminTp(); }, tpBoss: (f: number) => { devTp = true; adminTpBoss(f); }, tpInst: () => { devTp = true; adminGoZone(GHOST_ZONE, 'inst'); },
     refl: () => world?.startReflDuel(), mafia: () => mafiaTalk(), desk: () => escDesk(),
   }, k283: { // 283차 시험용: 테메나크 요원
@@ -1451,6 +1453,15 @@ async function boot() {
     join: () => { state.tm = { rank: 0, ok: 0, fail: 0, joined: Date.now() }; save(state); },
     order: (kind: 'bounty' | 'patrol') => { const tm = state.tm; const z = outerZone(); if (!tm || !z) return null; const city = cityOfZone(z); tm.order = { id: 'dev' + Date.now(), kind, city, zid: z.id, at: Date.now(), until: Date.now() + BL_DUE_MS, pay: tmPayOf(kind, 1, tm.rank, city), ...(kind === 'bounty' ? { r: 2, tier: 1 } : {}) }; tmApplied = null; save(state); return tm.order; },
     squad: () => world?.blSquadLeft() ?? -1,
+    // 293차: 상황실 목록 · 종류를 골라 맡기 · 무리 · 의뢰인 · 실종자 · 문 열기(이틀 제한 풀기)
+    board: () => { const tm = state.tm; if (!tm) return null; delete tm.board; tm.next = 0; delete state.jobGate; save(state); const ok = tmIssue(); const bd = state.tm?.board; return ok && bd ? bd.list.map((o) => o.kind) : null; },
+    take: (k: number) => tmTake(k, true),
+    make: (kind: TmKind) => { const tm = state.tm, z = outerZone(), sw = world && !world.zone.interior ? world : street; if (!tm || !z || !sw) return null; delete state.jobGate; const o = tmMake(kind, z, cityOfZone(z), tm.rank, sw.blShops('shop')); if (!o) return null; tm.order = o; delete tm.board; tmApplied = null; save(state); return o; },
+    gate: () => jobGateLeft(), ungate: () => { delete state.jobGate; save(state); },
+    tmLeft: (kind?: string) => world?.tmSquadLeft(kind as never) ?? -1,
+    killTm: () => { const w = world as unknown as { walkers: { tmSq?: string; down: number }[]; player: unknown; knockDown(m: unknown, by: unknown): void } | null; if (w) for (const x of w.walkers.slice()) if (x.tmSq && x.down <= 0) w.knockDown(x, w.player); },
+    client: () => world?.tmClientInfo() ?? null, lost: () => world?.tmLostAt() ?? null, lostTalk: () => tmLostTalk(),
+    guardAt: (sec: number) => { const o = state.tm?.order; if (o?.startAt) { o.startAt = Date.now() - sec * 1000; save(state); } },
     killSquad: () => { const w = world as unknown as { blWs: { bl?: string; down: number }[]; player: unknown; knockDown(m: unknown, by: unknown): void } | null; if (w) for (const x of w.blWs.slice()) if (x.bl === 'squad' && x.down <= 0) w.knockDown(x, w.player); },
     meet: () => tmMeetTalk(), done: (spared: boolean) => blDoneHook('mark', spared),
     bank: () => ({ bank: state.bank, banks: state.banks }),
@@ -2595,6 +2606,7 @@ const hooks: WorldHooks = {
   woke() { renderQuick(); }, // 276차: 잠결에 다쳐 깼다 — 덮고 쉬기 단추 글을 다시
   instKill(id) { const iid = world?.zone.interior?.inst?.id; if (miKindOf(iid)) miKill(id); else if (isPit(iid)) pitKill(id); else if (isYacht(iid)) yachtKill(id); else ghostKill(id); }, // 277차 · 287차 · 288차 · 292차
   instStair() { const I = world?.zone.interior?.inst; if (I && miKindOf(I.id)) { if (I.floor + 1 < 2) void miFloor(I.floor + 1, 'up'); return; } if (I && isPit(I.id)) { if (I.floor + 1 < PIT_FLOORS) void pitFloor(I.floor + 1, 'up'); return; } if (I && isYacht(I.id)) { if (I.floor + 1 < YACHT_FLOORS) void yachtFloor(I.floor + 1, 'up'); return; } if (I && I.floor + 1 < GHOST_FLOORS) void ghostFloor(I.floor + 1, 'up'); },
+  tmLostTalk: () => { void tmLostTalk(); }, // 293차 실종자
   miVault() { if (busy || dlg.isOpen) return false; if (isYacht(world?.zone.interior?.inst?.id)) void yachtVaultTalk(); else void miVaultTalk(); return true; }, // 292차 사라브 호의 금고도
   yachtAlarmOn: () => !!yAlarm, // 287차 사채 금고 (대화 중이면 false — 다시 밟을 때까지 기다리지 않게)
   wear(kind) {
@@ -10035,9 +10047,9 @@ function restWhenInside(tries = 0) {
   if (tries < 60) setTimeout(() => restWhenInside(tries + 1), 400);
 }
 /** 문자 한 통 (휴대전화 문자 탭에 남고, 화면 위에 잠깐) */
-function smsIn(from: string, body: string, at = Date.now(), quiet = false, opt: { blo?: string; bld?: number; toast?: string } = {}) {
+function smsIn(from: string, body: string, at = Date.now(), quiet = false, opt: { blo?: string; bld?: number; tmo?: string; toast?: string } = {}) {
   const ph = (state.phone ??= {});
-  (ph.texts ??= []).push({ from, body, at, ...(opt.blo ? { blo: opt.blo } : {}), ...(opt.bld ? { bld: opt.bld } : {}) }); // 236차: 문자 안의 단추 (장부회 일감 목록 · 회비)
+  (ph.texts ??= []).push({ from, body, at, ...(opt.blo ? { blo: opt.blo } : {}), ...(opt.bld ? { bld: opt.bld } : {}), ...(opt.tmo ? { tmo: opt.tmo } : {}) }); // 236차: 문자 안의 단추 (장부회 일감 목록 · 회비)
   ph.texts.sort((a, b) => a.at - b.at); // 170차 후속: 지난 일(해고 문자)은 그때 시각으로
   if (ph.texts.length > 60) ph.texts.splice(0, ph.texts.length - 60);
   save(state);
@@ -11306,7 +11318,7 @@ async function mafiaTalk() {
     }
     if (id === 'dues') { if (blDuesPay(true)) { await dlg.say(pick(X236[lang()].duesPaid)); } continue; } // 236차
     if (id === 'order') {
-      if (!o) { await dlg.say(bl?.dues ? X236[lang()].duesOffice : bl?.offers ? X236[lang()].seeText : pick(X.noOrder)); continue; } // 236차 목록은 문자에 · 회비가 먼저
+      if (!o) { const gl = jobGateLeft(); await dlg.say(bl?.dues ? X236[lang()].duesOffice : bl?.offers ? X236[lang()].seeText : gl > 0 ? pick(X293[lang()].gateBl).replace('{t}', gameSpan(gl)) : pick(X.noOrder)); continue; } // 293차: 이틀에 하나 — 남은 때 // 236차 목록은 문자에 · 회비가 먼저
       await dlg.say(X.orderRecap.replace('{what}', blWhat(o)).replace('{left}', blLeft(o)));
       continue;
     }
@@ -11526,7 +11538,7 @@ function blListTick(now: number) {
     return;
   }
   if (b.next - now > BL_LIST_EVERY_MS) b.next = now + BL_LIST_EVERY_MS; // 235차까지의 다음 지령(현실 하루 뒤)을 이어받은 이도 두 시간 안에 첫 목록을
-  if (!b.order && now >= b.next) { if (!blIssue()) b.next = Math.max(b.next, now + 30e3); }
+  if (!b.order && now >= b.next && !jobGateLeft()) { if (!blIssue()) b.next = Math.max(b.next, now + 30e3); } // 293차: 의뢰는 윤회력 이틀에 하나
 }
 let blDuesTry = 0;
 /** 236차 쉬는 동안의 회비를 문자로 — 그 도시 · 내 계급의 수금 보수 × 0.6 */
@@ -11613,6 +11625,7 @@ function blSuccess(mul = 1, sms?: string[]) {
   const X = XBL[lang()], pay = Math.round((blPayOf(o, b.rank) * mul) / 100) * 100 + (o.pay === undefined ? o.fare ?? 0 : 0); // 232차: 해외 배송은 비행기표 값까지 (236차 목록의 값은 이미 셈했다)
   bankPut(bankCityOf(o.city), pay); ecoLog('earn', 'ledger', pay);
   delete b.order; b.ok++;
+  jobGateSet(true); // 293차: 다음 일감은 윤회력 이틀 뒤
   const crimMark = o.kind === 'hit' && !!o.t && BL_CRIM_ROLES.has(o.t.r % BL_ROLES); // 275차: 범죄자 표적 — 마피아끼리의 일은 악업 없음
   if ((o.kind === 'hit' && !crimMark && (o.how === 'force' || o.how === undefined)) || (o.kind === 'raid' && o.how === 'raid')) recordDeed(BL_CRIME[o.kind]); // 덮쳤다 · 습격했다 — 그 범죄 한 번
   const nr = blRankOf(b.ok);
@@ -11626,6 +11639,7 @@ function blFail(spared: boolean) {
   const b = state.bl, o = b?.order;
   if (!b || !o) return;
   delete b.order; b.fail++;
+  jobGateSet(false); // 293차: 놓치거나 포기하면 반나절
   save(state);
   world?.blSetOrder(null); blApplied = null;
   smsIn(blFrom(o.city), pick(spared ? XBL[lang()].sparedSms : XBL[lang()].failSms));
@@ -12040,12 +12054,22 @@ async function escDesk() {
   endTalk();
 }
 // ───────────────────────── 283차 테메나크 요원 ─────────────────────────
-//  가입: 장부회에 이름이 없고 · 이번 생 악업이 TM_JOIN_EVIL 아래. 임무: 수배범 체포(장부회의 '표적'을 범죄자로 세운다 — 말로 체포하면 체포 수당) · 구역 순찰(지점에 가면 무장한 무리가 덮친다 — 다 쓰러뜨리면 끝)
-//  보수는 장부회 일보다 조금 적다 (깨끗한 돈) · 계급은 해낸 수로 · 탈퇴는 배지를 반납하면 끝 (쫓지 않는다)
+//  가입: 장부회에 이름이 없고 · 이번 생 악업이 TM_JOIN_EVIL 아래. 계급은 해낸 수로 · 탈퇴는 배지를 반납하면 끝 (쫓지 않는다)
+//  293차: 임무는 상황실 문자 목록으로도 온다 (접수대와 같은 목록) · 다섯 가지 — 수배범 체포 · 구역 순찰(지점 둘셋 · 마지막 지점에 두목) · 매장 경비 · 요인 경호 · 실종자 수색
+//         의뢰는 장부회 · 테메나크를 통틀어 윤회력 이틀에 하나 (jobGate) · 보수는 줄였다 (순찰이 셋을 잡고 50만 원이던 것)
 const TM_JOIN_EVIL = BL_JOIN_EVIL; // 장부회가 받는 악업(6)에 못 미쳐야 — 두 길이 기록으로도 갈린다
-const TM_PAY = { bounty: 5_000, patrol: 6_500 } as const;
+/** 임무 보수 (방콕 바트 기준 — 도시 물가 · 계급 배수를 곱한다) — 293차 값 (283차: 체포 5,000 · 순찰 6,500) */
+const TM_PAY: Record<TmKind, number> = { bounty: 4_000, patrol: 3_500, guard: 3_000, vip: 4_500, search: 1_800 };
 const TM_RANK_AT = [0, 3, 8, 16, 30];
-type TmOrder = NonNullable<NonNullable<Save['tm']>['order']>;
+/** 293차 매장 경비 시간 (초) · 강도가 오는 때 (경비를 시작하고 몇 초) */
+const TM_GUARD_S = 140, TM_GUARD_WAVES = [4, 48, 92];
+/** 293차 상황실 문자: 가입하고 첫 목록까지 · 목록이 살아 있는 시간(접속해 있는 초) · 흘려보낸 뒤 다음 목록 */
+const TM_FIRST_MS = 2 * 60e3, TM_LIST_ON_SEC = 20 * 60, TM_LIST_RETRY_MS = 30 * 60e3;
+/** 293차 의뢰는 윤회력 이틀에 하나 — 해냈으면 이틀 · 놓치거나 포기했으면 반나절 (좋은 의뢰를 고르려 포기를 되풀이하지 못하게) */
+const JOB_GATE_MS = 2 * GAME_DAY_MS, JOB_GATE_SOFT_MS = GAME_DAY_MS / 2;
+function jobGateLeft() { return Math.max(0, (state.jobGate ?? 0) - Date.now()); }
+function jobGateSet(ok: boolean) { state.jobGate = Math.max(state.jobGate ?? 0, Date.now() + (ok ? JOB_GATE_MS : JOB_GATE_SOFT_MS)); }
+type TmOrder = TmOrderSave;
 let tmApplied: WorldScene | null = null, tmAppliedKey = '', tmSquadW: WorldScene | null = null;
 function tmRankOf(ok: number) { let r = 0; for (let k = 0; k < TM_RANK_AT.length; k++) if (ok >= TM_RANK_AT[k]) r = k; return r; }
 function tmPayOf(kind: TmOrder['kind'], tier: number, rank: number, city: string) {
@@ -12053,8 +12077,26 @@ function tmPayOf(kind: TmOrder['kind'], tier: number, rank: number, city: string
   return Math.round((TM_PAY[kind] * (BL_RANK_MUL[rank] ?? 1) * tm * cm) / 100) * 100;
 }
 function tmWho(o: TmOrder) { return XBL[lang()].roles[(o.r ?? 2) % BL_ROLES]; }
-function tmWhat(o: TmOrder) { const Z = X283[lang()], area = t().zones[o.zid] ?? o.zid; return o.kind === 'bounty' ? `${Z.markTag} ${tmWho(o)} · ${area}` : `${Z.patrolTag} · ${area}`; }
+/** 지금 임무 한 줄 (메모 · 접수대) */
+function tmWhat(o: TmOrder) {
+  const Z = X283[lang()], Y = X293[lang()], area = t().zones[o.zid] ?? o.zid;
+  if (o.kind === 'bounty') return `${Z.markTag} ${tmWho(o)} · ${area}`;
+  if (o.kind === 'patrol') return `${Z.patrolTag} ${Math.min((o.wave ?? 0) + 1, o.waves ?? 2)}/${o.waves ?? 2} · ${area}`;
+  if (o.kind === 'guard') return `${o.bn ?? ''} · ${area}`;
+  if (o.kind === 'vip') return `${Y.clients[o.v ?? 0] ?? ''} · ${o.bn ?? ''} → ${o.bn2 ?? ''}`;
+  return `${Y.lost[o.v ?? 0] ?? ''} · ${area}`;
+}
 function tmLeft(o: TmOrder) { const ms = Math.max(0, o.until - Date.now()); return X283[lang()].dueLeft.replace('{h}', String(Math.floor(ms / 3600e3))).replace('{m}', String(Math.floor((ms % 3600e3) / 60e3))); }
+/** 목록 한 줄 (문자 · 접수대 같은 말) */
+function tmLine(o: TmOrder) {
+  const Z = X283[lang()], Y = X293[lang()], area = t().zones[o.zid] ?? o.zid, due = XBL[lang()].hours.replace('{h}', String(Math.round((o.until - o.at) / 3600e3))), pay = cashText(o.pay, o.city);
+  const base = o.kind === 'bounty' ? Z.bountyLine.replace('{who}', tmWho(o)).replace('{tier}', Z.tier[o.tier ?? 1] ?? '')
+    : o.kind === 'patrol' ? Y.patrolLine.replace('{n}', String(o.waves ?? 2))
+    : o.kind === 'guard' ? Y.guardLine.replace('{shop}', o.bn ?? '').replace('{min}', String(Math.round(TM_GUARD_S / 60)))
+    : o.kind === 'vip' ? Y.vipLine.replace('{who}', Y.clients[o.v ?? 0] ?? '').replace('{from}', o.bn ?? '').replace('{to}', o.bn2 ?? '')
+    : Y.searchLine.replace('{who}', Y.lost[o.v ?? 0] ?? '');
+  return base.replace('{area}', area).replace('{pay}', pay).replace('{due}', due);
+}
 async function tmJoinTalk() {
   const Z = X283[lang()];
   for (const line of Z.joinAsk) { await dlg.say(line); if (dlg.cancelled) return; }
@@ -12066,30 +12108,115 @@ async function tmJoinTalk() {
   const ok = await dlg.choose([Z.joinSign, Z.joinStop]);
   if (dlg.cancelled) return;
   if (ok !== 0) { await dlg.say(Z.joinStopLine); return; }
-  state.tm = { rank: 0, ok: 0, fail: 0, joined: Date.now() };
+  state.tm = { rank: 0, ok: 0, fail: 0, joined: Date.now(), next: Date.now() + TM_FIRST_MS }; // 293차: 몇 분 뒤 상황실의 첫 문자 목록
   delete state.tmLeftAt;
   save(state);
   for (const line of back ? Y.tmBackDone : Z.joinDone) { await dlg.say(line); if (dlg.cancelled) return; }
 }
-/** 임무 고르기 — 이 구역(바깥 거리)의 일 둘. 자리는 거리에 나가면 정한다. 맡으면 true */
+/** 293차 상황실 목록에 올릴 임무 하나 (이 구역에서) — 가게가 필요한 일(매장 경비 · 요인 경호)은 이 구역의 이름 있는 가게로 */
+function tmMake(kind: TmKind, z: Zone, city: string, rank: number, shops: { k: number; name: string }[]): TmOrder | null {
+  const now = Date.now(), id = Math.random().toString(36).slice(2, 9);
+  const base: TmOrder = { id, kind, city, zid: z.id, at: now, until: now + BL_DUE_MS, pay: 0 };
+  let tier = 1;
+  if (kind === 'bounty') {
+    const crim = [...BL_CRIM_ROLES]; base.r = crim[Math.floor(Math.random() * crim.length)];
+    const rr = Math.random(); let a = 0; tier = 3; for (let q = 0; q < BL_HIT_P.length; q++) { a += BL_HIT_P[q]; if (rr < a) { tier = q; break; } }
+    base.tier = tier;
+  } else if (kind === 'patrol') { base.waves = rank >= 3 ? 3 : 2; base.wave = 0; }
+  else if (kind === 'guard') { if (!shops.length) return null; const s = shops[Math.floor(Math.random() * shops.length)]; base.b = s.k; base.bn = s.name; }
+  else if (kind === 'vip') {
+    const fr = shops.map((s) => ({ s, f: buildingFront(z, z.buildings[s.k]) })).filter((x): x is { s: { k: number; name: string }; f: [number, number] } => !!x.f);
+    const pairs: [number, number][] = [];
+    for (let a = 0; a < fr.length; a++) for (let b = 0; b < fr.length; b++) { if (a === b || fr[a].s.name === fr[b].s.name) continue; const d = Math.hypot(fr[a].f[0] - fr[b].f[0], fr[a].f[1] - fr[b].f[1]); if (d >= 28 && d <= 90) pairs.push([a, b]); }
+    if (!pairs.length) return null;
+    const [a, b] = pairs[Math.floor(Math.random() * pairs.length)];
+    base.b = fr[a].s.k; base.bn = fr[a].s.name; base.b2 = fr[b].s.k; base.bn2 = fr[b].s.name; base.v = Math.floor(Math.random() * 4);
+  } else { base.v = Math.floor(Math.random() * 3); base.held = Math.random() < 0.35; }
+  base.pay = tmPayOf(kind, tier, rank, city);
+  return base;
+}
+/** 293차 이 구역(바깥 거리)의 임무 셋 — 종류가 겹치지 않게 */
+function tmMakeBoard(): NonNullable<NonNullable<Save['tm']>['board']> | null {
+  const tm = state.tm, sw = world && !world.zone.interior ? world : street;
+  if (!tm || !sw || sw.zone.interior || sw.zone.hell || realm() !== 'real') return null;
+  const z = sw.zone, city = cityOfZone(z), shops = sw.blShops('shop');
+  const kinds: TmKind[] = ['bounty', 'patrol', 'guard', 'vip', 'search'];
+  for (let k = kinds.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [kinds[k], kinds[r]] = [kinds[r], kinds[k]]; }
+  const list: TmOrder[] = [];
+  for (const kind of kinds) { if (list.length >= 3) break; const o = tmMake(kind, z, city, tm.rank, shops); if (o) list.push(o); }
+  return list.length ? { id: Math.random().toString(36).slice(2, 9), at: Date.now(), city, zid: z.id, list, on: 0 } : null;
+}
+/** 임무 고르기 (접수대) — 상황실 목록 그대로. 다른 구역의 목록이면 이 구역 것으로 새로. 맡으면 true */
 async function tmJobTalk(): Promise<boolean> {
-  const Z = X283[lang()], tm = state.tm;
+  const Z = X283[lang()], Y = X293[lang()], tm = state.tm;
   if (!tm) return false;
   if (tm.order) { await dlg.say(Z.jobHave); await dlg.say(Z.recap.replace('{what}', tmWhat(tm.order)).replace('{left}', tmLeft(tm.order))); return false; }
-  const zid = outerZone()?.id, city = cityOfZone(outerZone());
-  if (!zid || realm() !== 'real') { await dlg.say(Z.jobNone); return false; }
-  const now = Date.now(), area = t().zones[zid] ?? zid, due = XBL[lang()].hours.replace('{h}', String(Math.round(BL_DUE_MS / 3600e3)));
-  const crim = [...BL_CRIM_ROLES], r = crim[Math.floor(Math.random() * crim.length)];
-  const rr = Math.random(); let tier = 3, a = 0; for (let q = 0; q < BL_HIT_P.length; q++) { a += BL_HIT_P[q]; if (rr < a) { tier = q; break; } }
-  const mk = (kind: TmOrder['kind']): TmOrder => ({ id: Math.random().toString(36).slice(2, 9), kind, city, zid, at: now, until: now + BL_DUE_MS, pay: tmPayOf(kind, tier, tm.rank, city), ...(kind === 'bounty' ? { r, tier } : {}) });
-  const offers = [mk('bounty'), mk('patrol')];
-  await dlg.say(pick(Z.jobIntro));
-  const lines = offers.map((o) => (o.kind === 'bounty' ? Z.bountyLine.replace('{who}', tmWho(o)).replace('{tier}', Z.tier[o.tier ?? 1] ?? '') : Z.patrolLine).replace('{area}', area).replace('{pay}', cashText(o.pay, city)).replace('{due}', due));
-  const c = await dlg.choose([...lines, X279W[lang()].tmBye]);
-  if (dlg.cancelled || c < 0 || c >= offers.length) return false;
-  tm.order = offers[c]; save(state); tmApplied = null;
+  const gl = jobGateLeft();
+  if (gl > 0) { await dlg.say(pick(Y.gateTm).replace('{t}', gameSpan(gl))); return false; }
+  const oz = outerZone();
+  if (!oz || realm() !== 'real') { await dlg.say(Z.jobNone); return false; }
+  let bd = tm.board;
+  if (!bd || bd.zid !== oz.id) { const nb = tmMakeBoard(); if (nb) { tm.board = nb; save(state); phoneReload?.(); } bd = nb ?? undefined; } // 다른 구역 목록의 문자 단추는 꺼진다 (목록 id가 바뀌었다)
+  if (!bd) { await dlg.say(Z.jobNone); return false; }
+  await dlg.say(bd.sms ? Y.deskSame : pick(Z.jobIntro));
+  const c = await dlg.choose([...bd.list.map(tmLine), X279W[lang()].tmBye]);
+  if (dlg.cancelled || c < 0 || c >= bd.list.length) return false;
+  if (!tmTake(c, false)) return false;
   await dlg.say(pick(Z.jobTaken));
   return true;
+}
+/** 293차 목록에서 하나를 맡는다 (문자 단추면 내 답장 → 상황실이 짧게 받는다) */
+function tmTake(k: number, sms: boolean): boolean {
+  const tm = state.tm, bd = tm?.board, o = bd?.list[k];
+  if (!tm || !bd || !o || tm.order || jobGateLeft() > 0) return false;
+  const Z = X283[lang()], Y = X293[lang()], now = Date.now(), due = o.until - o.at;
+  o.at = now; o.until = now + due;
+  tm.order = o; delete tm.board; tm.next = now + TM_LIST_RETRY_MS;
+  save(state); tmApplied = null;
+  if (sms) { smsOut(Z.from, pick(Y.reply).replace('{n}', BL_NUM[k])); setTimeout(() => smsIn(Z.from, pick(Y.ack[o.kind])), 1400 + Math.random() * 1200); }
+  renderHud();
+  return true;
+}
+/** 293차 상황실 문자 안의 단추: 아직 고르지 않은 목록 → '① 맡기' … (지난 문자에는 단추가 없다) */
+function tmTextActs(m: { tmo?: string }): HTMLElement | null {
+  const tm = state.tm, bd = tm?.board;
+  if (!m.tmo || !bd || bd.id !== m.tmo || tm?.order) return null;
+  const r = document.createElement('div'); r.className = 'sp-acts';
+  const Y = X293[lang()], shut = jobGateLeft() > 0;
+  bd.list.forEach((_, k) => {
+    const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'sp-act'; bt.textContent = Y.take.replace('{n}', BL_NUM[k]); bt.disabled = shut;
+    bt.onclick = () => { if (tmTake(k, true)) phoneReload?.(); };
+    r.appendChild(bt);
+  });
+  return r;
+}
+/** 293차 상황실 문자 목록을 보낸다 — 거리에 있을 때만 */
+function tmIssue(): boolean {
+  const tm = state.tm, w = world;
+  if (!tm || tm.order || !w || w.zone.interior || w.zone.hell || w.realm !== 'real' || realm() !== 'real' || scene !== 'world') return false;
+  const bd = tmMakeBoard(); if (!bd) return false;
+  bd.sms = true; tm.board = bd; tm.next = Date.now() + TM_LIST_RETRY_MS;
+  save(state);
+  const Z = X283[lang()], Y = X293[lang()];
+  const body = `${pick(Y.listIntro)}\n\n${bd.list.map((o, k) => `${BL_NUM[k]} ${tmLine(o)}`).join('\n\n')}\n\n${Y.listTail}`;
+  smsIn(Z.from, body, Date.now(), false, { tmo: bd.id, toast: Y.listToast.replace('{n}', String(bd.list.length)) });
+  return true;
+}
+/** 293차 목록이 사는 시간 (접속해 현실 거리에 있는 동안만 센다) · 흘려보내면 조용히 넘긴다 (장부회처럼 벌은 없다) · 다음 목록 */
+function tmListTick(now: number) {
+  const tm = state.tm; if (!tm || tm.order) return;
+  const bd = tm.board;
+  if (bd) {
+    if (!(document.visibilityState === 'visible' && realm() === 'real' && scene === 'world')) return;
+    bd.on += 2;
+    if (bd.on % 30 === 0) save(state);
+    if (bd.on < TM_LIST_ON_SEC) return;
+    delete tm.board; tm.next = now + TM_LIST_RETRY_MS; save(state);
+    if (bd.sms) smsIn(X283[lang()].from, pick(X293[lang()].expire)); else phoneReload?.();
+    return;
+  }
+  if (jobGateLeft() > 0 || now < (tm.next ?? 0)) return;
+  if (!tmIssue()) tm.next = now + 30e3;
 }
 function tmSuccess(how: 'arrest' | 'normal' | 'heavy') {
   const tm = state.tm, o = tm?.order;
@@ -12098,47 +12225,166 @@ function tmSuccess(how: 'arrest' | 'normal' | 'heavy') {
   bankPut(bankCityOf(o.city as BlCity), pay); ecoLog('earn', 'temenark', pay);
   if (how === 'arrest') recordDeed('robberDown'); // 산 채로 넘겼다 — 경험만 (악업 · 선업 없이)
   delete tm.order; tm.ok++;
+  jobGateSet(true); // 293차: 다음 의뢰는 윤회력 이틀 뒤
   const nr = tmRankOf(tm.ok);
   save(state); renderHud();
-  world?.blSetOrder(null); world?.clearGuide(false); tmApplied = null; tmSquadW = null;
+  world?.blSetOrder(null); world?.clearGuide(false); tmApplied = null; tmSquadW = null; tmTimer(null);
+  (world && !world.zone.interior ? world : street)?.tmClear();
   toast(Z.okToast.replace('{pay}', cashText(pay, o.city)).replace('{bank}', X156b[lang()].bankName[o.city as BankCity] ?? o.city), 'good');
   setTimeout(() => smsIn(Z.from, pick(how === 'arrest' ? Z.arrestSms : how === 'heavy' ? Z.heavySms : Z.okSms).replace('{pay}', cashText(pay, o.city))), 1800);
   if (nr > tm.rank) { tm.rank = nr; save(state); setTimeout(() => smsIn(Z.from, Z.promote.replace('{rank}', Z.ranks[nr])), 4200); }
 }
-function tmFail() {
+/** 놓쳤다 (기한 · 의뢰인 · 가게 · 포기) — why: 화면에 한 줄 · quiet: 상황실 문자 없이 (포기는 내가 먼저 문자를 보냈다) */
+function tmFail(why?: 'vipDown' | 'vipLost' | 'guard', quiet = false) {
   const tm = state.tm, o = tm?.order;
   if (!tm || !o) return;
-  delete tm.order; tm.fail++; save(state);
-  world?.blSetOrder(null); world?.clearGuide(false); tmApplied = null; tmSquadW = null;
-  smsIn(X283[lang()].from, pick(X283[lang()].failSms));
+  delete tm.order; tm.fail++;
+  jobGateSet(false); // 293차: 놓치거나 포기하면 반나절
+  save(state);
+  world?.blSetOrder(null); world?.clearGuide(false); tmApplied = null; tmSquadW = null; tmTimer(null);
+  (world && !world.zone.interior ? world : street)?.tmClear();
+  const Y = X293[lang()];
+  if (why) toast(why === 'vipDown' ? Y.vipDown : why === 'vipLost' ? Y.vipLost : Y.guardFail, 'evil', 4600);
+  if (!quiet) setTimeout(() => smsIn(X283[lang()].from, pick(X283[lang()].failSms)), why ? 2200 : 0);
 }
-/** 거리에 나오면: 수배범을 세우고(표적 자리) · 순찰 지점을 알린다 — 지점이 없으면 이 구역에서 고른다 */
+/** 293차 길 안내만 (메모의 '위치 찾기'도) — 수배범 · 순찰 지점 · 경비할 가게 · 만날 곳 → 데려다줄 곳 · 수색 구역 */
+function tmGuide(w: WorldScene, o: TmOrder): boolean {
+  const Z = X283[lang()], Y = X293[lang()];
+  if (o.kind === 'bounty' && o.t) { w.guideAt(`${Z.markTag} · ${tmWho(o)}`, o.t.i, o.t.j); return true; }
+  if (o.kind === 'patrol' && o.t) { w.guideAt(`${Z.patrolTag} ${(o.wave ?? 0) + 1}/${o.waves ?? 2}`, o.t.i, o.t.j); return true; }
+  if (o.kind === 'guard' && o.b !== undefined && !o.startAt) { w.guideToBuilding(o.b); return true; }
+  if (o.kind === 'vip') { const b = o.picked ? o.b2 : o.b; if (b !== undefined) { w.guideToBuilding(b); return true; } }
+  if (o.kind === 'search' && o.g && !o.seen) { w.guideAt(Y.searchTag, o.g.i, o.g.j); return true; }
+  if (o.kind === 'search' && o.seen) { const lp = w.tmLostAt(); if (lp) { w.guideAt(Y.lost[o.v ?? 0] ?? Y.searchTag, Math.floor(lp[0]), Math.floor(lp[1])); return true; } } // 찾은 뒤엔 그 사람에게
+  return false;
+}
+/** 거리에 나오면: 수배범을 세우고 · 자리를 정하고(순찰 지점 · 실종자) · 길을 짚는다 */
 function tmApply() {
   const w = world, o = state.tm?.order;
   if (state.bl || !w || scene !== 'world') return;
-  const key = o ? `${o.id}|${o.t ? `${o.t.i},${o.t.j}` : ''}` : '';
+  const key = o ? `${o.id}|${o.t ? `${o.t.i},${o.t.j}` : ''}|${o.wave ?? 0}|${o.picked ? 1 : 0}|${o.startAt ? 1 : 0}|${o.seen ? 1 : 0}` : '';
   if (tmApplied === w && tmAppliedKey === key) return;
+  const sameW = tmApplied === w;
   tmApplied = w; tmAppliedKey = key;
   if (!o || w.realm !== 'real' || w.zone.interior || w.zone.id !== o.zid) { if (!w.zone.interior) w.blSetOrder(null); return; }
-  if (!o.t) { const sp = w.blSpot(); if (!sp) return; o.t = { i: sp[0], j: sp[1] }; save(state); tmAppliedKey = `${o.id}|${o.t.i},${o.t.j}`; }
+  if ((o.kind === 'bounty' || o.kind === 'patrol' || o.kind === 'search') && !o.t) {
+    const sp = w.blSpot(); if (!sp) return;
+    o.t = { i: sp[0], j: sp[1] };
+    if (o.kind === 'search') { const g = randomWalkTileNear(w.zone, sp[0] + Math.round((Math.random() - 0.5) * 12), sp[1] + Math.round((Math.random() - 0.5) * 12), 4, ['walk', 'soi', 'park', 'lot', 'cross']) ?? sp; o.g = { i: g[0], j: g[1] }; }
+    save(state); tmAppliedKey = `${o.id}|${o.t.i},${o.t.j}|${o.wave ?? 0}|${o.picked ? 1 : 0}|${o.startAt ? 1 : 0}|${o.seen ? 1 : 0}`;
+  }
   const Z = X283[lang()];
-  if (o.kind === 'bounty') { w.blSetOrder({ kind: 'mark', r: o.r ?? 2, i: o.t.i, j: o.t.j, tier: o.tier, tag: Z.markTag }); w.guideAt(`${Z.markTag} · ${tmWho(o)}`, o.t.i, o.t.j); }
-  else { w.blSetOrder(null); w.guideAt(Z.patrolTag, o.t.i, o.t.j); }
+  if (o.kind === 'bounty' && o.t) { if (!sameW || !w.blMarkHere()) w.blSetOrder({ kind: 'mark', r: o.r ?? 2, i: o.t.i, j: o.t.j, tier: o.tier, tag: Z.markTag }); }
+  else w.blSetOrder(null);
+  if (o.kind === 'search' && o.t && !w.tmLostAt()) { const hold = !!o.held && !o.seen; w.tmLost(o.t.i, o.t.j, o.v ?? 0, hold); if (hold && !w.tmHeldLeft()) { o.held = false; save(state); } } // 붙잡은 놈들이 설 자리가 없었다 — 혼자 있는 실종자로 (찾은 뒤 구역을 오가면 실종자만 다시)
+  if (o.kind === 'vip' && o.picked && !w.tmClientInfo()) { tmFail('vipLost'); return; } // 구역을 옮기며 의뢰인을 두고 왔다
+  tmGuide(w, o);
 }
-/** 2초마다 (blTick에서): 기한 · 순찰의 무리 */
+/** 2초마다 (blTick에서): 목록 · 기한 · 순찰의 무리 */
 function tmTick() {
-  const o = state.tm?.order, w = world;
+  const tm = state.tm, o = tm?.order, w = world, now = Date.now();
+  if (!tm) return;
+  tmListTick(now);
   if (!o) return;
-  if (Date.now() > o.until) { tmFail(); return; }
+  if (now > o.until) { tmFail(); return; }
   tmApply();
   if (o.kind !== 'patrol' || !w || !o.t || w.zone.interior || w.zone.id !== o.zid || w.realm !== 'real' || scene !== 'world') return;
+  const Z = X283[lang()], Y = X293[lang()];
   if (o.spawned && tmSquadW !== w) o.spawned = false; // 구역을 오가 무리를 놓쳤다 — 다시 가면 또 나온다
   if (!o.spawned) {
-    const me = w.playerTile();
-    if (Math.hypot(me.i - o.t.i, me.j - o.t.j) < 5 && w.blSquad(3 + Math.min(2, state.tm?.rank ?? 0))) { o.spawned = true; tmSquadW = w; save(state); toast(pick(X283[lang()].patrolCome), 'evil', 4000); }
+    const me = w.playerTile(), last = (o.wave ?? 0) + 1 >= (o.waves ?? 2);
+    if (Math.hypot(me.i - o.t.i, me.j - o.t.j) < 6 && w.tmSquad(5 + Math.min(2, tm.rank), { kind: 'patrol', lead: last })) { o.spawned = true; tmSquadW = w; save(state); toast(pick(Z.patrolCome), 'evil', 4000); }
     return;
   }
-  if (w.blSquadLeft() === 0) { toast(X283[lang()].patrolClear, 'good'); tmSuccess('normal'); }
+  if (w.tmSquadLeft('patrol') > 0) return;
+  const nw = (o.wave ?? 0) + 1;
+  if (nw >= (o.waves ?? 2)) { toast(Z.patrolClear, 'good'); tmSuccess('normal'); return; }
+  let sp: [number, number] | null = null;
+  for (let q = 0; q < 8 && !sp; q++) { const s = w.blSpot(); if (s && Math.hypot(s[0] - o.t.i, s[1] - o.t.j) >= 16) sp = s; }
+  sp ??= w.blSpot();
+  if (!sp) return;
+  o.wave = nw; o.spawned = false; o.t = { i: sp[0], j: sp[1] }; save(state);
+  toast(Y.patrolNext.replace('{n}', String(nw + 1)).replace('{m}', String(o.waves ?? 2)), '', 4200);
+}
+/** 293차 매장 경비 · 요인 경호 · 실종자 수색: 0.5초마다 (시작 · 강도 · 습격 · 거리 · 표) */
+let tmFarAt = 0, tmAwayAt = 0;
+setInterval(() => {
+  const tm = state.tm, o = tm?.order, now = Date.now();
+  if (!tm || !o || state.bl || scene !== 'world' || realm() !== 'real') { if (!o) tmTimer(null); return; }
+  const w = world;
+  if (!w) return;
+  const Y = X293[lang()], rank = tm.rank;
+  if (o.kind === 'guard' && o.b !== undefined) {
+    if (o.startAt && (w.zone.interior || w.zone.id !== o.zid)) { // 경비 중 자리를 떴다 — 가게 안으로 숨거나 구역을 옮기면 (6초 넘게)
+      if (!tmAwayAt) tmAwayAt = now; else if (now - tmAwayAt > 6000) { tmAwayAt = 0; tmFail('guard'); }
+      return;
+    }
+    tmAwayAt = 0;
+    if (w.zone.interior || w.zone.id !== o.zid) return;
+    const b = w.zone.buildings[o.b], f = b ? buildingFront(w.zone, b) : null; if (!f) return;
+    const me = w.botMe(), d = Math.hypot(f[0] + 0.5 - me.x, f[1] + 0.5 - me.y);
+    if (!o.startAt) { if (d < 4) { o.startAt = now; o.gw = 0; save(state); w.clearGuide(false); toast(Y.guardStart.replace('{shop}', o.bn ?? '').replace('{min}', String(Math.round(TM_GUARD_S / 60))), '', 4200); } return; }
+    const el = (now - o.startAt) / 1000;
+    while ((o.gw ?? 0) < TM_GUARD_WAVES.length && el >= TM_GUARD_WAVES[o.gw ?? 0]) {
+      const k = o.gw ?? 0;
+      w.tmSquad([2, 3, 3][k] + Math.min(2, rank), { at: [f[0] + 0.5, f[1] + 0.5], r: [11, 16], kind: 'robber', lead: k === 2 && rank >= 2 });
+      toast(Y.guardWave[k], 'evil', 3600); o.gw = k + 1; save(state);
+    }
+    if (d > 26) { tmFail('guard'); return; }
+    if (d > 15 && now - tmFarAt > 8000) { tmFarAt = now; toast(Y.guardFar, 'evil', 2600); }
+    const left = Math.max(0, TM_GUARD_S - el);
+    tmTimer(Y.guardTimer.replace('{t}', `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`), left <= 20);
+    if (left <= 0 && w.tmSquadLeft('robber') === 0) { toast(Y.guardDone, 'good', 4200); tmSuccess('normal'); }
+    return;
+  }
+  tmTimer(null);
+  if (w.zone.interior || w.zone.id !== o.zid) return;
+  if (o.kind === 'vip' && o.b !== undefined && o.b2 !== undefined) {
+    const b1 = w.zone.buildings[o.b], b2 = w.zone.buildings[o.b2], f1 = b1 ? buildingFront(w.zone, b1) : null, f2 = b2 ? buildingFront(w.zone, b2) : null;
+    if (!f1 || !f2) return;
+    const me = w.botMe();
+    if (!o.picked) {
+      if (Math.hypot(f1[0] + 0.5 - me.x, f1[1] + 0.5 - me.y) < 3.2 && w.tmClient(f1[0], f1[1], o.v ?? 0)) {
+        o.picked = true; o.amb = 0; save(state); tmApplied = null;
+        toast(Y.vipGo.replace('{to}', o.bn2 ?? ''), '', 4200);
+        const ci0 = w.tmClientInfo(); if (ci0) setTimeout(() => world?.thought(pick(Y.vipPick), 'rest'), 400);
+      }
+      return;
+    }
+    const ci = w.tmClientInfo();
+    if (!ci) { tmFail('vipLost'); return; }
+    if (ci.down) { tmFail('vipDown'); return; }
+    const total = Math.max(1, Math.hypot(f1[0] - f2[0], f1[1] - f2[1])), left = Math.hypot(ci.x - (f2[0] + 0.5), ci.y - (f2[1] + 0.5)), prog = 1 - left / total;
+    if ((o.amb ?? 0) === 0 && prog >= 0.4) { if (w.tmSquad(4 + Math.min(2, rank), { at: [ci.x, ci.y], r: [9, 13], kind: 'amb', lead: rank >= 1 })) { toast(pick(Y.vipAmbush), 'evil', 3800); o.amb = 1; save(state); } }
+    else if ((o.amb ?? 0) === 1 && rank >= 2 && prog >= 0.75) { if (w.tmSquad(3, { at: [ci.x, ci.y], r: [8, 12], kind: 'amb' })) { toast(pick(Y.vipAmbush), 'evil', 3800); o.amb = 2; save(state); } }
+    if (left < 3.6 && w.tmSquadLeft('amb') === 0) { w.tmClientDone(pick(Y.vipDone), f2); tmSuccess('normal'); } // 의뢰인은 두어 칸 뒤에서 따라온다 — 문 앞 3칸 반 안이면 닿은 것
+    return;
+  }
+  if (o.kind === 'search' && o.t && !o.seen) {
+    const lp = w.tmLostAt(), me = w.botMe(); if (!lp) return;
+    if (Math.hypot(lp[0] - me.x, lp[1] - me.y) < 7) { o.seen = true; save(state); w.clearGuide(false); tmApplied = null; const held = !!o.held && w.tmHeldLeft() > 0; toast(held ? Y.searchHeld : Y.searchFound, held ? 'evil' : '', 3800); }
+  }
+}, 500);
+/** 293차 실종자에게 말을 걸었다 — 그 사람의 몇 마디 → 보호자에게 넘긴다 */
+async function tmLostTalk() {
+  const o = state.tm?.order, w = world;
+  if (!o || o.kind !== 'search' || busy || dlg.isOpen || !w) return;
+  const Y = X293[lang()], v = o.v ?? 0;
+  busy = true;
+  dlg.open({ name: Y.lost[v] ?? '', exit: true });
+  for (const line of Y.lostTalk[v] ?? []) { await dlg.say(line); if (dlg.cancelled) break; }
+  endTalk();
+  if (state.tm?.order !== o) return;
+  w.tmLostDone();
+  toast(Y.searchDone, 'good', 4200);
+  tmSuccess('normal');
+}
+/** 293차 매장 경비 표 (남은 시간) — 없으면 걷는다 */
+function tmTimer(text: string | null, hot = false) {
+  let el = document.querySelector<HTMLElement>('.tm-timer');
+  if (!text) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.className = 'tm-timer'; el.innerHTML = '<span class="tm-dot"></span><b></b>'; document.body.appendChild(el); }
+  el.querySelector('b')!.textContent = text; el.classList.toggle('hot', hot);
 }
 /** 수배범과 마주쳤다 — 말로 체포 · 제압 · 두고 보기 */
 async function tmMeetTalk() {
@@ -25893,6 +26139,13 @@ function memoFind(k: 'job' | 'mission'): boolean {
     if (world.zone.id !== j.z) { toast(X.otherArea.replace('{area}', t().zones[j.z] ?? j.z)); return false; }
     { const b = world.zone.buildings[j.k], f = b && buildingFront(world.zone, b), me = world.botMe(); if (f && Math.hypot(f[0] + 0.5 - me.x, f[1] + 0.5 - me.y) < 3) { toast(X.hereNow); return false; } } // 이미 문 앞이면 안내가 곧바로 꺼진다 — 그 말만
     world.guideToBuilding(j.k); // 화면 위 길 안내 칩은 markGuide가 띄운다
+  } else if (state.tm?.order && !state.bl) { // 293차 테메나크 임무도 (예전엔 메모에 없었다)
+    const o = state.tm.order;
+    if (world.zone.id !== o.zid) { toast(X.otherArea.replace('{area}', t().zones[o.zid] ?? o.zid)); return false; }
+    const me = world.botMe(), fr = (k?: number) => (k !== undefined && world!.zone.buildings[k] ? buildingFront(world!.zone, world!.zone.buildings[k]) : null);
+    const at = o.kind === 'bounty' || o.kind === 'patrol' ? (o.t ? [o.t.i, o.t.j] : null) : o.kind === 'guard' ? (o.startAt ? null : fr(o.b)) : o.kind === 'vip' ? fr(o.picked ? o.b2 : o.b) : o.g && !o.seen ? [o.g.i, o.g.j] : null;
+    if (at && Math.hypot(at[0] + 0.5 - me.x, at[1] + 0.5 - me.y) < 3) { toast(X.hereNow); return false; }
+    if (!tmGuide(world, o)) { toast(X.findNone); return false; }
   } else {
     const o = state.bl?.order; if (!o || !blActive()) return false;
     if (o.kind === 'abroad' || world.zone.id !== o.zid) { toast(X.otherArea.replace('{area}', o.kind === 'abroad' && o.to ? XBL[lang()].city[o.to] : t().zones[o.zid] ?? o.zid)); return false; }
@@ -25922,23 +26175,25 @@ function memoView(screen: HTMLElement, avatarOf: (el: HTMLElement, slot: string,
   const head = (label: string) => { const h = document.createElement('div'); h.className = 'sp-msec'; h.textContent = label; box.appendChild(h); };
   const empty = (txt: string) => { const p = document.createElement('p'); p.className = 'sp-mempty'; p.textContent = txt; box.appendChild(p); };
   /** 접었다 펴는 카드 한 장 */
-  const card = (cls: string, ico: string, main: string, sub: string, fill: (det: HTMLElement) => void, open = false) => {
+  const card = (cls: string, ico: string, main: string, sub: string, fill: (det: HTMLElement) => void, open = false, onTap?: () => void) => {
     const c = document.createElement('div'); c.className = 'sp-mcard ' + cls + (open ? ' open' : '');
     const top = document.createElement('button'); top.type = 'button'; top.className = 'sp-mtop';
     top.innerHTML = '<i class="sp-mico"></i><span class="sp-mtx"><b></b><small></small></span><i class="sp-mcar">›</i>';
     (top.querySelector('.sp-mico') as HTMLElement).innerHTML = ico;
     top.querySelector('b')!.textContent = main; top.querySelector('small')!.textContent = sub;
     const det = document.createElement('div'); det.className = 'sp-mdet';
-    top.onclick = () => { c.classList.toggle('open'); if (c.classList.contains('open') && !det.childElementCount) fill(det); };
+    top.onclick = () => { onTap?.(); c.classList.toggle('open'); if (c.classList.contains('open') && !det.childElementCount) fill(det); };
     if (open) fill(det);
     c.append(top, det); box.appendChild(c);
     return c;
   };
   const line = (det: HTMLElement, txt: string, pin = false) => { const p = document.createElement('p'); p.className = 'sp-mline' + (pin ? ' pin' : ''); if (pin) p.innerHTML = MEMO_ICO.pin; p.append(pin ? keepChunks(txt) : txt); det.appendChild(p); }; // 자리 줄은 덩어리째 넘어가게
   const acts = (det: HTMLElement) => { const r = document.createElement('div'); r.className = 'sp-macts'; det.appendChild(r); return r; };
+  const navSets: (() => void)[] = []; // 293차: 카드를 눌러 안내를 켰을 때 단추 글도 고친다
   const findBtn = (row: HTMLElement, k: 'job' | 'mission') => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'sp-mbtn go';
     const set = () => { const on = memoNavOn(k); b.textContent = on ? X.findOff : X.findBtn; b.classList.toggle('on', on); };
+    navSets.push(set);
     b.onclick = () => { if (memoNavOn(k)) { memoNavOff(); set(); return; } if (memoFind(k)) document.querySelector('.bag-panel')?.remove(); else set(); };
     set(); row.appendChild(b);
   };
@@ -25953,7 +26208,8 @@ function memoView(screen: HTMLElement, avatarOf: (el: HTMLElement, slot: string,
   else empty(X.noWork);
   // (2) 의뢰 — 맡은 일
   head(X.secMission);
-  const o = state.bl?.order;
+  const o = state.bl?.order, to = state.tm?.order, Y3 = X293[lang()];
+  const navAgain = () => { if (!memoNavOn('mission') && memoFind('mission')) for (const f of navSets) f(); }; // 293차: 의뢰 카드를 누르면 꺼진 길 안내가 다시 켜진다
   if (o && blActive()) card('mission', MEMO_ICO.job, XB.kind[o.kind], blLeft(o), (det) => {
     const what = blWhat(o), pre = XB.kind[o.kind] + ' · '; // 제목에 이미 있는 일감 종류는 빼고
     line(det, what.startsWith(pre) ? what.slice(pre.length) : what, true);
@@ -25981,8 +26237,35 @@ function memoView(screen: HTMLElement, avatarOf: (el: HTMLElement, slot: string,
       ask.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); // 묻는 칸이 화면 아래로 숨지 않게
     };
     row.appendChild(g);
-  });
-  else empty(X.noMission);
+  }, false, navAgain);
+  else if (to && !state.bl && Date.now() < to.until) card('mission', MEMO_ICO.job, Y3.kind[to.kind], tmLeft(to), (det) => { // 293차 테메나크 임무
+    line(det, tmWhat(to), true);
+    line(det, X.missionFrom.replace('{from}', X283[lang()].from));
+    const row = acts(det);
+    findBtn(row, 'mission');
+    const g = document.createElement('button'); g.type = 'button'; g.className = 'sp-mbtn warn'; g.textContent = X.giveUp;
+    g.onclick = () => {
+      det.querySelector('.sp-mask')?.remove();
+      const ask = document.createElement('div'); ask.className = 'sp-mask';
+      const q = document.createElement('p'); q.textContent = X.giveUpAsk;
+      const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'sp-mbtn warn'; yes.textContent = X.giveUpYes;
+      const no = document.createElement('button'); no.type = 'button'; no.className = 'sp-mbtn'; no.textContent = X.giveUpNo;
+      no.onclick = () => ask.remove();
+      yes.onclick = () => {
+        const cur = state.tm?.order; if (!cur || cur.id !== to.id) { ask.remove(); return; }
+        smsOut(X283[lang()].from, pick(X.giveUpSms));
+        if (memoNav === 'mission') memoNavOff();
+        tmFail();
+        toast(X.givenUp);
+        memoView(screen, avatarOf);
+      };
+      const r2 = document.createElement('div'); r2.className = 'sp-macts'; r2.append(yes, no);
+      ask.append(q, r2); det.appendChild(ask);
+      ask.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+    row.appendChild(g);
+  }, false, navAgain);
+  else { const gl = jobGateLeft(); empty(gl > 0 && (state.bl || state.tm) ? Y3.memoNext.replace('{t}', gameSpan(gl)) : X.noMission); } // 293차: 이틀에 하나 — 다음 의뢰까지
   // (3) 아는 사람 — 이번 생에 만난 주요 인물 (먼저 만난 순)
   head(X.secPeople);
   const ppl = Object.entries(state.phone?.memo?.people ?? {}).sort((a, b) => a[1].at - b[1].at);
@@ -26070,9 +26353,9 @@ function phonePanel(): HTMLElement {
     // 124차 문자 탭: 진짜 휴대전화처럼 — 대화 목록(상대마다 한 줄 · 마지막 문자 · 시각 · 안 읽은 표시) → 누르면 그 상대와의 대화만.
     //   가게 · 회사에서 온 문자(구인 결과 · 광고 창구)는 답장할 수 없는 번호 · 사람과의 대화는 그 안에서 바로 답장
     //   (예전엔 모든 문자가 한 줄로 섞여, 치과의 불합격 문자 바로 아래에 다른 사람에게 보낸 문자가 이어졌다)
-    type TM = { at: number; key: string; who: string; body: string; dir: 'in' | 'out'; unread: boolean; blo?: string; bld?: number };
+    type TM = { at: number; key: string; who: string; body: string; dir: 'in' | 'out'; unread: boolean; blo?: string; bld?: number; tmo?: string };
     const X = X124[lang()];
-    const npcRows = (): TM[] => (state.phone?.texts ?? []).map((x) => { const who = L.phoneWho[x.from as keyof typeof L.phoneWho] ?? x.from; return { at: x.at, key: 'n:' + who, who, body: x.body, dir: x.out ? 'out' : 'in', unread: !x.out && freshTexts.has(x), blo: x.blo, bld: x.bld }; }); // 236차 단추 · 170차 후속: 내가 보낸 휴가 문자는 오른쪽
+    const npcRows = (): TM[] => (state.phone?.texts ?? []).map((x) => { const who = L.phoneWho[x.from as keyof typeof L.phoneWho] ?? x.from; return { at: x.at, key: 'n:' + who, who, body: x.body, dir: x.out ? 'out' : 'in', unread: !x.out && freshTexts.has(x), blo: x.blo, bld: x.bld, tmo: x.tmo }; }); // 236차 단추 · 170차 후속: 내가 보낸 휴가 문자는 오른쪽
     const npcMsgs: TM[] = npcRows();
     phoneReload = () => { if (!dev.isConnected || phoneTab !== 'text') { phoneReload = null; return; } npcMsgs.splice(0, npcMsgs.length, ...npcRows()); if (phoneThread) threadView(phoneThread); else listView(); };
     let srvMsgs: TM[] = [];
@@ -26121,7 +26404,7 @@ function phonePanel(): HTMLElement {
         const tm = document.createElement('small'); tm.textContent = phoneTime(m.at);
         it.append(bd, tm);
         log.appendChild(it);
-        const acts = blTextActs(m); // 236차 검은 장부회: 일감 맡기 · 회비 보내기 (아직 유효한 문자에만)
+        const acts = blTextActs(m) ?? tmTextActs(m); // 236차 검은 장부회: 일감 맡기 · 회비 보내기 (아직 유효한 문자에만) · 293차 테메나크 임무 맡기
         if (acts) { log.appendChild(acts); acted = true; }
       }
       screen.append(head, log);

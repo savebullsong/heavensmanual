@@ -75,6 +75,7 @@ import { XMI, MI_FOES, MI_NOTICE, MI_ALERT, miKindOf, type MiFoeKey } from './ma
 import { XBL2, BL_AB_RIVALS, BL_AB_HELPERS } from './ledger232.ts'; // 232차 해외 배송
 import { X234, type JusCity } from './i234.ts'; // 234차 도시의 정의 · 장부회 식구
 import { X290 } from './i290.ts'; // 290차 영웅에게 말 걸기 · 거리의 범죄자를 막는다
+import { X293 } from './i293.ts'; // 293차 테메나크 임무 (순찰 · 매장 경비 · 요인 경호 · 실종자 수색)
 import { X236 } from './ledger236.ts'; // 236차 장부회 수금원
 import { FIST_REAL, FIST_STR, BLADE_HUMAN } from './body238.ts'; // 238차 현실의 싸움
 const DX_GANGS_SET = new Set<string>(DX_GANGS);
@@ -786,7 +787,7 @@ interface Walker {
   /** 231차 검은 장부회: 표적 · 연락책 · 습격할 가게 사람 · 사무실 조직원(탈퇴 싸움) · 찾아온 조직원 */
   bl?: 'mark' | 'contact' | 'raid' | 'office' | 'squad' | 'amb' | 'ally' | 'jus' | 'bg' | 'dues' | 'esc' | 'debt' | 'minst'; /** 247차 경호원 · 빌린 조직원 */ escId?: number; escK?: EscK; escGone?: boolean; /** 259차 줍으러 가는 더미 · 다시 고르기 · 길이 없던 것 */ escGrab?: object; escGrabT?: number; escNoPath?: WeakSet<object>; /** 250차 남의 경호원 (그 사람 기기가 알린 자리로 — 싸우지도 맞지도 않는다) */ resc?: EscK; /** 236차 수금원이 곁에 닿았다 */ duesMet?: boolean; blPlead?: boolean; blSpared?: boolean; blDone?: boolean; blFade?: number;
   /** 234차: 표적을 만나 고르기를 물었다 · 지나쳤다 · 정의의 수호자(어느 도시) · 다음 한마디까지 */
-  blAsk?: boolean; blAskPass?: boolean; jus?: JusCity; jusT?: number;
+  blAsk?: boolean; blAskPass?: boolean; /** 293차 내가 이 표적을 한 대라도 쳤다 (다른 이가 먼저 쳤어도 고르기는 묻는다) */ blMeHit?: boolean; jus?: JusCity; jusT?: number;
   /** 238차 정의의 사람들(정의 · 파리 기사): 붉은 이름을 보고 한마디 한 뒤 덤비기까지 남은 초 · 놓아준 뒤 다시 알아보기까지의 때(this.time) */
   heroWind?: number;
   /** 290차 영웅: 범죄자를 쓰러뜨린 뒤 잠시 다음 범죄자를 찾지 않는다 */
@@ -849,6 +850,8 @@ interface Walker {
   pitKey?: PitFoeKey; kicks?: boolean; hardRate?: number;
   /** 292차 사라브 호의 선원 · 경호원 (제 말만) */
   yKey?: YachtFoeKey;
+  /** 293차 테메나크 임무: 무리(종류 — 제 말) · 의뢰인 · 실종자(몇째 사람) · 두목 */
+  tmSq?: 'patrol' | 'robber' | 'amb' | 'held'; tmClient?: boolean; tmLost?: number; tmLead?: boolean; tmCallT?: number;
   /** 275차: 장부회 일감의 표적이 범죄자다 (다른 조직의 수금책 · 장부를 빼돌린 운전기사 · 판돈을 들고 튄 브로커) — 쓰러뜨려도 · 그 돈을 주워도 악업 없음 */
   blCrim?: boolean;
   standAt?: [number, number]; // 81차: 자리에 서 있던 이가 맞아 쓰러지면 일어날 때 이 자리로 돌아온다
@@ -965,6 +968,8 @@ export interface WorldHooks {
   instStair?(dir: 'up'): void;
   /** 287차 사채 금고 앞에 섰다 */
   miVault?(): boolean;
+  /** 293차 실종자에게 말을 걸었다 */
+  tmLostTalk?(): void;
   /** 292차 사라브 호 경보가 울리는 중 (손님이 일어나지 않게) */
   yachtAlarmOn?(): boolean;
   pkResurrect?(): boolean;
@@ -10979,6 +10984,126 @@ export class WorldScene {
     const X = XY[lang()], gs = this.yGuestWs.filter((g) => !g.sprite.destroyed && !g.bubble);
     const g = gs[Math.floor(Math.random() * gs.length)]; if (g) this.bubble(g, X.guestTalk[Math.floor(Math.random() * X.guestTalk.length)]);
   }
+  // ───── 293차 테메나크 임무: 순찰의 무리 · 매장 강도 · 요인 습격조 · 실종자를 붙잡은 놈들 · 의뢰인 · 실종자 ─────
+  private tmWs: Walker[] = [];
+  private tmClientW: Walker | null = null;
+  private tmLostW: Walker | null = null;
+  private tmRepathT = 0;
+  /** 무리 n명 — at 둘레 r칸 밖에서 나타나 나(경호면 의뢰인)를 노린다 · lead: 마지막 하나가 두목(조직 행동대장) · held: 실종자 곁에 서 있다가 다가가면 덤빈다 */
+  tmSquad(n: number, opt: { at?: [number, number]; r?: [number, number]; lead?: boolean; kind: 'patrol' | 'robber' | 'amb' | 'held' }): number {
+    if (this.zone.interior || this.zone.hell || this.realm !== 'real' || this.dead) return 0;
+    const p = this.player, X = X293[lang()], c = opt.at ?? [p.x, p.y], [r0, r1] = opt.r ?? [12, 18];
+    const tgt = opt.kind === 'amb' && this.tmClientW && this.tmClientW.down <= 0 ? this.tmClientW : p;
+    const m = this.hooks.jobMul?.() ?? 1;
+    const ws: Walker[] = [];
+    for (let k = 0; k < n; k++) {
+      const lead = !!opt.lead && k === n - 1;
+      let at: [number, number] | null = null;
+      for (let t0 = 0; t0 < 30 && !at; t0++) { const a = Math.random() * Math.PI * 2, r = r0 + Math.random() * (r1 - r0); const s = randomWalkTileNear(this.zone, Math.round(c[0] + Math.cos(a) * r), Math.round(c[1] + Math.sin(a) * r), 2, ['walk', 'soi', 'park', 'lot', 'cross']); if (s && !this.safeAt(s[0] + 0.5, s[1] + 0.5)) at = s; }
+      if (!at) continue;
+      const gang: Walker['gang'] = lead ? 'enforcer' : opt.kind === 'robber' ? 'robber' : opt.kind === 'amb' ? (k % 2 ? 'enforcer' : 'robber') : opt.kind === 'held' ? 'robber' : (['robber', 'collector', 'robber'] as const)[k % 3];
+      const pickW = (a: string[]) => a[Math.floor(Math.random() * a.length)];
+      const wp = lead ? pickW(['pistol', 'machete']) : opt.kind === 'robber' ? (Math.random() < 0.15 ? 'pistol' : pickW(['knife', 'crowbar', 'bat'])) : opt.kind === 'amb' ? (Math.random() < 0.4 ? 'pistol' : 'dagger') : Math.random() < 0.2 ? 'pistol' : pickW(['dagger', 'bat', 'pipe', 'machete']);
+      this.prioDress = true;
+      const w = this.makeWalker(this.npcLook('thug', undefined, opt.kind === 'amb' && !lead ? undefined : gang), at[0], at[1], 'thug', wp);
+      this.prioDress = false;
+      this.makeGang(w, gang);
+      w.maxHp = w.hp = Math.round(w.maxHp * m); w.pow = (w.pow ?? 1) * m; // 291차: 의뢰의 값만큼 (두목은 행동대장 등급 위에)
+      if (opt.kind === 'amb' && !lead && k % 2) { w.maxHp = w.hp = Math.round(w.maxHp * 0.6); } // 습격조의 반은 정장 차림 — 행동대장보다는 약하게
+      w.bl = 'squad'; w.tmSq = opt.kind; w.tmLead = lead || undefined; w.home = [at[0], at[1]]; w.speed = lead ? 1.02 : 1.06;
+      if (lead) { w.title = X.leadName; w.size = 1.08; }
+      if (opt.kind === 'held') { w.wait = 1e9; w.target = null; w.dir = dirFromTile(c[0] - w.x, c[1] - w.y, 'sw'); }
+      else { w.target = tgt; w.firstBy = w; w.wait = 0.3 + Math.random() * 0.8; w.repathT = 0; }
+      this.walkers.push(w); this.tmWs.push(w); ws.push(w);
+    }
+    const pool = opt.kind === 'robber' ? X.robberBark : opt.kind === 'amb' ? X.ambBark : opt.kind === 'held' ? X.heldBark : X.patrolBark;
+    const first = ws[0], boss = ws.find((w) => w.tmLead);
+    if (first && opt.kind !== 'held') setTimeout(() => { if (!first.sprite.destroyed && first.down <= 0 && !first.bubble) this.bubble(first, pool[Math.floor(Math.random() * pool.length)], true); }, 900);
+    if (boss && boss !== first) setTimeout(() => { if (!boss.sprite.destroyed && boss.down <= 0 && !boss.bubble) { const bp = opt.kind === 'patrol' ? X.leadBark : pool; this.bubble(boss, bp[Math.floor(Math.random() * bp.length)], true); } }, 2200); // 두목: 순찰이면 제 골목 말 · 습격조 · 강도면 그 무리의 말
+    return ws.length;
+  }
+  /** 서 있는 무리 수 (종류를 주면 그 종류만) */
+  tmSquadLeft(kind?: Walker['tmSq']): number { return this.tmWs.filter((w) => w.tmSq && (!kind || w.tmSq === kind) && w.down <= 0 && !w.sprite.destroyed).length; }
+  /** 요인 경호의 의뢰인: 그 문 앞에 서서 나를 따라온다 (맞으면 잠깐 달아났다가 다시 따라온다) */
+  tmClient(i: number, j: number, seed: number): boolean {
+    if (this.tmClientW && !this.tmClientW.sprite.destroyed) return true;
+    if (this.zone.interior || this.realm !== 'real') return false;
+    const spot = walkable(this.zone, i, j) ? [i, j] as [number, number] : this.nearestWalkable(i, j);
+    if (!spot) return false;
+    const b = MAFIA_LOOKS[seed % MAFIA_LOOKS.length];
+    const look: Look = { ...b, cols: { ...b.cols, 3: ['#5a5e66', '#2a3a5a', '#e8e4dc', '#3a3430'][seed % 4], 4: ['#3a3e46', '#1e2230', '#c8c0b0', '#2a2420'][seed % 4], 12: ['#7a1a1a', '#c9a23e', '#2a4a7a', '#4a6a3a'][seed % 4] } };
+    this.prioDress = true;
+    const w = this.makeWalker(look, spot[0], spot[1], 'passer', null);
+    this.prioDress = false;
+    w.tmClient = true; w.brave = false; w.maxHp = w.hp = 520; w.speed = 1.12; w.wait = 1e9; w.path = []; w.home = [spot[0], spot[1]];
+    w.title = X293[lang()].clientTag; w.tmCallT = 0;
+    this.walkers.push(w); this.tmWs.push(w); this.tmClientW = w;
+    return true;
+  }
+  tmClientInfo(): { x: number; y: number; down: boolean } | null { const w = this.tmClientW; return w && !w.sprite.destroyed && this.walkers.includes(w) ? { x: w.x, y: w.y, down: w.down > 0 } : null; }
+  /** 의뢰인이 닿았다 — 한마디 하고 문 안으로 */
+  tmClientDone(line: string, door: [number, number]) {
+    const w = this.tmClientW; if (!w || w.sprite.destroyed) return;
+    this.tmClientW = null; w.tmClient = false; w.title = undefined;
+    this.bubble(w, line, true);
+    const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), door[0], door[1], undefined, 20);
+    if (path) w.path = path;
+    setTimeout(() => { if (!w.sprite.destroyed && this.walkers.includes(w)) this.removeWalker(w); }, 2600);
+  }
+  /** 실종자: 골목 구석에 웅크려 있다 · held면 둘셋이 붙잡고 지갑을 뒤진다 */
+  tmLost(i: number, j: number, v: number, held: boolean): boolean {
+    if (this.tmLostW && !this.tmLostW.sprite.destroyed) return true;
+    if (this.zone.interior || this.realm !== 'real') return false;
+    const spot = walkable(this.zone, i, j) ? [i, j] as [number, number] : this.nearestWalkable(i, j);
+    if (!spot) return false;
+    const sk = (i + j) % 3, skin = ['#d8ab84', '#b98258', '#8a5e40'][sk];
+    const C = (sex: 'm' | 'f', top: string, bottom: string, hair: number, hc: number): Look => ({ sex, build: 1, skin: sk, hair, hairColor: hc, top: 0, bottom: 0, outfit: 'casual', cols: { 1: skin, 10: skin, 2: hc ? '#c8c4bc' : '#1c1612', 3: top, 9: top, 4: bottom, 5: '#3a2e26' } } as Look);
+    const look = v === 0 ? C('m', '#b8a888', '#5a5048', 5, 1) : v === 1 ? C(sk % 2 ? 'f' : 'm', '#e8c84a', '#c8b89a', 1, 0) : (() => { const b = MAFIA_LOOKS[0]; return { ...b, skin: sk, cols: { ...b.cols, 3: '#1a1a1e', 4: '#16161a', 10: '#f4f2ee', 12: '#a8a8ae' } } as Look; })();
+    const w = this.makeWalker(look, spot[0], spot[1], 'soul');
+    w.mut = 'tmlost'; w.tmLost = v; w.title = X293[lang()].lost[v] ?? ''; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999; w.home = [spot[0], spot[1]];
+    w.still = 'doze'; w.dozeF = 0; this.poseDress(w, look, [], 'doze');
+    this.walkers.push(w); this.tmWs.push(w); this.tmLostW = w;
+    if (held && !this.tmSquad(3, { at: [spot[0] + 0.5, spot[1] + 0.5], r: [1.4, 2.6], kind: 'held' })) this.tmSquad(3, { at: [spot[0] + 0.5, spot[1] + 0.5], r: [2.6, 4.6], kind: 'held' }); // 곁이 좁거나 안전한 곳이면 조금 넓게
+    return true;
+  }
+  /** 실종자를 붙잡은 놈들이 서 있나 (처음 섰을 때 — 자리가 없어 못 섰으면 그냥 혼자 있는 실종자) */
+  tmHeldLeft(): number { return this.tmSquadLeft('held'); }
+  tmLostAt(): [number, number] | null { const w = this.tmLostW; return w && !w.sprite.destroyed ? [w.x, w.y] : null; }
+  /** 찾았다 — 일어나 고개를 숙이고 흐려진다 (보호자가 데려간다) */
+  tmLostDone() {
+    const w = this.tmLostW; if (!w) return;
+    this.tmLostW = null; w.mut = undefined; w.still = undefined; w.dozeF = undefined; this.dress(w, w.look, null, []);
+    w.blFade = 3.5;
+    const t0 = this.time, fade = () => { if (w.sprite.destroyed) return; const k = (this.time - t0) / 3; if (k >= 1) { this.removeWalker(w); return; } w.sprite.alpha = 1 - k; requestAnimationFrame(fade); };
+    setTimeout(fade, 1200);
+  }
+  /** 임무가 끝났다(실패 · 포기 · 기한): 의뢰인 · 실종자 · 남은 무리를 걷는다 */
+  tmClear() {
+    for (const w of [...this.tmWs]) if (!w.sprite.destroyed && this.walkers.includes(w) && (w.tmClient || w.mut === 'tmlost' || (w.tmSq && w.down <= 0))) this.removeWalker(w);
+    this.tmWs = []; this.tmClientW = null; this.tmLostW = null;
+  }
+  private tmUpdate(dt: number) {
+    const p = this.player, X = X293[lang()];
+    this.tmWs = this.tmWs.filter((w) => !w.sprite.destroyed && this.walkers.includes(w));
+    this.tmRepathT -= dt;
+    for (const w of this.tmWs) {
+      if (w.tmClient && w.down <= 0) { // 의뢰인: 두 칸 넘게 떨어지면 따라온다 · 너무 멀면 부른다
+        if ((w.flee ?? 0) > 0) continue;
+        const d = Math.hypot(p.x - w.x, p.y - w.y);
+        if (d > 2.4 && (this.tmRepathT <= 0 || !w.path.length)) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(p.x), Math.floor(p.y), undefined, 40); if (path) w.path = path.slice(0, Math.max(1, path.length - 1)); }
+        else if (d <= 1.6 && w.path.length) { w.path = []; w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir); }
+        w.target = null; w.wait = 1e9;
+        if (d > 14 && this.time - (w.tmCallT ?? 0) > 7 && !w.bubble) { w.tmCallT = this.time; this.bubble(w, X.vipWait[Math.floor(Math.random() * X.vipWait.length)], true); }
+        continue;
+      }
+      if (w.tmSq === 'held' && w.down <= 0 && !w.target && !this.dead) { // 붙잡은 놈들: 다가오거나 하나가 맞으면 모두 덤빈다
+        const near = Math.hypot(p.x - w.x, p.y - w.y) < 5.5, hit = this.tmWs.some((o) => o.tmSq === 'held' && (o.hp < o.maxHp || o.down > 0));
+        if (near || hit) { for (const o of this.tmWs) if (o.tmSq === 'held' && o.down <= 0 && !o.target) { o.target = p; o.firstBy = o; o.wait = 0.2 + Math.random() * 0.5; o.repathT = 0; } if (near && !w.bubble) this.bubble(w, X.heldBark[Math.floor(Math.random() * X.heldBark.length)], true); }
+      }
+      if (w.tmSq === 'amb' && w.down <= 0 && w.target && w.target !== p && (w.target.down > 0 || w.target.sprite.destroyed)) { w.target = p; w.repathT = 0; } // 의뢰인이 쓰러지면 나에게
+    }
+    if (this.tmRepathT <= 0) this.tmRepathT = 0.6;
+  }
   /** 277차: 서윤이 떠난다 — 천천히 흐려지며 사라진다 */
   instNpcGone() {
     const w = this.clerkW; if (!w) return;
@@ -12347,6 +12472,8 @@ export class WorldScene {
   }
   /** 장부에서 이름을 지운 사람에게 — 화면 밖에서 조직원 n명이 찾아온다 (거리에서만) */
   /** 283차: 덮친 무리 가운데 아직 선 수 */
+  /** 293차: 지령의 표적이 이 구역에 서 있나 (다시 세우지 않게) */
+  blMarkHere(): boolean { return this.blWs.some((w) => w.bl === 'mark' && !w.sprite.destroyed && this.walkers.includes(w)); }
   blSquadLeft(): number { return this.blWs.filter((x) => x.bl === 'squad' && x.down <= 0 && !x.sprite.destroyed).length; }
   blSquad(n: number): boolean {
     if (this.zone.interior || this.zone.hell || this.realm !== 'real' || this.dead) return false;
@@ -12368,6 +12495,13 @@ export class WorldScene {
     return made > 0;
   }
   /** 234차: 지령의 표적과 마주친 뒤 고른 것 — 덮친다 · 겁이 먹혔다(달아난다) · 겁이 안 먹혔다(먼저 덤빈다 — 맞서는 것은 정당방위) · 지나친다 */
+  /** 293차: 표적과 마주친 순간 — 내 주먹 · 총을 거두고 표적도 제자리에 (고르는 동안 싸움이 이어지지 않게) */
+  private blMeetHold(w: Walker) {
+    const p = this.player;
+    if (p.target === w) { p.target = null; p.path = []; }
+    if (this.autoTgt === w) this.autoTgt = null;
+    w.path = []; w.wait = Math.max(w.wait, 6); w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir);
+  }
   blMarkAct(act: 'force' | 'scareOk' | 'scareFail' | 'pass') {
     const w = this.blWs.find((x) => x.bl === 'mark' && x.down <= 0 && !x.blSpared && !x.sprite.destroyed), p = this.player;
     if (!w) return;
@@ -12817,7 +12951,7 @@ export class WorldScene {
       if (w.bl === 'mark' && w.down <= 0) {
         const dm = Math.hypot(w.x - this.player.x, w.y - this.player.y);
         if (w.blAskPass && dm > 7) { w.blAskPass = false; w.blAsk = false; }
-        if (!w.blAsk && !this.dead && !w.target && w.hp >= w.maxHp && dm < 2.8) { w.blAsk = true; this.hooks.blMeet?.(); }
+        if (!w.blAsk && !this.dead && w.target !== this.player && !w.blMeHit && dm < 4.2) { w.blAsk = true; this.blMeetHold(w); this.hooks.blMeet?.(); } // 293차: 손이 닿기 전에 (2.8칸이면 치러 가던 주먹이 먼저 닿아 고르기가 쓰러진 뒤에 떴다)
       }
       if (w.bl === 'bg' && w.down <= 0 && !w.target) { // 235차 표적의 부하: 표적이 맞았거나 · 덤볐거나 · 쓰러졌으면 함께 덤빈다 · 표적이 달아나면 흩어진다
         const m = this.blWs.find((x) => x.bl === 'mark');
@@ -20914,7 +21048,7 @@ export class WorldScene {
   /** 80차 PK: 누구를 칠 수 있나 (점원 · 같은 파티 · 같은 길드는 안 된다) */
   private canForce(w: Walker) {
     if (w.isPlayer || w.kind === 'pashar' || w.pawn || (w.kind === 'marionette' && w.petName)) return false;
-    if (w.mut === 'pitfan' || w.mut === 'yguest') return false; // 292차: 링의 관중 · 요트의 손님은 구경꾼 (PK로도 — 예전엔 링 관중을 칠 수 있었다)
+    if (w.mut === 'pitfan' || w.mut === 'yguest' || w.tmClient || w.mut === 'tmlost') return false; // 293차: 내 의뢰인 · 찾던 사람 // 292차: 링의 관중 · 요트의 손님은 구경꾼 (PK로도 — 예전엔 링 관중을 칠 수 있었다)
     if (w.blSpared || w.bl === 'contact' || w.bl === 'esc') return false; // 231차: 놓아준 표적 · 연락책은 칠 수 없다 · 247차 내 경호원
     if (w.kind === 'clerk') return this.pkRoom() || this.realm === 'heaven' || !!w.bl || !!this.zone.interior?.hellFight; // 257차: 지옥 들판의 건물 점원도 // 81차: PK면 현실 가게 · 천국의 점원도 · 231차 습격하는 가게 · 사무실
     if (w.kind === 'remote') return !this.hooks.friendly?.(w.rid ?? '', w.rinfo) || !!this.hooks.bondMate?.(w.rid ?? ''); // 256차: 결속끼리는 PK를 켜면 칠 수 있다 (225차 — 범죄가 아니다)
@@ -21908,6 +22042,7 @@ export class WorldScene {
     if (w.kind === 'chansaem' || w.kind === 'dusk') { w.path = []; w.wait = Math.max(w.wait, 10); w.talkT = this.time; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const X = X206[lang()]; if (pd.kind === 'look') this.hooks.say(this.npcName(w), w.kind === 'chansaem' ? X.chanLook : X.duskSub); else this.hooks.wellNpc?.(w.kind); return; } // 206차 15층
     if (w.kind === 'luka' || w.kind === 'tempo' || w.kind === 'firefly') { w.path = []; w.wait = Math.max(w.wait, 6); w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const L6 = t(); if (pd.kind === 'look') this.hooks.say(w.kind === 'luka' ? L6.lukaName : w.kind === 'tempo' ? L6.tempoName : L6.fireflyName, w.kind === 'luka' ? L6.lukaLook : w.kind === 'tempo' ? L6.tempoLook : L6.fireflyLook); else if (w.kind === 'luka') this.hooks.luka(); else if (w.kind === 'tempo') this.hooks.tempo(); else this.hooks.firefly(); return; } // 60차
     if (w.kind === 'reflection' && !w.target) { w.path = []; if (pd.kind === 'look') this.hooks.say(L.reflName, L.reflLook); else this.hooks.reflection(); return; }
+    if (w.mut === 'tmlost') { const held = this.tmWs.find((x) => x.tmSq === 'held' && x.down <= 0 && !x.sprite.destroyed); if (held) { const H = X293[lang()].heldBark; if (!held.bubble) this.bubble(held, H[Math.floor(Math.random() * H.length)]); held.target = this.player; held.firstBy = held; } else this.hooks.tmLostTalk?.(); return; } // 293차 실종자 (붙잡은 놈들이 서 있으면 그놈들이 먼저)
     if (w.mut === 'yguest') { const X = XY[lang()]; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(X.guestName, X.guestLook[Math.floor(Math.random() * X.guestLook.length)]); else if (!w.bubble) this.bubble(w, (w.still === 'doze' ? X.guestCower : X.guestTalk)[Math.floor(Math.random() * (w.still === 'doze' ? X.guestCower : X.guestTalk).length)]); return; } // 292차 사라브 호의 손님
     if (w.mut === 'pitfan') { const X = XPIT[lang()]; if (pd.kind === 'look') this.hooks.say(X.fanName, X.fanLook[Math.floor(Math.random() * X.fanLook.length)]); else if (!w.bubble) this.bubble(w, X.fanTalk[Math.floor(Math.random() * X.fanTalk.length)]); return; } // 288차 얼음 밑 링의 관중
     if (w.bankGuard) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const ls = Math.random() < 0.65 ? t().bankGuardTips : t().bankGuardLines; this.hooks.say(L.bankGuard, pd.kind === 'look' ? L.bankGuardLook : ls[Math.floor(Math.random() * ls.length)]); return; } // 49차 은행 경비원 · 52차 이용 팁
@@ -22654,6 +22789,8 @@ export class WorldScene {
     this.autoTgt = null; // 내가 고른 상대는 끝까지 쫓는다 (자동 반격은 autoHit 이 다시 표시한다)
     if (this.realm === 'ghost' || w.kind === 'pashar') return;
     if (w.blSpared || w.bl === 'contact' || w.bl === 'esc') { this.player.target = null; return; } // 231차: 놓아준 표적 · 연락책 · 247차 내 경호원
+    if (w.tmClient || w.mut === 'tmlost') { this.player.target = null; if (!w.bubble && w.tmClient) { const n = X293[lang()].vipNoFight; this.bubble(w, n[Math.floor(Math.random() * n.length)]); } return; } // 293차: 내 의뢰인 · 찾던 사람은 치지 않는다
+    if (w.bl === 'mark' && (!w.blAsk || w.blAskPass) && w.down <= 0 && w.target !== this.player && !w.blMeHit && !this.dead) { w.blAsk = true; w.blAskPass = false; this.blMeetHold(w); this.hooks.blMeet?.(); return; } // 293차: 표적을 먼저 치려 해도 고르기가 먼저 (멀리서 쏘거나 · 눌러서 치러 가도)
     if (this.invisible) { this.bubble(this.player, t().invisibleNoFight); return; } // 투명한 관리자는 싸우지 않는다
     if (this.noAtkUntil > this.time) { if (this.time - this.noAtkSaid > 1.2) { this.noAtkSaid = this.time; this.float(this.player, X173[lang()].noAtk, '#f2e6a8'); } return; } // 173차
     if (this.realm === 'real' && w.down <= 0 && !w.mdef) { // 122차 특성: 비폭력운동가는 현실에서 손을 들 수 없다 · 성인은 먼저 덤빈 이에게만 (277차: 원혼 같은 괴물은 사람이 아니다)
@@ -23169,12 +23306,14 @@ export class WorldScene {
     this.impactFx(from, to, crit, kind, dmg);
     if (kind && to.mdef && dmg > 0) this.yell(to, 'pain'); // 60차 후속: 맞으면 비명
     else if (kind && dmg > 0) this.painCry(to, crit); // 262차: 사람(과 사람 꼴의 악마)은 가끔 신음 · 크게 다치면 비명
+    if (from.isPlayer && to.bl === 'mark') to.blMeHit = true; // 293차
+    if (to.tmClient && dmg > 0 && !to.bubble && Math.random() < 0.55) { const H = X293[lang()].vipHurt; this.bubble(to, H[Math.floor(Math.random() * H.length)], true); } // 293차 의뢰인이 맞았다
     // 45차: 현실의 싸움은 말이 많다 — 시민·범죄자가 나와 주먹을 주고받는 동안 가끔 한마디 (사람마다 몇 초에 한 번)
     if (this.realm === 'real' && dmg > 0 && (from.isPlayer || to.isPlayer)) { const o = from.isPlayer ? to : from; if (o.kind === 'passer' || o.kind === 'thug') this.fightBark(o, from === o); }
     // 41차: 방장 몹의 거울 — 체력은 방장 기기가 계산한다. 나는 '때렸다'만 알린다 (먼저 때린 행인이면 악업은 내 몫)
     if (to.mirror) {
       if (from.isPlayer || from.kind === 'fighter' || from.kind === 'marionette' || from.bl === 'ally' || from.bl === 'esc') { // 234차 장부회 식구의 주먹도 방장 · 서버에 (도운 손)
-        if (!to.firstBy && from.isPlayer && to.kind === 'passer') { to.firstBy = from; this.markCrime(); } // 275차: 악업은 쓰러졌을 때 (moveMirror)
+        if (!to.firstBy && from.isPlayer && to.kind === 'passer' && !to.blCrim) { to.firstBy = from; this.markCrime(); } // 275차: 악업은 쓰러졌을 때 (moveMirror)
         if (from.isPlayer) to.myHitAt = this.time;
         to.hurtT = 0.18; to.barT = 5;
         if (!to.act) to.act = { anim: 'hit', t: 0 };
@@ -23302,7 +23441,7 @@ export class WorldScene {
     // 처음 맞은 사람: 누가 먼저 걸었는지 기록. 죄 없는 행인을 먼저 치면 악업, 선공 표시
     if (!to.firstBy) {
       to.firstBy = from;
-      if (from.isPlayer && (to.kind === 'passer' || to.kind === 'muay' || (to.bl === 'jus' && to.target !== from))) this.markCrime(); // 290차: 거리의 영웅을 먼저 쳐도 // 83차: 거리를 지키는 고수를 먼저 쳐도 범죄 표시 · 275차: 악업은 쓰러뜨릴 때 (npcKill)
+      if (from.isPlayer && ((to.kind === 'passer' && !to.blCrim) || to.kind === 'muay' || (to.bl === 'jus' && to.target !== from))) this.markCrime(); // 293차: 수배범 · 범죄자 표적(blCrim)을 치는 것은 죄가 아니다 — 대식자가 오던 것 // 290차: 거리의 영웅을 먼저 쳐도 // 83차: 거리를 지키는 고수를 먼저 쳐도 범죄 표시 · 275차: 악업은 쓰러뜨릴 때 (npcKill)
     }
     // 29차: 행인에게 시비를 건 적대 행인을 거든다 — 그 적이 쓰러지면 선업 (누가 마무리하든)
     if (from.isPlayer && to.kind === 'thug' && to.target && !to.target.isPlayer && to.target.kind === 'passer' && !to.helped) {
@@ -26464,6 +26603,7 @@ export class WorldScene {
     if (this.hkRoutes.length) this.updateHk(dt); // 113차 홍콩 전차 · 거리 사람 말
     if (this.dxPeople.length && this.zone.city === 'dubai' && this.realm === 'real' && !this.zone.interior) this.updateDubai(dt); // 230차 두바이 사람들
     if (this.blWs.length) this.blUpdate(dt); // 231차 검은 장부회
+    if (this.tmWs.length) this.tmUpdate(dt); // 293차 테메나크 임무
     if (this.envFx.length) this.envFxTick(dt); // 153차 물 뿌리기 · 입김
     // 떠오르는 글씨
     for (let k = this.floaters.length - 1; k >= 0; k--) {

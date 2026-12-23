@@ -2,6 +2,15 @@
 import type { Look, Arrival } from './character.ts';
 import type { Lang } from './i18n.ts';
 
+/** 283차 · 293차 테메나크 임무 하나 — 수배범 체포 · 구역 순찰(지점 wave/waves) · 매장 경비(b 가게 · startAt) · 요인 경호(b 만나는 곳 → b2 · picked · amb) · 실종자 수색(t 자리 · g 안내 · v 누구 · held) */
+export interface TmOrderSave {
+  id: string; kind: 'bounty' | 'patrol' | 'guard' | 'vip' | 'search'; city: string; zid: string; at: number; until: number; pay: number;
+  tier?: number; r?: number; t?: { i: number; j: number }; spawned?: boolean;
+  wave?: number; waves?: number;
+  b?: number; bn?: string; startAt?: number; gw?: number;
+  b2?: number; bn2?: string; picked?: boolean; amb?: number; v?: number;
+  g?: { i: number; j: number }; held?: boolean; seen?: boolean;
+}
 export interface Save {
   look?: Look; // 이번 생의 몸 (문을 나서며 정한다)
   arrival?: { kind: Arrival; look: Look }; // 우주새에 처음 나타난 모습 (무작위)
@@ -95,7 +104,13 @@ export interface Save {
   /** 285차 별을 세는 자가 열둘마다 준 몫 (받은 번수) */
   starPaid?: number;
   /** 283차 테메나크 요원 (검은 장부회와 함께 할 수 없다) — 계급 · 해낸 수 · 놓친 수 · 지금 임무 */
-  tm?: { rank: number; ok: number; fail: number; joined: number; order?: { id: string; kind: 'bounty' | 'patrol'; city: string; zid: string; at: number; until: number; pay: number; tier?: number; r?: number; t?: { i: number; j: number }; spawned?: boolean } };
+  tm?: { rank: number; ok: number; fail: number; joined: number; order?: TmOrderSave;
+    /** 293차 상황실의 임무 목록 (문자 · 접수대가 같은 목록) — on = 접속해 있던 초 · sms = 문자로 보냈나 */
+    board?: { id: string; at: number; city: string; zid: string; list: TmOrderSave[]; on: number; sms?: boolean };
+    /** 293차 다음 문자 목록을 보낼 때 */
+    next?: number };
+  /** 293차 의뢰는 윤회력 이틀에 하나 (장부회 · 테메나크 같이) — 이때까지 새 의뢰를 받지 못한다 */
+  jobGate?: number;
   /** 217차: 바뀐 것을 알렸다 (0 = 알릴 차례) */
   w217?: 0 | 1;
   /** 218차: 지옥의 탄 주머니를 가방의 낱발로 옮겼다 · 바뀐 것을 알렸다 (0 = 알릴 차례) */
@@ -238,7 +253,7 @@ export interface Save {
   /** 52차 먹이 주기: 그날 준 횟수 (선업은 하루 세 번까지) */
   feedDay?: string; feedN?: number;
   /** 52차 휴대전화: 오늘 전화를 받아 준 사람 · 인물들이 보낸 문자 · 다음 문자가 올 때 · 유내를 만났나 */
-  phone?: { day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean; /** 170차 후속: 내가 보낸 문자 (휴가 알리기) */ out?: boolean; /** 236차 검은 장부회 일감 목록(목록 id) · 회비 요구(요구한 때) — 문자 안의 단추 */ blo?: string; bld?: number }[]; nextText?: number; yunae?: boolean; /** 156차(3): 다시 태어나 잊은 번호 — 염소대왕(지옥에 가면) · 노을 · 황색날개(천국에 가면) 다시 생긴다 */ forgot?: { gk?: boolean; hv?: boolean }; /** 61차 후속: 그레테를 만나면 전화번호가 생긴다 */ grete?: boolean;
+  phone?: { day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean; /** 170차 후속: 내가 보낸 문자 (휴가 알리기) */ out?: boolean; /** 236차 검은 장부회 일감 목록(목록 id) · 회비 요구(요구한 때) — 문자 안의 단추 */ blo?: string; bld?: number; /** 293차 테메나크 임무 목록(목록 id) */ tmo?: string }[]; nextText?: number; yunae?: boolean; /** 156차(3): 다시 태어나 잊은 번호 — 염소대왕(지옥에 가면) · 노을 · 황색날개(천국에 가면) 다시 생긴다 */ forgot?: { gk?: boolean; hv?: boolean }; /** 61차 후속: 그레테를 만나면 전화번호가 생긴다 */ grete?: boolean;
     /** 275차 메모 탭: 아는 사람(초상 칸 → 이름 · 처음 만난 곳 · 때 · 본 적) · 적어 둔 것(이야기가 남기는 쪽지). 다시 태어나면 지워진다 */
     memo?: { people?: Record<string, { n: string; p: string; at: number; seen?: boolean }>; notes?: { id: string; title: string; body: string; at: number; seen?: boolean }[] };
     /** 275차 부재중 전화 (거절한 전화 · 연락처 이름 · 때 · 본 적) — 전화 탭에 붉게 · 소지품 단추에 점 */
