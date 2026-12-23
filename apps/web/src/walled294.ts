@@ -213,7 +213,7 @@ const KO: TxWalled = {
   boxGive: '주민들에게 돌려준다 (4분의 1만 남긴다)', boxKeep: '전부 가진다',
   giveLines: ['(봉투를 이름대로 나눠 계단에 놓는다. 아래층에서 문 여는 소리가 하나둘 난다.)', '누군가 마작 탁자를 두드린다. 박수인지 신호인지 모르겠다. 이번 달은 조용할 것이다.'],
   keepLines: ['(지폐를 가방에 쓸어 담는다. 봉투의 이름들이 바닥에 흩어진다.)', '보호비를 걷는 사람이 바뀌었을 뿐이다. 성채는 아무것도 모르는 척한다.'],
-  giveToast: '보호비를 주민들에게 돌려줬다 — {p} 남김 · 선업', keepToast: '보호비를 전부 가졌다 — {p} · 악업',
+  giveToast: '보호비를 주민들에게 돌려줬다 — {p} 남김', keepToast: '보호비를 전부 가졌다 — {p}',
   resetNote: '성채를 나왔다 — 30분이 지나면 놈들이 다시 골목을 지킨다',
   floorClear: '이 층은 조용해졌다', floorLeft: '이 층에 {n} 남았다',
 };
@@ -261,7 +261,7 @@ const TH: TxWalled = {
   boxGive: 'คืนให้ผู้อยู่อาศัย (เก็บไว้แค่หนึ่งในสี่)', boxKeep: 'เอาไปทั้งหมด',
   giveLines: ['(แบ่งซองตามชื่อวางไว้บนบันได ชั้นล่างมีเสียงเปิดประตูทีละบาน)', 'ใครบางคนเคาะโต๊ะไพ่ จะปรบมือหรือส่งสัญญาณก็ไม่รู้ เดือนนี้คงเงียบสงบ'],
   keepLines: ['(กวาดธนบัตรใส่กระเป๋า ชื่อบนซองกระจายเกลื่อนพื้น)', 'แค่เปลี่ยนคนเก็บค่าคุ้มครองเท่านั้น ป้อมทำเป็นไม่รู้อะไร'],
-  giveToast: 'คืนค่าคุ้มครองให้ผู้อยู่อาศัยแล้ว — เหลือ {p} · บุญ', keepToast: 'เอาค่าคุ้มครองไปทั้งหมด — {p} · บาป',
+  giveToast: 'คืนค่าคุ้มครองให้ผู้อยู่อาศัยแล้ว — เหลือ {p}', keepToast: 'เอาค่าคุ้มครองไปทั้งหมด — {p}',
   resetNote: 'ออกจากป้อมแล้ว — อีก 30 นาทีพวกมันจะกลับมาเฝ้าตรอก',
   floorClear: 'ชั้นนี้เงียบลงแล้ว', floorLeft: 'ชั้นนี้เหลืออีก {n}',
 };
@@ -309,7 +309,7 @@ const EN: TxWalled = {
   boxGive: 'Give it back to the residents (keep a quarter)', boxKeep: 'Keep it all',
   giveLines: ['(You sort the envelopes by name and leave them on the stairs. Doors start opening below, one by one.)', 'Someone knocks on a mahjong table. Applause or a signal, you can\'t tell. This month will be quiet.'],
   keepLines: ['(You sweep the notes into your bag. The names on the envelopes scatter across the floor.)', 'Only the collector changed. The enclave pretends to know nothing.'],
-  giveToast: 'Gave the protection money back — kept {p} · good karma', keepToast: 'Kept all the protection money — {p} · bad karma',
+  giveToast: 'Gave the protection money back — kept {p}', keepToast: 'Kept all the protection money — {p}',
   resetNote: 'You left the enclave — in 30 minutes they\'ll guard the alleys again',
   floorClear: 'This floor has gone quiet', floorLeft: '{n} left on this floor',
 };

@@ -70,6 +70,9 @@ import { X281 } from './i281.ts';
 import { X285 } from './i285.ts';
 import { GHOSTS, X277 } from './inst277.ts';
 import { XP as XPIT, PIT_FOES, isPit, pitFans, type PitFoeKey, type PitFoeDef, type PitMob } from './pit288.ts'; // 288차 방콕 얼음 밑 링
+import { ciOf, ciKind } from './cityinsts.ts'; // 295차~ 도시 인스턴스의 공통 틀
+import type { CiDef, CiMob } from './cityinst.ts';
+import { XO, OSS_ID, OSS_LIGHT, OSS_RISE, OSS_RISE_HP, ossBone } from './oss295.ts'; // 295차 파리 납골당
 import { XW, WALLED_FOES, WALLED_PLANE_GAP, WALLED_PLANE_S, WALLED_DEAF_NOTICE, isWalled, walledGuests, type WalledFoeKey, type WalledFoeDef, type WalledMob } from './walled294.ts'; // 294차 홍콩 흑월채
 import { XY, YACHT_FOES, isYacht, yachtGuests, yachtReinfAt, type YachtFoeKey, type YachtFoeDef, type YachtMob } from './yacht292.ts'; // 292차 두바이 사라브 호
 import { XMI, MI_FOES, MI_NOTICE, MI_ALERT, miKindOf, type MiFoeKey } from './mafinst.ts'; // 287차 장부회 인스턴스 // 277차 명월빌딩의 원혼 // 231차 검은 장부회
@@ -854,6 +857,8 @@ interface Walker {
   yKey?: YachtFoeKey;
   /** 294차 흑월채의 조직원 (제 말만) */
   wlKey?: WalledFoeKey;
+  /** 295차~ 도시 인스턴스의 적 (cityinst — 제 이름 · 제 말) · 다시 일어선 것 (경험치 · 돈 없음) */
+  ciKey?: string; ciRe?: boolean;
   /** 293차 테메나크 임무: 무리(종류 — 제 말) · 의뢰인 · 실종자(몇째 사람) · 두목 */
   tmSq?: 'patrol' | 'robber' | 'amb' | 'held'; tmClient?: boolean; tmLost?: number; tmLead?: boolean; tmCallT?: number;
   /** 275차: 장부회 일감의 표적이 범죄자다 (다른 조직의 수금책 · 장부를 빼돌린 운전기사 · 판돈을 들고 튄 브로커) — 쓰러뜨려도 · 그 돈을 주워도 악업 없음 */
@@ -969,6 +974,8 @@ export interface WorldHooks {
   woke?(kind: 'heat' | 'cold' | 'hazard'): void;
   /** 277차 인스턴스: 원혼 하나가 흩어졌다 · 오르는 계단에 섰다 */
   instKill?(id: string): void;
+  /** 295차 인스턴스의 밟는 자리 (촛대 · 석판 · 해골 …) — false 면 다음에 다시 */
+  instMark?(id: string): boolean | void;
   instStair?(dir: 'up'): void;
   /** 287차 사채 금고 앞에 섰다 */
   miVault?(): boolean;
@@ -9127,6 +9134,7 @@ export class WorldScene {
     }
     if (w.yKey) { const X = XY[lang()], pool = hitter ? X.bark[w.yKey] : X.hurt; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); return; } // 292차 사라브 호: 제 말만
     if (w.wlKey) { const X = XW[lang()], pool = hitter ? X.bark[w.wlKey] : X.hurt; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); return; } // 294차 흑월채: 제 말만
+    if (w.ciKey) { const X = ciOf(this.zone.interior?.inst?.id)?.X[lang()], pool = X && (hitter || w.mdef ? X.bark[w.ciKey] : X.hurt); if (pool?.length) this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); return; } // 295차~
     if (w.pitKey) { const X = XPIT[lang()], pool = hitter ? X.bark[w.pitKey] : X.hurt; this.bubble(w, pool[Math.floor(Math.random() * pool.length)]); return; } // 288차 얼음 밑 링: 제 말만 (마피아 · 불량배 말을 하던 것)
     const L = t() as unknown as Record<string, string[] | Record<string, string[]>>;
     const crook = w.kind === 'thug';
@@ -10383,7 +10391,7 @@ export class WorldScene {
     this.roomBox = null;
     // 밤이면 창밖이 어둡고 실내등이 따뜻하다 (들어갈 때의 방콕 시각)
     const { h: hh, m: mm } = bangkokClock();
-    const nightIn = this.realm === 'hell' || info.kind === 'ghost' || (info.kind === 'pit' && (info.inst?.floor ?? 0) > 0) || info.kind === 'yacht' || (info.kind === 'walled' && (info.inst?.floor ?? 0) === 0) || (this.realm !== 'heaven' && nightFactor(hh, mm) > 0.5); // 277차 명월빌딩은 늘 그 밤
+    const nightIn = this.realm === 'hell' || info.kind === 'ghost' || (info.kind === 'pit' && (info.inst?.floor ?? 0) > 0) || info.kind === 'yacht' || (info.kind === 'walled' && (info.inst?.floor ?? 0) === 0) || !!ciKind(info.kind)?.night(info.inst?.floor ?? 0) || (this.realm !== 'heaven' && nightFactor(hh, mm) > 0.5); // 277차 명월빌딩은 늘 그 밤
     // 32차: 경계의 해변은 긴 해변이라 거리처럼 덩어리로 끝없이 그린다 (stream)
     if (info.kind !== 'shore') {
       const room = drawRoom(this.zone, nightIn);
@@ -10768,6 +10776,7 @@ export class WorldScene {
     if (isPit(I.id)) { this.pitSpawn(I); return; } // 288차 얼음 밑 링
     if (isYacht(I.id)) { this.yachtSpawn(I); return; } // 292차 사라브 호
     if (isWalled(I.id)) { this.walledSpawn(I); return; } // 294차 흑월채
+    { const cd = ciOf(I.id); if (cd) { this.ciSpawn(cd, I); return; } } // 295차~
     for (const m of I.mobs) {
       const def = GHOSTS[m.key]; if (!def) continue;
       const spot = walkable(this.zone, m.i, m.j) ? [m.i, m.j] as [number, number] : this.nearestWalkable(m.i, m.j);
@@ -10811,7 +10820,7 @@ export class WorldScene {
     const p = this.player; if (!p || this.dead) return;
     const go = (o: Walker) => { o.target = p; o.firstBy = o; o.wait = 0.15 + Math.random() * 0.5; o.repathT = 0; o.path = []; };
     go(w);
-    if (shout && !w.bubble && this.time - this.miShoutAt > 2.5) { this.miShoutAt = this.time; const a = w.yKey ? XY[lang()].spot : w.wlKey ? XW[lang()].spot : w.pitKey ? XPIT[lang()].spot : this.miTmRaid() ? X294[lang()].spot : XMI[lang()].spot; this.bubble(w, a[Math.floor(Math.random() * a.length)], true); } // 말풍선이 한꺼번에 겹치지 않게
+    if (shout && !w.bubble && this.time - this.miShoutAt > 2.5) { this.miShoutAt = this.time; const a = w.yKey ? XY[lang()].spot : w.wlKey ? XW[lang()].spot : w.ciKey ? ciOf(this.zone.interior?.inst?.id)?.X[lang()].spot ?? [] : w.pitKey ? XPIT[lang()].spot : this.miTmRaid() ? X294[lang()].spot : XMI[lang()].spot; this.bubble(w, a[Math.floor(Math.random() * a.length)], true); } // 말풍선이 한꺼번에 겹치지 않게
     if (this.wDeafT > 0) return; // 294차 흑월채 옥상: 비행기가 지나가는 동안은 곁의 놈도 듣지 못한다
     for (const o of this.blWs) if (o !== w && o.bl === 'minst' && o.down <= 0 && !o.target && Math.hypot(o.x - w.x, o.y - w.y) <= MI_ALERT) go(o);
   }
@@ -11096,6 +11105,160 @@ export class WorldScene {
       g.poly(pts).fill({ color: 0x060a14, alpha: al * fade });
     }
   }
+  // ───── 295차~ 도시 인스턴스의 공통 (cityinst.ts) ─────
+  /** 층의 적을 세운다 (사람 · 유골) */
+  private ciSpawn(d: CiDef, I: NonNullable<NonNullable<Zone['interior']>['inst']>) {
+    this.markIn.clear();
+    for (const m of I.mobs) this.ciFoe(d, m, {});
+    this.instBarkT = 3 + Math.random() * 3;
+    if (d.id === OSS_ID) this.ossInit(I);
+  }
+  /** 적 하나 — at: 정해진 자리에 · hpK: 체력 몫 · rush: 곧장 덤빈다 · re: 다시 일어선 것 (경험치 · 돈 없음) */
+  private ciFoe(d: CiDef, m: CiMob, o: { at?: [number, number]; hpK?: number; rush?: boolean; re?: boolean }): Walker | null {
+    const def = d.foes[m.key]; if (!def) return null;
+    const want: [number, number] = o.at ? [Math.floor(o.at[0]), Math.floor(o.at[1])] : [m.i, m.j];
+    const spot = walkable(this.zone, want[0], want[1]) ? want : this.nearestWalkable(want[0], want[1]);
+    if (!spot) return null;
+    const X = d.X[lang()], p = this.player, fl = this.zone.interior?.inst?.floor ?? 0;
+    let w: Walker;
+    if (def.mon) { w = this.makeMonster(def.mon, spot[0], spot[1]); w.title = X.title[m.key]; }
+    else {
+      this.prioDress = true;
+      w = this.makeWalker(d.look(def, m.key, m.i * 7 + m.j * 13 + m.key.length), spot[0], spot[1], 'thug', def.wp, def.armor ?? []);
+      this.prioDress = false;
+      w.gang = (def.gang ?? 'mafia') as Walker['gang'];
+      w.maxHp = w.hp = def.hp; w.speed = def.speed; if (def.size) w.size = def.size;
+      w.hardDmg = def.dmg; w.hardRate = def.rate; w.bl = 'minst'; w.title = X.title[m.key];
+    }
+    this.instPow(w, fl, 1);
+    if (o.hpK) w.hp = Math.round(w.maxHp * o.hpK);
+    w.instId = m.id; w.ciKey = m.key; w.ciRe = o.re;
+    w.home = [spot[0], spot[1]]; w.wait = def.mon ? w.wait : 1e9; w.target = null; w.path = [];
+    w.dir = p ? dirFromTile(p.x - w.x, p.y - w.y, 'sw') : 'sw';
+    this.walkers.push(w); if (!def.mon) this.blWs.push(w);
+    if (o.rush && p && !this.dead) { w.target = p; w.firstBy = w; w.wait = 0.4 + Math.random() * 0.6; w.repathT = 0; }
+    return w;
+  }
+  /** 밟는 자리: 촛대(c…)는 지나가기만 해도 · 읽는 것은 멈춰 서고 곁에 나를 쫓는 놈이 없을 때 */
+  private markIn = new Set<string>();
+  private ciMarkTick(marks: { id: string; i: number; j: number; r?: number }[]) {
+    const p = this.player;
+    for (const m of marks) {
+      if (Math.hypot(p.x - m.i, p.y - m.j) > (m.r ?? 0.9)) { this.markIn.delete(m.id); continue; }
+      if (this.markIn.has(m.id) || this.time < 0.6) continue;
+      if (!m.id.startsWith('c') && (p.path.length || p.target || this.walkers.some((w) => w.target === p && w.down <= 0 && !!w.instId && Math.hypot(w.x - p.x, w.y - p.y) < 7))) continue;
+      if (this.hooks.instMark?.(m.id) !== false) this.markIn.add(m.id);
+    }
+  }
+  // ───── 295차 파리 납골당: 어둠 · 촛대 · 다시 일어서는 유골 ─────
+  private osLit = new Set<string>();
+  private osAll = false;
+  /** 흩어져 있는 유골: 다시 일어설 때까지 · 바닥의 뼈 그림 */
+  private osFallen: { id: string; key: string; x: number; y: number; t: number; g: Graphics }[] = [];
+  private osHint = false;
+  private osDarkS: Sprite | null = null;
+  private osDarkC: HTMLCanvasElement | null = null;
+  private osDarkT = 0;
+  private osFlameG: Graphics | null = null;
+  private osGlow: Sprite[] = [];
+  private osFullK = 0;
+  private osCandles() { return (this.zone.interior?.inst?.marks ?? []).filter((m) => m.id.startsWith('c')); }
+  private ossInit(I: NonNullable<NonNullable<Zone['interior']>['inst']>) {
+    this.osLit = new Set(I.on ?? []); this.osFallen = []; this.osHint = false; this.osGlow = [];
+    this.osAll = this.osCandles().every((c) => this.osLit.has(c.id)); this.osFullK = this.osAll ? 1 : 0;
+    for (const c of this.osCandles()) if (this.osLit.has(c.id)) this.ossGlowAt(c);
+  }
+  private ossGlowAt(c: { i: number; j: number }) {
+    const s = new Sprite(this.glowTex()), [x, y] = iso(c.i, c.j);
+    s.anchor.set(0.5); s.blendMode = 'add'; s.eventMode = 'none'; s.tint = 0xffb45a; s.position.set(x, y - 34); s.scale.set(1.9); s.alpha = 0.42; s.zIndex = c.i + c.j + 0.6;
+    this.objects.addChild(s); this.osGlow.push(s);
+  }
+  /** 이 자리에 촛불이 닿는가 */
+  private ossBright(x: number, y: number) { return this.osAll || this.osCandles().some((c) => this.osLit.has(c.id) && Math.hypot(c.i - x, c.j - y) <= OSS_LIGHT); }
+  /** 촛대에 불이 붙었다 — 둘레에 흩어진 유골은 함께 눕는다 · 층의 촛대가 다 켜졌는지 돌려준다 */
+  ossLight(id: string): boolean {
+    const c = this.osCandles().find((m) => m.id === id); if (!c) return false;
+    if (!this.osLit.has(id)) { this.osLit.add(id); this.ossGlowAt(c); this.burst(c.i, c.j, 0xffc46a, 22); sfx.flame(this.spotOf({ x: c.i, y: c.j } as Walker)); }
+    this.osAll = this.osCandles().every((m) => this.osLit.has(m.id));
+    const rest = this.osFallen.filter((f) => this.ossBright(f.x, f.y));
+    this.osFallen = this.osFallen.filter((f) => !rest.includes(f));
+    for (const f of rest) { this.burst(f.x, f.y, 0xe8dcc0, 12); f.g.alpha = 0.6; this.hooks.instKill?.(f.id); }
+    return this.osAll;
+  }
+  ossState() { return { lit: [...this.osLit], all: this.osAll, fallen: this.osFallen.map((f) => ({ id: f.id, t: Math.round(f.t * 10) / 10 })) }; }
+  /** 유골이 쓰러졌다: 어둠이면 흩어진 채 기다린다(true — 장부에 적지 않는다) · 빛 안이면 눕는다 */
+  private ossFall(w: Walker): boolean {
+    if (this.zone.interior?.inst?.id !== OSS_ID || !ossBone(w.ciKey) || !w.instId || w.instId.startsWith('R')) return false;
+    if (this.ossBright(w.x, w.y)) return false;
+    const g = new Graphics(), [x, y] = iso(w.x, w.y); g.eventMode = 'none';
+    for (let q = 0; q < 9; q++) { const a = Math.random() * 6.28, r = 3 + Math.random() * 13, bx = Math.round(x + Math.cos(a) * r), by = Math.round(y + Math.sin(a) * r * 0.5); g.rect(bx - 3, by, 7, 2).fill(0xcfc3a4); g.rect(bx - 4, by - 1, 2, 4).fill(0xdcd2ba); g.rect(bx + 3, by - 1, 2, 4).fill(0xb9ac8b); }
+    g.rect(x - 3, y - 7, 7, 6).fill(0xdcd2ba); g.rect(x - 2, y - 5, 2, 2).fill(0x1e1610); g.rect(x + 1, y - 5, 2, 2).fill(0x1e1610);
+    g.zIndex = w.x + w.y - 0.6; this.objects.addChild(g);
+    this.osFallen.push({ id: w.instId, key: w.ciKey!, x: w.x, y: w.y, t: OSS_RISE[0] + Math.random() * (OSS_RISE[1] - OSS_RISE[0]), g });
+    if (!this.osHint) { this.osHint = true; this.hooks.notice(XO[lang()].riseHint); }
+    return true;
+  }
+  /** 틀린 이름을 불렀다: 해골 둘레에서 n이 일어선다 (장부에 없는 것들 — 다시 일어서지 않는다) */
+  ossWrong(n: number) {
+    const d = ciOf(OSS_ID), p = this.player; if (!d || !p) return;
+    for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 1.5 + 0.2; const w = this.ciFoe(d, { id: `R${k}`, key: k === 0 ? 'old' : 'skel', i: 0, j: 0 }, { at: [p.x + Math.cos(a) * 3.4, p.y + Math.sin(a) * 3.4], rush: true, re: true }); if (w) this.burst(w.x, w.y, 0xcfc3a4, 14); }
+    sfx.impact('blunt', this.spotOf(p), false, 'bones');
+  }
+  /** 이름을 되찾은 이: 반쯤 비친 사람이 해골 곁에 서서 한마디 하고 옅어진다 */
+  ossSoul(name: string, lines: string[]) {
+    const m = this.zone.interior?.inst?.marks?.find((x) => x.id === 'skull'); if (!m) return;
+    const spot = this.nearestWalkable(Math.floor(m.i) + 1, Math.floor(m.j)); if (!spot) return;
+    const look = this.npcLook('passer'); look.cols = { ...(look.cols ?? {}), 3: '#c8d4e8', 9: '#c8d4e8', 4: '#a8b4c8' };
+    const w = this.makeWalker(look, spot[0], spot[1], 'soul');
+    w.mut = 'yguest'; w.title = name; w.speed = 0; w.wait = 1e9; w.maxHp = w.hp = 99999; w.sprite.alpha = 0; w.baseTint = 0xc8dcff; w.home = [spot[0], spot[1]];
+    w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, 'sw');
+    this.walkers.push(w); this.burst(w.x, w.y, 0xe8f0ff, 26);
+    const t0 = this.time;
+    const step = () => { if (w.sprite.destroyed) return; const t = this.time - t0, k = t < 1.2 ? t / 1.2 : t > 9 ? 1 - (t - 9) / 2.4 : 1; if (t > 11.4) { this.removeWalker(w); return; } w.sprite.alpha = 0.62 * k; requestAnimationFrame(step); }; step();
+    lines.slice(0, 2).forEach((s, k) => setTimeout(() => { if (!w.sprite.destroyed) { w.bubble?.destroy(); w.bubble = undefined; this.bubble(w, s, true); } }, 1300 + k * 4000));
+  }
+  private ossTick(dt: number) {
+    const d = ciOf(OSS_ID)!, p = this.player;
+    for (let k = this.osFallen.length - 1; k >= 0; k--) {
+      const f = this.osFallen[k]; f.t -= dt;
+      if (f.t < 1.2) f.g.position.set((Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 1.2); // 일어서기 직전: 뼈가 달그락거린다
+      if (f.t > 0) continue;
+      this.osFallen.splice(k, 1); f.g.destroy();
+      const near = Math.hypot(f.x - p.x, f.y - p.y) < 9, w = this.ciFoe(d, { id: f.id, key: f.key, i: 0, j: 0 }, { at: [f.x, f.y], hpK: OSS_RISE_HP, rush: near, re: true });
+      if (w) { this.burst(w.x, w.y, 0xcfc3a4, 16); sfx.impact('blunt', this.spotOf(w), false, 'bones'); const R = XO[lang()].rise; if (near && !w.bubble) this.bubble(w, R[Math.floor(Math.random() * R.length)]); }
+    }
+    // 불꽃: 켜진 촛대마다 초 셋
+    let g = this.osFlameG; if (!g || g.destroyed) { g = this.osFlameG = new Graphics(); g.eventMode = 'none'; g.zIndex = 1e6 - 4; this.objects.addChild(g); }
+    g.clear();
+    this.osCandles().forEach((c, n) => {
+      if (!this.osLit.has(c.id)) return;
+      const [x, y] = iso(c.i, c.j);
+      for (const [ox, oy, s] of [[-9, -33, 0.85], [0, -36, 1], [9, -32, 0.8]] as const) { const sw = Math.sin(this.time * 9 + n * 2 + ox) * 0.9, hh = (6 + Math.sin(this.time * 13 + ox + n) * 1.2) * s, bx = x + ox, by = y + oy; g!.poly([bx - 1.8 * s, by, bx + 1.8 * s, by, bx + sw, by - hh]).fill({ color: 0xff9a2a, alpha: 0.95 }); g!.poly([bx - 0.9 * s, by, bx + 0.9 * s, by, bx + sw * 0.6, by - hh * 0.6]).fill({ color: 0xfff0b0, alpha: 1 }); }
+    });
+    this.osGlow.forEach((s, n) => { s.alpha = 0.4 + Math.sin(this.time * 6.3 + n * 1.7) * 0.05; });
+    // 어둠: 방 모양대로 덮고, 내 둘레와 켜진 촛대 둘레만 뚫는다 (6분의 1 크기 그림 — 초당 열 번)
+    this.osFullK += ((this.osAll ? 1 : 0) - this.osFullK) * Math.min(1, dt * 0.9);
+    const B = this.roomBox; if (!B) return;
+    const K = 6;
+    if (!this.osDarkS || this.osDarkS.destroyed) {
+      const c = document.createElement('canvas'); c.width = Math.ceil((B.x1 - B.x0) / K) + 2; c.height = Math.ceil((B.y1 - B.y0) / K) + 2;
+      const tx = Texture.from(c); tx.source.scaleMode = 'linear';
+      const s = new Sprite(tx); s.position.set(B.x0, B.y0); s.scale.set(K); s.eventMode = 'none'; s.zIndex = 1e6 - 6;
+      this.osDarkC = c; this.osDarkS = s; this.objects.addChild(s); this.osDarkT = 0;
+    }
+    if ((this.osDarkT -= dt) > 0) return;
+    this.osDarkT = 0.1;
+    const c = this.osDarkC!, q = c.getContext('2d')!, W = this.zone.W, H = this.zone.H;
+    const at = (i: number, j: number, z = 0): [number, number] => { const [x, y] = iso(i, j); return [(x - B.x0) / K, (y - z - B.y0) / K]; };
+    q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, c.width, c.height);
+    q.beginPath(); [at(1, H - 1, -3), at(1, H - 1, 99), at(1, 1, 99), at(W - 1, 1, 99), at(W - 1, 1, -3), at(W - 1, H - 1, -7)].forEach(([x, y], n) => (n ? q.lineTo(x, y) : q.moveTo(x, y))); q.closePath();
+    q.fillStyle = `rgba(5,6,14,${(0.64 - 0.42 * this.osFullK).toFixed(3)})`; q.fill();
+    q.globalCompositeOperation = 'destination-out';
+    const hole = (x: number, y: number, r: number, a: number) => { q.save(); q.translate(x, y); q.scale(1, 0.62); const gr = q.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(0.55, `rgba(0,0,0,${a * 0.72})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = gr; q.beginPath(); q.arc(0, 0, r, 0, Math.PI * 2); q.fill(); q.restore(); };
+    { const [x, y] = at(p.x, p.y, 20); hole(x, y, (3.6 + Math.sin(this.time * 5) * 0.1) * TW / 2 / K * 1.45, 0.86); }
+    for (const m of this.osCandles()) if (this.osLit.has(m.id)) { const [x, y] = at(m.i, m.j, 16); hole(x, y, (OSS_LIGHT + 0.6 + Math.sin(this.time * 4 + m.i) * 0.12) * TW / 2 / K * 1.42, 0.97); }
+    this.osDarkS.texture.source.update();
+  }
   // ───── 293차 테메나크 임무: 순찰의 무리 · 매장 강도 · 요인 습격조 · 실종자를 붙잡은 놈들 · 의뢰인 · 실종자 ─────
   private tmWs: Walker[] = [];
   private tmClientW: Walker | null = null;
@@ -11233,11 +11396,13 @@ export class WorldScene {
     if (isPit(I.id)) this.pitFanTick(dt); // 288차 링 층의 관중
     if (isYacht(I.id) || isWalled(I.id)) this.yachtGuestTick(dt); // 292차 사라브 호의 손님 · 294차 흑월채의 주민
     if (isWalled(I.id)) this.walledPlaneTick(dt, I.floor); // 294차 흑월채 옥상의 비행기
+    if (I.id === OSS_ID) this.ossTick(dt); // 295차 파리 납골당의 어둠
+    if (I.marks) this.ciMarkTick(I.marks);
     if ((this.instBarkT -= dt) <= 0) {
       this.instBarkT = 6 + Math.random() * 7;
       const near = this.walkers.filter((w) => w.instId && w.down <= 0 && !w.bubble && Math.hypot(w.x - p.x, w.y - p.y) < 9);
       const w = near[Math.floor(Math.random() * near.length)];
-      const lines = w?.yKey ? XY[lang()].bark[w.yKey] : w?.wlKey ? XW[lang()].bark[w.wlKey] : w?.pitKey ? XPIT[lang()].bark[w.pitKey] : w?.miKey ? (this.miTmRaid() ? X294[lang()].bark[w.miKey] : undefined) ?? XMI[lang()].bark[w.miKey] : w?.mdef ? X277[lang()].bark[w.mdef.key as keyof typeof GHOSTS] : undefined; // 287차 장부회 인스턴스의 적도
+      const lines = w?.yKey ? XY[lang()].bark[w.yKey] : w?.wlKey ? XW[lang()].bark[w.wlKey] : w?.ciKey ? ciOf(I.id)?.X[lang()].bark[w.ciKey] : w?.pitKey ? XPIT[lang()].bark[w.pitKey] : w?.miKey ? (this.miTmRaid() ? X294[lang()].bark[w.miKey] : undefined) ?? XMI[lang()].bark[w.miKey] : w?.mdef ? X277[lang()].bark[w.mdef.key as keyof typeof GHOSTS] : undefined; // 287차 장부회 인스턴스의 적도
       if (w && lines?.length) this.bubble(w, lines[Math.floor(Math.random() * lines.length)]);
     }
     const vt = I.vault; // 287차 사채 금고 앞
@@ -23769,9 +23934,12 @@ export class WorldScene {
       if (this.zone.hell && (w.pdmg ?? 0) > 0) this.hooks.dexKill?.(w.mdef.key); // 217차 도감: 내가 한 대라도 친 괴물
       if (w.mirror) return;
       if (w.instId) { // 277차 인스턴스의 원혼: 경험치는 준 피해만큼 · 노전이 아니라 그 도시의 돈 조금 · 처치를 층 장부에
-        for (const s2 of this.sharesOf(w, by)) this.grantXp(s2, 'hellMonster', mult);
-        const base = w.mdef.key === 'ghManager' ? rand(160, 260) : rand(14, 30);
-        this.dropCoin(w.x, w.y, Math.max(1, Math.round(base * realDropCfg(cityOfZone(this.zone)).cashMul)), false);
+        if (!w.ciRe) { // 295차: 다시 일어선 유골은 경험치 · 돈이 없다
+          for (const s2 of this.sharesOf(w, by)) this.grantXp(s2, 'hellMonster', mult);
+          const base = w.mdef.key === 'ghManager' ? rand(160, 260) : rand(14, 30);
+          this.dropCoin(w.x, w.y, Math.max(1, Math.round(base * realDropCfg(cityOfZone(this.zone)).cashMul)), false);
+        }
+        if (w.ciKey && this.ossFall(w)) return; // 295차: 어둠 속의 유골은 흩어진 채 기다린다
         this.hooks.instKill?.(w.instId);
         return;
       }

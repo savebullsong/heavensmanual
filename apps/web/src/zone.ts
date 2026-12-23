@@ -181,7 +181,7 @@ export interface InteriorInfo {
   doors?: { i: number; j: number; dept: number }[]; // 53차 지붕 빌딩 복도 왼쪽 벽의 문 (i, j = 문 앞에 서는 칸)
   wallI?: number; // 53차: 뒤(j=1) 벽이 어디까지 서는지 (빈 하늘 위로 벽이 떠 있지 않게)
   /** 277차 인스턴스의 한 층 (명월빌딩): 층 번호 · 오르는 계단 앞 칸 · 서윤 자리 · 아직 서 있는 원혼 */
-  inst?: { id: string; floor: number; up?: { i: number; j: number }; npc?: { i: number; j: number }; /** 287차 사채 금고 앞 칸 */ vault?: { i: number; j: number }; mobs: { id: string; key: string; i: number; j: number }[] };
+  inst?: { id: string; floor: number; up?: { i: number; j: number }; npc?: { i: number; j: number }; /** 287차 사채 금고 앞 칸 */ vault?: { i: number; j: number }; /** 295차 밟는 자리(촛대 · 석판 …)와 그중 이미 켜진 것 */ marks?: { id: string; i: number; j: number; r?: number }[]; on?: string[]; mobs: { id: string; key: string; i: number; j: number }[] };
   hellFloor?: number; // 88차: 지옥 몇 층의 방인지 (속죄의 회당 사제가 층마다 남 · 여 번갈아)
   style?: string; // 120차 업종별 실내 (watch · jewel · optic · tailor · boutique · gadget · travel / pizza · jp · kbbq)
   loc?: 'th' | 'ko' | 'zh'; // 120차 현실 도시의 실내: 벽에 쓴 글은 그 나라 말로만 (방콕 태국어 · 서울 한국어 · 홍콩 한자와 영어)

@@ -21,6 +21,7 @@ import { drawFurn287, EXTRA287, drawMiWalls } from './mafinst.ts'; // 287차 장
 import { drawFurn288, EXTRA288, drawPitWalls } from './pit288.ts'; // 288차 방콕 얼음 밑 링 (지하 격투장)
 import { drawFurn292, EXTRA292, drawYachtWalls } from './yacht292.ts'; // 292차 두바이 사라브 호
 import { drawFurn294, EXTRA294, drawWalledWalls } from './walled294.ts'; // 294차 홍콩 흑월채
+import { ciKind, ciDrawFurn, CI_FLOORS, CI_EXTRA } from './cityinsts.ts'; // 295차~ 도시 인스턴스 (파리 납골당 …)
 export { BESK_LOOK };
 
 const TI = Object.fromEntries(TYPES.map((t, k) => [t, k])) as Record<(typeof TYPES)[number], number>;
@@ -2215,7 +2216,7 @@ export function drawRoom(z: Zone, night: boolean): RoomDraw {
   const minX = (0 - H) * (TW / 2) - 8, maxX = W * (TW / 2) + 8;
   const minY = -WALL - 20, maxY = (W + H) * (TH / 2) + 8;
   const { c, g, P, poly, texts } = painter(minX, minY, maxX - minX, maxY - minY);
-  const [fa, fb] = FLOORS[info.floor] ?? FLOORS.wood;
+  const [fa, fb] = FLOORS[info.floor] ?? CI_FLOORS[info.floor] ?? FLOORS.wood, ciD = ciKind(info.kind);
   // 바닥 (1..W-1 × 1..H-1)
   for (let j = 1; j < H - 1; j++)
     for (let i = 1; i < W - 1; i++) {
@@ -2228,6 +2229,7 @@ export function drawRoom(z: Zone, night: boolean): RoomDraw {
       if (info.floor === 'cntile') { poly([P(i, j, 0), P(i + 1, j, 0), P(i + 1, j + 0.035, 0), P(i, j + 0.035, 0)], '#5e5852'); poly([P(i, j, 0), P(i + 0.035, j, 0), P(i + 0.035, j + 1, 0), P(i, j + 1, 0)], '#5e5852'); } // 164차 돌 줄눈
       if (info.floor === 'teak') { for (let k = 1; k < 4; k++) poly([P(i, j + k / 4, 0), P(i + 1, j + k / 4, 0), P(i + 1, j + k / 4 + 0.025, 0), P(i, j + k / 4 + 0.025, 0)], '#2a1c12'); const off = ((j * 3 + i) % 4) / 4; poly([P(i + off, j, 0), P(i + off + 0.02, j, 0), P(i + off + 0.02, j + 0.25, 0), P(i + off, j + 0.25, 0)], '#3a2618'); if ((i * 7 + j * 5) % 6 === 0) poly([P(i + 0.2, j + 0.55, 0), P(i + 0.6, j + 0.55, 0), P(i + 0.6, j + 0.6, 0), P(i + 0.2, j + 0.6, 0)], '#bc864e'); } // 292차 요트 티크 갑판: 판 사이 검은 코킹 줄 · 엇갈린 이음매
       if (info.floor === 'ycarpet') { if ((i + j) % 2 === 0) { const c0 = P(i + 0.5, j + 0.5, 0); for (const [dx, dy] of [[0, -3], [3, 0], [0, 3], [-3, 0]] as const) poly([[c0[0] + dx * 0.4, c0[1] + dy * 0.4], [c0[0] + dx, c0[1] + dy * 0.5], [c0[0] + dx * 0.4 + dy * 0.3, c0[1] + dy * 0.2]], '#8a7440', 0.45); } if (i % 6 === 0 || j % 6 === 0) poly([P(i, j + 0.48, 0), P(i + 1, j + 0.48, 0), P(i + 1, j + 0.52, 0), P(i, j + 0.52, 0)], '#2a3050', 0.6); } // 292차 카지노 살롱 융단: 남색 · 은은한 금빛 네잎 무늬 · 큰 칸 줄
+      if (ciD?.drawTile) ciD.drawTile(info.floor, i, j, P, poly); // 295차
       if (info.floor === 'hkslab') { // 294차 골목 바닥: 판 줄눈 · 금 · 고인 물웅덩이(천장 불빛이 비친다) · 기름 얼룩 · 배수구
         if (i % 3 === 0) poly([P(i, j, 0), P(i + 0.03, j, 0), P(i + 0.03, j + 1, 0), P(i, j + 1, 0)], '#56524a');
         if (j % 3 === 0) poly([P(i, j, 0), P(i + 1, j, 0), P(i + 1, j + 0.03, 0), P(i, j + 0.03, 0)], '#56524a');
@@ -2327,6 +2329,7 @@ export function drawRoom(z: Zone, night: boolean): RoomDraw {
   if (k === 'pit') drawPitWalls({ g, P, poly, W, H, info, WALL, night }); // 288차 얼음 밑 링의 벽
   if (k === 'yacht') drawYachtWalls({ g, P, poly, W, H, info, WALL, night }); // 292차 사라브 호의 벽
   if (k === 'walled') drawWalledWalls({ g, P, poly, W, H, info, WALL, night }); // 294차 흑월채의 벽
+  if (ciD) ciD.drawWalls({ g, P, poly, W, H, info, WALL, night }); // 295차~
   if (k === 'hhome') {
     // 59차 오두막의 둥근 하늘 창: 왼쪽 벽에 셋, 침대 머리 위 뒤 벽에 하나 — 금테 · 하늘 · 흘러가는 구름 · 창턱
     const round = (wallX: boolean, c: number, z: number) => {
@@ -2387,7 +2390,7 @@ export function drawRoom(z: Zone, night: boolean): RoomDraw {
     onLh(yc - 0.02, yc + 0.02, zc - 14, zc + 14, mixHex(info.trim, '#000000', 0.15)); onLh(yc - 0.5, yc + 0.5, zc - 0.6, zc + 0.6, mixHex(info.trim, '#000000', 0.15));
   }
   for (let y = 3; y < H - 2; y += 3) {
-    if (k === 'hpalace' || k === 'hprison' || k === 'hhome' || k === 'hdept' || k === 'airport' || k === 'ghost' || k === 'pit' || k === 'yacht' || k === 'walled' || (k === 'minst' && !!info.inst?.id.startsWith('mi:casino') && info.inst.floor === 1) || info.haus || info.attic) break; // 288차 얼음 밑 링(1층은 골함석 벽 · 지하는 창이 없다) · 지하 도박장도 창 없이 // 277차 명월빌딩은 제 창(판자 · 금 간 유리)으로 // 188차 파리 집 · 지붕 밑 방은 제 창으로 // 85차: 국 방은 아치 하늘 창(아래) · 53차: 지붕 빌딩 왼쪽 벽은 문 열 개 · 감옥은 창이 없다
+    if (k === 'hpalace' || k === 'hprison' || k === 'hhome' || k === 'hdept' || k === 'airport' || k === 'ghost' || k === 'pit' || k === 'yacht' || k === 'walled' || !!ciD || (k === 'minst' && !!info.inst?.id.startsWith('mi:casino') && info.inst.floor === 1) || info.haus || info.attic) break; // 288차 얼음 밑 링(1층은 골함석 벽 · 지하는 창이 없다) · 지하 도박장도 창 없이 // 277차 명월빌딩은 제 창(판자 · 금 간 유리)으로 // 188차 파리 집 · 지붕 밑 방은 제 창으로 // 85차: 국 방은 아치 하늘 창(아래) · 53차: 지붕 빌딩 왼쪽 벽은 문 열 개 · 감옥은 창이 없다
     if (k === 'church') { winL(y, y + 1, 34, 86, night ? '#3a2a5a' : '#c94a6a'); winL(y + 0.3, y + 0.7, 40, 80, night ? '#2a3a6a' : '#4a8ac9'); }
     else if (k === 'mosque') { winL(y, y + 1, 30, 76); poly([P(1, y, 76), P(1, y + 1, 76), P(1, y + 0.5, 88)], mixHex(info.trim, '#000000', 0.3)); }
     else if (k === 'bank' && y < 5.5) continue; // 49차: 금고문 자리
@@ -2674,7 +2677,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
   }
   const { i, j, w, d, h } = f;
   const i1 = i + w, j1 = j + d;
-  const extra = EXTRA120[f.kind] ?? EXTRA164[f.kind] ?? EXTRA200[f.kind] ?? EXTRA277[f.kind] ?? EXTRA287[f.kind] ?? EXTRA288[f.kind] ?? EXTRA292[f.kind] ?? EXTRA294[f.kind] ?? (f.kind === 'cwall' ? (f.v === 2 ? 44 : 8) : f.kind === 'bossdesk' ? 26 : f.kind === 'clonepod' || f.kind === 'podshell' ? 30 : f.kind === 'labconsole' ? 18 : f.kind === 'flattv' ? 52 : f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'drawers' ? 16 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'checkin' ? 40 : f.kind === 'ethurn' ? 14 : f.kind === 'gasrange' ? 36 : f.kind === 'cscreen' ? 12 : f.kind === 'cposters' ? 6 : f.kind === 'popcorn' ? 18 : f.kind === 'cseats' ? 4 : f.kind === 'ethshelf' ? 10 : f.kind === 'taxisign' ? 14 : f.kind === 'yakstatue' ? 30 : f.kind === 'hanokgate' || f.kind === 'junkmodel' ? 30 : f.kind === 'orchid' ? 16 : f.kind === 'immig' ? 32 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14);
+  const extra = EXTRA120[f.kind] ?? EXTRA164[f.kind] ?? EXTRA200[f.kind] ?? EXTRA277[f.kind] ?? EXTRA287[f.kind] ?? EXTRA288[f.kind] ?? EXTRA292[f.kind] ?? EXTRA294[f.kind] ?? CI_EXTRA[f.kind] ?? (f.kind === 'cwall' ? (f.v === 2 ? 44 : 8) : f.kind === 'bossdesk' ? 26 : f.kind === 'clonepod' || f.kind === 'podshell' ? 30 : f.kind === 'labconsole' ? 18 : f.kind === 'flattv' ? 52 : f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'drawers' ? 16 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'checkin' ? 40 : f.kind === 'ethurn' ? 14 : f.kind === 'gasrange' ? 36 : f.kind === 'cscreen' ? 12 : f.kind === 'cposters' ? 6 : f.kind === 'popcorn' ? 18 : f.kind === 'cseats' ? 4 : f.kind === 'ethshelf' ? 10 : f.kind === 'taxisign' ? 14 : f.kind === 'yakstatue' ? 30 : f.kind === 'hanokgate' || f.kind === 'junkmodel' ? 30 : f.kind === 'orchid' ? 16 : f.kind === 'immig' ? 32 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14);
   const minX = (i - j1) * (TW / 2) - 4, maxX = (i1 - j) * (TW / 2) + 4;
   const minY = (i + j) * (TH / 2) - h - extra, maxY = (i1 + j1) * (TH / 2) + 4;
   const { c, g, P, poly, texts } = painter(minX, minY, maxX - minX, maxY - minY);
@@ -5569,7 +5572,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       for (let n = 0; n < 14; n++) { const [lx, ly] = P(i + 0.2 + ((n * 37) % 60) / 100, j + 0.2 + ((n * 53) % 60) / 100, 12 + ((n * 7) % (h - 8))); g.fillStyle = n % 2 ? '#3a7a32' : '#5a9a42'; g.fillRect(Math.round(lx) - 2, Math.round(ly) - 2, 5, 4); }
       break;
     }
-    default: { const fc = { g, P, poly, box, B3, i, j, i1, j1, w, d, h, v: f.v ?? 0, night, info }; if (!drawFurn120(f.kind, fc) && !drawFurn164(f.kind, fc) && !drawFurn200(f.kind, fc) && !drawFurn277(f.kind, fc) && !drawFurn287(f.kind, fc) && !drawFurn288(f.kind, fc) && !drawFurn292(f.kind, fc) && !drawFurn294(f.kind, fc)) B3(i, j, i1, j1, 0, h, info.trim); } // 120차 · 164차 · 200차 · 277차
+    default: { const fc = { g, P, poly, box, B3, i, j, i1, j1, w, d, h, v: f.v ?? 0, night, info }; if (!drawFurn120(f.kind, fc) && !drawFurn164(f.kind, fc) && !drawFurn200(f.kind, fc) && !drawFurn277(f.kind, fc) && !drawFurn287(f.kind, fc) && !drawFurn288(f.kind, fc) && !drawFurn292(f.kind, fc) && !drawFurn294(f.kind, fc) && !ciDrawFurn(f.kind, fc)) B3(i, j, i1, j1, 0, h, info.trim); } // 120차 · 164차 · 200차 · 277차
   }
   const im = g.getImageData(0, 0, c.width, c.height);
   for (let k2 = 3; k2 < im.data.length; k2 += 4) im.data[k2] = im.data[k2] > 200 ? 255 : im.data[k2] < 30 ? 0 : im.data[k2];
