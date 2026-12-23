@@ -64,7 +64,7 @@ export interface Building {
   /** 60차 3단계: 12층 악마 신전 사도 석상 번호 (0~11) */
   n?: number;
   /** 90차: 이 건물에 거는 광고 화면 (천국 · 지옥 등 손으로 정한 자리) — face L(+j) · R(+i), a 면을 따라 시작 칸, len 폭, z0 아래 높이(px) */
-  mon?: { face: 'L' | 'R'; a: number; len: number; z0?: number };
+  mon?: { face: 'L' | 'R'; a: number; len: number; z0?: number; beam?: number };
   /** 158차: 도시마다 하나 — 옥상 전망대 (위에서 도심을 내려다본다 · 난간 앞 망원경은 추락 위험) */
   citytop?: 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris' | 'dubai';
   /** 160차 파리: 오스만 양식 건물 (크림색 석회석 · 쇠 발코니 · 아연 망사르드 지붕 · 프랑스어 간판) */

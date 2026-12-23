@@ -891,7 +891,7 @@ interface Coin { /** 249차 내가 쓰러지며 떨군 노전 (황혼이 알려 
 interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 130차: 층주 · 필드 보스의 몫 (잠금 열쇠 · 그 판의 번호) — 이번 주기에 다른 판(채널)의 같은 보스 몫을 받은 이는 줍지 못한다 */ b?: string; k?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1; /** 144차 2-2a: 서버가 떨군 더미 (줍기는 서버에게 묻는다) */ sv?: 1; /** 170차: 도둑맞은 돈을 돌려주는 더미 — 주인만 */ r?: 1 }
 /** 144차 2-2a: 서버가 몹을 알릴 때의 이름 (net.ts SRV와 같다) */
 const SRV = '~srv';
-interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string; /** 175차 화면만 따로 고해상도 판 */ hi?: { canvas: HTMLCanvasElement; tex: Texture } }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: Sprite[]; /** 96차 직원 전용 팻말 그림 */ signTex?: Texture; /** 115차: 거리 상가 그림(kit)으로 그린 건물 — 내 곁이면 1층으로 걷어낼 수 있다 */ kit?: boolean; /** 115차: 걷어낸 1층 그림 */ cut?: CutView }
+interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string; /** 175차 화면만 따로 고해상도 판 */ hi?: { canvas: HTMLCanvasElement; tex: Texture } }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: (Sprite | Graphics)[]; /** 96차 직원 전용 팻말 그림 */ signTex?: Texture; /** 115차: 거리 상가 그림(kit)으로 그린 건물 — 내 곁이면 1층으로 걷어낼 수 있다 */ kit?: boolean; /** 115차: 걷어낸 1층 그림 */ cut?: CutView }
 /** 115차 건물 걷어내기: 내 곁 · 나를 가리는 건물의 1층 그림 (원래 높이 그림과 서로 엇갈려 나타나고 사라진다) */
 interface CutView { parts: Sprite[]; base: Texture; a: number; hold: number; used: number; /** 172차: 1층 그림이 나를 가려 비친 정도(1 = 그대로 · 0.35 = 비침)와 마지막으로 가린 때 — 오가며 깜박이지 않게 */ ok?: number; oAt?: number; x: number; y: number; w: number; h: number; cv: HTMLCanvasElement; alpha?: Uint8Array; top: number; ly: number }
 /** 89차 거리 전광판 그림 한 장 (테 포함) — 실제로 보이는 폭(약 110px)의 두 배 */
@@ -1111,7 +1111,7 @@ export interface WorldHooks {
   vibOn?(): boolean;
   awayHeal?(hp: number, max: number): number;
   /** 173차 용병이 가방의 회복 물약을 하나 쓴다 — 회복량 (없으면 0) */
-  mercPotion?(need: number): number;
+  mercPotion?(need: number): { h: number; cd: number } | null; // 286차 cd = 그 회복품을 내가 쓸 때의 다음 간격(ms)
   /** 173차 용병을 눌렀다 (말 걸기) */
   mercTalk?(): void;
   /** 177차 계약하고 처음 부르는가 (거리에 나와 있을 때만 · 물으면 지운다) */
@@ -1316,7 +1316,7 @@ export interface WorldHooks {
   karmaPct(): number;
   fed(who: 'animal' | 'sinner' | 'monster'): boolean;
 }
-export interface Gear { /** 219차: 이승의 총 (힘 · 민첩 · 육격 보정 없이 공격력 × 5) */ realGun?: boolean; /** 218차 지옥의 총: 다음 탄 한 발의 피해 · 총 배수 · 갈래 · 성수 · 불 (탄이 없거나 지옥이 아니면 없다) */ gun?: { rd: number; m: number; c: 'p' | 'r' | 's' | 'm'; holy: boolean; fire: boolean }; /** 217차 육격: 현실의 몸이 한 대에 더하는 것 (육격 하나마다 +1.5) */ bump?: number; /** 88차: 불붙은 근접 무기 (노을의 냄비) — 맞은 상대가 탄다 */ burn?: boolean; /** 146차: 장신구가 더하는 치명타 (퍼센트 포인트) */ crit?: number; /** 50차 등 칸: 위험 지형 피해를 줄이는 비율 · 괴물이 알아채는 거리를 줄이는 비율 */ hazard?: number; quiet?: number; /** 44차 시위에 건 화살의 효과 */ arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain'; atk: number; /** 101차 든 무기의 강화 단계 (악마에게 주는 한 대 배수) */ wenh?: number; def: number; dr?: number; /** 42차: 강화 3단계마다 공격 간격이 짧아진다 (0.98 · 0.96 …) */ haste?: number; ranged: boolean; /** 122차 격투선수 지망생: 맨손이면 발차기가 섞인다 */ kick?: boolean; /** 31차: 쏘는 무기인데 화살·탄약·연료가 없다 (휘둘러 치지 않는다) */ dry?: boolean; /** 231차: 화살 · 탄이 떨어졌다 — 활 · 총을 내리고 맨주먹으로 싸운다 (일부러 뺀 것 · 연료는 아니다) */ fist?: boolean; flame?: boolean; range?: number; rate?: number; /** 35차: 채찍·창 — 근접인데 이만큼 떨어져서 때린다 */ reach?: number; weapon: string | null; armor: string[] }
+export interface Gear { /** 219차: 이승의 총 (힘 · 민첩 · 육격 보정 없이 공격력 × 5) */ realGun?: boolean; /** 218차 지옥의 총: 다음 탄 한 발의 피해 · 총 배수 · 갈래 · 성수 · 불 (탄이 없거나 지옥이 아니면 없다) */ gun?: { rd: number; m: number; c: 'p' | 'r' | 's' | 'm'; holy: boolean; fire: boolean }; /** 217차 육격: 현실의 몸이 한 대에 더하는 것 (육격 하나마다 +1.5) */ bump?: number; /** 88차: 불붙은 근접 무기 (노을의 냄비) — 맞은 상대가 탄다 */ burn?: boolean; /** 146차: 장신구가 더하는 치명타 (퍼센트 포인트) */ crit?: number; /** 50차 등 칸: 위험 지형 피해를 줄이는 비율 · 괴물이 알아채는 거리를 줄이는 비율 */ hazard?: number; quiet?: number; /** 44차 시위에 건 화살의 효과 */ arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain'; atk: number; /** 101차 든 무기의 강화 단계 (악마에게 주는 한 대 배수) */ wenh?: number; def: number; dr?: number; /** 42차: 강화 3단계마다 공격 간격이 짧아진다 (0.98 · 0.96 …) */ haste?: number; /** 286차: 권속에게 얹는 내 공속 (무기 강화 · 장신구 — 쌍검 몫은 빼고) */ fHaste?: number; ranged: boolean; /** 122차 격투선수 지망생: 맨손이면 발차기가 섞인다 */ kick?: boolean; /** 31차: 쏘는 무기인데 화살·탄약·연료가 없다 (휘둘러 치지 않는다) */ dry?: boolean; /** 231차: 화살 · 탄이 떨어졌다 — 활 · 총을 내리고 맨주먹으로 싸운다 (일부러 뺀 것 · 연료는 아니다) */ fist?: boolean; flame?: boolean; range?: number; rate?: number; /** 35차: 채찍·창 — 근접인데 이만큼 떨어져서 때린다 */ reach?: number; weapon: string | null; armor: string[] }
 
 /** 87차 택시 기사 차림 (서울: 남색 점퍼 · 방콕: 하늘색 셔츠) */
 function cabLook(seoul: boolean, hk = false, paris = false, nyc = false, dubai = false): Look {
@@ -3116,7 +3116,7 @@ export class WorldScene {
   private monCv: HTMLCanvasElement | null = null;
   private monTex: Texture | null = null;
   private monKey = '';
-  private monitorFor(b: Building): Sprite[] | null {
+  private monitorFor(b: Building): (Sprite | Graphics)[] | null {
     if (this.zone.interior) return null;
     let sp: MonSpec | undefined = b.mon; // 90차: 손으로 정한 자리 (천국 영화관 · 서점 · 동물원 앞 광고판)
     if (!sp) {
@@ -3134,7 +3134,8 @@ export class WorldScene {
     // 왼쪽 위 꼭짓점 · 가로 방향 (L 면은 오른쪽 아래로, R 면은 오른쪽 위로 읽힌다)
     const [ox, oy] = sp.face === 'L' ? iso(sp.a, j1) : iso(i1, sp.a + sp.len);
     const ux = sp.len * (TW / 2), uy = sp.face === 'L' ? sp.len * (TH / 2) : -sp.len * (TH / 2);
-    const N = Math.ceil(sp.len), out: Sprite[] = [];
+    const N = Math.ceil(sp.len), out: (Sprite | Graphics)[] = [];
+    if (sp.beam !== undefined) out.push(...this.monBeams(sp, ox, oy, ux, uy, z0, zTop, i1, j1)); // 286차: 폐허 위에 세운 광고판의 받침
     for (let k = 0; k < N; k++) {
       const f0 = k / N, fw = MON_CW / N;
       const s = new Sprite(new Texture({ source: src, frame: new Rectangle(Math.round(f0 * MON_CW) * MON_K, 0, Math.round(fw) * MON_K, MON_CH * MON_K) }));
@@ -3145,6 +3146,37 @@ export class WorldScene {
       this.objects.addChild(s);
       out.push(s);
       this.adSprites.push(s);
+    }
+    return out;
+  }
+  /** 286차: 지붕 위 광고판의 받침 — 들쭉날쭉한 폐허 벽 위로 녹슨 H빔 두 개가 솟아 화면을 받치고, 밑에는 가로 보 · 사이엔 엇갈린 버팀대 · 꼭대기엔 붉은 항공등.
+   *  기둥마다 그 자리의 앞뒤 순서를 준다 (화면 조각보다 조금 뒤 · 벽보다 앞) */
+  private monBeams(sp: MonSpec, ox: number, oy: number, ux: number, uy: number, z0: number, zTop: number, i1: number, j1: number): Graphics[] {
+    const P = (f: number, z: number): [number, number] => [ox + ux * f, oy + uy * f - z];
+    const zAt = (f: number) => (sp.face === 'L' ? sp.a + f * sp.len + j1 : i1 + sp.a + sp.len - f * sp.len) - 0.195;
+    const base = sp.beam ?? z0 - 40, top = zTop + 12, out: Graphics[] = [];
+    // 가로 보 · 버팀대 (두 기둥 사이 — 뒤쪽 기둥의 순서)
+    const br = new Graphics();
+    const lean = (f0: number, f1: number, z: number, th: number, col: number) => { const [ax, ay] = P(f0, z), [bx, by] = P(f1, z); br.poly([ax, ay - th, bx, by - th, bx, by + th, ax, ay + th]).fill({ color: col }); };
+    lean(0.02, 0.98, z0 - 3, 3, 0x2e2824); lean(0.02, 0.98, z0 - 5, 1, 0x4a3e34); // 받침 보 (윗면에 빛)
+    lean(0.06, 0.94, zTop + 3, 2, 0x2a2420);
+    const X = (fa: number, za: number, fb: number, zb: number) => { const [ax, ay] = P(fa, za), [bx, by] = P(fb, zb); br.moveTo(ax, ay).lineTo(bx, by); };
+    X(0.12, base + 8, 0.88, z0 - 8); X(0.88, base + 8, 0.12, z0 - 8);
+    br.stroke({ color: 0x221d1a, width: 2 });
+    { const [rx, ry] = P(0.5, (base + z0) / 2); br.circle(rx, ry, 2.2).fill({ color: 0x3e342c }); } // 버팀대가 만나는 볼트
+    br.zIndex = Math.min(zAt(0.12), zAt(0.88)) - 0.002; br.eventMode = 'none';
+    this.objects.addChild(br); out.push(br);
+    for (const f of [0.12, 0.88]) {
+      const g = new Graphics(), [bx, by] = P(f, base), [, ty] = P(f, top);
+      g.rect(bx - 4, ty, 8, by - ty).fill({ color: 0x3a312b });          // 웨브
+      g.rect(bx - 4, ty, 2, by - ty).fill({ color: 0x7c6550 });          // 빛 받는 플랜지
+      g.rect(bx + 3, ty, 1, by - ty).fill({ color: 0x120f0d });          // 그늘 진 플랜지
+      for (let z = base + 10; z < top - 6; z += 17) { const [, ry] = P(f, z); g.rect(bx - 2, ry, 3, 2 + ((z * 7) % 3)).fill({ color: 0x7a3e1c, alpha: 0.55 }); } // 녹물 자국
+      for (const z of [z0 - 3, zTop + 3]) { const [qx, qy] = P(f, z); g.rect(qx - 5, qy - 3, 10, 6).fill({ color: 0x3a312a }); g.circle(qx - 2.5, qy, 0.9).fill({ color: 0x8a7a66 }); g.circle(qx + 2.5, qy, 0.9).fill({ color: 0x8a7a66 }); } // 볼트 판
+      { const [qx, qy] = P(f, base); g.poly([qx - 6, qy + 2, qx + 6, qy + 2, qx + 4, qy - 3, qx - 4, qy - 3]).fill({ color: 0x1c1816 }); } // 폐허 벽에 박은 밑판
+      { const [lx, ly] = P(f, top + 2); g.circle(lx, ly, 2.6).fill({ color: 0xff3a2a, alpha: 0.95 }); g.circle(lx, ly, 6).fill({ color: 0xff3a2a, alpha: 0.18 }); } // 붉은 항공등
+      g.zIndex = zAt(f) - 0.001; g.eventMode = 'none';
+      this.objects.addChild(g); out.push(g);
     }
     return out;
   }
@@ -11765,14 +11797,15 @@ export class WorldScene {
 
   // ───────── 173차 깃털 용병 (관문 서큐버스 · 배급 서큐버스 · 아큐버스) ─────────
   /** 내 한 대 · 체력 · 피해 감소의 7할 (지금 장비와 능력치로) — 서버도 같은 몫(power.ts MERC_SHARE)을 넉넉히 받는다 */
-  mercStats(hpv = this.mercWalker()?.merc?.hpv ?? 1, pw = this.famShare()): { hp: number; dmg: [number, number]; dr: number; rate: number } {
+  mercStats(hpv = this.mercWalker()?.merc?.hpv ?? 1, pw = this.famShare(), kind = this.mercWalker()?.merc?.kind): { hp: number; dmg: [number, number]; dr: number; rate: number } {
     const g = this.gear;
-    const per = g.atk * 3 + statDamage(this.stats, false), mul = enhDmgMul(g.wenh ?? 0);
+    const fw = kind ? MERC_WEAPON[kind] : 'sword', two = TWO.has(fw); // 286차: 권속이 든 무기(창 · 채찍 · 검 · 활)의 기본 빠르기 — 내가 그 무기를 들 때와 같다 (양손 창은 느린 대신 1.35배)
+    const per = g.atk * 3 + statDamage(this.stats, false), mul = enhDmgMul(g.wenh ?? 0) * (two ? 1.35 : 1);
     return {
       hp: Math.round(Math.max(mercHpOf(hpv, this.rank, per, g.def), this.player.maxHp * FAM_HP_OWNER * Math.sqrt(Math.max(0.3, hpv))) * (1 + FORGE_FX.master * this.forgeT('master'))), // 217차: 주인의 1.6배 아래로는 내려가지 않는다 (계약의 몫 √) · 위조 '권속의 주인' · 177차: 계약 때 굴린 몫 × (영격 기준 + 공격 · 방어) · 181차 몫은 서버가 계약마다 (±40%)
       dmg: [Math.max(1, Math.round((4 + per) * mul * pw)), Math.max(2, Math.round((8 + per) * mul * pw))], // 181차: 계약마다 숨은 성능 7~8할
       dr: Math.round((g.dr ?? 0) * pw),
-      rate: ATK_INTERVAL * (g.haste ?? 1), // 285차: 주인과 같은 빠르기 (예전 1.3배 느려 늘 약해 보였다 — 공격 · 방어 · 회피는 이미 주인과 같다)
+      rate: ATK_INTERVAL * (two ? 1.6 : 1) * (g.fHaste ?? 1) / (1 + this.fv('quick')), // 286차: 그 무기의 기본 빠르기 × 내 공속(무기 강화 · 장신구 · 위조 '빠른 결재') — 예전엔 모두 1.3배 느렸다
     };
   }
   mercWalker(): Walker | null { return this.walkers.find((x) => !!x.merc) ?? null; }
@@ -12788,11 +12821,11 @@ export class WorldScene {
     // 179차 물약: 1.5초마다 · 절반 아래에서 · 한 병 뒤 4.5초 쉬던 것 → 늦게 마셔 쓰러지기 일쑤였다.
     //   싸우는 중엔 6할 아래면 0.5초 안에 마시고(3할 아래면 1.2초 · 그 밖 2.4초 뒤 다음 병) · 싸움 밖에선 4할 아래에서만 (저절로 차니까)
     if ((m.potT -= dt) <= 0) {
-      m.potT = 0.5;
+      m.potT = 0.4; // 286차: 내 자동 회복과 같이 0.4초마다 살핀다
       const at = this.hooks.mercPotAt?.(m.cid) ?? MERC_POT_FIGHT; // 179차: 대화에서 정한 선 (0 = 마시지 않음)
       if (at > 0 && w.down <= 0 && w.hp < w.maxHp * at) { // 181차: 싸울 때든 아니든 정한 선대로 (싸움 밖 4할 상한을 없앴다)
-        const h = (this.hooks.mercPotion?.(w.maxHp - w.hp) ?? 0) * Math.max(1, Math.min(2, w.maxHp / Math.max(1, this.player.maxHp))); // 285차: 권속은 체력이 주인의 1.6배쯤이라 같은 물약으로 덜 찼다 — 체력 몫만큼 (최대 2배)
-        if (h > 0) { w.hp = Math.min(w.maxHp, w.hp + h); this.float(w, `+${Math.round(h)}`, '#8affa0'); this.burst(w.x, w.y, 0x8affa0, 8); if (Math.random() < 0.45 && !w.bubble && !this.famAsleep(w)) this.bubble(w, this.mercLine(w, 'pot')); m.potT = w.hp < w.maxHp * 0.3 ? 0.9 : 1.6; } // 285차: 다음 병까지 조금 빨리 (1.2 · 2.4초 → 0.9 · 1.6초) else m.potT = 6;
+        const pt = this.hooks.mercPotion?.(w.maxHp - w.hp), h = pt?.h ?? 0; // 286차: 회복량은 그 회복품 그대로 (정해진 수치의 50~150%)
+        if (h > 0) { w.hp = Math.min(w.maxHp, w.hp + h); this.float(w, `+${Math.round(h)}`, '#8affa0'); this.burst(w.x, w.y, 0x8affa0, 8); if (Math.random() < 0.45 && !w.bubble && !this.famAsleep(w)) this.bubble(w, this.mercLine(w, 'pot')); m.potT = (pt?.cd ?? 1000) / 1000; } // 286차: 다음 병까지는 내가 같은 회복품을 쓸 때와 같은 간격 (0.8~1.4초 — 예전 1.2 · 2.4초라 늦게 마셔 잘 쓰러졌다) else m.potT = 6;
       }
     }
     // 175차: 권속의 체력은 주인과 같은 빠르기로 찬다 (주인 · 권속 모두 싸움이 끝나고 잠시 뒤 · 휴식처에선 휴식 빠르기) — 피로 · 굶주림 몫은 없다
@@ -17622,7 +17655,7 @@ export class WorldScene {
     const left = ranged || flame ? Math.max(0, Math.floor(this.hooks.ammoLeft?.() ?? 0)) : -1;
     const fist = (r: number) => r + statDamage(this.stats, false) + (g.bump ?? 0);
     return [Math.round(one(4) * enh), Math.round(one(8) * enh), Math.round(this.myCrit() * 10) / 10 /* 254차: 총이어도 보낸다 — 서버는 총엔 쓰지 않고 탄이 떨어진 주먹에 쓴다 */, Math.round(iv * 1000), ranged || flame ? 1 : 0, Math.round(this.myReach() * 10), k, Math.max(0, wk), hg ? 1 : 0, fx,
-      left, Math.round(fist(4)), Math.round(fist(8)), Math.round((ATK_INTERVAL * (g.haste ?? 1) * 1000) / (1 + this.fv('quick'))), Math.round((1 + this.fv('seal')) * 1000) / 1000]; // 254차 [14] 권속의 연서명 (서버의 권속 한 대)
+      left, Math.round(fist(4)), Math.round(fist(8)), Math.round((ATK_INTERVAL * (g.haste ?? 1) * 1000) / (1 + this.fv('quick'))), Math.round((1 + this.fv('seal')) * 1000) / 1000, Math.round(this.mercStats().rate * 1000)]; // 254차 [14] 권속의 연서명 (서버의 권속 한 대) · 286차 [15] 권속의 한 대 간격 (든 무기 × 내 공속)
   }
   /** 254차: 서버가 자리를 비운 몸으로 쏠 때 단계마다의 한 발 (단계가 떨어지면 다음 단계로) */
   private gunPlanNet(): number[] | undefined {

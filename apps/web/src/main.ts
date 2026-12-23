@@ -13947,7 +13947,8 @@ function gear() {
   const tAtk = tw && w?.ranged && !ranged ? 0 : atkBonus(trait(), tw);
   const dr = Object.entries(eq).reduce((s, [, k]) => (!k ? s : s + (itemByKey(k)?.dr ?? 0)), 0);
   const aHaste = Object.entries(eq).reduce((s, [slot, k]) => (slot === 'weapon' || !k || broken(k) ? s : s + (itemByKey(k)?.haste ?? 0)), 0); // 79차 멈춘 손목 시계
-  const hs = Math.max(HASTE_FLOOR, (w?.enh && !dustOff ? enhHaste(w.enh) : 1) * (1 - Math.min(0.3, aHaste)) * (w?.dual && !wBroken ? 0.78 : 1)); // 143차: 모든 공속을 합쳐도 최대 +60% · 146차 쌍검은 번갈아 휘둘러 빠르다
+  const hs = Math.max(HASTE_FLOOR, (w?.enh && !dustOff ? enhHaste(w.enh) : 1) * (1 - Math.min(0.3, aHaste)) * (w?.dual && !wBroken ? 0.78 : 1));
+  const hsF = Math.max(HASTE_FLOOR, (w?.enh && !dustOff ? enhHaste(w.enh) : 1) * (1 - Math.min(0.3, aHaste))); // 143차: 모든 공속을 합쳐도 최대 +60% · 146차 쌍검은 번갈아 휘둘러 빠르다
   const crit = Object.entries(eq).reduce((s, [, k]) => (!k || broken(k) ? s : s + (itemByKey(k)?.crit ?? 0)), 0); // 146차: 치명타를 올리는 장신구
   // 40차: 천 색이 있는 겉옷은 '그림#색'으로 (같은 그림을 물건마다 다른 색으로 입힌다)
   const armor = Object.entries(eq).filter(([slot, k]) => slot !== 'weapon' && !HIDDEN_SLOTS.has(slot) && k && itemByKey(k) && !itemByKey(k).clothes).map(([, k]) => { const it = itemByKey(k as string), sp = it.sprite ?? (k as string); return it.tint ? `${sp}${it.tint}${it.metal ?? ''}` : sp; });
@@ -13959,7 +13960,7 @@ function gear() {
   const lvDef = livingBody() ? (bodyLv() - 1) * BODY_DEF : levelDef(soulRank()); // 217차 레벨 방어: 영격 4마다 1 · 현실은 육격 하나마다 1
   const r0 = hellGun && ranged ? roundsFor(w!.gun!)[0] : undefined; // 다음에 들어갈 탄
   const fistNow = !!w?.ranged && !wBroken && !ranged && !state.unloaded && w.note !== 'fuel'; // 231차: 화살 · 탄이 떨어지면 활 · 총을 내리고 맨주먹으로 (남에게도 맨손으로 보인다)
-  return { realGun: !!w?.gun && !hellGun && ranged && !wBroken, /* 219차: 이승의 총 — 힘 · 민첩 · 육격과 상관없이 총의 공격력만 */ gun: r0 ? { rd: ROUND_DMG[r0.t] ?? 0, m: w!.gun!.m, c: w!.gun!.c, holy: r0.holy, fire: w!.gun!.f === 'fire' } : undefined, bump: livingBody() ? (bodyLv() - 1) * BODY_HIT : 0, burn: !!w?.burn && !wBroken && !w.ranged, hazard: cp?.hazard, quiet: cp?.quiet, arrowFx: ranged && arrowIt ? arrowIt.arrowFx : r0 && w!.gun!.f === 'fire' ? 'fire' : undefined, /* 218차 신호탄총: 맞은 악마가 탄다 */ atk: (wBroken ? 0 : w?.ranged ? (ranged ? eAtk(w) + arrowAtk : 1) : w ? eAtk(w) : 0) + tAtk, kick: trait() === 'fighter' && (!w || wBroken), wenh: wBroken || dustOff ? 0 : w?.enh ?? 0, def: def + lvDef, dr, ranged: ranged && !wBroken, dry: !!w?.ranged && !wBroken && !ranged, fist: fistNow, flame: w?.note === 'fuel', range: w?.range, rate: w?.rate ?? (w?.ranged && w.note !== 'fuel' ? 1.75 : undefined), /* 48차: 활·총은 가장 느린 무기 — 양손 무기(1.6배)보다도 느리게 */ haste: hs < 1 ? hs : undefined, crit: crit || undefined, reach: !wBroken && !w?.ranged ? w?.reach : undefined, weapon: w && !fistNow ? w.sprite ?? w.key : null, armor };
+  return { realGun: !!w?.gun && !hellGun && ranged && !wBroken, /* 219차: 이승의 총 — 힘 · 민첩 · 육격과 상관없이 총의 공격력만 */ gun: r0 ? { rd: ROUND_DMG[r0.t] ?? 0, m: w!.gun!.m, c: w!.gun!.c, holy: r0.holy, fire: w!.gun!.f === 'fire' } : undefined, bump: livingBody() ? (bodyLv() - 1) * BODY_HIT : 0, burn: !!w?.burn && !wBroken && !w.ranged, hazard: cp?.hazard, quiet: cp?.quiet, arrowFx: ranged && arrowIt ? arrowIt.arrowFx : r0 && w!.gun!.f === 'fire' ? 'fire' : undefined, /* 218차 신호탄총: 맞은 악마가 탄다 */ atk: (wBroken ? 0 : w?.ranged ? (ranged ? eAtk(w) + arrowAtk : 1) : w ? eAtk(w) : 0) + tAtk, kick: trait() === 'fighter' && (!w || wBroken), wenh: wBroken || dustOff ? 0 : w?.enh ?? 0, def: def + lvDef, dr, ranged: ranged && !wBroken, dry: !!w?.ranged && !wBroken && !ranged, fist: fistNow, flame: w?.note === 'fuel', range: w?.range, rate: w?.rate ?? (w?.ranged && w.note !== 'fuel' ? 1.75 : undefined), /* 48차: 활·총은 가장 느린 무기 — 양손 무기(1.6배)보다도 느리게 */ haste: hs < 1 ? hs : undefined, fHaste: hsF < 1 ? hsF : undefined, /* 286차: 권속에게 얹을 내 공속(강화 · 장신구) — 쌍검처럼 무기 생김새에서 오는 것은 빼고 */ crit: crit || undefined, reach: !wBroken && !w?.ranged ? w?.reach : undefined, weapon: w && !fistNow ? w.sprite ?? w.key : null, armor };
 }
 /** 실시간으로 남에게 보이는 나 */
 /** 80차: 내 길드 번호 (PK에서 같은 길드를 치지 않게 · 남에게도 알린다) — 로그인 뒤 한 번, 길드 창을 열 때마다 새로 */
@@ -14770,17 +14771,18 @@ function mercAlive(frac: number, guard: boolean, kIn?: string) {
   if (scene === 'shop' && was) { shopMercSync(); shop.compRise(); } // 184차: 가게 안에서 일으키면 그 안의 내 곁에 (밖의 몸은 거리의 내 곁으로)
 }
 /** 용병이 가방의 회복 물약 하나 — 모자란 만큼에 가장 알맞은 것 */
-function mercPotion(need: number): number {
+function mercPotion(need: number): { h: number; cd: number } | null {
   const opts = reflPotions().filter(([, h]) => h > 0);
-  if (!opts.length || need <= 0) return 0;
+  if (!opts.length || need <= 0) return null;
   // 179차: 내 즐겨찾기(★ 빠른 칸)가 먹는 회복 소비품이면 그것부터 · 아니면 가장 싼 것 (예전엔 모자란 만큼에 맞는 것 — 비싼 물약부터 비었다)
   const fav = state.quick ? opts.find(([k]) => k === state.quick) : undefined;
   const q = fav ?? opts.slice().sort((a, b) => (itemByKey(a[0])?.price ?? 0) - (itemByKey(b[0])?.price ?? 0) || a[1] - b[1])[0];
   const bag = state.bag ?? {};
-  if (!(bag[q[0]] > 0)) return 0;
+  if (!(bag[q[0]] > 0)) return null;
   bag[q[0]] -= 1; if (bag[q[0]] <= 0) delete bag[q[0]];
   save(state); renderQuick();
-  return Math.max(1, Math.round(q[1] * healRoll())); // 212차: 권속이 마시는 것도 50~150%
+  const it = itemByKey(q[0]);
+  return { h: Math.max(1, Math.round(q[1] * healRoll())), cd: it ? itemCd(it) : USE_CD_MS }; // 212차: 권속이 마시는 것도 50~150% · 286차: 다음 병까지는 내가 쓸 때와 같은 간격 (회복품마다 0.8~1.4초)
 }
 /** 용병에게 말 걸기: 이야기 · 돌려보내기 */
 async function mercTalk() {
