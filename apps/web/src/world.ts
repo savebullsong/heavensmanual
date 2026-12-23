@@ -4727,7 +4727,7 @@ export class WorldScene {
           const look = randomSoulLook(true);
           look.cols = { ...look.cols, 3: ['#8a8478', '#7a746a', '#9a948a'][k % 3], 4: '#5a564e' }; // 잿빛 수의
           w = this.makeWalker(look, i, j, 'caged');
-          if (k === 3) w.still = 'sit';
+          if (k === 3) w.still = 'lotus'; // 289차: 우리 바닥에 — 책상다리 (의자 자세는 허공에 앉은 것처럼 보였다)
         } else {
           const m = MONSTERS[keys[(k + R(keys.length)) % keys.length]];
           if (!m) continue;
@@ -10884,7 +10884,8 @@ export class WorldScene {
     if (vt) { const on = Math.floor(p.x) === vt.i && Math.floor(p.y) === vt.j; if (!on) this.vaultArmed = true; else if (this.vaultArmed && !p.path.length && this.time > 0.6) { this.vaultArmed = false; if (this.hooks.miVault?.() === false) this.vaultArmed = true; } } // 말을 걸 수 없는 때(다른 대화 중)면 다시 기다린다
     const up = I.up;
     if (!up) return;
-    const onUp = Math.floor(p.x) === up.i && Math.floor(p.y) === up.j;
+    const sr = this.instStairRect(), ti = Math.floor(p.x), tj = Math.floor(p.y);
+    const onUp = (ti === up.i && tj === up.j) || (!!sr && ti >= sr.i0 && ti < sr.i1 && tj >= sr.j0 && tj < sr.j1); // 289차: 구멍 계단은 어느 칸을 밟아도
     if (!onUp) { this.upArmed = true; return; }
     if (this.upArmed && !this.leaving && !p.path.length && this.time > 0.6) { this.upArmed = false; this.leaving = true; this.cancelActs(); setTimeout(() => this.hooks.instStair?.('up'), 0); }
   }
@@ -11068,7 +11069,7 @@ export class WorldScene {
     const DIR4: Dir[] = ['se', 'sw', 'ne', 'nw'];
     for (const so of h.souls) {
       const w = this.makeWalker(soulLook(false, seededRnd(this.zone.id, so.i, so.j)), so.i, so.j, 'soul'); // 277차: 같은 자리 · 같은 사람 (어느 기기에서나)
-      w.still = so.pose === 'stand' ? undefined : so.pose;
+      w.still = so.pose === 'stand' ? undefined : so.pose === 'sit' ? 'lotus' : so.pose; // 289차: 맨땅에 앉은 영혼은 책상다리로 — '앉기' 그림은 의자 · 벤치에 걸터앉는 자세라 땅 위에선 허공 의자(기합 자세)처럼 보였다
       w.dir = DIR4[so.d % 4];
       // 24차: 앉은 영혼은 가까운 모닥불·화톳불을 바라본다 (빌던 이는 악마상 그대로)
       if (so.pose === 'sit' && !so.pray) {
@@ -11091,7 +11092,7 @@ export class WorldScene {
       ew.mut = 'aeth'; ew.title = t().ethPreacher;
       this.walkers.push(ew);
       const ep = this.nearestWalkable(v.i - 3, v.j + 2);
-      if (ep && Math.random() < 0.7) { const eat = this.makeWalker(randomSoulLook(), ep[0], ep[1], 'soul'); eat.still = 'sit'; eat.dir = 'se'; eat.wait = 1e9; eat.speed = 0; eat.maxHp = eat.hp = vHp; eat.mut = 'aethEat'; eat.title = t().ethEater; eat.ethEat = true; this.walkers.push(eat); }
+      if (ep && Math.random() < 0.7) { const eat = this.makeWalker(randomSoulLook(), ep[0], ep[1], 'soul'); eat.still = 'lotus'; /* 289차: 맨땅 — 책상다리 */ eat.dir = 'se'; eat.wait = 1e9; eat.speed = 0; eat.maxHp = eat.hp = vHp; eat.mut = 'aethEat'; eat.title = t().ethEater; eat.ethEat = true; this.walkers.push(eat); }
     }
     this.setupHotel(); // 281차 지옥호텔 손님
     this.ffCheckT = 0.5; // 60차: 반딧불이가 이 층에 와 있을 때면 마을에 띄운다
@@ -12483,7 +12484,9 @@ export class WorldScene {
    */
   escSync(list: { id: number; k: EscK; hp: number; nm?: string; sub?: boolean }[]): { hp: Record<number, number>; down: number[] } {
     const out = { hp: {} as Record<number, number>, down: [] as number[] };
-    const on = !this.zone.interior && !this.zone.hell && this.realm === 'real' && !this.dead;
+    const it = this.zone.interior;
+    // 289차: 인스턴스 안(277차 설계대로 경호원도 함께) · 계약한 사무실(테메나크 · 간판 없는 사무실) 안에서도 — 예전엔 건물 밖에서만 나타났다
+    const on = (!it || !!it.inst || it.kind === 'pguard' || it.kind === 'mafia') && !this.zone.hell && this.realm === 'real' && !this.dead;
     const ids = new Set(list.map((e) => e.id));
     for (const w of [...this.blWs]) {
       if (w.bl !== 'esc' || w.escGone) continue;
@@ -12495,6 +12498,7 @@ export class WorldScene {
         if (path) w.path = path;
         continue;
       }
+      { const e = list.find((x) => x.id === w.escId); if (e && e.hp < w.hp / w.maxHp - 0.02) w.hp = Math.max(1, Math.round(e.hp * w.maxHp)); } // 289차: 다른 곳(인스턴스 안)에서 다친 만큼은 거리의 몸에도
       out.hp[w.escId!] = w.hp / w.maxHp;
     }
     if (!on) return out;
@@ -12505,6 +12509,7 @@ export class WorldScene {
       let at: [number, number] | null = null;
       for (let t0 = 0; t0 < 16 && !at; t0++) { const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 2.5; at = randomWalkTileNear(this.zone, Math.round(p.x + Math.cos(a) * r), Math.round(p.y + Math.sin(a) * r), 2, ['walk', 'soi', 'park', 'lot', 'cross']); }
       at ??= this.nearestWalkable(Math.floor(p.x + 1), Math.floor(p.y + 1));
+      if (it && !it.inst && (it.counter ?? it.clerk)) { const c = it.counter ?? it.clerk!; at = this.nearestWalkable(c.i + (n % 2 ? 1 : -1), c.j + 1) ?? at; } // 289차: 사무실에서 계약하면 창구 곁에서 걸어 나온다
       if (!at) continue;
       this.prioDress = true;
       const w = this.makeWalker(this.escLook(e.k, e.id), at[0], at[1], 'thug', escWeapon(e.k), e.k === 'gdef' ? ['wtint#1c1e22#2a2c31'] : []); // 250차 진압봉 · 253차: 비무장은 맨손 · 호신은 검은 진압봉 · 총기는 권총
@@ -20112,7 +20117,7 @@ export class WorldScene {
     p.hp = Math.min(this.hpCap(), p.hp + n * this.healMul()); // 254차 덧붙인 진단서
     // 213차: '회복' 글자 대신 실제로 찬 수치 (권속처럼 +N) — 212차의 잘 · 덜 들었을 때는 글 대신 빛깔로 (밝은 연두 · 흐린 회록)
     const gain = Math.max(0, Math.round(p.hp - before));
-    this.float(p, `+${gain}`, luck >= HEAL_GOOD ? '#c4ff8a' : luck <= HEAL_WEAK ? '#a4b09a' : '#8affa0');
+    if (gain > 0) this.float(p, `+${gain}`, luck >= HEAL_GOOD ? '#c4ff8a' : luck <= HEAL_WEAK ? '#a4b09a' : '#8affa0');
     this.hooks.hp(p.hp, p.maxHp);
   }
   setInsets(right: number, bottom: number) {
@@ -21621,8 +21626,15 @@ export class WorldScene {
     this.stopWork();
   }
 
+  /** 289차: 인스턴스 층의 '다음 층' 계단 가구 (오르는 칸을 품거나 바로 뒤에 선 것) — 계단을 누르면 오르는 칸으로 · 내려가는 구멍 계단은 어디를 밟아도 */
+  private instStairRect(): { i0: number; j0: number; i1: number; j1: number } | null {
+    const I = this.zone.interior?.inst, up = I?.up; if (!up) return null;
+    const f = this.zone.interior!.furn.find((q) => q.kind.includes('stair') && up.i >= q.i && up.i < q.i + q.w && up.j >= q.j && up.j <= q.j + q.d);
+    return f ? { i0: f.i, j0: f.j, i1: f.i + f.w, j1: f.j + f.d } : null;
+  }
   private walkTo(i: number, j: number) {
     const p = this.player;
+    { const sr = this.instStairRect(), up = this.zone.interior?.inst?.up; if (sr && up && i >= sr.i0 && i < sr.i1 && j >= sr.j0 && j <= sr.j1) { i = up.i; j = up.j; } } // 289차: 계단 그림을 누르면 오르는 칸으로 (막힌 칸 곁에 서서 비비적거려야 오르던 것)
     const from: [number, number] = p.path.length ? p.path[0] : [Math.floor(p.x), Math.floor(p.y)];
     let path: [number, number][] | null = null;
     const h = this.zone.hell, ZW = this.zone.W;

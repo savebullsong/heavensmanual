@@ -1408,6 +1408,7 @@ async function boot() {
     bag: () => { bagTab = 'feather'; if (!document.querySelector('.bag-panel')) toggleBag(); else renderBag(); },
     ext: (m: 'pass' | 'feather') => extendExo(m),
     exoOn: () => exoOn(), exoUntil: () => exoUntil(),
+    hirePanel: () => { void escHirePanel('pg', cityOfZone(outerZone())); }, escs: () => (world as unknown as { walkers: { bl?: string; escGone?: boolean; x: number; y: number }[] } | null)?.walkers.filter((x) => x.bl === 'esc' && !x.escGone).map((x) => [+x.x.toFixed(1), +x.y.toFixed(1)]) ?? [],
   }, k288: { // 288차 시험용: 얼음 밑 링
     st: () => ({ ...pitSave(), ring: pitRing ? { round: pitRing.round, bet: pitRing.bet, odds: pitRing.odds, down: [...pitRing.down] } : null }),
     go: () => { devTp = true; adminGoZone(PIT_ZONE, 'inst'); },
@@ -11789,6 +11790,7 @@ function escHirePanel(mode: 'pg' | 'maf', city: string): Promise<void> {
       if (!escPay(cost, k)) { syncBank(state); warn.hidden = false; const can = Math.floor(state.wallet ?? 0) + (!escMafia(k) && cost >= BIG_PAY ? Math.floor(state.bank ?? 0) : 0); warn.textContent = escMafia(k) && bankCouldPay(cost) ? pick(X254[lang()].mafiaCash) : Y.noMoney.replace('{p}', moneyText(Math.max(1, cost - can))); return; } // 254차: 지갑이 기본
       ecoLog('spend', mode === 'pg' ? 'guard' : 'mafia', cost);
       escAdd(k as Exclude<EscK, 'angel'>, city, 1, { id: escNewId(mode === 'pg' ? sx : 'm'), days, auto: false });
+      escortTick(); // 289차: 계약하면 곧바로 건물 안에서 나타난다 (예전엔 밖으로 나가야 왔다)
       renderHud();
       toast(Y.hired.replace('{tag}', escTag(lang(), k)), 'good');
       clerkThanks(mode === 'pg' ? 'pguard' : 'mafia'); // 259차: 경호 회사 직원 · 사무실 사람도 고맙다고

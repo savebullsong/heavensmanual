@@ -180,7 +180,7 @@ export function drawFurn277(kind: string, c: FCtx): boolean {
       box(i1 - 0.25, j, i1, j1, 0, h, '#6a6862', '#5a5852', '#4a4842');
       quadY(j + 0.05, i + 0.25, i1 - 0.25, 0, h, '#2a2826');
       const n = 8, dep = (j1 - j - 0.1) / n;
-      for (let s = 0; s < n; s++) { const y2 = j1 - s * dep, y0 = y2 - dep, z1 = (s + 1) * 10; box(i + 0.25, y0, i1 - 0.25, y2, 0, z1, '#8a8680', '#6e6a64', '#5a5650'); }
+      for (let s = n - 1; s >= 0; s--) { const y2 = j1 - s * dep, y0 = y2 - dep, z1 = (s + 1) * 10; box(i + 0.25, y0, i1 - 0.25, y2, 0, z1, '#8a8680', '#6e6a64', '#5a5650'); } // 289차: 뒤(높은 단)부터 그린다 — 앞에서부터 그려 높은 뒷단의 앞면이 낮은 단을 덮어 계단이 판자 벽처럼 보이던 것
       for (let s = 0; s < n; s += 2) { const yy = j1 - s * dep - dep / 2; B3(i1 - 0.5, yy - 0.04, i1 - 0.42, yy + 0.04, (s + 1) * 10, (s + 1) * 10 + 26, '#3a3a38'); }
       poly([P(i1 - 0.46, j1 - dep / 2, 36), P(i1 - 0.46, j + dep * 1.5, n * 10 + 26), P(i1 - 0.46, j + dep * 1.5, n * 10 + 29), P(i1 - 0.46, j1 - dep / 2, 39)], '#5a5a56');
       // 비상구 등 (뒤 벽 위)
