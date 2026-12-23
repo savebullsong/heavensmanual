@@ -3610,11 +3610,13 @@ function designateWalled(z: Zone) {
   /** 유리 외벽의 사무 탑 · 백화점은 '낡은 건물 덩어리'가 아니다 (처음엔 유리 빌딩 앞에 철문이 섰다) */
   const tower = (x: Building) => x.cat === 'office' || x.cat === 'hotel' || !!x.glass || ['office', 'mall', 'department_store', 'coworking_space', 'bank'].includes(bKindOf(x));
   const free = (x: Building) => !((x as { pois?: unknown[] }).pois ?? []).length && !x.sign && !x.mafia && !x.rent && !x.centraum && !(x as { inst?: string }).inst && !(x as { citytop?: string }).citytop && !(x as { landmark?: unknown }).landmark && !x.estate && !x.cat?.match(/^(home|condo|estate)$/) && !tower(x);
+  /** 문이 화면에 보이는 앞 두 면(남서 · 남동)에 있는가 — 뒷면이면 건물에 가려 철문도 간판도 안 보인다 */
+  const seen = (b: Building, f: [number, number]) => f[1] >= b.j0 + b.d || f[0] >= b.i0 + b.w;
   /** 둘레 3칸 안에 닿는 다른 건물 수 — 기대어 선 덩어리일수록 많다 */
   const dense = (b: Building) => z.buildings.filter((o) => o !== b && o.i0 < b.i0 + b.w + 3 && o.i0 + o.w > b.i0 - 3 && o.j0 < b.j0 + b.d + 3 && o.j0 + o.d > b.j0 - 3).length;
   const c = z.buildings.map((x, k) => { const f = free(x) && x.w >= 4 && x.d >= 4 && x.w <= 14 && x.d <= 14 ? buildingFront(z, x) : null; return { x, k, f, n: f ? dense(x) : -1 }; })
     .filter((q) => q.f && Math.hypot(q.f[0] - d0.i, q.f[1] - d0.j) >= 16)
-    .sort((a, b) => b.n - a.n || b.x.w * b.x.d - a.x.w * a.x.d || a.x.i0 - b.x.i0)[0];
+    .sort((a, b) => Number(seen(b.x, b.f!)) - Number(seen(a.x, a.f!)) || b.n - a.n || b.x.w * b.x.d - a.x.w * a.x.d || a.x.i0 - b.x.i0)[0];
   if (c) { (c.x as { inst?: string }).inst = WALLED_ID; if (walledSave().found) walledPlate(c.x); }
 }
 /** 찾은 뒤에는 녹슨 철문 위에 검은 달 간판 (한자 이름은 어느 말로 보든 같다) */
