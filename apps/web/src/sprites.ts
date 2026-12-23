@@ -360,6 +360,8 @@ function layerKeys0(look: Look, weapon: string | null, armorIn: string[] = []): 
   const armor = armorIn.map((a) => { const i = a.indexOf('#'); if (i < 0) return a; tints.set(a.slice(0, i), a.slice(i)); return a.slice(0, i); });
   const o = look.outfit ?? 'casual';
   // 대식자: 사람 모습 / 변신한 모습 (머리카락·방어구 없음, 늘 큰 바늘)
+  // 290차: 총을 든 대식자(81차)는 총 든 자세의 몸 + 권총 — 예전엔 언제나 큰 바늘 층이라, 총을 쏘는데(빠른 난사) 바늘을 칼처럼 휘둘렀다
+  if ((o as string) === 'suturer' && weapon === 'pistol') return { base: 'b-m1-suturer-g', hair: null, weapon: 'w-m-pistol', armor: [] as { key: string; piece: string }[], mode: 'g' as Mode };
   if ((o as string) === 'suturer') return { base: 'b-m1-suturer-m', hair: null, weapon: 'w-m-needle', armor: [] as { key: string; piece: string }[], mode: 'm' as Mode };
   if ((o as string) === 'stitched') return { base: 'b-x-stitched-m', hair: null, weapon: 'w-x-needle', armor: [] as { key: string; piece: string }[], mode: 'm' as Mode };
   // 지옥 괴물: 망자(맨손) · 프렛(맨손) · 야크(몽둥이)

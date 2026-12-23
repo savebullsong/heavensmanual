@@ -13728,6 +13728,7 @@ export class WorldScene {
   /** 가게에서 사람(점원 · 손님)을 쳤다 — 2분 동안 총을 든 대식자가 온다 (처음이면 1.6초 뒤 문으로 들어온다) */
   private shopAlarm() {
     if (this.realm !== 'real' || !this.zone.interior || this.zone.interior.rest || this.dead) return;
+    if (this.zone.interior.inst || this.zone.interior.kind === 'minst' || this.zone.interior.kind === 'ghost') return; // 290차: 인스턴스(명월빌딩 · 장부회 의뢰 건물 · 얼음 밑 링)의 사냥은 가게의 소란이 아니다 — 원혼을 치면 총을 든 대식자가 들어오던 것
     if (this.hooks.blShield?.()) return; // 231차: 장부회 지령 중 — 총을 든 대식자도 오지 않는다
     const first = this.shopHeat < this.time;
     this.shopHeat = this.time + 120;
@@ -13753,6 +13754,7 @@ export class WorldScene {
     const p = this.player, info = this.zone.interior;
     let spot: [number, number] | null = null;
     if (info) spot = this.nearestWalkable(info.exit.i, info.exit.j - 1) ?? this.nearestWalkable(info.exit.i, info.exit.j);
+    if (spot && Math.hypot(spot[0] + 0.5 - p.x, spot[1] + 0.5 - p.y) < 3.5) spot = null; // 290차: 내가 문 앞에 서 있으면 문간이 아니라 몇 칸 떨어진 곳에서 (내 몸 위에 겹쳐 서서 쏘던 것)
     for (let n = 0; n < 10 && !spot; n++) {
       const s2 = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 9, ['walk', 'soi', 'cross', 'lot']);
       if (s2 && Math.hypot(s2[0] - p.x, s2[1] - p.y) > 4.5) spot = s2;
@@ -23173,7 +23175,7 @@ export class WorldScene {
       if (to.hp <= 0) this.knockDown(to, from);
       return;
     }
-    if (from.isPlayer && this.realm === 'real' && this.zone.interior && !to.gunEater && to.kind !== 'suturer' && to.kind !== 'thug' && to.target !== from && !to.spar) this.shopAlarm(); // 81차: 가게 손님을 쳐도
+    if (from.isPlayer && this.realm === 'real' && this.zone.interior && !to.gunEater && to.kind !== 'suturer' && to.kind !== 'thug' && !to.mdef && !to.bl && to.target !== from && !to.spar) this.shopAlarm(); // 290차: 괴물 · 맡은 일이 있는 이는 가게 손님이 아니다 // 81차: 가게 손님을 쳐도
     // 처음 맞은 사람: 누가 먼저 걸었는지 기록. 죄 없는 행인을 먼저 치면 악업, 선공 표시
     if (!to.firstBy) {
       to.firstBy = from;
