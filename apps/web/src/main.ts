@@ -4995,8 +4995,8 @@ async function sickTalk(w: WorldScene, who: SickWho) {
     const rest = Math.floor(state.wallet ?? 0); state.wallet = 0; ecoLog('spend', 'theft', rest); save(state);
     await new Promise((r) => setTimeout(r, 2900));
     updateHud(); donateKarma(half, donateCity(), true);
-    if (world !== w || w.isDead) { busy = false; return; }
     toast(X.empty.replace('{n}', `−${moneyText(cash)}`), 'evil', 5200);
+    if (world !== w || w.isDead) { busy = false; return; } // 벌써 문을 나섰다 — 빈 지갑만 알린다
     dlg.open({ name: X.ownerName });
     await dlg.say(X.owner); await dlg.say(pick(X.owner2));
     dlg.close(); busy = false; sickGone = true; return;
