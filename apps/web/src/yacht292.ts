@@ -19,7 +19,7 @@ export const YACHT_ZONE = 'dubai-marina';
 /** 층 수 (1층 승선 라운지 · 2층 카지노 살롱 · 3층 스카이 라운지 · 선교) */
 export const YACHT_FLOORS = 3;
 /** 금고의 현금 (방콕 바트 값 — 두바이 디르함으로 보인다) · 그 위 무작위 몫 */
-export const YACHT_CASH = 36_000, YACHT_CASH_PLUS = 12_000;
+export const YACHT_CASH = 24_000, YACHT_CASH_PLUS = 6_000; // 303차: 두바이 의뢰 값의 위쪽(฿30,000)을 넘지 않게 (예전 36,000 + 12,000)
 /** 금고를 연 뒤 배에서 내려야 하는 시간 (초) · 증원이 올라오는 간격 (초) */
 export const YACHT_ESCAPE_S = 100, YACHT_REINF_S = 14;
 /** 바다로 뛰어들면 남는 몫 */

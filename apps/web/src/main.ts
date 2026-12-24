@@ -65,7 +65,7 @@ import { XY, YACHT_ID, YACHT_ZONE, YACHT_FLOORS, YACHT_CASH, YACHT_CASH_PLUS, YA
 import { XMI, MI_KINDS, MI_VAULT, MI_BURN_PAY, miFloorZone, miMobs, miAllMobs, miArrive, miKindOf, type MiKind } from './mafinst.ts'; // 287차 장부회 인스턴스 의뢰 // 276차 가게 사람의 말투 · 잠결에 깸
 import { X233, type FaithKind } from './i233.ts'; // 233차 이름의 핏빛 · 봉사
 import { X234, BL_CARGO_MUL, BL_RECV_SHOP, BL_SHOP_BETRAY, BL_SCARE_P, BL_SCARE_PAY, BL_WARN_PAY, BL_BUY_COST, BL_OWN_COST, BL_ALLY_P, BL_ALLY_GAP_MIN, type JusCity } from './i234.ts'; // 234차 속죄 · 정의 · 장부회의 선택
-import { BL_HIT_P, BL_HIT_MUL, BL_COURIER_AMB, BL_RANK_MUL, GAME_DAY_MS } from './ledger231.ts'; // 235차 표적 등급 · 운반 매복 · 계급 배수
+import { BL_HIT_P, BL_HIT_MUL, BL_COURIER_AMB, BL_RANK_MUL, GAME_DAY_MS, BL_PAY_RANGE, TM_PAY_RANGE, BL_DUES_BASE, jobCityMul } from './ledger231.ts'; // 235차 표적 등급 · 운반 매복 · 계급 배수
 import { XBL, BL_JOIN_EVIL, BL_DUE_MS, BL_DUE_ABROAD_MS, BL_FIRST_MS, BL_CRIME, BL_STEAL_MUL, BL_HUNT_MIN, BL_HUNT_N, BL_ROLES, BL_CRIM_ROLES, BL_CONTACTS, blPay, blRankOf, type BlKind, type BlCity, type BlOrder } from './ledger231.ts'; // 231차 검은 장부회
 import { X188 } from './i188.ts'; // 188차 파리 집 · 지붕 밑 방
 import { X165 } from './i165.ts'; // 165차 택시 기사 · 난간 너머
@@ -1432,6 +1432,16 @@ async function boot() {
     ext: (m: 'pass' | 'feather') => extendExo(m),
     exoOn: () => exoOn(), exoUntil: () => exoUntil(),
     hirePanel: () => { void escHirePanel('pg', cityOfZone(outerZone())); }, escs: () => (world as unknown as { walkers: { bl?: string; escGone?: boolean; x: number; y: number }[] } | null)?.walkers.filter((x) => x.bl === 'esc' && !x.escGone).map((x) => [+x.x.toFixed(1), +x.y.toFixed(1)]) ?? [],
+  }, k303: { // 303차 시험용: 의뢰 값 표 · 장부회 지령 여섯 가지를 끝까지
+    pays: () => { const out: [string, string, string, number, number][] = []; for (const city of blCities) for (let r = 0; r < 6; r++) { for (const kind of ['hit', 'steal', 'raid', 'collect', 'courier', 'rival', 'casino', 'loan'] as BlKind[]) for (const tier of kind === 'hit' ? [0, 1, 2, 3] : [1]) out.push(['bl', city, kind, r, blPayOf({ id: '', kind, city, zid: '', at: 0, until: 0, tier } as BlOrder, r)]); if (r < 5) for (const kind of ['bounty', 'patrol', 'guard', 'vip', 'search', 'raid'] as TmKind[]) for (const tier of kind === 'bounty' ? [0, 1, 2, 3] : [1]) for (const mk of kind === 'raid' ? MI_KINDS : [undefined]) out.push(['tm', city, kind, r, tmPayOf(kind, tier, r, city, mk)]); } return out; },
+    mul: jobCityMul, foe: () => jobFoeMulNow(), gate: () => jobGateLeft(), ungate: () => { delete state.jobGate; save(state); },
+    order: (kind: BlKind) => { const w = world; if (!w || w.zone.interior) return null; const o = blMake(kind, w, hereCity() as BlCity, 0, new Set()); if (!o) return null; state.bl = { rank: 0, ok: 0, fail: 0, joined: Date.now(), home: w.zone.id, next: Date.now() + 864e5, ...(state.bl ?? {}), order: o }; delete state.jobGate; blApplied = null; save(state); blApply(); return o; },
+    list: () => { const b = state.bl; if (!b) return null; delete b.order; delete b.offers; delete state.jobGate; b.next = 0; const ok = blIssue(); return ok ? b.offers!.list.map((o) => [o.kind, o.pay]) : null; }, take: (k: number) => blAccept(k),
+    st: () => state.bl ?? null, tick: () => blTick(), contact: () => blContactTalk(), collect: () => blCollectTalk(), hand: () => blAbroadShopTalk(), office: () => mafiaTalk(),
+    bank: (city: string) => { const c = bankCityOf(city as BlCity); return Math.round((c === state.bankAt ? state.bank ?? 0 : state.banks?.[c] ?? 0)); },
+    steal: () => { const it = ITEMS.find((x) => (x.price ?? 0) > 0 && (x.price ?? 0) < 100 && !x.hell && !x.heaven); return it ? trySteal(it, 10, [{ it, price: 10 }]) : null; },
+    down: (bl: string) => { const w = world as unknown as { blWs: { bl?: string; down: number }[]; player: unknown; knockDown(m: unknown, by: unknown): void } | null; let n = 0; if (w) for (const m of [...w.blWs]) if (m.bl === bl && m.down <= 0) { w.knockDown(m, w.player); n++; } return n; },
+    who: () => { const w = world as unknown as { blWs: { bl?: string; down: number; x: number; y: number; hp: number }[] } | null; return (w?.blWs ?? []).filter((m) => m.down <= 0).map((m) => [m.bl, Math.round(m.x), Math.round(m.y), Math.round(m.hp)]); },
   }, k302: { st: () => state.sick302 ?? null, set: (p: Record<string, unknown> | null) => { if (p) state.sick302 = { who: 0, n: 1, at: Date.now(), gave: 0, ...p } as typeof state.sick302; else delete state.sick302; save(state); }, due: () => sickDue(), min: SICK_MIN, at: () => world?.sickAt() ?? null, day: GDAY_MS, notes: sickNotes, thief: () => { const s = state.sick302; if (s) s.due = 0; }, soul: () => { sickCalm = 99; } }, k301: { duo: () => { state.homeDay = undefined; k301Duo = true; const k = world!.zone.buildings.findIndex((b) => b.cat === 'home'); enterInterior(k, world!.zone.home ? { i: world!.zone.home.i, j: world!.zone.home.j } : { i: 26, j: 345 }, null); }, seen: () => !!state.duo301, near: () => duoNear() }, k300: { pick: hwPick, st: () => state.hw300 ?? null, set: (lives: number, hv: number, h?: { n: number; life?: number; last?: number }) => { state.lives = lives; (state as { hvReborn?: number }).hvReborn = hv; delete state.heavenTrip; if (h) state.hw300 = h; else delete state.hw300; }, chat: async () => { busy = true; dlg.open({ name: t().clerk, portrait: 'miss-hwang' }); await shopChat(false, false); dlg.close(); busy = false; },
   }, k299: { // 299차 시험용: 퇴직금
     memo: () => memoFind('job'),
@@ -4114,7 +4124,7 @@ async function miVaultTalk() {
   const c0 = await dlg.choose([X.vaultAsk]);
   if (c0 !== 0 || dlg.cancelled) { endTalk(); return; }
   for (const l of X.vaultCrack) { sfx.thud(sfx.spot(0, 0)); await dlg.say(l); if (dlg.cancelled) break; }
-  const city = (o.city as City) ?? hereCity(), mul = (DONATE_LOCAL[city] ?? DONATE_UNIT_BKK) / DONATE_UNIT_BKK;
+  const city = (o.city as City) ?? hereCity(), mul = jobCityMul(city);
   const cash = Math.round(((MI_VAULT[0] + Math.random() * (MI_VAULT[1] - MI_VAULT[0])) * mul) / 100) * 100;
   if (miTm(o)) { // 294차 압수수색: 금고 속 돈은 증거물 — 전부 넘기거나 · 몇 다발을 챙긴다 (악업)
     const Q = X294[lang()];
@@ -12028,7 +12038,7 @@ function blMake(kind: BlKind, w: WorldScene, city: BlCity, rank: number, used: S
     o.to = f.to as BlCity; o.fare = Math.round(f.price); o.cargo = Math.floor(Math.random() * BL_CARGO_MUL.length); // 234차: 화물마다 값이 조금씩 다르다
     // 236차: 왕복 표값 × 흔들리는 배수 + 조금 (표값을 그대로 얹던 것 — 늘 남는 장사였다). 대개 조금 남고, 다섯에 하나쯤은 밑진다
     const back = FLIGHTS.find((g) => g.from === f.to && g.to === city)?.price ?? f.price, x = BL_AB_X[0] + (BL_AB_X[1] - BL_AB_X[0]) * ((Math.random() + Math.random()) / 2);
-    const cityMul = (DONATE_LOCAL[city as City] ?? DONATE_UNIT_BKK) / DONATE_UNIT_BKK;
+    const cityMul = jobCityMul(city); // 303차
     o.pay = Math.round(((f.price + back) * x + BL_AB_BASE * (BL_CARGO_MUL[o.cargo] ?? 1) * (BL_RANK_MUL[rank] ?? 1) * Math.sqrt(cityMul)) / 100) * 100; // 얹는 몫은 물가의 제곱근만큼 (비싼 도시에서 늘 남는 장사가 되지 않게)
     return o;
   }
@@ -12169,8 +12179,8 @@ let blDuesTry = 0;
 function blDuesAsk(city: BlCity) {
   const b = state.bl;
   if (!b) return;
-  const Y = X236[lang()], cityMul = (DONATE_LOCAL[city as City] ?? DONATE_UNIT_BKK) / DONATE_UNIT_BKK;
-  const amt = Math.round((blPay('collect', 0) * (BL_RANK_MUL[b.rank] ?? 1) * cityMul * BL_DUES_MUL) / 100) * 100, at = Date.now();
+  const Y = X236[lang()], cityMul = jobCityMul(city);
+  const amt = Math.round((BL_DUES_BASE * (BL_RANK_MUL[b.rank] ?? 1) * cityMul * BL_DUES_MUL) / 100) * 100, at = Date.now();
   b.dues = { amt, city, at, on: 0 };
   save(state);
   smsIn(blFrom(city), pick(Y.duesAsk).replace('{amt}', cashText(amt, city)), at, false, { bld: at });
@@ -12228,7 +12238,7 @@ function blDuesBeaten() {
 /** 234차 지령 값: 해외 배송은 화물마다 조금씩 다르다 */
 /** 291차 지금 맡은 의뢰(장부회 지령 · 의뢰 건물 · 테메나크 일)의 적 배수 — 보수를 방콕 값으로 맞춰서 (rules jobFoeMul · 없으면 1) */
 function jobFoeMulNow(): number {
-  const per = (c: string | undefined) => (DONATE_LOCAL[c as City] ?? DONATE_UNIT_BKK) / DONATE_UNIT_BKK;
+  const per = (c: string | undefined) => jobCityMul(c); // 303차 의뢰 값의 도시 배수
   const o = state.bl?.order;
   if (o) return jobFoeMul(blPayOf(o, state.bl?.rank ?? 0) / Math.max(0.01, per(o.city)));
   const tm = state.tm?.order;
@@ -12239,8 +12249,8 @@ function blPayOf(o: BlOrder, rank: number) {
   if (o.pay !== undefined) return o.pay; // 236차: 목록에 적힌 값 그대로
   // 235차: 방콕 값 × 표적 등급 · 화물 × 계급 × 그 도시 물가 (면죄부 값과 같은 배수 — 도시를 옮겨 면죄를 싸게 하는 길은 일부러 남긴다)
   const tier = o.kind === 'hit' ? BL_HIT_MUL[o.tier ?? 1] ?? 1 : 1, cargo = o.kind === 'abroad' && o.cargo !== undefined ? BL_CARGO_MUL[o.cargo] ?? 1 : 1;
-  const city = (DONATE_LOCAL[o.city as City] ?? DONATE_UNIT_BKK) / DONATE_UNIT_BKK;
-  return Math.round((blPay(o.kind, 0) * (BL_RANK_MUL[rank] ?? 1) * tier * cargo * city) / 100) * 100;
+  const base = blPay(o.kind, 0) * (BL_RANK_MUL[rank] ?? 1) * tier * cargo; // 303차: 정해 둔 폭(방콕 ฿5,000 ~ 20,000) 안에서 · 도시 배수
+  return Math.round((Math.max(BL_PAY_RANGE[0], Math.min(BL_PAY_RANGE[1], base)) * jobCityMul(o.city)) / 100) * 100;
 }
 /** 지령을 해냈다: 통장으로 · 계급 — 234차: 악업은 범죄를 고른 순간에만 (덮쳐 쓰러뜨렸으면 강도 · 습격했으면 강도 한 번) · mul = 피를 안 본 값 */
 function blSuccess(mul = 1, sms?: string[]) {
@@ -12249,7 +12259,7 @@ function blSuccess(mul = 1, sms?: string[]) {
   const X = XBL[lang()], pay = Math.round((blPayOf(o, b.rank) * mul) / 100) * 100 + (o.pay === undefined ? o.fare ?? 0 : 0); // 232차: 해외 배송은 비행기표 값까지 (236차 목록의 값은 이미 셈했다)
   bankPut(bankCityOf(o.city), pay); ecoLog('earn', 'ledger', pay);
   delete b.order; b.ok++;
-  jobGateSet(true); // 293차: 다음 일감은 윤회력 이틀 뒤
+  jobGateSet(true); // 293차: 다음 일감은 윤회력 나흘 뒤 (303차)
   const crimMark = o.kind === 'hit' && !!o.t && BL_CRIM_ROLES.has(o.t.r % BL_ROLES); // 275차: 범죄자 표적 — 마피아끼리의 일은 악업 없음
   if ((o.kind === 'hit' && !crimMark && (o.how === 'force' || o.how === undefined)) || (o.kind === 'raid' && o.how === 'raid')) recordDeed(BL_CRIME[o.kind]); // 덮쳤다 · 습격했다 — 그 범죄 한 번
   const nr = blRankOf(b.ok);
@@ -12294,6 +12304,12 @@ function blApply() {
 /** 2초마다: 기한 · 새 지령 · 쫓는 조직원 */
 function blTick() {
   const b = state.bl, now = Date.now();
+  if (!state.pay303) { // 303차: 값을 낮췄다 — 예전 값이 적힌 목록은 거두고 1분 뒤 새 값으로 다시 (이미 맡은 일은 약속한 값 그대로)
+    state.pay303 = true;
+    if (b?.offers) { delete b.offers; b.next = now + 60e3; }
+    if (state.tm?.board) { delete state.tm.board; state.tm.next = now + 60e3; }
+    save(state); phoneReload?.();
+  }
   if (b?.order && now > b.order.until) blFail(false);
   blListTick(now); // 236차 일감 목록 · 흘려보내기 · 회비
   const h = state.blHunt;
@@ -12683,24 +12699,24 @@ async function escDesk() {
 //         의뢰는 장부회 · 테메나크를 통틀어 윤회력 이틀에 하나 (jobGate) · 보수는 줄였다 (순찰이 셋을 잡고 50만 원이던 것)
 const TM_JOIN_EVIL = BL_JOIN_EVIL; // 장부회가 받는 악업(6)에 못 미쳐야 — 두 길이 기록으로도 갈린다
 /** 임무 보수 (방콕 바트 기준 — 도시 물가 · 계급 배수를 곱한다) — 293차 값 (283차: 체포 5,000 · 순찰 6,500) */
-const TM_PAY: Record<TmKind, number> = { bounty: 4_000, patrol: 3_500, guard: 3_000, vip: 4_500, search: 1_800, raid: 0 };
+const TM_PAY: Record<TmKind, number> = { bounty: 3_700, patrol: 2_800, guard: 2_400, vip: 3_600, search: 2_000, raid: 0 }; // 303차: 어느 계급 · 등급이든 방콕 ฿2,000 ~ 15,000 (293차 4,000 · 3,500 · 3,000 · 4,500 · 1,800)
 /** 294차 거점 단속 보수 (장부회가 같은 건물에 주는 값의 절반쯤 — 깨끗한 돈) */
-const TM_RAID_PAY: Record<MiKind, number> = { rival: 12_000, casino: 10_000, loan: 8_000 };
+const TM_RAID_PAY: Record<MiKind, number> = { rival: 9_500, casino: 8_500, loan: 7_000 }; // 303차 (예전 12,000 · 10,000 · 8,000)
 const TM_RANK_AT = [0, 3, 8, 16, 30];
 /** 293차 매장 경비 시간 (초) · 강도가 오는 때 (경비를 시작하고 몇 초) */
 const TM_GUARD_S = 140, TM_GUARD_WAVES = [4, 48, 92];
 /** 293차 상황실 문자: 가입하고 첫 목록까지 · 목록이 살아 있는 시간(접속해 있는 초) · 흘려보낸 뒤 다음 목록 */
 const TM_FIRST_MS = 2 * 60e3, TM_LIST_ON_SEC = 20 * 60, TM_LIST_RETRY_MS = 30 * 60e3;
-/** 293차 의뢰는 윤회력 이틀에 하나 — 해냈으면 이틀 · 놓치거나 포기했으면 반나절 (좋은 의뢰를 고르려 포기를 되풀이하지 못하게) */
-const JOB_GATE_MS = 2 * GAME_DAY_MS, JOB_GATE_SOFT_MS = GAME_DAY_MS / 2;
+/** 303차 의뢰는 윤회력 나흘에 하나 (현실 여덟 시간 — 하루 세 번) — 해냈으면 나흘 · 놓치거나 포기했으면 하루 (좋은 의뢰를 고르려 포기를 되풀이하지 못하게). 293차엔 이틀 · 반나절 */
+const JOB_GATE_MS = 4 * GAME_DAY_MS, JOB_GATE_SOFT_MS = GAME_DAY_MS;
 function jobGateLeft() { return Math.max(0, (state.jobGate ?? 0) - Date.now()); }
 function jobGateSet(ok: boolean) { state.jobGate = Math.max(state.jobGate ?? 0, Date.now() + (ok ? JOB_GATE_MS : JOB_GATE_SOFT_MS)); }
 type TmOrder = TmOrderSave;
 let tmApplied: WorldScene | null = null, tmAppliedKey = '', tmSquadW: WorldScene | null = null;
 function tmRankOf(ok: number) { let r = 0; for (let k = 0; k < TM_RANK_AT.length; k++) if (ok >= TM_RANK_AT[k]) r = k; return r; }
 function tmPayOf(kind: TmOrder['kind'], tier: number, rank: number, city: string, mk?: MiKind) {
-  const cm = (DONATE_LOCAL[city as City] ?? DONATE_UNIT_BKK) / DONATE_UNIT_BKK, tm = kind === 'bounty' ? BL_HIT_MUL[tier] ?? 1 : 1;
-  return Math.round(((kind === 'raid' && mk ? TM_RAID_PAY[mk] : TM_PAY[kind]) * (BL_RANK_MUL[rank] ?? 1) * tm * cm) / 100) * 100;
+  const tm = kind === 'bounty' ? BL_HIT_MUL[tier] ?? 1 : 1, base = (kind === 'raid' && mk ? TM_RAID_PAY[mk] : TM_PAY[kind]) * (BL_RANK_MUL[rank] ?? 1) * tm;
+  return Math.round((Math.max(TM_PAY_RANGE[0], Math.min(TM_PAY_RANGE[1], base)) * jobCityMul(city)) / 100) * 100;
 }
 function tmWho(o: TmOrder) { return XBL[lang()].roles[(o.r ?? 2) % BL_ROLES]; }
 /** 지금 임무 한 줄 (메모 · 접수대) */
@@ -12857,7 +12873,7 @@ function tmSuccess(how: 'arrest' | 'normal' | 'heavy') {
   bankPut(bankCityOf(o.city as BlCity), pay); ecoLog('earn', 'temenark', pay);
   if (how === 'arrest') recordDeed('robberDown'); // 산 채로 넘겼다 — 경험만 (악업 · 선업 없이)
   delete tm.order; tm.ok++;
-  jobGateSet(true); // 293차: 다음 의뢰는 윤회력 이틀 뒤
+  jobGateSet(true); // 293차: 다음 의뢰는 윤회력 나흘 뒤 (303차)
   const nr = tmRankOf(tm.ok);
   save(state); renderHud();
   world?.blSetOrder(null); world?.clearGuide(false); tmApplied = null; tmSquadW = null; tmTimer(null);

@@ -100,6 +100,8 @@ function packed(floor: number): FloorPlan {
 }
 
 /** 원혼 자리 (층마다 · 장부와 맞춘다) */
+/** 303차: 원혼의 한 대 — 사람 패거리의 두 배 넘게 아파 한 층도 못 버티던 것 (진짜로 싸워 본 값에 맞춤) */
+export const GHOST_DMG = 0.55;
 export function ghostMobs(floor: number): InstMob[] { return packed(floor).mobs; }
 
 /** 277차: 명월빌딩의 한 층 — 1층은 거리로 나가는 문, 2 · 3층은 앞 가장자리의 내려가는 계단이 '문'이다 */

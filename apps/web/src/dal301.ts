@@ -6,7 +6,7 @@ import { charSet, frameOf } from './sprites.ts';
 import type { Look } from './character.ts';
 import type { Building, Zone } from './zone.ts';
 
-/** 골목 어귀, 큰길에서 막 들어선 첫 집 자리 — 폐업한 '달언덕의원' */
+/** 골목 어귀, 큰길에서 막 들어선 첫 집 자리 — 폐업한 작은 병원 (이름 없음) */
 export const isDalClinic = (z: { id?: string; city?: string }, b: Building) => z.city === 'seoul' && !!b.hut && b.i0 === 56 && b.j0 === 319;
 /** 주황 지붕 집 뒤, 계단밭이던 빈터 — 놀이터 (모래 바닥 네모와 놀이 기구 자리) */
 export const DAL_PARK = { i0: 42, j0: 320, i1: 52, j1: 325 };
@@ -27,7 +27,7 @@ type Pt = [number, number];
 export const CLINIC_TOP = 96;
 /**
  * 폐업한 동네 의원: 흰 타일을 붙인 두 층짜리 네모 건물 — 타일은 군데군데 떨어지고 빗물 자국이 흘렀다.
- * 앞면엔 색 바랜 초록 간판(글씨 하나가 떨어져 자국만), 내려진 셔터 · 못질한 판자 · 붙여 둔 안내문, 위층은 깨진 창과 '임대' 종이.
+ * 앞면엔 색 바랜 초록 간판(이름 없이 십자 마크와 글자 자국만 — 303차), 내려진 셔터 · 못질한 판자 · 붙여 둔 안내문, 위층은 깨진 창과 빈 종이.
  * 옥상엔 불 꺼진 십자 네온과 물탱크.
  */
 export function drawDalClinic(b: Building, night: boolean, snow: boolean): { canvas: HTMLCanvasElement; x: number; y: number; txt?: TextLayer | null } {
@@ -97,17 +97,18 @@ export function drawDalClinic(b: Building, night: boolean, snow: boolean): { can
     g.fillStyle = '#26302a'; g.fillRect(x + 5, y - 25, 4, 3); g.fillRect(x - 1, y - 17, 2, 3);
     g.fillStyle = '#8ab09a'; g.fillRect(x - 7, y - 24, 6, 1); g.fillRect(x, y - 30, 1, 5); }
   // ── 간판: 골목 쪽 처마 위 초록 판 (글씨는 3배 판으로) · 앞면 세로 간판
-  const sign = (a: Pt, e: Pt, h2: number, text: string, size: number, bg: string) => {
+  const sign = (a: Pt, e: Pt, h2: number, marks: number, bg: string) => {
     g.save(); g.translate(a[0], a[1]); g.transform(1, (e[1] - a[1]) / (e[0] - a[0]), 0, 1, 0, 0);
     const w2 = e[0] - a[0];
     g.fillStyle = shade(bg, 0.6); g.fillRect(-1, -1, w2 + 2, h2 + 2); g.fillStyle = bg; g.fillRect(0, 0, w2, h2); g.fillStyle = 'rgba(232,236,220,0.16)'; g.fillRect(0, 0, w2, 2);
     for (let k = 0; k < 9; k++) { g.fillStyle = 'rgba(46,40,30,0.35)'; g.fillRect(Math.floor(hash(k, 77) * w2), Math.floor(hash(k, 78) * h2), 3, 2); }
-    g.fillStyle = '#dfe6d6'; g.font = `800 ${size}px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w2 / 2, h2 / 2 + 1);
+    // 303차: 이름 없이 — 십자 마크와 글자를 떼어 낸 옅은 자국만
+    { const m = Math.round(w2 / 2), y = Math.round(h2 / 2); g.fillStyle = '#dfe6d6'; g.fillRect(m - 1, y - 4, 3, 8); g.fillRect(m - 4, y - 1, 9, 2); }
+    for (let k = 0; k < marks; k++) { g.fillStyle = 'rgba(20,34,26,0.16)'; const q = (k < marks / 2 ? 0.1 : 0.2) + (k / marks) * 0.72; g.fillRect(Math.round(w2 * q), 3, 5, h2 - 5); }
     g.restore();
   };
-  sign(P(i1, j1 - 0.12, 37), P(i1, j0 + 0.12, 37), 10, '달언덕 의원', 9, '#3f6a56');
-  sign(P(i0 + 0.12, j1, 37), P(i1 - 0.12, j1, 37), 10, '내과 · 소아과', 8, '#4c7462');
-  { const [x, y] = P(i0 + 2.43, j1, 47); g.save(); g.translate(x, y); g.transform(1, 0.5, 0, 1, 0, 0); g.fillStyle = '#b8322a'; g.font = '800 6px "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('임대', 0, 0); g.restore(); }
+  sign(P(i1, j1 - 0.12, 37), P(i1, j0 + 0.12, 37), 10, 6, '#3f6a56');
+  sign(P(i0 + 0.12, j1, 37), P(i1 - 0.12, j1, 37), 10, 6, '#4c7462');
   return { canvas: c, x: minX, y: minY, txt: textLayer(texts, TEXT_K, 32) };
 }
 
@@ -224,8 +225,8 @@ interface X301T {
 }
 export const X301: Record<'ko' | 'th' | 'en', X301T> = {
   ko: {
-    clinicName: '달언덕 의원', closed: '폐업', parkName: '놀이터',
-    clinic: ['달언덕 의원. 셔터에 자물쇠가 두 개 걸려 있다.', '안내문이 붙어 있다. 「그동안 감사했습니다. 원장이 늙어 문을 닫습니다. 약봉지에 적힌 대로 드시고, 감기 조심하십시오.」', '문에 귀를 대 보았다. 대기실 벽시계만 아직 간다.', '우편함이 넘쳤다. 맨 위 봉투는 건강검진 안내문이다.', '유리에 신문지를 발라 놓았다. 틈으로 보이는 진찰대에 이불이 개어져 있다.', '누가 셔터에 못으로 적어 놓았다. 「선생님 주사 안 아팠어요」'],
+    clinicName: '문 닫은 병원', closed: '폐업', parkName: '놀이터',
+    clinic: ['셔터에 자물쇠가 두 개 걸려 있다. 간판에서 이름만 떼어 갔다.', '안내문이 붙어 있다. 「그동안 감사했습니다. 원장이 늙어 문을 닫습니다. 약봉지에 적힌 대로 드시고, 감기 조심하십시오.」', '문에 귀를 대 보았다. 대기실 벽시계만 아직 간다.', '우편함이 넘쳤다. 맨 위 봉투는 건강검진 안내문이다.', '유리에 신문지를 발라 놓았다. 틈으로 보이는 진찰대에 이불이 개어져 있다.', '누가 셔터에 못으로 적어 놓았다. 「선생님 주사 안 아팠어요」'],
     park: '주인 없는 놀이터. 낮은 담 너머로 그네가 혼자 흔들린다.',
     look: ['…겨울이다. 입김이 하얗게 번진다. 여기는 골목 뒤 놀이터다.', '가로등 하나가 깜빡거린다. 패딩을 입은 여자애 둘이 마주 서 있다.'],
     yunae: '유내', siyeon: '시연',
@@ -243,8 +244,8 @@ export const X301: Record<'ko' | 'th' | 'en', X301T> = {
     near: ['말을 걸어도 목소리가 나가지 않는다. 입김만 나간다.', '손을 뻗었다. 눈송이만 잡힌다.', '…이 아이의 감기는 그해 봄까지 낫지 않았다. 왜 그걸 아는지는 모르겠다.'],
   },
   th: {
-    clinicName: 'คลินิกดัลออนด็อก', closed: 'ปิดกิจการแล้ว', parkName: 'สนามเด็กเล่น',
-    clinic: ['คลินิกดัลออนด็อก ประตูเหล็กม้วนคล้องกุญแจไว้สองดอก', 'มีประกาศแปะอยู่ "ขอบคุณที่ไว้ใจกันมาตลอด หมอแก่แล้วจึงขอปิดร้าน กินยาตามที่เขียนไว้บนซอง และระวังเป็นหวัดด้วย"', 'ลองเอาหูแนบประตู มีแต่นาฬิกาผนังในห้องรอที่ยังเดินอยู่', 'ตู้จดหมายล้นแล้ว ซองบนสุดคือใบแจ้งตรวจสุขภาพ', 'กระจกถูกแปะด้วยหนังสือพิมพ์ มองผ่านช่องเห็นผ้าห่มพับไว้บนเตียงตรวจ', 'มีคนเอาตะปูขูดไว้บนประตูเหล็ก "คุณหมอคะ ฉีดยาไม่เจ็บเลย"'],
+    clinicName: 'โรงพยาบาลเล็กที่ปิดแล้ว', closed: 'ปิดกิจการแล้ว', parkName: 'สนามเด็กเล่น',
+    clinic: ['ประตูเหล็กม้วนคล้องกุญแจไว้สองดอก บนป้ายเหลือแต่รอยชื่อที่ถูกแกะออก', 'มีประกาศแปะอยู่ "ขอบคุณที่ไว้ใจกันมาตลอด หมอแก่แล้วจึงขอปิดร้าน กินยาตามที่เขียนไว้บนซอง และระวังเป็นหวัดด้วย"', 'ลองเอาหูแนบประตู มีแต่นาฬิกาผนังในห้องรอที่ยังเดินอยู่', 'ตู้จดหมายล้นแล้ว ซองบนสุดคือใบแจ้งตรวจสุขภาพ', 'กระจกถูกแปะด้วยหนังสือพิมพ์ มองผ่านช่องเห็นผ้าห่มพับไว้บนเตียงตรวจ', 'มีคนเอาตะปูขูดไว้บนประตูเหล็ก "คุณหมอคะ ฉีดยาไม่เจ็บเลย"'],
     park: 'สนามเด็กเล่นที่ไม่มีเจ้าของ หลังกำแพงเตี้ย ชิงช้าแกว่งอยู่ลำพัง',
     look: ['…ฤดูหนาว ลมหายใจออกมาเป็นสีขาว ที่นี่คือสนามเด็กเล่นหลังซอย', 'ไฟถนนดวงเดียวกะพริบอยู่ เด็กผู้หญิงสองคนใส่เสื้อกันหนาวบุนวม ยืนหันหน้าเข้าหากัน'],
     yunae: 'ยูแน', siyeon: 'ชียอน',
@@ -262,8 +263,8 @@ export const X301: Record<'ko' | 'th' | 'en', X301T> = {
     near: ['พูดออกไปก็ไม่มีเสียง มีแต่ไอขาว ๆ', 'ยื่นมือออกไป คว้าได้แค่เกล็ดหิมะ', '…หวัดของเด็กคนนี้ไม่หายจนถึงฤดูใบไม้ผลิปีนั้น ไม่รู้เหมือนกันว่าทำไมเราถึงรู้'],
   },
   en: {
-    clinicName: 'Dal-eondeok Clinic', closed: 'Closed for good', parkName: 'Playground',
-    clinic: ['Dal-eondeok Clinic. Two padlocks hang on the shutter.', 'A notice is taped up. "Thank you for all these years. The doctor has grown old, so we are closing. Take your pills as written on the packet, and mind the cold."', 'You put an ear to the door. Only the waiting-room clock is still going.', 'The mailbox is overflowing. The top envelope is a reminder for a health check.', 'Newspaper covers the glass. Through a gap you see a blanket folded on the exam table.', 'Someone scratched on the shutter with a nail. "Doctor, the needle didn\'t hurt."'],
+    clinicName: 'Closed clinic', closed: 'Closed for good', parkName: 'Playground',
+    clinic: ['Two padlocks hang on the shutter. Only the name has been taken off the sign.', 'A notice is taped up. "Thank you for all these years. The doctor has grown old, so we are closing. Take your pills as written on the packet, and mind the cold."', 'You put an ear to the door. Only the waiting-room clock is still going.', 'The mailbox is overflowing. The top envelope is a reminder for a health check.', 'Newspaper covers the glass. Through a gap you see a blanket folded on the exam table.', 'Someone scratched on the shutter with a nail. "Doctor, the needle didn\'t hurt."'],
     park: 'A playground that belongs to no one. Beyond the low wall, a swing moves by itself.',
     look: ['…It is winter. Your breath spreads white. This is the playground behind the alley.', 'A single streetlight flickers. Two little girls in padded coats stand facing each other.'],
     yunae: 'Yunae', siyeon: 'Siyeon',

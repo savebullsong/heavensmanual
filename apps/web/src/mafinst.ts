@@ -31,10 +31,12 @@ export const MI_FOES: Record<MiFoeKey, MiFoeDef> = {
   boss: { hp: 2300, wp: 'pistol', look: 'boss', speed: 0.95, size: 1.12 },
 };
 /** 보이면 덤비는 거리 · 한 놈이 맞으면 곁의 몇 칸까지 함께 덤비나 */
-export const MI_NOTICE = 5.5, MI_ALERT = 5; // 한꺼번에 방 전체가 아니라 무리 하나씩 덤비게
+export const MI_NOTICE = 4.8, MI_ALERT = 3.6; // 한꺼번에 방 전체가 아니라 무리 하나씩 덤비게 (303차: 5.5 · 5)
+/** 303차: 한꺼번에 붙는 수 — 나 혼자면 셋, 데려온 사람 하나마다 둘 더. 나머지는 제 자리에서 지켜보다가 하나가 쓰러지면 이어 덤빈다 (문을 열자마자 일곱이 붙어 열 걸음도 못 가던 것) */
+export const MI_PULL = 3, MI_PULL_MATE = 2;
 /** 의뢰 값 (방콕 바트 기준 — 계급 · 도시 물가는 다른 의뢰와 같이 곱한다) · 사채 금고 속 돈 (같은 기준) */
-export const MI_PAY: Record<MiKind, number> = { rival: 26_000, casino: 22_000, loan: 16_000 };
-export const MI_VAULT: [number, number] = [4_000, 9_000];
+export const MI_PAY: Record<MiKind, number> = { rival: 12_500, casino: 11_000, loan: 9_000 }; // 303차 (예전 26,000 · 22,000 · 16,000)
+export const MI_VAULT: [number, number] = [2_000, 4_000]; // 303차 (예전 4,000 ~ 9,000)
 /** 채무 장부를 태우면: 보수는 반 · 선업 (빚진 사람들이 풀려난다) */
 export const MI_BURN_PAY = 0.5;
 

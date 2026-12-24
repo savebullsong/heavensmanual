@@ -78,15 +78,23 @@ export const BL_DUE_ABROAD_MS = 3 * GAME_DAY_MS;
 export const BL_FIRST_MS = 12 * 60e3;
 /** 계급: 조직원 → 행동대장(3) → 언더보스(8) → 보스(15) → 이사(25) → 회장(40) — 해낸 지령 수 */
 export const BL_RANK_AT = [0, 3, 8, 15, 25, 40];
-export const BL_RANK_MUL = [1, 1.15, 1.3, 1.5, 1.75, 2.1]; // 235차: 계급이 올라도 크게 뛰지 않게 (예전 4.5배까지)
+export const BL_RANK_MUL = [1, 1.1, 1.2, 1.3, 1.45, 1.6]; // 303차: 계급이 올라도 정해 둔 폭 안에서 (235차 2.1배까지 · 그 전 4.5배까지)
 /**
  * 지령 값 (방콕 바트 기준 — 235차: 도시 물가를 곱한다 · i234 DONATE_LOCAL과 같은 배수). 교통비를 쓰고 조금 남는 만큼 — 위험한 일일수록 더.
  *   덮쳐서 해낸 표적(악업 1.2 — 275차: 범죄자 표적은 0)을 면죄부로 지우면(฿6,000) 남는 것이 거의 없다 — 피를 안 보는 길(겁주기 · 값 치르기 · 귀띔 · 내 돈)이 조금 남는다.
+ *   303차: 방콕에서 이틀 일해 버는 돈(฿2,900쯤)에 견주어 — 장부회 일은 어느 계급 · 어느 등급이든 ฿5,000 ~ 20,000 (테메나크는 2,000 ~ 15,000)
  *   235차 예전 값: 표적 32,000 · 털기 22,000 · 습격 48,000 · 수금 18,000 · 운반 26,000 · 해외 60,000
  */
-export const BL_PAY: Record<BlKind, number> = { hit: 7_000, steal: 4_000, raid: 12_000, collect: 2_500, courier: 3_500, abroad: 18_000, ...MI_PAY }; // 232차 해외 배송 (+ 비행기표 값)
+export const BL_PAY: Record<BlKind, number> = { hit: 7_500, steal: 6_000, raid: 10_000, collect: 5_000, courier: 5_500, abroad: 9_000, ...MI_PAY }; // 232차 해외 배송 (+ 비행기표 값) · 303차 새 값 (예전: 7,000 · 4,000 · 12,000 · 2,500 · 3,500 · 18,000 · 인스턴스 26,000까지)
+/** 303차 장부회 · 테메나크 보수가 넘지 않는 폭 (방콕 바트 — 도시 배수를 곱하기 전) */
+export const BL_PAY_RANGE: [number, number] = [5_000, 20_000], TM_PAY_RANGE: [number, number] = [2_000, 15_000];
+/** 303차 의뢰 값의 도시 배수 (방콕 1): 그 도시의 하루 품삯과 물가 사이 — 면죄부 값(DONATE_LOCAL · 뉴욕 7배)을 그대로 쓰면 비싼 도시의 의뢰만 도는 게 낫다 */
+export const JOB_CITY: Record<BlCity, number> = { bkk: 1, seoul: 2, hk: 2, paris: 3, nyc: 3.5, dubai: 1.5 };
+export const jobCityMul = (city?: string) => JOB_CITY[city as BlCity] ?? 1;
+/** 303차 회비를 셈하는 바탕 (수금 보수를 올려도 회비는 그대로) */
+export const BL_DUES_BASE = 2_500;
 /** 235차 표적의 등급: 약함(혼자 · 겁 많음) · 보통 · 강함(몸이 단단하고 총이나 도끼) · 부하를 거느림(둘셋) — 오는 몫 · 보수 배수 · 체력 */
-export const BL_HIT_P = [0.3, 0.3, 0.2, 0.2], BL_HIT_MUL = [0.55, 1, 1.6, 2.1], BL_HIT_HP = [380, 680, 1450, 820];
+export const BL_HIT_P = [0.3, 0.3, 0.2, 0.2], BL_HIT_MUL = [0.7, 1, 1.3, 1.65], BL_HIT_HP = [380, 680, 1450, 820];
 /** 235차 가방 운반도 넷에 하나 남짓은 넘기는 순간 다른 조직이 덮친다 */
 export const BL_COURIER_AMB = 0.3;
 /** 지령 종류마다의 범죄 (231차: 해내면 두 배로 붙었다 → 234차: 범죄를 고른 순간 한 번만 — main blSuccess) */
@@ -191,7 +199,7 @@ export const XBL: Record<Lang, TBL> = {
     joinDone: [
       '(펜촉이 종이를 긁는다. 잉크가 이상하게 붉다.)',
       '됐어. 오늘부터 넌 검은 장부회의 조직원이야.',
-      '지령은 문자로 가. 네가 있는 도시의 보스가 보낼 거야. 열이틀에 한 번쯤.',
+      '지령은 문자로 가. 네가 있는 도시의 보스가 보낼 거야. 나흘에 한 번쯤.',
       '지령을 하는 동안엔 그 시끄러운 대식자들이 오지 않아. 장부가 알아서 치워 두거든.',
       '해내면 통장에 돈이 들어가. 못 하면… 다음엔 하면 돼. 너무 자주 못 하진 말고.',
     ],
@@ -317,7 +325,7 @@ export const XBL: Record<Lang, TBL> = {
     joinDone: [
       '(ปลายปากกาขูดกระดาษ หมึกแดงอย่างประหลาด)',
       'เรียบร้อย ตั้งแต่วันนี้นายเป็นสมาชิกสมาคมบัญชีดำ',
-      'นายจะได้รับคำสั่งทางข้อความ บอสของเมืองที่นายอยู่จะส่งให้ ราว ๆ สิบสองวันต่อครั้ง',
+      'นายจะได้รับคำสั่งทางข้อความ บอสของเมืองที่นายอยู่จะส่งให้ ราว ๆ สี่วันต่อครั้ง',
       'ระหว่างทำตามคำสั่ง พวกผู้กลืนกินที่ชอบส่งเสียงเอะอะจะไม่มา บัญชีเก็บกวาดไว้ให้แล้ว',
       'ทำสำเร็จเงินเข้าบัญชีธนาคาร ทำไม่ได้… ครั้งหน้าก็ทำ แต่อย่าพลาดบ่อย',
     ],
@@ -409,7 +417,7 @@ export const XBL: Record<Lang, TBL> = {
     joinDone: [
       '(The nib scratches across the page. The ink is a strange red.)',
       'Done. From today you’re a member of the Black Ledger.',
-      'Orders come by text. The boss of whatever city you’re in will send them. About once every twelve days.',
+      'Orders come by text. The boss of whatever city you’re in will send them. About once every four days.',
       'While you’re on an order, those noisy Devourers won’t come. The ledger clears them out of the way.',
       'Get it done and money lands in your bank. Miss it… then do the next one. Just don’t miss too often.',
     ],
