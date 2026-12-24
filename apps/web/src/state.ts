@@ -483,6 +483,8 @@ export interface Save {
   /** 131차: 마지막으로 앱을 내린(끈) 때 — 안전한 곳이 아니었나 · 싸우는 중이었나 (다음 접속 때 로고 뒤 알림) */
   lastExit?: { at: number; unsafe: boolean; combat: boolean };
   /** 252차 아직 닫지 않은 자리 비움 보고 (닫기 전에 또 비우면 더한다 · times = 더한 번 수) */
+  /** 304차: 이미 셈한 자리 비움 장부의 번호 (서버가 같은 것을 다시 건네도 두 번 셈하지 않는다) */
+  aqDone?: string[];
   awayPend?: { n: number; stolen: number; users: Record<string, number>; exp: number; notes: number; cash: number; items: number; died?: boolean; cause?: { k: 'pk' | 'mob' | 'hz'; n?: string }; times: number };
   /** 31차: 염소대왕을 만난 횟수 (영혼) · 마지막으로 머문 때 · 이 기기에서 한 시간(초) */
   gk?: number;

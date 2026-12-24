@@ -1403,7 +1403,8 @@ async function boot() {
   });
   window.addEventListener('pagehide', haltHidden);
   // 213차: 망이 끊긴 동안 공격 필드에 남은 몸이 서버의 적에게 맞은 것 · 털린 것 — 다시 이어지면 한꺼번에 (로고가 걷힌 뒤에 셈한다)
-  net.onAwayQueue((q) => { ammoAwayQ = true; pendingAway = { ...q, zone: world?.zone.id ?? '', at: Date.now(), p0: world ? (({ x, y }) => [x, y] as [number, number])(world.playerXY()) : undefined }; applyAwayPos(pendingAway); applyAwayQ(); }); // 253차: 자리는 바로
+  net.onAwayQueue(awayArrive);
+  net.onReplaced(() => (net.account() ? net.pushSaveR(state, true) : Promise.resolve('none' as const))); // 304차: 다른 기기가 들어왔다 — 자리를 내주었으면 쉰다
   // 88차: 확인 창구(__hm)는 개발 서버에서만 — 배포판에서 ?debug로 물건을 만들어 넣을 수 있던 것을 막는다 ('아이템을 만들거나 복제하는 기능은 없다'는 소개 글과 맞게)
   if (import.meta.env.DEV) (window as unknown as { __hm: unknown }).__hm = { k260: { // 260차 순찰 봇 (개발 서버에서만 — 배포판엔 없다)
     rooms: () => { const w = world; if (!w) return []; return w.zone.buildings.map((b, k) => [k, buildingName(b, lang()), roomKindOf(b), canEnter(b) ? 1 : 0, buildingFront(w.zone, b) ? 1 : 0] as [number, string, string, number, number]); },
@@ -1417,6 +1418,7 @@ async function boot() {
     where: () => { const w = world; if (!w) return null; const me = w.botMe(); return { zone: w.zone.id, city: w.zone.city ?? null, room: w.zone.interior?.kind ?? null, realm: realm(), i: me.i, j: me.j, x: me.x, y: me.y, moving: me.moving, fighting: me.fighting, W: w.zone.W, H: w.zone.H, hp: Math.round(me.hp), max: Math.round(me.max) }; },
     open: (i: number, j: number) => { const w = world; return !!w && i >= 0 && j >= 0 && i < w.zone.W && j < w.zone.H && walkable(w.zone, i, j); },
     catchUp: (on: boolean) => { WorldScene.botCatchUp = on; },
+  }, k304: { pend: () => (pendingAway ? { n: pendingAway.n ?? null, hits: pendingAway.l.length } : null), hold: (ms: number) => { claimBusy = Date.now() + ms; } // 304차 시험용: 받은 채 아직 셈하지 않은 장부
   }, k287: { // 287차 시험용: 장부회 인스턴스 의뢰
     give: (kind: MiKind) => { const w = world; if (!w || w.zone.interior) return null; state.bl ??= { rank: 0, ok: 0, fail: 0, joined: Date.now(), home: w.zone.id, next: Date.now() + 864e5 }; const city = cityOfZone(w.zone) as BlCity; const o = blMake(kind, w, city, state.bl.rank, new Set()); if (!o) return null; state.bl.order = o; delete state.bl.offers; save(state); blApplied = null; blApply(); return { b: o.b, bn: o.bn, pay: o.pay }; },
     st: () => state.bl?.order ?? null, bl: () => state.bl ?? null,
@@ -7233,6 +7235,7 @@ function awayReport(r: { n: number; c: number; stolen: number; heal?: number; bu
     rows.push([Y.awDied.replace('{cause}', c?.k === 'pk' ? Y.awDiedPk.replace('{name}', c.n ?? '?') : c?.k === 'mob' ? Y.awDiedMob.replace('{name}', mob) : c?.k === 'hz' ? Y.awDiedHz : Y.awDiedUnknown), 'bad']);
   }
   if (!rows.length) { delete state.awayPend; return; } // 아무 일도 없었으면 띄우지 않는다
+  if (!fresh && document.querySelector('.away-report:not(.out)')) return; // 304차: 새로 더한 것이 없으면 떠 있는 보고를 다시 띄우지 않는다
   state.awayPend = P; save(state);
   document.querySelector('.away-report')?.remove();
   const el = document.createElement('div'); el.className = 'away-report';
@@ -7246,7 +7249,7 @@ function awayReport(r: { n: number; c: number; stolen: number; heal?: number; bu
   document.body.appendChild(el);
   // 252차: 화면을 보고 있는 동안만 20초를 센다 — 창을 내린 사이에 저절로 닫혀 못 본 채 사라지던 것 (닫지 않은 채 또 나가면 다음 보고에 더해진다)
   let left = 20;
-  const iv = window.setInterval(() => { if (gone || !el.isConnected) { clearInterval(iv); return; } if (document.visibilityState === 'visible' && --left <= 0) { clearInterval(iv); off(); } }, 1000);
+  const iv = window.setInterval(() => { if (gone || !el.isConnected) { clearInterval(iv); return; } if (document.visibilityState === 'visible' && !logoShield && --left <= 0) { clearInterval(iv); off(); } }, 1000);
 }
 /** 252차: 닫지 않은 채 껐다 켰다 — 로고가 걷힌 뒤 새 장부가 오지 않으면 남은 보고를 다시 띄운다 */
 function awayPendShow() {
@@ -7297,7 +7300,28 @@ function catchCover(on: boolean) {
   document.body.appendChild(catchEl);
 }
 /** 213차: 서버가 건넨 끊긴 동안의 장부 — 같은 구역에 있을 때만 · 로고(무적) · 로딩 · 대화가 끝난 뒤에 · 1분이 지나도 못 셈했으면 버린다 */
-let pendingAway: (net.AwayQ & { zone: string; at: number; p0?: [number, number]; posDone?: boolean }) | null = null;
+type AwayIn = net.AwayQ & { zone: string; at: number; p0?: [number, number]; posDone?: boolean };
+let pendingAway: AwayIn | null = null;
+/** 304차: 셈할 차례를 기다리는 장부들 (답하지 못해 다시 받은 것 + 새것) */
+let awayLine: AwayIn[] = [];
+/** 304차: 계정의 자리 잡기(다른 기기의 더 새 진행을 불러와 다시 열지)가 끝나지 않았다 — 휴대폰은 답이 늦어 옛 진행으로 먼저 열리는데, 그때 장부를 셈하면 다시 열리며 보고도 몫도 사라졌다 */
+let claimBusy = 0;
+function awayArrive(q: net.AwayQ) {
+  if (q.n) {
+    if (state.aqDone?.includes(q.n)) { net.awayAck(q.n); return; } // 이미 셈했다 (답만 못 닿았다)
+    if (pendingAway?.n === q.n || awayLine.some((x) => x.n === q.n)) return;
+  }
+  const it: AwayIn = { ...q, zone: world?.zone.id ?? '', at: Date.now(), p0: world ? (({ x, y }) => [x, y] as [number, number])(world.playerXY()) : undefined };
+  ammoAwayQ = true;
+  applyAwayPos(it); // 253차: 자리는 바로
+  if (pendingAway) { awayLine.push(it); return; }
+  pendingAway = it; applyAwayQ();
+}
+/** 다음 장부로 (없으면 화살 셈 표시를 푼다) */
+function awayNext() {
+  pendingAway = awayLine.shift() ?? null;
+  if (pendingAway) setTimeout(applyAwayQ, 50); else { ammoAwayQ = false; renderAmmo(); }
+}
 /**
  * 253차: 자리(몸 · 권속)는 장부가 오자마자 맞춘다 — 로고 · 로딩 덮개 · 대화가 끝나기를 기다리는 사이 서버가 남에게 보여 주던 '그 자리'가 먼저 풀려,
  * 남의 화면에서 권속이(때로 몸도) 곁으로 순간이동해 보였다. 세계 · 권속이 아직 서지 않았으면 0.3초마다 다시 (6초까지)
@@ -7320,17 +7344,24 @@ function applyAwayPos(q: NonNullable<typeof pendingAway>, tries = 0) {
 function applyAwayQ() {
   const q = pendingAway;
   if (!q) return;
-  if (!world || world.zone.id !== q.zone || (!q.dn && Date.now() - q.at > 60_000)) { pendingAway = null; ammoAwayQ = false; renderAmmo(); return; } // 249차: 쓰러진 장부는 버리지 않는다 (대화 · 로딩이 끝나기를 기다린다)
-  if (logoShield || scene !== 'world' || busy || dlg.isOpen) { setTimeout(applyAwayQ, 500); return; }
-  pendingAway = null;
+  if (tabAsleep) { pendingAway = null; awayLine = []; return; } // 304차: 다른 기기가 자리를 가져갔다 — 답하지 않으면 서버가 그 기기에 다시 건넨다
+  // 304차: 1분이 지나면 말없이 버리던 것 → 10분 (휴대폰은 로딩 · 로고 · 대화로 1분을 쉽게 넘긴다) · 구역이 달라졌으면 답하지 않는다 (그 구역에 다시 들어가면 서버가 다시 건넨다)
+  if (!world || world.zone.id !== q.zone || (!q.dn && Date.now() - q.at > 600_000)) { awayNext(); return; } // 249차: 쓰러진 장부는 버리지 않는다 (대화 · 로딩이 끝나기를 기다린다)
+  if (logoShield || scene !== 'world' || busy || dlg.isOpen || claimBusy > Date.now()) { setTimeout(applyAwayQ, 500); return; }
   if (!q.posDone) { q.posDone = false; applyAwayPos(q, 99); } // 자리는 보통 이미 맞췄다 (아직이면 지금 한 번)
   const s0 = awaySnapNow(); // 251차: 돌아와서 한 장으로 (얻은 것은 셈 앞뒤를 견준다)
   toastHushUntil = Date.now() + 60_000;
   let ar: ReturnType<WorldScene['awayQueueIn']>;
   try { ar = world.awayQueueIn(q.l, q.pk, q.rw); } finally { toastHushUntil = 0; } // 252차: 함께 잡음 · 경험치 알림이 화면 가득 쌓이던 것 — 보고 한 장으로
   if (q.dn && !ar.died && !world.isDead) { ar.died = true; ar.cause ??= q.dnBy; world.awayFall(); }
-  ammoSyncUntil = 0; ammoAwayQ = false; renderAmmo(); // 257차: 화살 셈이 끝났다 — 이제 숫자를 보인다
+  ammoSyncUntil = 0;
   awayReport(ar, awayGains(s0)); // 249차: 서버에서 이 몸이 쓰러졌다 (남의 화면에도 쓰러져 있었다) — 회복품 셈이 조금 달라도 그 자리에서 쓰러진다 (떨군 것은 그 자리 · 10분 뒤 황혼에게)
+  if (q.n) { // 304차: 저장까지 마친 뒤에 답한다
+    state.aqDone = [...(state.aqDone ?? []), q.n].slice(-12);
+    save(state); net.awayAck(q.n);
+    if (net.account()) void net.pushSave(state, true);
+  }
+  awayNext();
 }
 /** 213차: 같은 방의 파티원이 14층 배급 창에 반쪽빵을 돌려주었다 — 나에게도 사다리가 내려온다 (그 사람과 같은 때 닫힌다 · 길어야 5분) */
 function rationFromParty(until: number, name: string) {
@@ -27188,7 +27219,7 @@ async function startClaim(): Promise<boolean> {
   void net.pushSave(state, true); // 자리를 잡았으면 지금 것을 바로 올려 둔다 (마지막으로 올린 시각도 남긴다)
   return true;
 }
-if (net.account()) claimGate = startClaim().catch(() => true);
+if (net.account()) { claimBusy = Date.now() + 40_000; claimGate = startClaim().catch(() => true).then((ok) => { claimBusy = ok ? 0 : Date.now() + 600_000; return ok; }); } // 304차: 다시 열리는 중이면(false) 장부를 셈하지 않는다
 try { if (sessionStorage.getItem(SYNC_NOTE)) { sessionStorage.removeItem(SYNC_NOTE); setTimeout(() => toast(t().syncLoaded, 'good'), 2200); } } catch { /* 무시 */ }
 // 화면이 다시 보이면 곧바로 한 번 올려 본다 — 그사이 다른 기기가 자리를 가져갔으면 바로 쉰다
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && net.account() && !tabAsleep) void net.pushSave(state, true); });

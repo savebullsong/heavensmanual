@@ -1351,6 +1351,7 @@ body.room-ui .stance .st-pick, body.room-ui .stance .st-sword { opacity: 0.42; f
 .away-report p.bad { color: #ff9a86; font-weight: 700; }
 .away-report p.pk { color: #ffc08a; }
 .away-report button { margin-top: 10px; padding: 5px 16px; border-radius: 8px; border: 1px solid #8a6a2e; background: rgba(90, 60, 24, 0.7); color: #f2dcae; font-size: 12px; }
+body:has(.away-report:not(.out)) .land-card { visibility: hidden; } /* 304차: 휴대폰에서 돌아오면 뜨는 '가로 화면' 안내가 보고와 겹치지 않게 — 보고를 닫은 뒤에 보인다 */
 @keyframes awr-in { from { opacity: 0; transform: translateX(-50%) translateY(-10px); } }
 /* 216차 달리기 (줍기 위 · 누르고 있는 동안) */
 .stance .st-run { right: 22px; bottom: 156px; width: 40px; height: 40px; color: #f2e2b8; border-color: #8a7a4a; touch-action: none; -webkit-user-select: none; user-select: none; }

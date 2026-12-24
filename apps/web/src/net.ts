@@ -723,9 +723,15 @@ export interface AwayHitIn { id: number; dmg: number; kind: string; t: number; /
 export interface AwayPickIn { id: number; n: number; g?: 1 | 2 | 3; t: number }
 /** 213차 후속: 끊긴 동안 받은 몫 (처치 몫 lx · 습격 기여 lr — 서버가 보낸 'mv' 그대로) */
 export interface AwayRewardIn { ev: Record<string, unknown>; t: number }
-export type AwayQ = { l: AwayHitIn[]; pk: AwayPickIn[]; rw: AwayRewardIn[]; /** 242차: 자동 사냥 몸이 마지막으로 선 자리 */ xy?: [number, number]; /** 253차: 서버가 맡은 권속이 마지막으로 선 자리 */ fxy?: [number, number]; /** 249차: 끊긴 몸이 쓰러졌다 (남의 화면에도) — 돌아온 기기가 그 자리에서 쓰러진다 */ dn?: 1; /** 251차 쓰러뜨린 것 */ dnBy?: { k: 'pk' | 'mob' | 'hz'; n?: string } };
+export type AwayQ = { /** 304차 장부 번호 (셈한 뒤 답한다) */ n?: string; l: AwayHitIn[]; pk: AwayPickIn[]; rw: AwayRewardIn[]; /** 242차: 자동 사냥 몸이 마지막으로 선 자리 */ xy?: [number, number]; /** 253차: 서버가 맡은 권속이 마지막으로 선 자리 */ fxy?: [number, number]; /** 249차: 끊긴 몸이 쓰러졌다 (남의 화면에도) — 돌아온 기기가 그 자리에서 쓰러진다 */ dn?: 1; /** 251차 쓰러뜨린 것 */ dnBy?: { k: 'pk' | 'mob' | 'hz'; n?: string } };
 let awayQ: ((q: AwayQ) => void) | null = null;
 export function onAwayQueue(f: (q: AwayQ) => void) { awayQ = f; }
+/** 304차: 장부(번호 n)를 셈하고 저장했다 — 서버가 이제 놓아도 된다 (답하기 전에 앱이 다시 열리면 서버가 같은 번호로 다시 건넨다) */
+export function awayAck(n: string) { const co = channel as unknown as { __coly?: boolean; aqk?: (n: string) => void } | null; if (co?.__coly) co.aqk?.(n); }
+/** 304차: 다른 기기 · 창이 내 자리를 넘겨받았다(4044) — 정말 자리를 내주었는지 물어보는 갈고리 */
+const REPLACED = 4044;
+let replacedHook: (() => Promise<'ok' | 'taken' | 'fail' | 'none'>) | null = null;
+export function onReplaced(f: () => Promise<'ok' | 'taken' | 'fail' | 'none'>) { replacedHook = f; }
 export function setSocial(h: SocialHooks) { social = h; }
 export function sendParty(p: Record<string, unknown>) { bsend('pt', { ...p, from: myId() }); }
 export function sendTrade(p: Record<string, unknown>) { bsend('tr', { ...p, from: myId() }); }
@@ -967,18 +973,28 @@ function colyChannel(key: string, id: string) {
       r.onMessage('pl', (p: { id: string }) => { cnt('pl'); if (!p?.id) return; colyRefreshSoon(key); delete state[p.id]; fire('presence', 'leave', { key: p.id }); });
       r.onMessage('host', () => { /* 방장은 들어온 때(since)로 같이 고른다 */ });
       r.onMessage('b', (m: { e: string; p: unknown }) => { cnt('b'); if (m && typeof m.e === 'string') cnt('b:' + m.e.slice(0, 8)); if (m && typeof m.e === 'string') fire('broadcast', m.e, { payload: m.p }); });
-      r.onMessage('aq', (m: { l?: unknown; pk?: unknown; rw?: unknown; xy?: unknown; fxy?: unknown; dn?: unknown; dnBy?: unknown }) => { cnt('aq'); if (m && typeof m === 'object') { const xy = Array.isArray(m.xy) && m.xy.length === 2 && m.xy.every((v) => Number.isFinite(Number(v))) ? [Number(m.xy[0]), Number(m.xy[1])] as [number, number] : undefined; const fxy = Array.isArray(m.fxy) && m.fxy.length === 2 && m.fxy.every((v) => Number.isFinite(Number(v))) ? [Number(m.fxy[0]), Number(m.fxy[1])] as [number, number] : undefined; /* 255차: 권속 자리를 빠뜨려(253차부터) 돌아온 기기의 권속이 서버가 맡던 자리로 옮겨지지 않았다 — 남의 화면에서 순간이동해 보인 까닭 */ awayQ?.({ l: Array.isArray(m.l) ? (m.l as AwayHitIn[]).slice(-4000) : [], pk: Array.isArray(m.pk) ? (m.pk as AwayPickIn[]).slice(-40) : [], rw: Array.isArray(m.rw) ? (m.rw as AwayRewardIn[]).slice(-1500) : [], ...(xy ? { xy } : {}), ...(fxy ? { fxy } : {}), ...(m.dn === 1 ? { dn: 1 as const } : {}), ...(m.dnBy && typeof m.dnBy === 'object' && ['pk', 'mob', 'hz'].includes(String((m.dnBy as { k?: unknown }).k)) ? { dnBy: { k: String((m.dnBy as { k: unknown }).k) as 'pk' | 'mob' | 'hz', n: String((m.dnBy as { n?: unknown }).n ?? '').slice(0, 24) || undefined } } : {}) }); } }); // 213차: 끊긴 동안 맞은 것 · 털린 것 · 받은 몫
+      r.onMessage('aq', (m: { n?: unknown; l?: unknown; pk?: unknown; rw?: unknown; xy?: unknown; fxy?: unknown; dn?: unknown; dnBy?: unknown }) => { cnt('aq'); if (m && typeof m === 'object') { const xy = Array.isArray(m.xy) && m.xy.length === 2 && m.xy.every((v) => Number.isFinite(Number(v))) ? [Number(m.xy[0]), Number(m.xy[1])] as [number, number] : undefined; const fxy = Array.isArray(m.fxy) && m.fxy.length === 2 && m.fxy.every((v) => Number.isFinite(Number(v))) ? [Number(m.fxy[0]), Number(m.fxy[1])] as [number, number] : undefined; /* 255차: 권속 자리를 빠뜨려(253차부터) 돌아온 기기의 권속이 서버가 맡던 자리로 옮겨지지 않았다 — 남의 화면에서 순간이동해 보인 까닭 */ awayQ?.({ ...(typeof m.n === 'string' ? { n: m.n.slice(0, 40) } : {}), l: Array.isArray(m.l) ? (m.l as AwayHitIn[]).slice(-4000) : [], pk: Array.isArray(m.pk) ? (m.pk as AwayPickIn[]).slice(-40) : [], rw: Array.isArray(m.rw) ? (m.rw as AwayRewardIn[]).slice(-1500) : [], ...(xy ? { xy } : {}), ...(fxy ? { fxy } : {}), ...(m.dn === 1 ? { dn: 1 as const } : {}), ...(m.dnBy && typeof m.dnBy === 'object' && ['pk', 'mob', 'hz'].includes(String((m.dnBy as { k?: unknown }).k)) ? { dnBy: { k: String((m.dnBy as { k: unknown }).k) as 'pk' | 'mob' | 'hz', n: String((m.dnBy as { n?: unknown }).n ?? '').slice(0, 24) || undefined } } : {}) }); } }); // 213차: 끊긴 동안 맞은 것 · 털린 것 · 받은 몫
       r.onMessage('mr', (m: { l?: unknown[] }) => { cnt('mr'); if (Array.isArray(m?.l)) mob?.restore?.(m.l); }); // 143차 2-1: 서버가 넘겨준 괴물 장부
-      r.onLeave(() => {
+      r.onLeave((code?: number) => {
         if (closed || room !== r) return;
         room = null; colyLost = Date.now(); // 196차: 끊겼다 — 서버 몹은 그 자리에 멈춰 기다린다 (지우지 않는다)
         for (const k of Object.keys(state)) { delete state[k]; fire('presence', 'leave', { key: k }); }
+        // 304차: 같은 아이디로 다른 기기 · 창이 들어왔다 — 곧바로 다시 들어가면 새 기기를 밀어낸다 (PC와 휴대폰이 서로 밀어내던 것). 정말 자리를 내주었으면 쉬고, 아니면 보고 있을 때만 다시
+        if (code === REPLACED) {
+          void (async () => {
+            const res = await (replacedHook?.() ?? Promise.resolve('none' as const)).catch(() => 'fail' as const);
+            if (closed || room || res === 'taken') return;
+            const go = () => { if (closed || room) return; if (document.visibilityState === 'hidden') { document.addEventListener('visibilitychange', go, { once: true }); return; } void connect(() => undefined); };
+            setTimeout(go, res === 'ok' ? 1500 : 12_000);
+          })();
+          return;
+        }
         // 끊겼다 (서버 다시 시작 · 망 끊김) — 잠깐 뒤 다시 들어간다
         setTimeout(() => { if (!closed) void connect(() => undefined); }, Math.min(15000, 1500 * ++tries));
       });
       // 잠깐 끊겼다 다시 이어지면(서버가 20초 자리를 잡아 둔다) 방 안 사람들을 다시 받고 나를 다시 알린다
-      r.onReconnect?.(() => { try { r.send('hello'); if (mine) r.send('t', mine); } catch { /* 무시 */ } });
-      r.send('hello');
+      r.onReconnect?.(() => { try { r.send('hello', { a: 1 }); if (mine) r.send('t', mine); } catch { /* 무시 */ } });
+      r.send('hello', { a: 1 });
       if (mine) r.send('t', mine);
       cb('SUBSCRIBED');
     } catch {
@@ -1002,6 +1018,8 @@ function colyChannel(key: string, id: string) {
     renew() { try { room?.send('renew'); } catch { /* 끊김 */ } },
     /** 250차: 창을 내린 채 지옥 전투 필드 — 서버가 이 몸을 자동 사냥으로 맡는다(on) · 돌아왔다(off, 장부 'aq'를 받는다) */
     hh(on: boolean) { try { room?.send('hh', { on: on ? 1 : 0 }); } catch { /* 끊김 */ } },
+    /** 304차: 자리 비움 장부를 셈했다 */
+    aqk(n: string) { try { room?.send('aqk', { n }); } catch { /* 끊김 */ } },
     close() { closed = true; const r = room; room = null; try { void r?.leave(); } catch { /* 무시 */ } },
   };
   return ch;
