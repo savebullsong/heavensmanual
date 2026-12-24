@@ -425,6 +425,7 @@ export interface Save {
   succRest?: number;
   /** 300차 미스 황에게 묻기: 차례로 물은 수 · 마지막으로 물은 생 */
   sick302?: import('./sick302.ts').Sick302; // 302차 첫 생의 병든 사람
+  name305?: boolean; // 305차 실제 가게 이름이 적힌 의뢰 목록을 거뒀다
   pay303?: boolean; // 303차 의뢰 값을 낮춘 뒤 예전 목록을 거뒀다
   duo301?: boolean; // 301차 겨울밤 놀이터(유내 · 시연)를 보았다
   hw300?: import('./hwang300.ts').Hw300;

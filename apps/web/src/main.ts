@@ -159,6 +159,7 @@ import { X141 } from './i141.ts';
 import { X142 } from './i142.ts';
 import { TRAITS, TX as TRAIT_TX, TRASH_DEATHS, traitDef, isTrait, rollTrait, traitPrice, HELL_TRAIT_PRICE, hellTraitPrice, bornHpRange, rollBornHpIn, wageMul, hireP, atkBonus, defBonus, isMeat, pickChance, stealMul, type TraitDef } from './traits.ts';
 import { TWO, DOT3, setCsUpload, setCsRush } from './sprites.ts';
+import { designateCrimeShops, hasCrimeShops } from './crimeshops.ts'; // 305차
 import { kindOf as bKindOf, buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, designateLaw, designateGuardCo, designateCityTop, deptOf, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
 import { LANDMARKS } from './landmarks.ts';
 import { bangkokClock, cityClock, gameClock, dayName, worshipDay, msToWorship, WORSHIP_DAY, GAME_SPEED, calendar, calShort } from './clock.ts';
@@ -739,7 +740,7 @@ function loadZone(id: string): Promise<Zone> {
   if (!p) {
     p = artUrl(`zones/${id}.json`).then((u) => fetch(u))
       .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then((j) => { const z = decodeZone(j); if (z.city === 'paris') { designateHomes(z); markOwned(z); designateMafia(z); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); designateCi(z); return z; } /* 188차 파리에도 집 · 지붕 밑 방 · 가구점 · 철물점 · 사바트 클럽 · 옥상 테라스 */ designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); designateMafia(z); designateLaw(z as never, (i, k) => walkable(z, i, k)); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); designateGhostBldg(z); designatePit(z); designateYacht(z); designateWalled(z); designateCi(z); return z; }) // 277차 명월빌딩 · 35차: 아속·강남에 분양 중인 집과 가구점
+      .then((j) => { const z = decodeZone(j); if (z.city === 'paris') { designateHomes(z); markOwned(z); designateMafia(z); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); designateCi(z); return z; } /* 188차 파리에도 집 · 지붕 밑 방 · 가구점 · 철물점 · 사바트 클럽 · 옥상 테라스 */ designateHomes(z); markOwned(z); nameSeoulBanks(z, (i, k) => walkable(z, i, k)); designatePost(z as never, (i, k) => walkable(z, i, k)); designateWorship(z as never, (i, k) => walkable(z, i, k)); designateMafia(z); designateLaw(z as never, (i, k) => walkable(z, i, k)); designateGuardCo(z as never, (i, k) => walkable(z, i, k)); tagLandmarks(z, LANDMARKS); designateCowboy(z, (i, k) => tileAt(z, i, k) === 'walk'); sealPockets(z); designateCityTop(z, (i, k) => walkable(z, i, k)); designateRentals(z); applyRentals(z); designateGhostBldg(z); designatePit(z); designateYacht(z); designateWalled(z); designateCi(z); designateCrimeShops(z); return z; }) // 305차 의뢰의 표적은 지어낸 이름의 집만 · 277차 명월빌딩 · 35차: 아속·강남에 분양 중인 집과 가구점
       .catch(() => { zoneCache.delete(id); return sukhumvitTestZone(); });
     zoneCache.set(id, p);
   }
@@ -12332,6 +12333,28 @@ function blApply() {
   // 234차 범죄의 순간: 털 가게 · 습격할 가게에 들어서면 먼저 고른다 (습격 · 훔치기는 악업 — 귀띔 · 값 치르기는 악업 없이)
   if ((o.kind === 'raid' || (o.kind === 'steal' && !o.got)) && o.b !== undefined && w.zone.interior.from.b === o.b && outerZone()?.id === o.zid) void blShopAsk(w, o);
 }
+/** 305차: 실제 가게 이름이 적힌 옛 목록은 거두고, 이미 맡은 일의 가게도 (아직 손대지 않았으면) 지어낸 이름의 집으로 옮긴다 — 보수 · 기한은 그대로 */
+function nameFix305() {
+  const b = state.bl, tm = state.tm;
+  if (!state.name305) {
+    state.name305 = true;
+    if (b?.offers) { delete b.offers; b.next = Date.now() + 60e3; }
+    if (tm?.board) { delete tm.board; tm.next = Date.now() + 60e3; }
+    save(state); phoneReload?.();
+  }
+  const w = world;
+  if (!w || w.zone.interior || w.realm !== 'real' || scene !== 'world' || !hasCrimeShops(w.zone)) return;
+  const bad = (k?: number) => k !== undefined && !(w.zone.buildings[k] as { crime?: 1 } | undefined)?.crime;
+  const o = b?.order, q = tm?.order;
+  if (o && o.zid === w.zone.id && !o.got && (o.kind === 'steal' || o.kind === 'raid' || o.kind === 'collect') && bad(o.b)) {
+    const l = w.blShops(o.kind === 'steal' ? 'steal' : 'shop'), s = l[Math.floor(Math.random() * l.length)];
+    if (s) { o.b = s.k; o.bn = s.name; save(state); blApplied = null; blApply(); phoneReload?.(); }
+  }
+  if (q && q.zid === w.zone.id && !q.startAt && !q.picked && ((q.kind === 'guard' && bad(q.b)) || (q.kind === 'vip' && (bad(q.b) || bad(q.b2))))) {
+    const n = tmMake(q.kind, w.zone, q.city, 0, w.blShops('shop'));
+    if (n) { q.b = n.b; q.bn = n.bn; q.b2 = n.b2; q.bn2 = n.bn2; save(state); tmGuide(w, q); phoneReload?.(); }
+  }
+}
 /** 2초마다: 기한 · 새 지령 · 쫓는 조직원 */
 function blTick() {
   const b = state.bl, now = Date.now();
@@ -12341,6 +12364,7 @@ function blTick() {
     if (state.tm?.board) { delete state.tm.board; state.tm.next = now + 60e3; }
     save(state); phoneReload?.();
   }
+  nameFix305(); // 305차
   if (b?.order && now > b.order.until) blFail(false);
   blListTick(now); // 236차 일감 목록 · 흘려보내기 · 회비
   const h = state.blHunt;

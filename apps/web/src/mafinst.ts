@@ -184,7 +184,7 @@ export interface TxMi {
 }
 const KO: TxMi = {
   kind: { rival: '경쟁 사무실 습격', casino: '도박장 인수', loan: '사채 사무실 털이' },
-  fronts: { rival: ['흑룡상사', '청사 무역', '금호 물산', '백호 해운'], casino: ['큐볼 당구장', '에이스 당구클럽', '8번공 당구장'], loan: ['해피론 캐피탈', '미소 파이낸스', '한빛 대부'] },
+  fronts: { rival: ['먹구렁이 상사', '푸른비늘 무역', '검은닻 물산', '흰이빨 해운'], casino: ['흰공 하나 당구장', '초크가루 당구클럽', '여덟 번째 공 당구장'], loan: ['웃는달 캐피탈', '동전지갑 파이낸스', '촛농 대부'] },
   floors: { rival: ['1층 창고 사무실', '2층 두목실'], casino: ['1층 당구장', '지하 도박장'], loan: ['1층 접수 창구', '2층 금고실'] },
   enterAsk: { rival: '{shop}에 들어갈까? 안에는 그쪽 조직이 다 모여 있다. 혼자 들어가면 혼자 나와야 한다.', casino: '{shop}에 들어갈까? 당구장은 간판일 뿐, 진짜 판은 지하에서 돈다.', loan: '{shop}에 들어갈까? 접수 창구 뒤에 계단이 있고, 계단 끝에 금고가 있다.' },
   floorIn: {
@@ -238,7 +238,7 @@ const KO: TxMi = {
 };
 const TH: TxMi = {
   kind: { rival: 'บุกออฟฟิศคู่แข่ง', casino: 'ยึดบ่อนพนัน', loan: 'ปล้นออฟฟิศเงินกู้นอกระบบ' },
-  fronts: { rival: ['บริษัทมังกรดำ', 'ชองซาเทรดดิ้ง', 'คึมโฮพาณิชย์', 'เสือขาวขนส่ง'], casino: ['คิวบอลสนุกเกอร์', 'เอซสนุกเกอร์คลับ', 'ลูกแปดสนุกเกอร์'], loan: ['แฮปปี้โลนแคปปิตอล', 'ยิ้มไฟแนนซ์', 'ฮันบิตสินเชื่อ'] },
+  fronts: { rival: ['บริษัทงูสิงดำ', 'เกล็ดครามเทรดดิ้ง', 'สมอดำพาณิชย์', 'เขี้ยวขาวขนส่ง'], casino: ['ลูกขาวลูกเดียวสนุกเกอร์', 'ผงชอล์กสนุกเกอร์คลับ', 'ลูกที่แปดสนุกเกอร์'], loan: ['จันทร์ยิ้มแคปปิตอล', 'กระเป๋าเหรียญไฟแนนซ์', 'น้ำตาเทียนสินเชื่อ'] },
   floors: { rival: ['ออฟฟิศโกดังชั้น 1', 'ห้องหัวหน้าชั้น 2'], casino: ['ห้องสนุกเกอร์ชั้น 1', 'บ่อนใต้ดิน'], loan: ['เคาน์เตอร์ชั้น 1', 'ห้องตู้เซฟชั้น 2'] },
   enterAsk: { rival: 'จะเข้าไปใน {shop} ไหม ข้างในคนของแก๊งนั้นอยู่กันครบ เข้าไปคนเดียวก็ต้องออกมาคนเดียว', casino: 'จะเข้าไปใน {shop} ไหม ห้องสนุกเกอร์เป็นแค่ป้าย วงจริงอยู่ใต้ดิน', loan: 'จะเข้าไปใน {shop} ไหม หลังเคาน์เตอร์มีบันได ปลายบันไดมีตู้เซฟ' },
   floorIn: {
@@ -292,7 +292,7 @@ const TH: TxMi = {
 };
 const EN: TxMi = {
   kind: { rival: 'Rival office raid', casino: 'Gambling den takeover', loan: 'Loan shark office heist' },
-  fronts: { rival: ['Black Dragon Trading', 'Blue Snake Imports', 'Geumho Goods', 'White Tiger Shipping'], casino: ['Cue Ball Billiards', 'Ace Pool Club', 'Eight Ball Billiards'], loan: ['HappyLoan Capital', 'Smile Finance', 'Hanbit Lending'] },
+  fronts: { rival: ['Black Ratsnake Trading', 'Blue Scale Imports', 'Black Anchor Goods', 'White Fang Shipping'], casino: ['One White Ball Billiards', 'Chalk Dust Billiards Club', 'The Eighth Ball Billiards'], loan: ['Laughing Moon Capital', 'Coin Purse Finance', 'Candle Drip Lending'] },
   floors: { rival: ['1F warehouse office', '2F boss’s office'], casino: ['1F pool hall', 'Basement casino'], loan: ['1F front counter', '2F vault room'] },
   enterAsk: { rival: 'Go into {shop}? Their whole crew is inside. Walk in alone, and you walk out alone.', casino: 'Go into {shop}? The pool hall is just the sign. The real table runs downstairs.', loan: 'Go into {shop}? Behind the counter there’s a staircase, and at the top of it, a vault.' },
   floorIn: {

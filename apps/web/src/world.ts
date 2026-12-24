@@ -71,6 +71,7 @@ import { X276 } from './i276.ts'; // 276차: 잠결에 다쳐 깼다
 import { X281 } from './i281.ts';
 import { X285 } from './i285.ts';
 import { GHOSTS, X277 } from './inst277.ts';
+import { crimeFit, hasCrimeShops } from './crimeshops.ts'; // 305차
 import { GHOST_DMG } from './ghostbldg.ts'; // 303차
 import { XP as XPIT, PIT_FOES, isPit, pitFans, type PitFoeKey, type PitFoeDef, type PitMob } from './pit288.ts'; // 288차 방콕 얼음 밑 링
 import { ciOf, ciKind } from './cityinsts.ts'; // 295차~ 도시 인스턴스의 공통 틀
@@ -13026,11 +13027,10 @@ export class WorldScene {
   /** 지령에 쓸 이 구역의 가게: steal = 선반이 있는 가게 · shop = 점원이 있는 가게 (임대 · 사무실 · 몰 · 은행은 빼고) */
   blShops(want: 'steal' | 'shop'): { k: number; name: string }[] {
     if (this.zone.interior || this.zone.hell || this.realm !== 'real') return [];
-    const out: { k: number; name: string }[] = [];
+    const out: { k: number; name: string }[] = [], only = hasCrimeShops(this.zone);
     this.zone.buildings.forEach((b, k) => {
-      if (b.mafia || b.rent || b.cat === 'ujusae' || b.cat === 'home' || b.cat === 'condo' || b.cat === 'estate' || !canEnter(b)) return;
-      const rk = roomKindOf(b), sell = streetSeller(b), shelf = ['mart', 'pharmacy', 'food', 'cafe'].includes(rk) || (!!sell && sell !== 'dept'); // 백화점 · 몰은 빼고 (골목의 가게만)
-      if (want === 'steal' ? !shelf : !(shelf || ['bar', 'salon', 'massage', 'laundry'].includes(rk))) return;
+      if (only && !(b as { crime?: 1 }).crime) return; // 305차: 실제 가게 이름이 표적으로 오르지 않게 — 지어낸 이름을 단 집만
+      if (!crimeFit(b, want)) return;
       if (!this.frontOf(b)) return;
       const name = this.nameOf(b);
       if (!name || out.some((x) => x.name === name)) return; // 같은 이름의 가게는 하나만 (문자에 어느 집인지 헷갈리지 않게)
