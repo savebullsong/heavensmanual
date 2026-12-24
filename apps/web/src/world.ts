@@ -5,6 +5,7 @@ import { podCanvas, cubeCanvas } from './ufogfx.ts';
 import { packFor, PACK_FOOT } from './maskgear.ts';
 import { vendorGear, hasVendorGear, VGEAR_FOOT } from './vendorgear.ts';
 import { drawDalHouse } from './dalgfx.ts';
+import { X302, sickLook, SICK_SIZE, SICK_TINT, type SickWho } from './sick302.ts'; // 302차 문가의 병든 사람
 import { isDalClinic, isDalPark, drawDalClinic, drawDalParkGround, drawDalPony, duoKids, CLINIC_TOP, DAL_FURN, DAL_PARK, X301 } from './dal301.ts'; // 301차 서울 옛 동네의 폐업 의원 · 놀이터 · 겨울밤의 두 아이
 import { snowGround, snowBuilding } from './snow.ts';
 import { drownedCanvas, monkLook, shoreF, shoreLine, shoreSkyCanvas, drawShoreChunk, capeRocks, drawCapeRock, SHORE_THINGS } from './border.ts';
@@ -780,6 +781,7 @@ interface Walker {
   dumpAngel?: boolean;
   /** 47차 일당을 떼먹은 사장 (1 = 평범 · 2 = 아주 셈) — 내가 방을 나가기 전까지 칼 표시가 뜬다 · 떼인 돈 */
   stiffBoss?: 1 | 2; owed?: number;
+  /** 302차 병든 사람: 앉음 · 나감 · 시신 · 다시 온 손 · 지옥의 영혼 */ sick302?: 'sit' | 'go' | 'body' | 'thief' | 'soul';
   /** 299차: 퇴직금을 거절한 사장 · 그 사장이 쓰러지는 것을 본 사람 (남겨 두면 대식자를 부른다) */ sevB?: boolean; sevCrew?: boolean;
   /** 169차 서버의 거리의 적(거울)이 시비 건 내 기기의 행인 · 시비 중인가 · 마지막으로 서버에 알린 때 */
   brawlV?: Walker; brawlOn?: boolean; brawlRep?: number;
@@ -1307,6 +1309,7 @@ export interface WorldHooks {
   enterBuilding(k: number, out: { i: number; j: number }, chaser: { monster: boolean; hp: number } | null, work?: boolean): void;
   /** 24차: 서울 달동네, 내 집으로 가는 골목 들머리에 들어섰다 */
   homeAlley(): void;
+  sickTap?(look: boolean): void; // 302차 문가의 병든 사람을 눌렀다
   duoNear?(): void; // 301차 겨울밤 놀이터의 두 아이 곁
   /** 방의 나가는 매트를 밟았다 */
   leaveBuilding(): void;
@@ -4348,11 +4351,11 @@ export class WorldScene {
         }
         if (!w.cs || !w.sprite.visible || w.sprite.alpha < 0.5) { w.aggroCool = 6; return; } // 56차: 그림이 안 보이는 소매치기는 훔치지 못한다 (보이지 않는 손)
         const wallet = this.hooks.cash();
-        const want = Math.min(900, Math.max(wallet > 20 ? 8 : 0, Math.round(wallet * (0.04 + Math.random() * 0.05))));
+        const want = w.sick302 === 'thief' ? Math.min(3000, Math.round(wallet * (0.25 + Math.random() * 0.2))) : Math.min(900, Math.max(wallet > 20 ? 8 : 0, Math.round(wallet * (0.04 + Math.random() * 0.05)))); // 302차: 절반을 받아 갔던 사람은 손이 크다
         const got = want > 0 ? this.hooks.stolen(want, 'pick', this.awayNow()) : 0;
         w.pick = { stolen: (w.pick?.stolen ?? 0) + got, flee: 14 };
         if (got > 0) { w.barT = 6; this.showLabel({ kind: 'w', w }, 3); } // 56차: 누가 훔쳤는지 보이게 (이름표 · 체력 막대)
-        this.bubble(w, pick(this.gangText('pickpocket', 'Demand') as string[]));
+        this.bubble(w, pick(w.sick302 === 'thief' ? X302[lang()].thief : (this.gangText('pickpocket', 'Demand') as string[])));
         if (got > 0) this.float(p, `−${moneyText(got)}`, '#ff8a6a');
         if (got > 0 && this.awayNow()) this.awayLog.stolen += got; // 212차: 돌아오면 알린다
         return;
@@ -10326,6 +10329,82 @@ export class WorldScene {
   }
   /** 116차: 퇴사하며 돈을 떼였다 — 사장이 계산대에서 걸어 나와 비웃는다 (47차 떼먹은 사장) */
   stiffBoss(owed: number) { if (this.realm === 'real' && this.zone.interior && !this.zone.interior.rest) this.armStiffBoss(owed); }
+  // ───────── 302차 문가의 병든 사람 (첫 번째 생에만) ─────────
+  private sickW: Walker | null = null;
+  private sickGoneAt = 0;
+  private sickMake(who: SickWho, x: number, y: number, kind: Walker['kind'], title: string): Walker {
+    const w = this.makeWalker(sickLook(who, this.zone.city), Math.floor(x), Math.floor(y), kind);
+    w.x = x; w.y = y; w.title = title; w.size = SICK_SIZE[who]; w.baseTint = SICK_TINT; w.maxHp = w.hp = 99999; w.speed = 0; w.wait = 1e9;
+    this.walkers.push(w);
+    return w;
+  }
+  /** 문 곁 바닥에 주저앉아 있다 (나가는 매트 옆 칸) */
+  sickSit(who: SickWho): boolean {
+    const I = this.zone.interior; if (!I || this.sickW) return false;
+    const p = this.player, e = I.exit, W = Math.max(1, I.exitW ?? 1) >> 1;
+    const free = (i: number, j: number) => walkable(this.zone, i, j) && !(Math.floor(p.x) === i && Math.floor(p.y) === j) && !(j === e.j && Math.abs(i - e.i) <= W) && !this.walkers.some((q) => !q.isPlayer && Math.floor(q.x) === i && Math.floor(q.y) === j);
+    const c = ([[e.i - W - 1, e.j], [e.i + W + 1, e.j], [e.i - W - 1, e.j - 1], [e.i + W + 1, e.j - 1], [e.i - W - 2, e.j], [e.i + W + 2, e.j], [e.i - W - 2, e.j - 1], [e.i + W + 2, e.j - 1], [e.i, e.j - 2]] as [number, number][]).find(([i, j]) => free(i, j));
+    if (!c) return false;
+    const w = this.sickMake(who, c[0] + 0.5, c[1] + 0.5, 'soul', X302[lang()].name[who]);
+    w.sick302 = 'sit'; w.still = 'sit'; w.dir = c[0] < p.x ? 'se' : 'sw'; // 얼굴이 보이는 쪽으로
+    this.sickW = w; return true;
+  }
+  sickAt() { const w = this.sickW; return w && !w.sprite.destroyed ? { x: w.x, y: w.y, st: w.sick302, still: w.still, a: w.sprite.alpha } : null; }
+  sickSay(text: string) { const w = this.sickW; if (w && !w.sprite.destroyed) this.bubble(w, text, true); }
+  /** 일어나 문으로 나간다 */
+  sickGo() {
+    const w = this.sickW, I = this.zone.interior; if (!w || !I) return;
+    w.sick302 = 'go'; w.still = undefined; w.speed = 0.75; w.wait = 0;
+    w.path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), I.exit.i, I.exit.j) ?? [];
+    this.sickGoneAt = this.time + 2.4;
+  }
+  private sickTick() {
+    const w = this.sickW; if (!w || w.sprite.destroyed) return;
+    if (w.sick302 === 'go') { const left = this.sickGoneAt - this.time; if (left < 0.6) w.sprite.alpha = Math.max(0, left / 0.6); if (left <= 0) { this.removeWalker(w); if (!w.sprite.destroyed) w.sprite.destroy(); this.sickW = null; } }
+    else if (w.sick302 === 'soul' && !w.path.length && Math.hypot(this.player.x - w.x, this.player.y - w.y) < 6) w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
+  }
+  /** 하루 뒤: 문 앞 길바닥에 쓰러져 있다 · 둘러선 사람들이 한마디씩 */
+  sickBody(who: SickWho, i: number, j: number): boolean {
+    // 문 가까이에서 앞 건물에 가리지 않는 칸 (화면 아래쪽 네 칸 안에 건물이 적은 곳)
+    let at: [number, number] | null = null, bs = 1e9;
+    for (let b = j - 3; b <= j + 3; b++) for (let a = i - 3; a <= i + 3; a++) {
+      if (!walkable(this.zone, a, b) || (a === i && b === j)) continue;
+      let hid = 0; for (let k = 1; k <= 5; k++) for (const [da, db] of [[k, k], [k, k - 1], [k - 1, k]] as const) if (tileAt(this.zone, a + da, b + db) === 'block') hid += 6 - k;
+      const sc = hid * 1.4 + Math.hypot(a - i, b - j) + (findPath(this.zone, i, j, a, b) ? 0 : 99);
+      if (sc < bs) { bs = sc; at = [a, b]; }
+    }
+    if (!at) return false;
+    const X = X302[lang()], w = this.sickMake(who, at[0] + 0.5, at[1] + 0.5, 'sleeper', X.was[who]);
+    w.sick302 = 'body'; w.hp = 0; w.down = 1e9; w.dir = 'se'; w.act = { anim: 'fall', t: 99 }; w.baseTint = 0xb8bcb4;
+    this.sickW = w;
+    const near = this.walkers.filter((q) => q.kind === 'passer' && !q.target && q.down <= 0 && Math.hypot(q.x - w.x, q.y - w.y) < 12).slice(0, 3);
+    near.forEach((q, k) => setTimeout(() => { if (!q.sprite.destroyed && q.down <= 0 && !q.bubble) { q.dir = dirFromTile(w.x - q.x, w.y - q.y, q.dir); q.path = []; q.wait = 5; this.bubble(q, X.crowd[(k * 2 + Math.floor(Math.random() * 2)) % X.crowd.length], true); } }, 1200 + k * 1500));
+    return true;
+  }
+  /** 절반을 받아 간 사람이 다시 다가온다 — 이번엔 손이 먼저 (172차 소매치기 이벤트와 같은 길, 얼굴과 말만 그 사람) */
+  sickThief(who: SickWho): boolean {
+    if (!this.pickEvOpen()) return false;
+    const w = this.spawnPickEvent(); if (!w) return false;
+    w.sick302 = 'thief'; w.title = X302[lang()].was[who]; w.size = SICK_SIZE[who];
+    this.dress(w, sickLook(who, this.zone.city), null, []);
+    return true;
+  }
+  /** 지옥: 그 영혼이 곁으로 걸어온다 */
+  sickSoul(who: SickWho): boolean {
+    if (!this.zone.hell || this.zone.interior || this.sickW || this.inFight) return false;
+    const p = this.player; let best: [number, number] | null = null;
+    for (let n = 0; n < 30 && !best; n++) { const s = this.nearestWalkable(Math.floor(p.x + (Math.random() - 0.5) * 9), Math.floor(p.y + (Math.random() - 0.5) * 9)); if (!s) continue; const d = Math.hypot(s[0] + 0.5 - p.x, s[1] + 0.5 - p.y); if (d < 2.4 || d > 6) continue; const path = findPath(this.zone, s[0], s[1], Math.floor(p.x), Math.floor(p.y)); if (path && path.length < 14) best = [s[0], s[1]]; }
+    if (!best) return false;
+    const w = this.sickMake(who, best[0] + 0.5, best[1] + 0.5, 'soul', X302[lang()].was[who]);
+    w.sick302 = 'soul'; w.speed = 1; w.baseTint = undefined;
+    const path = findPath(this.zone, best[0], best[1], Math.floor(p.x), Math.floor(p.y)); if (path) w.path = path.slice(0, -1);
+    this.sickW = w; return true;
+  }
+  sickSoulNear() { const w = this.sickW; return !!w && !w.sprite.destroyed && (!w.path.length || Math.hypot(w.x - this.player.x, w.y - this.player.y) < 1.8); }
+  sickSoulGo() {
+    const w = this.sickW; if (!w || w.sprite.destroyed) { this.sickW = null; return; }
+    w.sick302 = 'go'; w.speed = 1; const to = this.nearestWalkable(Math.floor(w.x + 4), Math.floor(w.y + 3)); w.path = to ? findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]) ?? [] : []; this.sickGoneAt = this.time + 3.4;
+  }
   // ───────── 299차 퇴직금을 거절한 사장 ─────────
   private sevOn: { n: number; t: number; told: boolean; done: boolean } | null = null;
   private crewMarks = new Map<Walker, Graphics>();
@@ -10344,7 +10423,7 @@ export class WorldScene {
     b.sevB = true; return true;
   }
   /** 가게 안의 사람 (손님 · 직원) — 나 · 다른 유저 · 내 편 · 대식자는 아니다 */
-  private sevPeople() { return this.walkers.filter((w) => !w.isPlayer && !w.sevCrew && !w.stiffBoss && w.down <= 0 && !w.sprite.destroyed && w.kind !== 'remote' && w.kind !== 'suturer' && !w.mdef && !w.merc && !w.escK && !w.bl && !w.fb && !w.gunEater && !w.newClerk && (w.kind === 'passer' || w.kind === 'clerk' || w.kind === 'soul' || w.kind === 'muay')); }
+  private sevPeople() { return this.walkers.filter((w) => !w.isPlayer && !w.sick302 && !w.sevCrew && !w.stiffBoss && w.down <= 0 && !w.sprite.destroyed && w.kind !== 'remote' && w.kind !== 'suturer' && !w.mdef && !w.merc && !w.escK && !w.bl && !w.fb && !w.gunEater && !w.newClerk && (w.kind === 'passer' || w.kind === 'clerk' || w.kind === 'soul' || w.kind === 'muay')); }
   /** 사장이 쓰러졌다: 본 사람 모두에게 칼이 뜬다 — 반은 덤비고 반은 달아난다 */
   private sevRiot() {
     const X = X299[lang()], ps = this.sevPeople(), p = this.player, say = (w: Walker, ls: string[], ms: number) => setTimeout(() => { if (!w.sprite.destroyed && w.down <= 0 && !w.bubble) this.bubble(w, ls[Math.floor(Math.random() * ls.length)]); }, ms);
@@ -22773,6 +22852,7 @@ export class WorldScene {
       this.hooks.say(this.npcName(w), w.gdef.line[lang()]);
       return;
     }
+    if (w.sick302 && w.sick302 !== 'thief') { w.dir = w.still ? w.dir : dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.sickTap?.(pd.kind === 'look'); return; } // 302차
     const kind = w.kind as NpcKind;
     const r = w.hp / w.maxHp;
     if (kind === 'oremet') { this.hooks.say(t().oremetName, t().oremetLook); return; } // 55차
@@ -27299,6 +27379,7 @@ export class WorldScene {
     if (this.blWs.length) this.blUpdate(dt); // 231차 검은 장부회
     if (this.tmWs.length) this.tmUpdate(dt); // 293차 테메나크 임무
     if (this.swings.length) this.swingTick(); if (this.duo) this.duoTick(dt); // 301차
+    if (this.sickW) this.sickTick(); // 302차
     if (this.envFx.length) this.envFxTick(dt); // 153차 물 뿌리기 · 입김
     // 떠오르는 글씨
     for (let k = this.floaters.length - 1; k >= 0; k--) {

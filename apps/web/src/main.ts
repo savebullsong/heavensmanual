@@ -52,6 +52,7 @@ import { ghostFloorZone, ghostMobs } from './ghostbldg.ts';
 import { XP as XPIT, PIT_ID, PIT_ZONE, PIT_FLOORS, PIT_PURSE, PIT_BETS, PIT_BREAK_HEAL, PIT_BREAK_MS, PIT_ROUNDS, pitFloorZone, pitArrive, pitMobs, pitOdds, isPit } from './pit288.ts'; // 288차 방콕 얼음 밑 링
 import { CITY_INSTS, ciOf } from './cityinsts.ts'; // 295차~ 도시 인스턴스의 공통 틀
 import { ciFloorZone, ciArrive, type CiDef } from './cityinst.ts';
+import { X302, SICK_MIN, SICK_SKIP, sickNotes, type SickWho, type Sick302 } from './sick302.ts'; // 302차 문가의 병든 사람
 import { X301 } from './dal301.ts'; // 301차 겨울밤 놀이터
 import { X300, HW_SEQ, hwPick } from './hwang300.ts'; // 300차 미스 황에게 묻기
 import { X299, sevLaw, sevPay, SEV_KIND } from './sev299.ts'; // 299차 퇴직금
@@ -1431,8 +1432,9 @@ async function boot() {
     ext: (m: 'pass' | 'feather') => extendExo(m),
     exoOn: () => exoOn(), exoUntil: () => exoUntil(),
     hirePanel: () => { void escHirePanel('pg', cityOfZone(outerZone())); }, escs: () => (world as unknown as { walkers: { bl?: string; escGone?: boolean; x: number; y: number }[] } | null)?.walkers.filter((x) => x.bl === 'esc' && !x.escGone).map((x) => [+x.x.toFixed(1), +x.y.toFixed(1)]) ?? [],
-  }, k301: { duo: () => { state.homeDay = undefined; k301Duo = true; const k = world!.zone.buildings.findIndex((b) => b.cat === 'home'); enterInterior(k, world!.zone.home ? { i: world!.zone.home.i, j: world!.zone.home.j } : { i: 26, j: 345 }, null); }, seen: () => !!state.duo301, near: () => duoNear() }, k300: { pick: hwPick, st: () => state.hw300 ?? null, set: (lives: number, hv: number, h?: { n: number; life?: number; last?: number }) => { state.lives = lives; (state as { hvReborn?: number }).hvReborn = hv; delete state.heavenTrip; if (h) state.hw300 = h; else delete state.hw300; }, chat: async () => { busy = true; dlg.open({ name: t().clerk, portrait: 'miss-hwang' }); await shopChat(false, false); dlg.close(); busy = false; },
+  }, k302: { st: () => state.sick302 ?? null, set: (p: Record<string, unknown> | null) => { if (p) state.sick302 = { who: 0, n: 1, at: Date.now(), gave: 0, ...p } as typeof state.sick302; else delete state.sick302; save(state); }, due: () => sickDue(), min: SICK_MIN, at: () => world?.sickAt() ?? null, day: GDAY_MS, notes: sickNotes, thief: () => { const s = state.sick302; if (s) s.due = 0; }, soul: () => { sickCalm = 99; } }, k301: { duo: () => { state.homeDay = undefined; k301Duo = true; const k = world!.zone.buildings.findIndex((b) => b.cat === 'home'); enterInterior(k, world!.zone.home ? { i: world!.zone.home.i, j: world!.zone.home.j } : { i: 26, j: 345 }, null); }, seen: () => !!state.duo301, near: () => duoNear() }, k300: { pick: hwPick, st: () => state.hw300 ?? null, set: (lives: number, hv: number, h?: { n: number; life?: number; last?: number }) => { state.lives = lives; (state as { hvReborn?: number }).hvReborn = hv; delete state.heavenTrip; if (h) state.hw300 = h; else delete state.hw300; }, chat: async () => { busy = true; dlg.open({ name: t().clerk, portrait: 'miss-hwang' }); await shopChat(false, false); dlg.close(); busy = false; },
   }, k299: { // 299차 시험용: 퇴직금
+    memo: () => memoFind('job'),
     st: () => ({ job: state.job ?? null, fired: state.fired238 ?? null, tenure: state.job ? sevTenure(state.job) : null, amt: state.job ? sevAmount(state.job) : 0, info: state.job ? sevInfo(state.job) : '', wallet: state.wallet ?? 0, sev: world?.sevState(), left: world?.sevLeft(), evil: state.deeds?.evil ?? 0 }),
     age: (days: number, shifts: number) => { const j = state.job; if (!j) return; j.since = Date.now() - days * GDAY_MS; j.shifts = shifts; }, force: (v: boolean | null) => { sevForce = v; }, pay: sevPay, out: () => leaveInterior(true), fire: () => jobEnd('fired'), boss: () => bossTalk(), stand: (n: number) => sevStand(n),
   }, k298: { // 298차 시험용: 불타는 도시의 환영
@@ -2733,6 +2735,7 @@ const hooks: WorldHooks = {
     toast(t().ywLostToast);
   },
   hutDoor(which, direct) { void hutDoor(which, direct); },
+  sickTap(look) { sickTap(look); }, // 302차
   duoNear() { void duoNear(); }, // 301차
   hutName(which) { return which === 'mine' ? state.homeNames?.hut || t().hutMine : t().hutTwins; }, // 201차 문 아이콘 이름
   cityDev() { void cityDevTalk(); }, // 200차 하계국 건설부 팀장
@@ -4870,6 +4873,7 @@ function openRoom(z: Zone, chaser: { monster: boolean; hp: number } | null, work
   if (!quiet) showPlace(z.interior!.name, '');
   if (z.interior!.kind === 'rebirth') void boothArrive(); // 123차: 지옥 로비 들머리 반납 창구
   if (z.interior!.kind === 'citytop') setTimeout(() => { if (world?.zone.interior?.kind === 'citytop') world.thought(X158[lang()].roofIn[(world.zone.interior.roofCity ?? world.zone.interior.roof ?? 'seoul') as RoofCity], 'rest'); }, 900); // 158차 옥상에 올라선 첫 숨
+  if (!work && !chaser) sickMeet(w); // 302차 첫 생: 문가의 병든 사람
   if (work) toast(t().workInside);
   else if (z.interior!.rest && !['terrace', 'goatroom', 'hhome', 'myhome'].includes(z.interior!.kind) && !restSeen.has(z.interior!.kind)) { restSeen.add(z.interior!.kind); toast(t().restRoom, 'good'); } // 59차: 같은 종류의 쉬는 곳은 한 번만 알린다 // 59차: 내 집 · 오두막은 들어갈 때마다 '쉬는 곳' 알림을 띄우지 않는다
 }
@@ -4951,6 +4955,108 @@ function leaveInterior(force = false) {
   world.crimeResume(); // 273차: 마을 사람을 치고 건물에 숨었다 나와도 경비병이 기다린다
   if (ch) world.releaseChaser(ch);
   if (gunLeft > 0) world.gunEaterChase(gunLeft);
+  sickOut(world, info.from.out); // 302차
+}
+
+// ───────────────────────── 302차 문가의 병든 사람 (첫 번째 생에만) ─────────────────────────
+/** 오늘 이 문가에 앉아 있을 차례인가: 처음은 지갑이 100달러쯤 모였을 때 · 다 준 사람은 윤회력 이틀마다 다시 */
+function sickDue(): boolean {
+  if ((state.lives ?? 0) > 0 || realm() !== 'real' || (state.wallet ?? 0) < SICK_MIN) return false;
+  const s = state.sick302;
+  return !s || (!s.end && s.mode === 'all' && Date.now() - s.at >= 2 * GDAY_MS);
+}
+function sickMeet(w: WorldScene) {
+  const I = w.zone.interior;
+  if (!I || I.inst || I.heaven || SICK_SKIP.has(I.kind) || !sickDue()) return;
+  const who = (state.sick302?.who ?? Math.floor(Math.random() * 4)) as SickWho;
+  if (!w.sickSit(who)) return;
+  let n = 0;
+  const go = () => { if (world !== w || w.isDead || n++ > 60) return; if (busy || dlg.isOpen || w.inFight) { setTimeout(go, 400); return; } void sickTalk(w, who); };
+  setTimeout(go, 1100);
+}
+async function sickTalk(w: WorldScene, who: SickWho) {
+  const X = X302[lang()], s0 = state.sick302, again = !!s0;
+  busy = true;
+  const cash = Math.floor(state.wallet ?? 0), half = Math.floor(cash / 2);
+  dlg.open({ name: X.name[who] });
+  await dlg.say(again ? X.again[(s0!.n - 1) % X.again.length] : X.ask);
+  const c = await dlg.choose(X.opts.map((o) => o.replace('{a}', moneyText(half)).replace('{b}', moneyText(cash))));
+  const s: Sick302 = (state.sick302 = { ...(s0 ?? {}), who, n: (s0?.n ?? 0) + 1, at: Date.now(), gave: s0?.gave ?? 0 });
+  if (c === 3) {
+    s.mode = 'all'; s.gave += cash; state.wallet = 0; ecoLog('spend', 'donate', cash); save(state); updateHud(); sfx.chime();
+    for (const l of [pick(again ? X.allAgain : X.all)]) await dlg.say(l);
+    dlg.close(); busy = false; toast(X.allToast.replace('{n}', moneyText(cash)), 'good', 4200); donateKarma(cash, donateCity(), true); w.sickGo(); return;
+  }
+  if (c === 2) {
+    s.mode = 'half'; s.due = Date.now() + GDAY_MS * (1 + Math.random() * 1.5); state.wallet = cash - half; ecoLog('spend', 'donate', half); save(state); updateHud(); sfx.chime();
+    await dlg.say(pick(X.half));
+    dlg.close(); w.sickGo();
+    // 나가고 나서야 — 지갑에 남아 있어야 할 돈도 없다
+    const rest = Math.floor(state.wallet ?? 0); state.wallet = 0; ecoLog('spend', 'theft', rest); save(state);
+    await new Promise((r) => setTimeout(r, 2900));
+    updateHud(); donateKarma(half, donateCity(), true);
+    if (world !== w || w.isDead) { busy = false; return; }
+    toast(X.empty.replace('{n}', `−${moneyText(cash)}`), 'evil', 5200);
+    dlg.open({ name: X.ownerName });
+    await dlg.say(X.owner); await dlg.say(pick(X.owner2));
+    dlg.close(); busy = false; sickGone = true; return;
+  }
+  s.mode = 'no'; save(state);
+  if (c === 1) { dlg.open({ name: '', monologue: true }); await dlg.say(pick(X.preach)); dlg.open({ name: X.name[who] }); await dlg.say(pick(X.preachAns)); }
+  else await dlg.say(pick(X.no));
+  dlg.close(); busy = false;
+}
+/** 막 털린 방을 나선다 → 거리에서 찾아봐도 없다 */
+let sickGone = false;
+function sickOut(w: WorldScene, at: { i: number; j: number }) {
+  const s = state.sick302, X = X302[lang()];
+  if (sickGone) { sickGone = false; setTimeout(() => { if (world === w && !w.isDead) w.thought(pick(X.gone), 'rest'); }, 900); return; }
+  if (!s || s.end || s.mode !== 'no' || (state.lives ?? 0) > 0 || realm() !== 'real' || w.zone.hell || Date.now() - s.at < GDAY_MS) return;
+  if (!w.sickBody(s.who, at.i, at.j)) return;
+  s.end = 1; save(state);
+  setTimeout(() => { void (async () => {
+    if (world !== w || w.isDead || busy || dlg.isOpen) return;
+    busy = true; dlg.open({ name: '', monologue: true }); await dlg.say(X.dead[s.who]); await dlg.say(pick(X.deadAfter)); dlg.close(); busy = false;
+  })(); }, 1500);
+}
+function sickTap(look: boolean) {
+  const s = state.sick302, X = X302[lang()], a = world?.sickAt(); if (!a || busy || dlg.isOpen) return;
+  void look;
+  void (async () => {
+    busy = true;
+    if (a.st === 'body') { dlg.open({ name: '', monologue: true }); await dlg.say(pick(X.deadLook)); }
+    else { dlg.open({ name: a.st === 'soul' ? X.was[s?.who ?? 0] : X.name[s?.who ?? 0] }); await dlg.say(pick(a.st === 'soul' ? X.hellBye : X.sit)); }
+    dlg.close(); busy = false;
+  })();
+}
+/** 거리: 절반을 받아 갔던 사람이 하루 뒤 어느 때 다시 다가온다 · 지옥: 그 영혼이 찾아와 말을 건다 */
+let sickCalm = 0;
+setInterval(() => {
+  const s = state.sick302, w = world;
+  if (!s || !w || scene !== 'world' || w.zone.interior || w.isDead || busy || dlg.isOpen || document.hidden || w.inVision) { sickCalm = 0; return; }
+  if (realm() === 'real') { if (s.mode === 'half' && !s.end && (state.lives ?? 0) === 0 && Date.now() >= (s.due ?? 0) && w.sickThief(s.who)) { s.end = 1; save(state); } return; }
+  if (!inHell() || s.hell || w.inFight || !s.mode) { sickCalm = 0; return; }
+  if (w.sickAt()?.st === 'soul') { if (w.sickSoulNear()) void sickHell(w); return; }
+  if (++sickCalm < 9) return; // 층에 서서 숨을 돌린 뒤에
+  if (w.sickSoul(s.who)) sickCalm = 0; else sickCalm = 4;
+}, 1000);
+async function sickHell(w: WorldScene) {
+  const s = state.sick302; if (!s || s.hell) return;
+  const X = X302[lang()], n = s.gave > 0 ? sickNotes(bahtToUsd(s.gave)) : 0;
+  s.hell = 1; busy = true;
+  if (n > 0) { hellState().notes += n; ecoLog('earn', 'thanks', n, true); }
+  save(state);
+  dlg.open({ name: X.was[s.who] });
+  await dlg.say(pick(X.hellHi));
+  if (n > 0) {
+    await dlg.say(pick(X.hellThanks)); if (s.n > 1) await dlg.say(X.hellBig);
+    await dlg.say(X.hellGive.replace('{n}', n.toLocaleString('en-US')));
+    updateHud(); sfx.chime(); toast(X.hellToast.replace('{n}', n.toLocaleString('en-US')), 'good', 5200);
+    await dlg.say(X.hellBank);
+  } else await dlg.say(pick(s.mode === 'half' ? X.hellThief : X.hellNo));
+  await dlg.say(pick(X.hellBye));
+  dlg.close(); busy = false;
+  if (world === w) w.sickSoulGo();
 }
 
 /** 방이 열려 있으면 버리고 거리를 되돌린다 (죽음·환생·지옥으로 갈 때) */

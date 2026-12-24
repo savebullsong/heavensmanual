@@ -85,7 +85,7 @@ const thai = /[฀-๿]/;
 /** 가게 이름: 체인점이나 이름 없는 가게는 업종 이름 */
 /** 262차: 지도 자료에 체인 표시(brand)가 빠져 실제 체인 이름이 그대로 보이던 곳 — 업종 이름으로 (자료를 다시 굽지 않고 여기서 거른다) */
 // 277차: 서울 지도에 실제 금융그룹 이름이 든 구내식당 간판('…하나금융그룹 강남사옥점')이 그대로 떴다 — 은행 · 금융그룹 이름이 든 가게도 업종 이름으로
-const BRAND_RT = /anytime fitness|fitness first|virgin active|jetts|snap fitness|f45\b|planet fitness|gold'?s gym|crunch fitness|equinox|24 ?hour fitness|world class fitness|curves\b|금융그룹|금융지주|하나은행|신한은행|국민은행|우리은행|농협은행|기업은행|씨티은행|제일은행/i;
+const BRAND_RT = /^true coffee$|anytime fitness|fitness first|virgin active|jetts|snap fitness|f45\b|planet fitness|gold'?s gym|crunch fitness|equinox|24 ?hour fitness|world class fitness|curves\b|금융그룹|금융지주|하나은행|신한은행|국민은행|우리은행|농협은행|기업은행|씨티은행|제일은행/i;
 const branded = (p: Poi) => !!p.b || BRAND_RT.test(p.n ?? '') || BRAND_RT.test(p.nen ?? '');
 export function poiName(p: Poi, l: Lang): string {
   if (branded(p) || !p.n) return typeLabel(p.t, l);
