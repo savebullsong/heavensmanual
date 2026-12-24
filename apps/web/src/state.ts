@@ -70,7 +70,7 @@ export interface Save {
   contrib238?: number;
   /** 238차: '지옥에서는 안전지대에서만 종료가 가능하다'를 알린 윤회력 날 */
   safeQuit238?: number;
-  fired238?: { job: NonNullable<Save['job']>; at: number; tried?: number };
+  fired238?: { job: NonNullable<Save['job']>; at: number; tried?: number; /** 299차: 퇴직금을 이미 요구했다 */ sev?: boolean };
   /** 238차 쉬지 않고 이어 일한 근무 수 · 더운 곳에 쌓인 더위(초) */
   overShifts?: number; heatLoad?: number;
   /** 238차 바뀐 것 알림 (0이면 알릴 차례) */
@@ -415,13 +415,16 @@ export interface Save {
     /** 238차: 해고 규칙이 윤회력 12일 · 10% 주사위로 바뀐 뒤의 값인가 */
     g238?: 1;
     /** 228차 후속: 일하던 중에 자리를 비운 때 · 그때까지 일한 초 (돌아오면 그사이를 셈한다) */
-    away?: number; awaySec?: number };
+    away?: number; awaySec?: number;
+    /** 299차 퇴직금: 여기서 일하기 시작한 때 · 하루(8시간)를 채운 수 */ since?: number; shifts?: number };
   /** 116차: 하루 일을 마친 뒤 다시 일할 수 있는 시각 · 그만둔 가게(다시 받지 않는 때까지) · 이번 공고에 떨어진 가게(공고 시각) */
   jobOff?: number; jobBan?: Record<string, number>; jobTry?: Record<string, number>;
   /** 116차 피로 누적 구간(일) · 굶주림 구간 (0~1, 체력 막대의 위쪽 몫) · 마지막으로 먹은 뒤 접속한 초 */
   fatigue?: number; hunger?: number; mealT?: number;
   /** 214차 서큐버스 곁에서 쉰 횟수 (생을 넘어 · 444번마다 서큐버스의 레오타드) */
   succRest?: number;
+  /** 298차 불타는 도시의 환영이 아직 오지 않았다 — 어디서 다시 태어났나 (거리로 걸어 나오면 치르고 지운다) */
+  vis298?: { from: 'first' | 'heaven' | 'hell' };
   /** 297차 와이크루: 스승의 가호가 끝나는 때 (다시 올릴 수 있는 때도 이것으로 셈) */
   wai?: number;
   /** 153차 탈수 구간 (0~1 · 끼니마다 물 하나가 없으면) · 마지막으로 마신 뒤 접속한 초 · 기온 안내를 한 번 보였다 */

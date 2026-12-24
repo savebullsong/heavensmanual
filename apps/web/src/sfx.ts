@@ -1032,6 +1032,26 @@ export function crowdRoar(dur = 2.6, big = 1) {
  * 288차 무에타이 시합 음악 (사라마): 피 짜와(리드 피리)의 흐느끼는 가락 · 두 북(낮은 '퉁' · 높은 '딱') · 칭(열린 '칭' · 막은 '짭').
  * 멈출 때까지 돈다 — 한 바퀴(64박)마다 조금씩 빨라진다 (실제 시합처럼 싸움이 무르익을수록). 돌려주는 함수를 부르면 천천히 잦아든다.
  */
+/** 298차 불타는 도시: 낮게 우르릉거리는 불 · 잔 불티 · 멀리서 무너지는 소리 (돌려받은 함수로 곧바로 끊는다) */
+export function burning(sec: number): () => void {
+  if (!ready()) return () => {};
+  const c = ctx!, o = out({ pan: 0, vol: 0.9 }, 1), t0 = c.currentTime;
+  o.gain.setValueAtTime(0.001, t0); o.gain.exponentialRampToValueAtTime(0.9, t0 + 0.12);
+  const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(320, t0); lp.frequency.linearRampToValueAtTime(620, t0 + Math.max(0.6, sec));
+  const g = c.createGain(); g.gain.value = 0.85; src.connect(lp).connect(g).connect(o); src.start(t0);
+  noise(o, t0, 0.55, 'lowpass', 1500, 200, 0.7, 0.9, 0.01); // 확 붙는 불
+  let alive = true;
+  const crackle = () => {
+    if (!alive) return;
+    const t = c.currentTime;
+    for (let k = 0; k < 3; k++) noise(o, t + Math.random() * 0.2, 0.018, 'highpass', 2400 + Math.random() * 2600, 2200, 0.8, 0.16 + Math.random() * 0.2, 0.001);
+    if (Math.random() < 0.09) noise(o, t, 0.7, 'lowpass', 240, 60, 0.8, 0.8, 0.02);
+    setTimeout(crackle, 160 + Math.random() * 120);
+  };
+  crackle();
+  return () => { if (!alive) return; alive = false; const t = c.currentTime; o.gain.cancelScheduledValues(t); o.gain.setValueAtTime(o.gain.value, t); o.gain.exponentialRampToValueAtTime(0.0008, t + 0.16); src.stop(t + 0.2); }; // 뚝 끊긴다 — 현실
+}
 export function sarama(): () => void {
   if (!ready()) return () => {};
   const c = ctx!, o = out({ pan: 0, vol: 0.3 }, 1);

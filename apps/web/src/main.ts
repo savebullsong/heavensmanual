@@ -52,6 +52,8 @@ import { ghostFloorZone, ghostMobs } from './ghostbldg.ts';
 import { XP as XPIT, PIT_ID, PIT_ZONE, PIT_FLOORS, PIT_PURSE, PIT_BETS, PIT_BREAK_HEAL, PIT_BREAK_MS, PIT_ROUNDS, pitFloorZone, pitArrive, pitMobs, pitOdds, isPit } from './pit288.ts'; // 288차 방콕 얼음 밑 링
 import { CITY_INSTS, ciOf } from './cityinsts.ts'; // 295차~ 도시 인스턴스의 공통 틀
 import { ciFloorZone, ciArrive, type CiDef } from './cityinst.ts';
+import { X299, sevLaw, sevPay, SEV_KIND } from './sev299.ts'; // 299차 퇴직금
+import { X298, visionSec, visionPose, type VisFrom } from './vision298.ts'; // 298차 불타는 도시의 환영 · 환생 직후 혼잣말
 import { X297, MONGKOL, PRAJIOUD, WAI_S, WAI_MS, WAI_CD, WAI_ATK, WAI_HEAL, muayPrize, muayLeft, type MuayGot } from './muay297.ts'; // 297차 무에타이 장비
 import { XJ, JAIL, JAIL_ID, JAIL_GOOD, JAIL_PER, JAIL_BAD, JAIL_ALL, JAIL_SAFE, INMATES, jailRoster } from './jail296.ts'; // 296차 뉴욕 사설 교도소
 import { XO, OSS, OSS_ID, OSS_PAY, OSS_SELL, OSS_WRONG_RISE, OSS_TRADE, OSS_DAY, OSS_KEEP, OSS_NAMES, ossRiddle, ossRow, type OssRiddle } from './oss295.ts'; // 295차 파리 납골당
@@ -1427,6 +1429,13 @@ async function boot() {
     ext: (m: 'pass' | 'feather') => extendExo(m),
     exoOn: () => exoOn(), exoUntil: () => exoUntil(),
     hirePanel: () => { void escHirePanel('pg', cityOfZone(outerZone())); }, escs: () => (world as unknown as { walkers: { bl?: string; escGone?: boolean; x: number; y: number }[] } | null)?.walkers.filter((x) => x.bl === 'esc' && !x.escGone).map((x) => [+x.x.toFixed(1), +x.y.toFixed(1)]) ?? [],
+  }, k299: { // 299차 시험용: 퇴직금
+    st: () => ({ job: state.job ?? null, fired: state.fired238 ?? null, tenure: state.job ? sevTenure(state.job) : null, amt: state.job ? sevAmount(state.job) : 0, info: state.job ? sevInfo(state.job) : '', wallet: state.wallet ?? 0, sev: world?.sevState(), left: world?.sevLeft(), evil: state.deeds?.evil ?? 0 }),
+    age: (days: number, shifts: number) => { const j = state.job; if (!j) return; j.since = Date.now() - days * GDAY_MS; j.shifts = shifts; }, force: (v: boolean | null) => { sevForce = v; }, pay: sevPay, out: () => leaveInterior(true), fire: () => jobEnd('fired'), boss: () => bossTalk(), stand: (n: number) => sevStand(n),
+  }, k298: { // 298차 시험용: 불타는 도시의 환영
+    st: () => ({ vis: state.vis298 ?? null, on: !!world?.inVision, lives: state.lives ?? 0, sec: visionSec(state.lives ?? 0), still: (world as unknown as { player?: { still?: string } } | null)?.player?.still ?? null }),
+    set: (from: VisFrom, lives?: number) => { state.vis298 = { from }; if (lives !== undefined) state.lives = lives; visSaid = 0; }, sec: visionSec, pose: visionPose,
+    go: (sec: number) => { const ok = !!world?.startVision(sec, visionPose(sec), () => document.body.classList.remove('in-vision')); if (ok) document.body.classList.add('in-vision'); return ok; }, lines: (from: VisFrom) => birthLines(from), rope: () => roofFall('0,0'),
   }, k297: { // 297차 시험용: 무에타이 장비 · 와이크루
     st: () => ({ pit: { ...pitSave() }, wai: state.wai ?? 0, on: waiOn(), bow: !!world?.waiBowing, g: gear(), equip: { ...state.equip }, bag: { ...state.bag } }),
     win: () => { pitRing = { bet: 0, odds: 1, down: new Set(), round: PIT_ROUNDS.length - 1 } as unknown as typeof pitRing; delete pitSave().doneDay; pitWin(); },
@@ -1524,7 +1533,7 @@ async function boot() {
     cabs: () => cabDests(hereCity()).then((l) => l.map((d) => [d.kind, d.name ?? '', Math.round(d.dist), d.denom ?? ''])),
     enter: (k: number) => { const w = world; if (!w) return false; const b = w.zone.buildings[k]; const f = b ? buildingFront(w.zone, b) : null; if (!f) return false; w.placeNear(f[0], f[1], state.hp ?? maxHp()); adminTpEnter(f[0], f[1]); return true; },
     find: (re: string) => { const w = world; if (!w) return []; const rx = new RegExp(re, 'i'); return w.zone.buildings.map((b, k) => [k, buildingName(b, lang()), roomKindOf(b)] as [number, string, string]).filter((x) => rx.test(x[1]) || rx.test(x[2])); },
-    hireAt: (k: number) => { const w = world; if (!w) return false; const b = w.zone.buildings[k]; if (!b) return false; state.job = { z: w.zone.id, i0: b.i0, j0: b.j0, k: 0, name: buildingName(b, lang()), kind: 'shop', wage: 60, drain: 0.1, fat: 0.05, owed: 0, sec: 0, last: Date.now(), city: hereCity() } as NonNullable<typeof state.job>; save(state); syncWorkMark(); return true; },
+    hireAt: (k: number) => { const w = world; if (!w) return false; const b = w.zone.buildings[k]; if (!b) return false; state.job = { z: w.zone.id, i0: b.i0, j0: b.j0, k, name: buildingName(b, lang()), kind: 'shop', wage: 60, drain: 0.1, fat: 0.05, owed: 0, sec: 0, last: Date.now(), city: hereCity() } as NonNullable<typeof state.job>; save(state); syncWorkMark(); return true; },
     thanks: (k: string) => clerkThanks(k), tip: (k: string) => tipMenu(k), fly: (to: City) => escFlyAsk(hereCity(), to), settings: () => renderSettings(),
     debt: (amt: number, maf: boolean) => { state.escDebt = { amt, maf, next: 0 }; save(state); escDebtTick(); }, gain: () => JSON.stringify(bodyDay()), train: (k: 'gym' | 'boxing' | 'dojo') => startTraining(k),
   }, k277: { // 277차 시험용: 명월빌딩
@@ -2887,6 +2896,7 @@ const hooks: WorldHooks = {
     // 가게 안에서 일할 때만 '그만두기' 단추 (붙이거나 뗄 때만 다시 그린다)
     if (!!hud.querySelector('.work-stop') !== (!!st && !!world?.isWorkingInside)) renderHud();
   },
+  sevNote(text, bad) { toast(text, bad ? 'evil' : '', 5600); }, // 299차
   // 116차 일자리
   jobOpt(k) { return jobOptFor(k); },
   jobPost(k) { openJobPost(k); },
@@ -3457,6 +3467,31 @@ function pitWin() {
   muayGive(s, 900 + X.winLines.length * 2600); // 297차 몽콘 장비
   if (won) setTimeout(() => toast(X.winBet.replace('{b}', cashText(r.bet, city)).replace('{o}', r.odds.toFixed(1)).replace('{w}', cashText(won, city)), 'good', 5200), 1600);
 }
+// ───────────────────────── 298차 불타는 도시의 환영 · 환생 직후 혼잣말 ─────────────────────────
+/** 다시 태어나 거리로 나온 사람이 처음 하는 말 (기온이 몹시 높거나 낮으면 그 말도) */
+function birthLines(from: VisFrom): string[] {
+  const X = X298[lang()], T = envNow?.T ?? 22;
+  return from === 'hell' ? X.hell : [...X.heaven, ...(T >= 31 ? [...X.hot, ...X.hot, ...X.hot] : T <= 6 ? [...X.cold, ...X.cold, ...X.cold] : [])];
+}
+let visSaid = 0;
+/** 우주새 문에서 대여섯 걸음 걸어 나왔나 → (환생이면) 혼잣말 → 그 말이 끝나면 환영. 싸우는 중 · 대화 중 · 건물 안이면 기다린다 */
+setInterval(() => {
+  const v = state.vis298, w = world;
+  if (!v || !w || scene !== 'world' || realm() !== 'real' || w.zone.interior || w.isDead || w.inFight || w.inVision || busy || dlg.isOpen || document.hidden || document.querySelector('.bag-panel, .sp-wrap, .store-panel, .look-panel, .loading')) return;
+  const me = w.botMe(), d = w.zone.door;
+  if (!visSaid) {
+    if (d && Math.hypot(me.x - d.i - 0.5, me.y - d.j - 0.5) < 5) return;
+    if (v.from !== 'first') { w.birthSay(pick(birthLines(v.from))); visSaid = Date.now(); return; }
+    visSaid = 1;
+  }
+  if (Date.now() - visSaid < 3600) return;
+  const sec = visionSec(state.lives ?? 0);
+  if (!w.startVision(sec, visionPose(sec), () => { document.body.classList.remove('in-vision'); if (sec >= 3) setTimeout(() => world?.thought(pick(X298[lang()].back), 'rest'), 700); })) return;
+  document.body.classList.add('in-vision'); // 화면의 글과 단추도 사라진다
+  visSaid = 0; delete state.vis298; save(state);
+}, 300);
+setInterval(() => { if (!world?.inVision && document.body.classList.contains('in-vision')) document.body.classList.remove('in-vision'); }, 1000); // 도중에 장면이 바뀌어도 단추가 사라진 채 남지 않게
+
 // ───────────────────────── 297차 무에타이 장비: 스승의 몽콘 · 쁘라찌앗 · 와이크루 ─────────────────────────
 /** 우승의 물건: 첫 우승 몽콘 · 두 번 더 이기면 쁘라찌앗 · 그다음은 열에 하나꼴로 한 벌 더. 물건은 바로 가방에(저장), 이야기는 이긴 말 뒤에 (at = 몇 ms 뒤) */
 function muayGive(s: PitSave, at: number) {
@@ -4697,6 +4732,12 @@ function openRoofView(at: string) {
 /** 미끄러졌다: 난간 너머로 → 잿빛 어둠 속으로 떨어지고 → 건물 앞 길바닥. 넷에 셋은 살아 깬다 (다친 몸 — 병원 전엔 체력이 반 넘게 차지 않는다) · 넷에 하나는 추락사 */
 function roofFall(at: string) {
   if (!world || world.zone.interior?.kind !== 'citytop') return;
+  // 298차: 밧줄이 있으면 추락을 한 번 막아 준다 (설명에는 있었지만 아무 일도 하지 않던 물건)
+  if ((state.bag?.rope ?? 0) > 0) {
+    state.bag!.rope -= 1; if (state.bag!.rope <= 0) delete state.bag!.rope;
+    save(state); sfx.thud({ pan: 0, vol: 1 }); world.thought(pick(X298[lang()].ropeLine), 'rest'); toast(X298[lang()].ropeSave, 'good', 5200);
+    return;
+  }
   const { fi, fj, front } = lookoutAt(at); // 165차: 내려다보는 자리는 난간 한 칸 안쪽
   busy = true;
   // 161차: 살고 죽음은 미끄러진 순간에 정해 저장한다 — 떨어지는 동안(어두운 화면) 창을 닫았다 열어도 피할 수 없다
@@ -4856,7 +4897,7 @@ function leaveInterior(force = false) {
   const inner = world;
   const info = inner.zone.interior!;
   const ch = inner.chaserLeft();
-  const gunLeft = inner.shopHeatLeft(); // 81차: 가게에서 손을 들었다면 총을 든 대식자가 따라 나온다
+  const sevOut = inner.sevLeft(), gunLeft = Math.max(inner.shopHeatLeft(), sevOut ? 120 : 0); if (sevOut) setTimeout(() => toast(X299[lang()].toldOut, 'evil', 5200), 900); // 299차: 본 사람을 남겨 두고 나왔다 // 81차: 가게에서 손을 들었다면 총을 든 대식자가 따라 나온다
   const crime = inner.crimeT;
   closeMenus();
   document.querySelector('.store-panel')?.remove();
@@ -9212,6 +9253,7 @@ function applyLifePerks(nl: Save['nextLife']) {
 function rebirthFrom(from: 'hell' | 'ghost' | 'heaven' | 'border', carryBaht = 0) {
   bodyReset116(); // 116차
   state.lives = (state.lives ?? 0) + 1; // 156차(3): 몇 번째 생
+  state.vis298 = { from: from === 'hell' ? 'hell' : 'heaven' }; // 298차: 거리로 걸어 나오면 혼잣말 → 불타는 도시
   const pk0 = state.nextLife?.perks ?? {}; // 257차 환생 쇼핑
   settleEstate(from === 'hell' ? 'hell' : 'heaven', !!pk0.notary); // 156차(3): 윤회 상속세 (현실에서 죽은 뒤 처음 한 번) · 156차(4): 지옥에서면 대외국, 그 밖(천국 · 경계 · 떠돌이)은 하계국 · 257차 '하늘의 공증서'는 윤회세를 면한다
   if (!pk0.contacts) forgetPhone(); // 156차(3): 번호 · 문자는 지난 생에 두고 온다 · 257차 '전생의 연락처'면 그대로
@@ -10349,6 +10391,7 @@ function jobShiftDone(at = Date.now()) {
   const j = state.job; if (!j) return;
   const L = t();
   const n = j.owed; j.owed = 0; j.sec = 0; delete j.away; delete j.awaySec;
+  j.shifts = (j.shifts ?? 0) + 1; // 299차 퇴직금: 채운 하루
   payJob(n, L.jobDone);
   if (laborBody217 > 0) { const g = laborBody217; laborBody217 = 0; setTimeout(() => toast(X217[lang()].bodyExp.replace('{n}', String(g)), 'good'), 1400); } // 217차
   if (j.kind === 'airport') { // 122차 공항: 8시간을 채우면 회사가 왕복 택시비를 내준다 (수수료 없이)
@@ -10496,6 +10539,7 @@ function jobWatch() {
   // 238차: 다른 나라로 떠난 것만으로는 해고되지 않는다 — 마지막 근무가 끝난 뒤 윤회력 12일(현실 하루) 동안 나오지 않으면
   //   그 뒤로 윤회력 하루마다 주사위 (10% · 휴가를 알렸고 사장이 좋게 받았으면 5%)
   if (world?.isWorkingInside) return; // 일하는 중 (마지막 출근이 곧 새로 적힌다)
+  if (!j.since) { j.since = j.last; j.shifts ??= 1; } // 299차: 예전에 얻은 일자리는 마지막 출근부터 근속을 센다
   if (!j.g238) { j.grace = FIRE_AFTER_MS; j.g238 = 1; } // 예전 판(현실 3~7일)에서 넘어온 값은 새 규칙으로
   const due = j.last + j.grace!;
   if (Date.now() < due) return;
@@ -10603,7 +10647,7 @@ function applyJob(k: number) {
     const base = Math.round((po.lo + Math.random() * (po.hi - po.lo)) * 100) / 100;
     const wage = Math.round(base * wageMul(trait(), kind) * 100) / 100; // 122차 특성: 엑셀 · 당일 근무 · 엘리트 · 잉여 · 간호조무사
     const ot = (state.jobOff ?? 0) > Date.now(); // 닫힌 동안 새로 붙었다 — 바로 일할 수 있지만 몸이 더 상한다
-    state.job = { z: zid, i0, j0, k, name, kind, wage, drain: drainOf(base / mul), fat: JOBS[kind].fat, owed: 0, sec: 0, last: Date.now(), ot, city, grace: FIRE_AFTER_MS, g238: 1, bk: bankCityOf(state.region, state.bankAt) }; // 몸에 드는 값은 일 자체의 시급으로
+    state.job = { z: zid, i0, j0, k, name, kind, wage, drain: drainOf(base / mul), fat: JOBS[kind].fat, owed: 0, sec: 0, last: Date.now(), since: Date.now(), shifts: 0, ot, city, grace: FIRE_AFTER_MS, g238: 1, bk: bankCityOf(state.region, state.bankAt) }; // 몸에 드는 값은 일 자체의 시급으로
     save(state);
     syncWorkMark(); // 259차 내 일터 표지
     smsIn(name, withItem(pick(PASS_TXT[li]).replace(/\{shop\}/g, '{item}'), name).replace('{w}', moneyText(wage)));
@@ -10617,17 +10661,19 @@ async function jobQuitTalk() {
   const L = t(), li = lang();
   busy = true;
   dlg.open({ name: '', monologue: true });
-  await dlg.say(withItem(L.jobQuitAsk, j.name).replace('{owed}', j.owed >= 0.01 ? L.jobQuitOwed.replace('{n}', moneyText(j.owed)) : ''));
+  await dlg.say(withItem(L.jobQuitAsk, j.name).replace('{owed}', j.owed >= 0.01 ? L.jobQuitOwed.replace('{n}', moneyText(j.owed)) : '') + '\n' + sevInfo(j)); // 299차: 근속과 퇴직금
   const c = await dlg.choose([L.jobQuitYes, L.jobQuitNo]);
   dlg.close();
   if (c !== 0) { busy = false; return; }
   const owed = j.owed;
   // 118차: 게임 한 시간(5분)도 채우지 않았으면 둘에 하나는 투덜거리며 일당을 주지 않는다 (싸움은 없다) — 그 밖에는 다섯에 하나 떼먹고 칼을 든다
   const short = owed >= 0.01 && (j.sec ?? 0) < JOB_HOUR_SEC && Math.random() < 0.5;
-  const stiff = !short && owed >= 0.01 && Math.random() < 0.2;
+  const sev = sevAmount(j); // 299차: 퇴직금을 요구할 수 있으면 일당은 떼먹지 않는다 (다툼은 퇴직금에서)
+  const stiff = !short && !sev && owed >= 0.01 && Math.random() < 0.2;
   const mood = stiff ? 'stiff' : (['thanks', 'why', 'curse'] as const)[Math.floor(Math.random() * 3)];
   dlg.open({ name: `${j.name} · ${L.jobBoss}` });
   await dlg.say(pick(short ? SHORT_TXT[li] : QUIT_TXT[mood][li]));
+  const sevR = sev ? await sevTalk(j, sev, 'quit') : null; // 299차 퇴직금
   dlg.close(); busy = false;
   (state.jobBan ??= {})[`${j.z}:${j.i0},${j.j0}`] = Date.now() + BAN_MS;
   for (const [kk, v] of Object.entries(state.jobBan)) if (v < Date.now()) delete state.jobBan[kk];
@@ -10638,7 +10684,37 @@ async function jobQuitTalk() {
   else toast(L.jobQuitDone);
   if (world?.isWorkingInside) world.stopWorkInside();
   save(state); renderHud();
+  if (sevR === 'no') setTimeout(() => sevStand(sev), 500);
 }
+// ───────────────────────── 299차 퇴직금 ─────────────────────────
+type JobRec = NonNullable<typeof state.job>;
+/** 근속 (윤회력 일) */
+const sevTenure = (j: JobRec, at = Date.now()) => Math.max(0, Math.floor((at - (j.since ?? j.last)) / GDAY_MS));
+/** 지금 그만두면 요구할 수 있는 퇴직금 (바트 — 자격이 없으면 0) */
+const sevAmount = (j: JobRec, at = Date.now()) => sevPay(j.city, j.wage, sevTenure(j, at), j.shifts ?? 0);
+/** 그만둘 때 묻는 말에 붙는 줄: 근속 며칠 · 요구할 수 있나 */
+function sevInfo(j: JobRec, at = Date.now()): string {
+  const X = X299[lang()], d = sevTenure(j, at), n = sevAmount(j, at), law = sevLaw(j.city);
+  return `${X.tenure.replace('{d}', d.toLocaleString('en-US'))} ${n ? (law.law ? X.tenureOk : X.tenureNyc).replace('{n}', cashText(n, j.city)) : X.tenureNo.replace('{m}', String(law.min))}`;
+}
+/** 퇴직금 말을 꺼낸다 (대화창이 열린 채): 준다 — 대개 퉁명스럽게 / 안 준다. 'skip' = 말을 꺼내지 않았다 */
+async function sevTalk(j: JobRec, n: number, why: 'quit' | 'fired'): Promise<'paid' | 'no' | 'skip'> {
+  const X = X299[lang()], law = sevLaw(j.city);
+  if (why === 'quit' && (await dlg.choose([X.ask, X.leave])) !== 0) return 'skip'; // 해고된 가게에서는 이미 그 말을 골랐다
+  await dlg.say(pick(X.say));
+  const ok = sevForce !== null ? sevForce : Math.random() < law.p; sevForce = null;
+  if (ok) {
+    await dlg.say(pick(Math.random() < SEV_KIND ? X.kind : X.yes));
+    state.wallet = (state.wallet ?? 0) + n; ecoLog('earn', 'work', n); updateHud(); save(state); // 그 자리에서 정한다 — 창을 닫아도 받은 돈은 받은 돈
+    toast(X.paid.replace('{n}', moneyText(n)), 'good', 5200);
+    return 'paid';
+  }
+  await dlg.say(pick(j.city === 'nyc' && Math.random() < 0.5 ? X.noNyc : Math.random() < 0.35 ? (why === 'quit' ? X.noQuit : X.noFired) : X.no));
+  return 'no';
+}
+let sevForce: boolean | null = null;
+/** 사장이 거절했다: 칼 표시 — 칠지 나갈지 이번 한 번 */
+function sevStand(n: number) { if (world?.sevBoss(n)) toast(X299[lang()].mark, 'evil', 6500); }
 /** 170차 후속: 일을 중간에 멈췄다 — 사장이 받을 돈을 장부에 단다고 말하고, 언제 받는지 한 줄 (예전엔 말없이 나와 '보상 없이 끝났다'로 보였다) */
 async function workStopTalk(leave: boolean) {
   const j = state.job;
@@ -10669,7 +10745,18 @@ async function pleaTalk() {
   busy = true;
   dlg.open({ name: `${f.job.name} · ${L.jobBoss}`, exit: true });
   try {
-    const c = await dlg.choose([Y.pleaOpt, Y.pleaBrowse, Y.pleaBye]);
+    // 299차: 해고당했어도 근속을 채웠으면 퇴직금을 한 번 요구할 수 있다 (받든 못 받든 이 가게와는 끝이다)
+    const sv = f.sev ? 0 : sevAmount(f.job, f.at);
+    if (sv) await dlg.say(sevInfo(f.job, f.at));
+    const c0 = await dlg.choose(sv ? [Y.pleaOpt, X299[lang()].pleaOpt, Y.pleaBrowse, Y.pleaBye] : [Y.pleaOpt, Y.pleaBrowse, Y.pleaBye]);
+    if (sv && c0 === 1) {
+      const fj = f.job; f.sev = true; save(state);
+      const r = await sevTalk(fj, sv, 'fired');
+      delete state.fired238; save(state);
+      if (r === 'no') { dlg.close(); busy = false; setTimeout(() => sevStand(sv), 400); }
+      return;
+    }
+    const c = sv && c0 > 1 ? c0 - 1 : c0;
     if (c === 1) { dlg.close(); busy = false; clerkTalk(true); return; }
     if (c !== 0) return;
     await dlg.say(`“${pick(Y.pleaSay)}”`); // 내가 하는 말은 따옴표로
@@ -10695,7 +10782,7 @@ async function bossTalk() {
   const L = t();
   busy = true;
   dlg.open({ name: `${j.name} · ${L.jobBoss}`, exit: true });
-  const c = await dlg.choose([L.jobQuitOpt, L.jobUseShop, L.jobTalkBye]);
+  const c = await dlg.choose([X299[lang()].quitOpt, L.jobUseShop, L.jobTalkBye]); // 299차: '퇴사하기' → '일 그만두기'
   dlg.close(); busy = false;
   if (c === 0) void jobQuitTalk();
   else if (c === 1) clerkTalk(true);
@@ -14150,6 +14237,7 @@ async function goOut() {
   state.region = region ?? 'bkk';
   state.nation = lpick?.nation ?? homeNationOf(state.region);
   giveStarterWear(lpick, look.outfit);
+  if (!state.lives) state.vis298 = { from: 'first' }; // 298차: 처음 거리로 나서는 사람
   save(state);
   shop.lock(false);
   busy = false;
@@ -26616,7 +26704,7 @@ function memoView(screen: HTMLElement, avatarOf: (el: HTMLElement, slot: string,
     line(det, X.workWage.replace('{w}', cashText(j.wage, j.city)));
     if (j.owed >= 1) line(det, X.workOwed.replace('{w}', cashText(Math.floor(j.owed), j.city)));
     findBtn(acts(det), 'job');
-  });
+  }, false, () => { if (!memoNavOn('job') && memoFind('job')) for (const f of navSets) f(); }); // 299차: 다니는 곳을 누르면 바로 길 안내 화살표
   else empty(X.noWork);
   // (2) 의뢰 — 맡은 일
   head(X.secMission);

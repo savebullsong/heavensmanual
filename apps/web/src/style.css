@@ -3329,3 +3329,5 @@ button.bg-tile.dura-warn { border-color: #d8452e; box-shadow: 0 0 0 1px rgba(216
 .f-prof .pf-pub { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(232, 200, 120, 0.14); }
 .f-prof .n-looks { margin: 2px 0 6px; }
 .target-menu.tm-person > button.muted { color: #9fd0a8; background: rgba(60, 110, 70, 0.18); border-color: rgba(120, 190, 130, 0.35); cursor: default; }
+/* 298차 불타는 도시의 환영: 화면의 글과 단추가 사라진다 (게임 화면만) */
+body.in-vision > *:not(#game):not(#app):not(script):not(style) { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.12s; }
