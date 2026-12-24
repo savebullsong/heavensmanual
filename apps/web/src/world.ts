@@ -5,6 +5,7 @@ import { podCanvas, cubeCanvas } from './ufogfx.ts';
 import { packFor, PACK_FOOT } from './maskgear.ts';
 import { vendorGear, hasVendorGear, VGEAR_FOOT } from './vendorgear.ts';
 import { drawDalHouse } from './dalgfx.ts';
+import { isDalClinic, isDalPark, drawDalClinic, drawDalParkGround, drawDalPony, duoKids, CLINIC_TOP, DAL_FURN, DAL_PARK, X301 } from './dal301.ts'; // 301차 서울 옛 동네의 폐업 의원 · 놀이터 · 겨울밤의 두 아이
 import { snowGround, snowBuilding } from './snow.ts';
 import { drownedCanvas, monkLook, shoreF, shoreLine, shoreSkyCanvas, drawShoreChunk, capeRocks, drawCapeRock, SHORE_THINGS } from './border.ts';
 import { animalFrames } from './zooart.ts';
@@ -1306,6 +1307,7 @@ export interface WorldHooks {
   enterBuilding(k: number, out: { i: number; j: number }, chaser: { monster: boolean; hp: number } | null, work?: boolean): void;
   /** 24차: 서울 달동네, 내 집으로 가는 골목 들머리에 들어섰다 */
   homeAlley(): void;
+  duoNear?(): void; // 301차 겨울밤 놀이터의 두 아이 곁
   /** 방의 나가는 매트를 밟았다 */
   leaveBuilding(): void;
   /** 방의 직원에게 말을 걸었다 */
@@ -1743,6 +1745,7 @@ export class WorldScene {
     // 42차: 염소대왕의 방은 거인이 다 보이게 (휴대폰에서 당겨 보면 염소대왕이 화면 밖이었다)
     if (this.zone.interior?.kind === 'goatroom') return Math.min(Math.min(this.app.screen.width, this.app.screen.height) < 600 ? 0.8 : 1, this.zoomPref !== 'auto' ? Number(this.zoomPref) || 1 : 1); // 50차: 휴대폰은 0.8배 (환전상 탁자까지 한 화면에)
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    if (this.zone.interior?.duo) return Math.min(this.app.screen.width, this.app.screen.height) < 600 ? 1.45 : 1.9; // 301차: 두 아이가 작아 가까이 본다
     // 47차 후속: 휴대폰 · 태블릿은 실내에서 1.2배까지만 (당겨 보면 나가는 문이 화면 밖이라 누르기 힘들었다)
     if (coarse && this.zone.interior) return Math.min(1.2, this.zoomPref !== 'auto' ? Math.max(1, Number(this.zoomPref) || 1) : Math.min(this.app.screen.width, this.app.screen.height) < 600 ? 1 : 1.2); // 50차: 휴대폰 실내는 1배 (직원 · 문이 한 화면에)
     if (this.zoomPref !== 'auto') return Math.max(1, Math.min(2.6, Number(this.zoomPref) || 1));
@@ -2037,8 +2040,8 @@ export class WorldScene {
     if (this.zone.interior?.kind === 'home' && (this.zone.interior.age ?? 3) < 3) {
       // 37차 회상: 바랜 사진처럼 누렇고 조금 어둡게
       const cm = new ColorMatrixFilter();
-      cm.sepia(false);
-      cm.brightness(0.93, true);
+      if (this.zone.interior.duo) { cm.saturate(-0.22, false); cm.tint(0xd4e0ff, true); } // 301차 겨울밤은 누렇지 않게 — 차고 푸르게
+      else { cm.sepia(false); cm.brightness(0.93, true); }
       this.camera.filters = [cm];
     }
     if (this.realm === 'ghost') {
@@ -2155,6 +2158,7 @@ export class WorldScene {
     if (this.zone.hell) { this.placeHellProps(); return; }
     for (const p of this.zone.props) {
       if (this.heavenOut(p.i, p.j)) continue;
+      if (p.kind === 'tree' && isDalPark(this.zone) && p.i >= DAL_PARK.i0 && p.i < DAL_PARK.i1 && p.j >= DAL_PARK.j0 && p.j < DAL_PARK.j1) continue; // 301차 놀이터 자리의 나무
       let pt = propSprite(p.kind, W167_O.has(p.kind) ? (p.o ?? 0) : (p.i * 7 + p.j * 3) % 3); // 167차 울타리 · 모래주머니 · 승합차는 놓인 방향대로
       if (!pt && (this.zone.heavenGen || HARBOUR_KINDS.has(p.kind) || (p.kind as string).startsWith('dx') || (this.zone.city === 'dubai' && (p.kind === 'sunbed' || p.kind === 'parasol')) || p.kind === 'kbench' || ((p.kind as string).startsWith('ny') && p.kind !== ('nyblock' as Prop['kind'])))) { // 187차 뉴욕 공원 소품
         // 35차 천국 1층의 소품(썬베드·파라솔·동물·분수·울타리)은 거리 소품 그림으로 · 128차 홍콩 부두 소품도
@@ -2921,6 +2925,7 @@ export class WorldScene {
   private nameOf(b: Building) { const n = this.nameOf0(b); return n.includes('&') ? n.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>') : n; }
   private nameOf0(b: Building): string {
     const L = t();
+    if (b.hut && isDalClinic(this.zone, b)) return X301[lang()].clinicName; // 301차
     if (b.hk === 'idol') { const f = this.zone.hell?.floor ?? 1; return f === 1 ? L.idolAsh : f === 2 ? L.idolMaw : f === 4 ? L.idolAnvil : f === 5 ? L.idolMask : f === 6 ? L.idolMirror : f === 7 ? L.idolLock : f === 8 ? L.idolHunt : f === 9 ? L.idolClock : f === 10 ? L.idolRot : f === 13 ? L.idolAbyss : L.idolScale; } // 34차: 4층 거대한 모루가 '피의 저울'로 나오던 것
     if (b.hk === 'smithy') return L.ferumSmithy;
     if (b.hk === 'apostle') return L.apostles[b.n ?? 0]?.[0] ?? ''; // 60차 3단계 12층 악마 신전
@@ -3104,7 +3109,7 @@ export class WorldScene {
     const lmk = (b as { lmk?: LandmarkBuild }).lmk;
     const bbd = b.cat === 'billboard' ? drawBillboardTower(b, (b as { bb?: 'L' | 'R' }).bb ?? 'L', this.night === 1, t().bbDesk) : null; // 246차: 광고판 빌딩 글씨는 어느 도시에서든 내 언어로 // 83차 광고판 빌딩
     let viaKit = false; // 115차: 거리 상가 그림으로 그렸는가 (걷어낼 수 있는 건물)
-    const d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y, txt: bbd.txt } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : b.cat === 'foodtruck' ? drawFoodTruck(b, this.night === 1) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'skyfort' ? drawSkyFort(b, b.door ?? null) : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf, t().hellShop) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b, t().shopName) : drawCosmicBird(b, this.night === 1, COSMIC_LOCAL[this.zone.city ?? 'bkk'])) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'hymnhall' ? drawHymnHall(b, hf || 13) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? ((viaKit = true), this.kitDraw(b)) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
+    const d = bbd ? { canvas: bbd.canvas, x: bbd.x, y: bbd.y, txt: bbd.txt } : b.cat === 'adstand' ? (this.zone.hell ? drawHellStand(b) : drawAdStand(b)) : b.cat === 'foodtruck' ? drawFoodTruck(b, this.night === 1) : lmk && this.realm === 'real' ? landmarkBuildingCanvas(b, lmk, this.night === 1) : dal ? (isDalClinic(this.zone, b) ? drawDalClinic(b, this.night === 1, snowy) : drawDalHouse(b, this.night === 1, b.cat === 'home', !!b.yunae, snowy)) : b.cat === 'palace' ? drawPalaceGate(b, this.nameOf(b) ?? '') : b.cat === 'skyfort' ? drawSkyFort(b, b.door ?? null) : b.cat === 'shipctr' ? drawShipCenter(b, this.nameOf(b) ?? '') : b.cat === 'post' && this.realm === 'heaven' ? drawMarbleShop(b, this.nameOf(b) ?? '') : b.cat === 'attraction' ? drawAttraction(b) : b.cat === 'sanct' ? drawSanctum(b) : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel' || b.cat === 'hbath' || b.cat === 'hwc') && !this.zone.interior ? drawMarbleShop(b, this.nameOf(b)) : b.cat === 'ujusae' ? (hf ? drawYuhwang(b, hf, t().hellShop) : this.realm === 'heaven' ? drawCosmicBirdHeaven(b, t().shopName) : drawCosmicBird(b, this.night === 1, COSMIC_LOCAL[this.zone.city ?? 'bkk'])) : b.cat === 'hbank' ? drawHellBank(b, hf || 1) : b.cat === 'hymnhall' ? drawHymnHall(b, hf || 13) : b.cat === 'atone' ? drawAtone(b, hf || 1) : b.cat === 'upgate' ? drawUpGate(b, hf || 4, this.upGateOpen()) : b.cat === 'staffdoor' ? drawStaffDoor(b, hf || 1, t().staffDoorSign) : b.cat === 'rebirth' ? drawRebirthGate(b) : b.cat === 'loan' ? drawLoanHouse(b) : hellTheme ? drawHellStructure(b, hellTheme, true) : kitOk ? ((viaKit = true), this.kitDraw(b)) : drawBuilding(b, this.signOf(b)[0], this.night === 1);
     return { d, bbd, viaKit, night: this.night, low: this.low };
   }
   private makeBuilding(b: Building, pre?: BuildDraw): BView {
@@ -3132,7 +3137,7 @@ export class WorldScene {
     const W = d.canvas.width, H = d.canvas.height;
     const parts = this.strips(base, d.x, d.y, b.i0, b.j0, b.w, b.d, -0.2, k === 2 ? 2 : 1, b.foot);
     if (!(art && k)) parts.push(...this.textStrips((d as { txt?: TextLayer | null }).txt, d.x, d.y, b)); // 175차 간판 글씨 (3배 판)
-    const top = bbd ? BB_TOP + 24 : lmk && this.realm === 'real' ? landmarkTop(b.h, lmk) + 40 : dal ? 34 + 16 + Math.min(b.w, b.d) * 3 : b.cat === 'palace' ? b.h + 40 : b.cat === 'shipctr' ? b.h + 70 : b.cat === 'post' && this.realm === 'heaven' ? b.h + 30 : b.cat === 'attraction' ? b.h + 30 : b.cat === 'sanct' ? (SANCT_TOP[(b as { att?: string }).att ?? 'church'] ?? 260) + 20 : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel') ? b.h + 30 : b.cat === 'ujusae' ? COSMIC_TOP : b.cat === 'foodtruck' ? TRUCK_TOP : b.cat === 'loan' ? LOAN_TOP : b.cat === 'hbank' ? b.h + 26 + 16 + 18 + 40 : b.cat === 'hymnhall' ? b.h + 46 + 78 + 66 + 20 : b.cat === 'atone' ? b.h + 26 + 86 : b.cat === 'rebirth' ? b.h + 4 : hellTheme ? b.h : kitOk ? buildingTop(b, this.low) : buildingHeight(b.h);
+    const top = bbd ? BB_TOP + 24 : lmk && this.realm === 'real' ? landmarkTop(b.h, lmk) + 40 : dal ? (isDalClinic(this.zone, b) ? CLINIC_TOP : 34 + 16 + Math.min(b.w, b.d) * 3) : b.cat === 'palace' ? b.h + 40 : b.cat === 'shipctr' ? b.h + 70 : b.cat === 'post' && this.realm === 'heaven' ? b.h + 30 : b.cat === 'attraction' ? b.h + 30 : b.cat === 'sanct' ? (SANCT_TOP[(b as { att?: string }).att ?? 'church'] ?? 260) + 20 : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel') ? b.h + 30 : b.cat === 'ujusae' ? COSMIC_TOP : b.cat === 'foodtruck' ? TRUCK_TOP : b.cat === 'loan' ? LOAN_TOP : b.cat === 'hbank' ? b.h + 26 + 16 + 18 + 40 : b.cat === 'hymnhall' ? b.h + 46 + 78 + 66 + 20 : b.cat === 'atone' ? b.h + 26 + 86 : b.cat === 'rebirth' ? b.h + 4 : hellTheme ? b.h : kitOk ? buildingTop(b, this.low) : buildingHeight(b.h);
     const [lx] = iso(b.i0 + b.w / 2, b.j0 + b.d / 2);
     // 22차: 벽이 있는 자리(투명 여백 판정)는 처음 필요할 때 만든다 — 건물을 세울 때마다 픽셀 전체를 읽던 비용을 뺐다
     const mon0 = this.monitorFor(b), sign = b.cat === 'staffdoor' && !this.zone.interior ? this.signFor(b) : null;
@@ -8612,9 +8617,99 @@ export class WorldScene {
     if (key === 'bucketcat') this.wellBurst(w); // 206차 15층: 등의 물통이 터져 우물 바닥물이 사방으로 (주인 없이 — 먼저 줍는 사람)
     // w.fb는 그대로 둔다: 쓰러진 시간이 끝나면 그냥 사라져야 한다 (지우면 보통 괴물·불량배로 다시 태어난다)
   }
+  // ───── 301차 빈터의 놀이터 (들어갈 수 없는 산비탈 위 — 그림만) · 겨울밤 놀이터의 두 아이 ─────
+  private swings: { seat: Graphics; x: number; y: number; h: number; ph: number; amp: number }[] = [];
+  private duo: { s: Sprite[]; at: [number, number][]; y0: number[]; g: Graphics; puffs: { x: number; y: number; vx: number; t: number; big: number }[]; flakes: { x: number; y: number; v: number; r: number; ph: number }[]; next: number[]; bob: number[]; t: number; look: number } | null = null;
+  /** 그네 앉을판 둘은 따로 매달아 흔든다 (틀은 drawFurn, v 7) */
+  private hangSwings(i: number, j: number, h: number, z: number) {
+    for (const [k, x] of [[0, i + 1.5], [1, i + 2.5]] as const) {
+      const [sx, sy] = iso(x, j + 0.5), seat = new Graphics();
+      seat.zIndex = z + 0.05 + k * 0.01; seat.eventMode = 'none';
+      this.objects.addChild(seat);
+      this.swings.push({ seat, x: sx, y: sy, h, ph: k * 1.9 + Math.random(), amp: k ? 0.05 : 0.16 });
+    }
+  }
+  private swingTick() {
+    for (const w of this.swings) {
+      if (w.seat.destroyed) continue;
+      const a = Math.sin(this.time * 1.7 + w.ph) * w.amp * (0.7 + 0.3 * Math.sin(this.time * 0.23 + w.ph)), len = w.h - 13;
+      // 앞뒤(j 축)로 흔들린다: 화면에선 왼쪽 아래 ↔ 오른쪽 위
+      const dj = Math.sin(a) * len, dx = -dj * 0.86, dy = dj * 0.43 + (1 - Math.cos(a)) * -len;
+      const g = w.seat, cx = w.x + dx, cy = w.y - 13 + dy;
+      g.clear();
+      for (const o of [-1, 1]) g.moveTo(w.x + o * 6.4, w.y - w.h + 1 + o * 3.2).lineTo(cx + o * 6.4, cy + o * 3.2);
+      g.stroke({ color: 0x8a8a8a, width: 1 });
+      g.poly([cx - 11, cy - 1.8, cx - 3, cy - 5.8, cx + 11, cy + 1.2, cx + 3, cy + 5.2]).fill({ color: 0x3a3a3c });
+      g.poly([cx - 11, cy - 1.8, cx + 3, cy + 5.2, cx + 3, cy + 7.4, cx - 11, cy + 0.4]).fill({ color: 0x1c1c1e });
+      g.poly([cx + 3, cy + 5.2, cx + 11, cy + 1.2, cx + 11, cy + 3.4, cx + 3, cy + 7.4]).fill({ color: 0x262628 });
+    }
+  }
+  private setupDalPark() {
+    const snow = this.season() === 'winter', night = this.night === 1;
+    const gd = drawDalParkGround(snow), gs = new Sprite(tex(gd.canvas));
+    gs.position.set(gd.x, gd.y); gs.zIndex = -1; gs.eventMode = 'none'; this.objects.addChild(gs);
+    for (const f of DAL_FURN) {
+      const d = drawFurn({ ...f, v: f.kind === 'swing' ? 7 : f.kind === 'plamp' && !night ? 8 : 0 } as Parameters<typeof drawFurn>[0], { kind: 'street' } as unknown as Parameters<typeof drawFurn>[1], night);
+      this.strips(tex(d.canvas), d.x, d.y, f.i, f.j, f.w, f.d, -0.2);
+      if (f.kind === 'swing') this.hangSwings(f.i, f.j, f.h, f.i + f.w + f.j);
+    }
+    { const s = new Sprite(tex(drawDalPony())); const [x, y] = iso(51.4, 323.5); s.anchor.set(0.5, 0.88); s.position.set(x, y); s.zIndex = 51.4 + 323.5; s.eventMode = 'none'; this.objects.addChild(s); }
+  }
+  /** 겨울밤 놀이터: 어린 유내와 시연이 마주 서 있다 — 눈이 내리고 숨이 하얗다. 나는 없는 자리라 둘은 이쪽을 보지 않는다 */
+  private setupDuo() {
+    const at: [number, number][] = [[4.6, 7.8], [5.5, 6.9]];
+    for (const [a, b] of at) this.zone.blocked[Math.floor(b) * this.zone.W + Math.floor(a)] = 1;
+    const g = new Graphics(); g.zIndex = 1e6; g.eventMode = 'none'; this.objects.addChild(g);
+    const B = this.roomBox!, flakes = Array.from({ length: 90 }, () => ({ x: B.x0 + Math.random() * (B.x1 - B.x0), y: B.y0 + Math.random() * (B.y1 - B.y0), v: 16 + Math.random() * 20, r: 0.7 + Math.random() * 1.1, ph: Math.random() * 6.28 }));
+    const D = this.duo = { s: [] as Sprite[], at, y0: [] as number[], g, puffs: [] as { x: number; y: number; vx: number; t: number; big: number }[], flakes, next: [0.6, 1.8], bob: [0, 0], t: 0, look: 0 };
+    void duoKids().then((arts) => {
+      if (this.root.destroyed) return;
+      arts.forEach((k, n) => {
+        const [x, y] = iso(at[n][0], at[n][1]);
+        const sh = new Graphics().ellipse(x, y, 10, 4.4).fill({ color: 0x0a1024, alpha: 0.4 }); sh.zIndex = at[n][0] + at[n][1] - 0.4; sh.eventMode = 'none'; this.objects.addChild(sh);
+        const s = new Sprite(tex(k.canvas)); s.anchor.set(k.ax, k.ay); s.scale.set(0.5); s.position.set(x, y); s.zIndex = at[n][0] + at[n][1]; s.eventMode = 'none';
+        this.objects.addChild(s); D.s.push(s); D.y0.push(y);
+      });
+    });
+  }
+  /** 말하는 아이가 숨을 크게 내쉰다 */
+  duoSay(n: 0 | 1) { const D = this.duo; if (!D) return; D.next[n] = 0; D.bob[n] = 1; this.duoPuff(n, 1.7); }
+  private duoPuff(n: 0 | 1, big: number) {
+    const D = this.duo!, [x, y] = iso(D.at[n][0], D.at[n][1]), side = n ? -1 : 1;
+    for (let k = 0; k < 4 + Math.round(big * 2); k++) D.puffs.push({ x: x + side * (5 + Math.random() * 2), y: y - 25 + Math.random() * 2, vx: side * (5 + Math.random() * 7) * big, t: -k * 0.06, big });
+  }
+  private duoTick(dt: number) {
+    const D = this.duo!; if (D.g.destroyed) return;
+    D.t += dt; const g = D.g, B = this.roomBox!;
+    g.clear();
+    const Z = this.zone, [bx, by] = iso(1, 1), [fx2, fy2] = iso(Z.W - 1, Z.H - 1), [lx] = iso(1, Z.H - 1), [rx] = iso(Z.W - 1, 1);
+    for (const f of D.flakes) {
+      f.y += f.v * dt; f.x += Math.sin(D.t * 0.9 + f.ph) * 6 * dt;
+      if (f.y > B.y1) { f.y = B.y0; f.x = B.x0 + Math.random() * (B.x1 - B.x0); }
+      // 눈송이는 방 여섯모(하늘 · 바닥) 안에서만 보인다
+      if (f.x < lx + 4 || f.x > rx - 4 || f.y < by - 206 + Math.abs(f.x - bx) * 0.5 || f.y > fy2 - Math.abs(f.x - fx2) * 0.5) continue;
+      g.circle(f.x, f.y, f.r).fill({ color: 0xf2f7ff, alpha: 0.8 });
+    }
+    for (const n of [0, 1] as const) {
+      D.next[n] -= dt; if (D.next[n] <= 0) { D.next[n] = 2.6 + Math.random() * 1.6; this.duoPuff(n, 0.8); }
+      D.bob[n] = Math.max(0, D.bob[n] - dt * 1.6);
+      const s = D.s[n]; if (s && !s.destroyed) s.position.y = D.y0[n] - Math.abs(Math.sin(D.bob[n] * Math.PI * 2)) * 1.6 - (Math.sin(D.t * 2.1 + n * 1.4) > 0.86 ? 0.5 : 0);
+    }
+    for (let k = D.puffs.length - 1; k >= 0; k--) {
+      const q = D.puffs[k]; q.t += dt; if (q.t < 0) continue; const u = q.t / 1.5; if (u >= 1) { D.puffs.splice(k, 1); continue; }
+      q.x += q.vx * dt; q.vx *= 1 - dt * 1.6; q.y -= 5 * dt;
+      g.circle(q.x, q.y, 1.2 + u * 5 * Math.min(1.3, q.big)).fill({ color: 0xeef4ff, alpha: 0.34 * (1 - u) });
+    }
+  }
+  private duoTap(gx: number, gy: number): boolean {
+    const D = this.duo!; const { wx, wy } = this.toWorld(gx, gy);
+    for (const [a, b] of D.at) { const [x, y] = iso(a, b); if (Math.abs(wx - x) < 13 && wy < y + 5 && wy > y - 42) { if (Math.hypot(this.player.x - a, this.player.y - b) < 2.4) this.hooks.duoNear?.(); else { this.cancelActs(); this.walkTo(6, 8); } return true; } }
+    return false;
+  }
   /** 28차: 스무 살 무렵의 유내는 대문 앞에 서 있었다 — 34차부터는 미용실에서 일한다 (대문을 열면 그곳). 남은 유내만 치운다 */
   /** 103차 서울 옛 동네: 골목 여럿을 넘나드는 암탉 한 마리 · 동네를 천천히 오가는 한 권사 (집 앞이 아니라 동네 어딘가에서) */
   private setupHomeHood() {
+    if (isDalPark(this.zone)) this.setupDalPark(); // 301차 빈터의 놀이터
     const a = this.zone.homeAlley!, W = this.zone.W, H = this.zone.H;
     const box: [number, number, number, number] = [Math.max(2, a.i0 - 12), Math.max(2, a.j0 - 12), Math.min(W - 3, a.i1 + 12), Math.min(H - 3, a.j1 + 12)];
     const home = this.zone.buildings.find((b) => b.cat === 'home'), hf = home ? this.frontOf(home) : null;
@@ -10486,6 +10581,7 @@ export class WorldScene {
       if (f.kind === 'podshell') this.makePod(f);
       if (f.kind === 'flattv') this.tvAds(f, d.x); // 90차 집 TV에 광고
     }
+    if (info.duo) this.setupDuo(); // 301차 겨울밤의 두 아이
     // 24차: 가끔은 루엔·파샤르 대신 안경 쓴 아주 늙은 할아버지가 앉아 있다 (천국·지옥 같은 사람, 옷차림만 다름)
     this.grandpa = (info.kind === 'terrace' || info.kind === 'rebirth') && (this.forceGrandpa ?? Math.random() < 0.1); // 123차: 열에 한 번쯤 (전에는 0.14)
     if (info.kind === 'cloudisle' && info.clerk) { // 46차 구름 위의 오두막: 데려다준 황색날개 · 옆집 쌍둥이
@@ -21494,9 +21590,10 @@ export class WorldScene {
     if (this.torturerAt(gx, gy, true)) { this.hooks.say(L.inspTortureName, pick(L.inspTorture) ?? ''); return; }
     { const st = this.shoreThingAt(gx, gy); if (st) { this.sayShoreThing(st); return; } } // 114차 후속: 해변 양 끝
     const kb = this.buildingAt(gx, gy);
-    if (kb !== null) { const b = this.zone.buildings[kb]; this.hooks.say(this.nameOf(b) || this.bldTitle(b), this.buildingLook(b)); return; }
+    if (kb !== null) { const b = this.zone.buildings[kb]; if (b.hut && isDalClinic(this.zone, b)) { this.hooks.say(X301[lang()].clinicName, X301[lang()].clinic[Math.floor(Math.random() * X301[lang()].clinic.length)]); return; } this.hooks.say(this.nameOf(b) || this.bldTitle(b), this.buildingLook(b)); return; }
     const { wx, wy } = this.toWorld(gx, gy);
     const i = Math.floor((wx / (TW / 2) + wy / (TH / 2)) / 2), j = Math.floor((wy / (TH / 2) - wx / (TW / 2)) / 2);
+    if (isDalPark(this.zone) && this.realm === 'real' && i >= DAL_PARK.i0 - 1 && i < DAL_PARK.i1 && j >= DAL_PARK.j0 - 1 && j < DAL_PARK.j1) { this.hooks.say(X301[lang()].parkName, X301[lang()].park); return; } // 301차
     const PR = L.inspProp as Record<string, string>;
     for (const [di, dj] of [[0, 0], [1, 1], [1, 0], [0, 1]] as const) { // 서 있는 소품은 그 뒤쪽 칸을 누르게 된다
       const pr = this.zone.props.find((q) => q.i === i + di && q.j === j + dj && PR[q.kind]);
@@ -21662,6 +21759,7 @@ export class WorldScene {
     if (this.inspecting) { this.inspecting = false; this.hooks.inspectDone?.(); this.inspectAt(gx, gy); return; }
     // 출입 아이콘(가게 문 앞에 서 있을 때만 뜬다)과 말풍선은 사람보다 먼저 — 일부러 누른 것이니까
     if (this.onDoorIcon(gx, gy)) { this.interact(this.doorFor!); return; }
+    if (this.duo && this.duoTap(gx, gy)) return; // 301차
     if (this.wellRopeTap(gx, gy)) return; // 206차 15층 우물 밑바닥: 두레박줄
     if (!sword && this.iconWho && this.onTalkIcon(gx, gy)) { const tw = this.iconWho; this.tipFor = null; this.talkTo(tw); return; }
     this.tipFor = null; // 80차: 다른 곳을 누르면 말풍선은 사라진다
@@ -21798,6 +21896,7 @@ export class WorldScene {
       // 61차: 건물을 눌러도 기본은 그 쪽으로 곧게 걷기 — 입구(문 둘레)를 누른 때만 문 앞까지 간다
       const b = this.zone.buildings[kb];
       const { wx, wy } = this.toWorld(gx, gy);
+      if (b.hut && isDalClinic(this.zone, b)) { const Z = X301[lang()]; this.hooks.place(Z.clinicName, Z.closed); if (Math.hypot(b.i0 + b.w - this.player.x, b.j0 + 1.5 - this.player.y) < 4) this.bubble(this.player, Z.clinic[Math.floor(Math.random() * Z.clinic.length)]); } // 301차: 문 닫은 의원 (들어갈 수 없다)
       const isShop = b.cat === 'ujusae';
       const loan = b.cat === 'loan';
       if (isShop) this.hooks.place(t().shopLabel, '');
@@ -27199,6 +27298,7 @@ export class WorldScene {
     if (this.dxPeople.length && this.zone.city === 'dubai' && this.realm === 'real' && !this.zone.interior) this.updateDubai(dt); // 230차 두바이 사람들
     if (this.blWs.length) this.blUpdate(dt); // 231차 검은 장부회
     if (this.tmWs.length) this.tmUpdate(dt); // 293차 테메나크 임무
+    if (this.swings.length) this.swingTick(); if (this.duo) this.duoTick(dt); // 301차
     if (this.envFx.length) this.envFxTick(dt); // 153차 물 뿌리기 · 입김
     // 떠오르는 글씨
     for (let k = this.floaters.length - 1; k >= 0; k--) {

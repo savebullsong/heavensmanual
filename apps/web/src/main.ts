@@ -52,6 +52,8 @@ import { ghostFloorZone, ghostMobs } from './ghostbldg.ts';
 import { XP as XPIT, PIT_ID, PIT_ZONE, PIT_FLOORS, PIT_PURSE, PIT_BETS, PIT_BREAK_HEAL, PIT_BREAK_MS, PIT_ROUNDS, pitFloorZone, pitArrive, pitMobs, pitOdds, isPit } from './pit288.ts'; // 288차 방콕 얼음 밑 링
 import { CITY_INSTS, ciOf } from './cityinsts.ts'; // 295차~ 도시 인스턴스의 공통 틀
 import { ciFloorZone, ciArrive, type CiDef } from './cityinst.ts';
+import { X301 } from './dal301.ts'; // 301차 겨울밤 놀이터
+import { X300, HW_SEQ, hwPick } from './hwang300.ts'; // 300차 미스 황에게 묻기
 import { X299, sevLaw, sevPay, SEV_KIND } from './sev299.ts'; // 299차 퇴직금
 import { X298, visionSec, visionPose, type VisFrom } from './vision298.ts'; // 298차 불타는 도시의 환영 · 환생 직후 혼잣말
 import { X297, MONGKOL, PRAJIOUD, WAI_S, WAI_MS, WAI_CD, WAI_ATK, WAI_HEAL, muayPrize, muayLeft, type MuayGot } from './muay297.ts'; // 297차 무에타이 장비
@@ -1429,6 +1431,7 @@ async function boot() {
     ext: (m: 'pass' | 'feather') => extendExo(m),
     exoOn: () => exoOn(), exoUntil: () => exoUntil(),
     hirePanel: () => { void escHirePanel('pg', cityOfZone(outerZone())); }, escs: () => (world as unknown as { walkers: { bl?: string; escGone?: boolean; x: number; y: number }[] } | null)?.walkers.filter((x) => x.bl === 'esc' && !x.escGone).map((x) => [+x.x.toFixed(1), +x.y.toFixed(1)]) ?? [],
+  }, k301: { duo: () => { state.homeDay = undefined; k301Duo = true; const k = world!.zone.buildings.findIndex((b) => b.cat === 'home'); enterInterior(k, world!.zone.home ? { i: world!.zone.home.i, j: world!.zone.home.j } : { i: 26, j: 345 }, null); }, seen: () => !!state.duo301, near: () => duoNear() }, k300: { pick: hwPick, st: () => state.hw300 ?? null, set: (lives: number, hv: number, h?: { n: number; life?: number; last?: number }) => { state.lives = lives; (state as { hvReborn?: number }).hvReborn = hv; delete state.heavenTrip; if (h) state.hw300 = h; else delete state.hw300; }, chat: async () => { busy = true; dlg.open({ name: t().clerk, portrait: 'miss-hwang' }); await shopChat(false, false); dlg.close(); busy = false; },
   }, k299: { // 299차 시험용: 퇴직금
     st: () => ({ job: state.job ?? null, fired: state.fired238 ?? null, tenure: state.job ? sevTenure(state.job) : null, amt: state.job ? sevAmount(state.job) : 0, info: state.job ? sevInfo(state.job) : '', wallet: state.wallet ?? 0, sev: world?.sevState(), left: world?.sevLeft(), evil: state.deeds?.evil ?? 0 }),
     age: (days: number, shifts: number) => { const j = state.job; if (!j) return; j.since = Date.now() - days * GDAY_MS; j.shifts = shifts; }, force: (v: boolean | null) => { sevForce = v; }, pay: sevPay, out: () => leaveInterior(true), fire: () => jobEnd('fired'), boss: () => bossTalk(), stand: (n: number) => sevStand(n),
@@ -2730,6 +2733,7 @@ const hooks: WorldHooks = {
     toast(t().ywLostToast);
   },
   hutDoor(which, direct) { void hutDoor(which, direct); },
+  duoNear() { void duoNear(); }, // 301차
   hutName(which) { return which === 'mine' ? state.homeNames?.hut || t().hutMine : t().hutTwins; }, // 201차 문 아이콘 이름
   cityDev() { void cityDevTalk(); }, // 200차 하계국 건설부 팀장
   palaceSpot(kind) { void palaceSpot(kind); }, // 52차 주민센터 번호표 · 창구 · 배식대
@@ -4155,9 +4159,11 @@ function enterInterior(k: number, out: { i: number; j: number }, chaser: { monst
   // 43차: 인연이 있는 사람은 환생한 뒤에 다시 만나기 쉽다 — 다시 태어난 뒤 세 번은 회상이 훨씬 잦다 (열에 일곱 반)
   const bond = b.cat === 'home' && (state.bond ?? 0) > 0;
   if (bond) state.bond = (state.bond ?? 0) - 1;
-  const age: 0 | 1 | 2 | 3 = b.cat === 'home' && Math.random() < (bond ? 0.75 : 0.4) ? (Math.floor(Math.random() * 3) as 0 | 1 | 2) : 3;
+  // 301차: 겨울밤 놀이터의 어린 유내와 시연 — 아직 못 본 사람은 열에 여섯, 본 뒤로는 드물게
+  const duo = b.cat === 'home' && (k301Duo || Math.random() < (state.duo301 ? 0.1 : 0.6)); k301Duo = false;
+  const age: 0 | 1 | 2 | 3 = duo ? 0 : b.cat === 'home' && Math.random() < (bond ? 0.75 : 0.4) ? (Math.floor(Math.random() * 3) as 0 | 1 | 2) : 3;
   // 43차: 10대 놀이터의 열에 셋은 내가 없는 날 — 어린 나는 그때 이미 죽었다 (유내 혼자 빈 그네를 민다)
-  yunaeAlone = age === 0 && Math.random() < 0.3;
+  yunaeAlone = age === 0 && !duo && Math.random() < 0.3;
   // 43차: 지금의 빈집으로 들어설 때 드물게, 뱃속의 어둠 (태어나자마자 죽었던 그때)
   if (b.cat === 'home' && age === 3 && Math.random() < 0.14) wombPending = true;
   if (isMall(b)) setMallFloor(1); // 52차: 몰은 1층으로 들어선다
@@ -4182,6 +4188,7 @@ function enterInterior(k: number, out: { i: number; j: number }, chaser: { monst
     }
   }
   const rz = interiorZone(b, k, out, b.mafia ? L0.mafiaOffice : b.cat === 'estate' ? L0.myHomeName.replace('{name}', buildingName(b, lang())) : b.cat === 'loan' ? L0.beskHouse : b.cat === 'hbank' ? L0.hbankName : b.cat === 'atone' ? L0.atoneName : b.cat === 'dtemple' ? (L0.bld60 as Record<string, string[]>).demontemple[0] : b.cat === 'rebirth' ? L0.rebirthName : b.hk === 'watertax' ? X206[lang()].taxName : b.hk === 'ration' ? L0.rationName : roomKindOf(b) === 'bank' && bankName(b, lang()) ? bankName(b, lang()) : b.cat === 'home' ? (age === 3 ? L0.homeName : L0.flashTag.replace('{place}', L0.yunaePlace[age])) : buildingName(b, lang()), b.cat === 'home' ? age : undefined, state.furn ?? []);
+  if (duo && rz.interior) { rz.interior.duo = true; delete (rz.interior as { clerk?: unknown }).clerk; } // 301차: 이 밤엔 두 아이뿐이다
   if (world?.zone.hell && rz.interior && !rz.interior.rest && rz.interior.kind !== 'goatroom' && world.hellFightAt(out.i, out.j)) rz.interior.hellFight = true; // 257차: 유황새 마을 밖 지옥 건물은 안에서도 싸울 수 있다 (결속끼리 · PK면 점원도)
   // 59차: 큰 실내(천국의 지붕 빌딩 · 몰 · 공항처럼 짓는 데 오래 걸리는 곳)는 로딩 화면 아래에서 연다
   if (rz.W * rz.H > 700 && !loadingOpen()) { // 253차: 이미 덮개 아래(다시 열어 곧장 들어옴)면 묻지도 다시 덮지도 않고 그대로 연다
@@ -4203,6 +4210,7 @@ function enterInterior(k: number, out: { i: number; j: number }, chaser: { monst
     void (async () => { busy = true; dlg.open({ name: '', monologue: true }); await dlg.say(first ? L0.ysInFirst : pick(L0.ysIn)); dlg.close(); busy = false; })();
   }
   // 37차: 들어서면 짧은 혼잣말 — 회상이면 기억이 밀려드는 말 다음 그 장소, 지금의 집이면 빈방의 흔적
+  if (duo && !busy) { void duoScene(); return; } // 301차
   if (b.cat === 'home' && !busy) {
     yunaeLooked = false;
     void (async () => {
@@ -4215,6 +4223,27 @@ function enterInterior(k: number, out: { i: number; j: number }, chaser: { monst
       busy = false;
     })();
   }
+}
+/** 301차 겨울밤 놀이터: 어린 유내와 시연의 말을 곁에서 듣는다 (둘에게는 내가 보이지 않는다) */
+let k301Duo = false;
+async function duoScene() {
+  const X = X301[lang()], w = world; if (!w) return;
+  busy = true;
+  dlg.open({ name: '', monologue: true });
+  await dlg.say(pick(t().flashIn));
+  for (const l of X.look) { if (dlg.cancelled) break; await dlg.say(l); }
+  for (const [who, line] of X.scene) {
+    if (dlg.cancelled || world !== w) break;
+    dlg.open({ name: who ? X.siyeon : X.yunae });
+    w.duoSay(who);
+    await dlg.say(line);
+  }
+  if (!dlg.cancelled) { dlg.open({ name: '', monologue: true }); await dlg.say(X.after[0]); await dlg.say(X.after[1 + Math.floor(Math.random() * (X.after.length - 1))]); state.duo301 = true; save(state); }
+  dlg.close(); busy = false;
+}
+async function duoNear() {
+  if (busy || dlg.isOpen) return;
+  busy = true; dlg.open({ name: '', monologue: true }); await dlg.say(pick(X301[lang()].near)); dlg.close(); busy = false;
 }
 /** 125차 분양 사무소: 들어선 단지 (건물 번호 · 나가는 자리 · 도시 · 이름) */
 let salesAt: { k: number; out: { i: number; j: number }; city: EstateCity; name: string } | null = null;
@@ -5744,7 +5773,7 @@ function clerkTalk(skipBoss = false, skipBl = false) {
   if (info.kind === 'rebirth') { talkToPashar(); return; }
   if (info.kind === 'terrace') { talkToOfficer(); return; }
   if (info.kind === 'shore') { talkToBulda(); return; }
-  if (info.kind === 'home') { talkToYunae(); return; }
+  if (info.kind === 'home') { if (info.duo) { void duoNear(); return; } talkToYunae(); return; }
   if (info.kind === 'ysalon') { void talkToSalon(); return; } // 40차 유내 미용실
   if (info.kind === 'hpalace') { void palaceTalk(); return; } // 46차 천국 본청 접수 천사
   if (info.kind === 'hdept') { void deptTalk(info.dept ?? 0); return; } // 53차 국 방의 창구 천사
@@ -10001,7 +10030,15 @@ async function shopChat(hell: boolean, heaven: boolean) {
       else return;
     } else {
       const plain = (x: string) => x.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''); // 대화 선택지에는 그림 글자 없이
-      const c = await dlg.choose([X223[lang()].guideAsk, plain(L.askWork), C.mhTownQ, C.mhShopQ, C.mhCageQ, C.mhWhoQ, C.back]);
+      // 300차: 천국에서 다시 태어나 본 사람은 환생 열두 번마다 새 물음 하나 (맨 위에) · 보관 우리 설명은 뺐다
+      const hk = hwPick(state.lives ?? 0, hvReborn() > 0 || (state.heavenTrip ?? 0) > 0, state.hw300, Math.random()), qa = hk === null ? null : X300[lang()].qa[hk];
+      const c1 = await dlg.choose([...(qa ? [qa[0]] : []), X223[lang()].guideAsk, plain(L.askWork), C.mhTownQ, C.mhShopQ, C.mhWhoQ, C.back]);
+      if (qa && c1 === 0) {
+        const h3 = (state.hw300 ??= { n: 0 }); h3.life = state.lives ?? 0; if (h3.n < HW_SEQ) h3.n++; else h3.last = hk!; save(state);
+        await dlg.say(`“${qa[0]}”`); await dlg.say(qa[1]);
+        continue;
+      }
+      const c = qa ? c1 - 1 : c1;
       if (c === 0) {
         // 223차: 고르는 목록 대신 부동산 목록처럼 — 이 근처 · 주요 시설 · 계약된 상가를 약도와 함께 내려 본다 (같은 구역은 '길 안내' 화살표)
         await dlg.say(pick(C.mhDirAsk));
@@ -10016,8 +10053,7 @@ async function shopChat(hell: boolean, heaven: boolean) {
       } else if (c === 1) { for (const line of L.hwangWork) await dlg.say(line); }
       else if (c === 2) { const h = bangkokClock().h, night = h >= 19 || h < 5, c0 = night ? C.mhTownNight : C.mhTownDay, lc = localLines(c0, hereCityOfRoom()); await dlg.say(pick(lc.length ? lc : c0)); } // 201차: 다른 도시 우주새는 소이 이야기를 하지 않는다
       else if (c === 3) { for (const line of C.mhShop) await dlg.say(line); }
-      else if (c === 4) { for (const line of C.mhCage) await dlg.say(line); }
-      else if (c === 5) { const k = state.chatWho?.real ?? 0; await dlg.say(C.mhWho[k % C.mhWho.length]); (state.chatWho ??= {}).real = k + 1; save(state); }
+      else if (c === 4) { const k = state.chatWho?.real ?? 0; await dlg.say(C.mhWho[k % C.mhWho.length]); (state.chatWho ??= {}).real = k + 1; save(state); }
       else return;
     }
   }
@@ -10089,7 +10125,7 @@ async function talkToHwang() {
     if (vaultOf(hell ? 'hell' : 'real')) {
       const seen = state.cageHintSeen ??= {};
       const key = hell ? 'hell' : 'real';
-      if (!seen[key] || Math.random() < 0.1) { await dlg.say(hell ? L.cageHintHw : L.cageHintHwang); seen[key] = 1; save(state); }
+      if (!seen[key] || (hell && Math.random() < 0.1)) { /* 300차: 현실에서는 처음 한 번만 */ await dlg.say(hell ? L.cageHintHw : L.cageHintHwang); seen[key] = 1; save(state); }
     }
     // 38차: 끼고 있는 무기·방어구가 많이 닳았으면 철물점을 일러 준다 (현실만)
     if (!hell && Object.values(state.equip ?? {}).some((k) => { const it = k ? itemByKey(k) : null; return !!it && !it.hell && duraOf(k!) < duraMax(it) * 0.4; })) await dlg.say(L.hwangRepairHint);
@@ -10119,7 +10155,7 @@ async function talkToHwang() {
     const it = picked.it, name = it.name[lang()];
     if (picked.steal) {
       // 20차: 우주새에서 훔치기 — 미스 황(황혼)은 몹시 화를 내고 내쫓는다. 걸리면 밖에서 대식자가 기다린다
-      const shelf = ITEMS.filter((x) => x.cat === it.cat && !x.store && !!x.hell === hell && onSale(x) && cityOk(x)).map((x) => ({ it: x, price: hell ? x.price : ujuPrice(x, hereCity()) }));
+      const shelf = ITEMS.filter((x) => x.cat === it.cat && !x.store && !!x.hell === hell && !x.heaven && onSale(x) && cityOk(x)).map((x) => ({ it: x, price: hell ? x.price : ujuPrice(x, hereCity()) }));
       const ok = trySteal(it, hell ? it.price : ujuPrice(it, hereCity()), shelf);
       if (ok) await dlg.say(L.stealSlip.replace('{item}', name));
       for (const line of (ok ? (hell ? L.hwFury : L.hwangFury) : (hell ? L.hwCaught : L.hwangCaught))) await dlg.say(line); // 31차: 못 훔쳤으면 '가져가라'는 말 없이
@@ -13711,7 +13747,7 @@ function pickItem(hell: boolean, start: ShopTab, heaven = false): Promise<{ it: 
       const cash = () => (hell ? hellState().notes : state.wallet ?? 0); // 220차: 사기도 팔기 창과 같은 모양 (깃털 상품만 하나씩)
       const buy = (picks: BuyPick[]) => done({ it: picks[0].it, sell: false, tab: cat, buys: picks });
       if (heaven) { buyBoard(list, ywToday(cat).map((it) => ({ it, price: it.price, deco: (r: HTMLButtonElement) => ownTag(r, it) })), false, cash, buy); return; } // 48차: 천국에서는 훔치지 않는다
-      const shelf = ITEMS.filter((x) => x.cat === cat && !x.store && !!x.hell === hell && onSale(x) && cityOk(x) && !(hell && inHell() && hellState().floor === 15 && isDrink(x))); // 206차 15층: 떠도는 황혼도 물은 팔지 않는다
+      const shelf = ITEMS.filter((x) => x.cat === cat && !x.store && !!x.hell === hell && !x.heaven /* 300차: 천국 약국의 장난 약이 현실 우주새 진열장에 섞여 있던 것 */ && onSale(x) && cityOk(x) && !(hell && inHell() && hellState().floor === 15 && isDrink(x))); // 206차 15층: 떠도는 황혼도 물은 팔지 않는다
       const up = (x: ItemDef) => Math.max(1, Math.round((hell ? x.price : ujuPrice(x, hereCity())) * dealMul(x, hell))); // 188차 그 도시 물가 · 219차 전화 특가
       const dl = cat === 'goods' ? dealNow(hell) : null;
       const rows: { it: ItemDef; price: number; deco: (r: HTMLButtonElement) => HTMLElement }[] = [];
@@ -24247,7 +24283,7 @@ function updateHud() {
   setCurrency(realm() === 'heaven' ? (lang() === 'ko' ? 'won' : lang() === 'en' ? 'usd' : 'baht') : realm() === 'real' && state.region === 'seoul' ? 'won' : realm() === 'real' && state.region === 'hk' ? 'hkd' : realm() === 'real' && state.region === 'paris' ? 'eur' : realm() === 'real' && state.region === 'nyc' ? 'usd' : realm() === 'real' && state.region === 'dubai' ? 'aed' : 'baht'); // 113차 홍콩은 HK$ // 43차: 천국 돈은 쓰는 사람의 언어를 따른다
   const hkNow = !seoul && ((!inHell() && scene === 'world' && zNow?.city === 'hk') || (scene === 'shop' && state.region === 'hk' && realm() === 'real')); // 113차 홍콩 시각
   if (el) { // 154차: 체력 막대 밑에 아주 작게 — '7일 14:00 / 26°C' (게임 시각 · 도시마다 시차 없음 · 12일은 예배일 빛)
-    el.hidden = border || !state.look;
+    el.hidden = border || !state.look || !!world?.zone.interior?.duo; /* 301차 회상 속 겨울밤엔 지금의 시각 · 기온이 없다 */
     const gt = el.querySelector('.gt') as HTMLElement, c = gameClock(), cal = calendar(), txt = `${calShort(cal, lang())} ${c.label}`; // 158차 윤회력 (달 · 날) — 예배일은 따로 12일마다 금빛
     if (gt.textContent !== txt) { gt.textContent = txt; gt.classList.toggle('wday', c.day === WORSHIP_DAY); el.title = X158[lang()].calTip.replace('{y}', String(cal.y)).replace('{mo}', String(cal.mo)).replace('{d}', String(cal.d)).replace('{t}', c.label); }
   }

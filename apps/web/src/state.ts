@@ -423,6 +423,9 @@ export interface Save {
   fatigue?: number; hunger?: number; mealT?: number;
   /** 214차 서큐버스 곁에서 쉰 횟수 (생을 넘어 · 444번마다 서큐버스의 레오타드) */
   succRest?: number;
+  /** 300차 미스 황에게 묻기: 차례로 물은 수 · 마지막으로 물은 생 */
+  duo301?: boolean; // 301차 겨울밤 놀이터(유내 · 시연)를 보았다
+  hw300?: import('./hwang300.ts').Hw300;
   /** 298차 불타는 도시의 환영이 아직 오지 않았다 — 어디서 다시 태어났나 (거리로 걸어 나오면 치르고 지운다) */
   vis298?: { from: 'first' | 'heaven' | 'hell' };
   /** 297차 와이크루: 스승의 가호가 끝나는 때 (다시 올릴 수 있는 때도 이것으로 셈) */

@@ -515,15 +515,15 @@ export const ITEMS: ItemDef[] = [
   { key: 'hporterbag', cat: 'goods', price: 8000, hell: true, store: 'hjunk', carry: 10, icon: 'porterbag', tint: '#5a3a2a', name: { ko: '넝마 짐 보따리', th: 'ห่อสัมภาระผ้าขี้ริ้ว', en: 'Rag bundle pack' } }, // 54차 지옥 넝마장수 · 91차: 90닢에 +20은 사기템 → 8,000닢 · +10
   { key: 'hragsack', cat: 'goods', kg: 1.2, price: 26_000, hell: true, store: 'hjunk', carry: 15, icon: 'duffel', tint: '#4a3626', name: { ko: '넝마장수의 큰 자루', th: 'กระสอบใหญ่ของคนขายผ้าขี้ริ้ว', en: "Rag dealer's big sack" } }, // 279차: 13~24층 넝마장수만 (보따리는 12층까지)
   // ── 279차 현실 가방: 백화점 (2~10kg · 모두 비싸다 · 명품은 지어낸 이름) ──
-  { key: 'bgtote', cat: 'goods', kg: 0.5, price: 6900, carry: 2, icon: 'tote', tint: '#d8cdb4', name: { ko: '캔버스 토트백', th: 'กระเป๋าโท้ตผ้าแคนวาส', en: 'Canvas tote' } },
-  { key: 'bgmessenger', cat: 'goods', kg: 1.0, price: 24_000, carry: 3, icon: 'shoulder', tint: '#6a4a32', name: { ko: '가죽 메신저백', th: 'กระเป๋าหนังสะพายข้าง', en: 'Leather messenger bag' } },
-  { key: 'bgcitypack', cat: 'goods', kg: 1.2, price: 36_000, carry: 5, icon: 'porterbag', tint: '#2c3038', name: { ko: '시티 백팩', th: 'เป้ซิตี้', en: 'City backpack' } },
-  { key: 'bgduffel', cat: 'goods', kg: 1.4, price: 58_000, carry: 7, icon: 'duffel', tint: '#34485c', name: { ko: '여행용 더플백', th: 'กระเป๋าดัฟเฟิลเดินทาง', en: 'Travel duffel' } },
-  { key: 'bgweekender', cat: 'goods', kg: 1.8, price: 92_000, carry: 9, icon: 'boston', tint: '#8a5a34', name: { ko: '가죽 위켄더백', th: 'กระเป๋าวีคเอนเดอร์หนัง', en: 'Leather weekender' } },
-  { key: 'lxorsaine', cat: 'goods', kg: 0.8, price: 168_000, carry: 4, icon: 'tote', tint: '#6a4a2a', name: { ko: '오르센 모노그램 토트', th: 'โท้ตโมโนแกรมออร์แซน', en: 'Orsaine monogram tote' } },
-  { key: 'lxcalvessa', cat: 'goods', kg: 0.7, price: 285_000, carry: 2, icon: 'shoulder', tint: '#1c1c20', name: { ko: '칼베사 퀼팅 체인백', th: 'กระเป๋าโซ่ควิลต์คาลเวสซา', en: 'Calvessa quilted chain bag' } },
-  { key: 'lxlireal', cat: 'goods', kg: 1.6, price: 420_000, carry: 6, icon: 'boston', tint: '#3a2a24', name: { ko: '메종 리레알 크로코 보스턴', th: 'บอสตันลายจระเข้เมซง ลิเรอาล', en: 'Maison Liréal croc Boston' } },
-  { key: 'lxseverand', cat: 'goods', kg: 3.2, price: 690_000, carry: 10, icon: 'boston', tint: '#a8743a', name: { ko: '세브랑 하드 트렁크백', th: 'กระเป๋าทรังก์แข็งเซเวอรองด์', en: 'Severand hard trunk bag' } },
+  { key: 'bgtote', cat: 'goods', store: 'dept', kg: 0.5, price: 6900, carry: 2, icon: 'tote', tint: '#d8cdb4', name: { ko: '캔버스 토트백', th: 'กระเป๋าโท้ตผ้าแคนวาส', en: 'Canvas tote' } },
+  { key: 'bgmessenger', cat: 'goods', store: 'dept', kg: 1.0, price: 24_000, carry: 3, icon: 'shoulder', tint: '#6a4a32', name: { ko: '가죽 메신저백', th: 'กระเป๋าหนังสะพายข้าง', en: 'Leather messenger bag' } },
+  { key: 'bgcitypack', cat: 'goods', store: 'dept', kg: 1.2, price: 36_000, carry: 5, icon: 'porterbag', tint: '#2c3038', name: { ko: '시티 백팩', th: 'เป้ซิตี้', en: 'City backpack' } },
+  { key: 'bgduffel', cat: 'goods', store: 'dept', kg: 1.4, price: 58_000, carry: 7, icon: 'duffel', tint: '#34485c', name: { ko: '여행용 더플백', th: 'กระเป๋าดัฟเฟิลเดินทาง', en: 'Travel duffel' } },
+  { key: 'bgweekender', cat: 'goods', store: 'dept', kg: 1.8, price: 92_000, carry: 9, icon: 'boston', tint: '#8a5a34', name: { ko: '가죽 위켄더백', th: 'กระเป๋าวีคเอนเดอร์หนัง', en: 'Leather weekender' } },
+  { key: 'lxorsaine', cat: 'goods', store: 'dept', kg: 0.8, price: 168_000, carry: 4, icon: 'tote', tint: '#6a4a2a', name: { ko: '오르센 모노그램 토트', th: 'โท้ตโมโนแกรมออร์แซน', en: 'Orsaine monogram tote' } },
+  { key: 'lxcalvessa', cat: 'goods', store: 'dept', kg: 0.7, price: 285_000, carry: 2, icon: 'shoulder', tint: '#1c1c20', name: { ko: '칼베사 퀼팅 체인백', th: 'กระเป๋าโซ่ควิลต์คาลเวสซา', en: 'Calvessa quilted chain bag' } },
+  { key: 'lxlireal', cat: 'goods', store: 'dept', kg: 1.6, price: 420_000, carry: 6, icon: 'boston', tint: '#3a2a24', name: { ko: '메종 리레알 크로코 보스턴', th: 'บอสตันลายจระเข้เมซง ลิเรอาล', en: 'Maison Liréal croc Boston' } },
+  { key: 'lxseverand', cat: 'goods', store: 'dept', kg: 3.2, price: 690_000, carry: 10, icon: 'boston', tint: '#a8743a', name: { ko: '세브랑 하드 트렁크백', th: 'กระเป๋าทรังก์แข็งเซเวอรองด์', en: 'Severand hard trunk bag' } },
   // ── 279차 전투 가방 (10~20kg · 비싸다): 경호 회사 테메나크 · 마피아 사무실 ──
   { key: 'tmsling', cat: 'goods', kg: 0.9, price: 96_000, store: 'pgbag', carry: 10, icon: 'tacpack', tint: '#3a3e34', name: { ko: '테메나크 전술 슬링백', th: 'สลิงแบ็กยุทธวิธีเทเมนาร์ก', en: 'Temenark tactical sling' } },
   { key: 'tmassault', cat: 'goods', kg: 1.8, price: 168_000, store: 'pgbag', carry: 14, icon: 'tacpack', tint: '#4e5638', name: { ko: '테메나크 어설트 팩', th: 'แอสซอลต์แพ็กเทเมนาร์ก', en: 'Temenark assault pack' } },

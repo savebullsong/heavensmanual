@@ -2134,7 +2134,8 @@ function drawVoidRoom(z: Zone): RoomDraw {
  * 보랏빛에서 주홍으로 내려오는 하늘, 전봇대 전선. 앞 가장자리는 연석, 가운데가 나가는 길
  */
 function drawPlayground(z: Zone, night: boolean): RoomDraw {
-  const info = z.interior!;
+  const info = z.interior!, duo = !!info.duo; // 301차: 두 아이의 겨울밤 — 눈 덮인 바닥 · 짙푸른 하늘
+  if (duo) night = true;
   const W = z.W, H = z.H, SKY = 210;
   const minX = (0 - H) * (TW / 2) - 8, maxX = W * (TW / 2) + 8;
   const minY = -SKY - 30, maxY = (W + H) * (TH / 2) + 10;
@@ -2143,7 +2144,8 @@ function drawPlayground(z: Zone, night: boolean): RoomDraw {
   // 1) 하늘 (뒤 두 면 전체) — 위는 보라, 지평선은 주홍
   const [, skyTop] = P(1, 1, SKY), [, skyBot] = P(W - 1, 1, 0);
   const sky = g.createLinearGradient(0, skyTop, 0, skyBot);
-  sky.addColorStop(0, night ? '#14142a' : '#3a2e5a'); sky.addColorStop(0.45, night ? '#2a2440' : '#8a4a6a'); sky.addColorStop(0.8, night ? '#4a3040' : '#e0875a'); sky.addColorStop(1, night ? '#5a3a3a' : '#f2b46a');
+  if (duo) { sky.addColorStop(0, '#0a0e1e'); sky.addColorStop(0.5, '#141c34'); sky.addColorStop(0.85, '#263252'); sky.addColorStop(1, '#36425e'); }
+  else { sky.addColorStop(0, night ? '#14142a' : '#3a2e5a'); sky.addColorStop(0.45, night ? '#2a2440' : '#8a4a6a'); sky.addColorStop(0.8, night ? '#4a3040' : '#e0875a'); sky.addColorStop(1, night ? '#5a3a3a' : '#f2b46a'); }
   for (const pts of [[P(1, 1, 0), P(1, H - 1, 0), P(1, H - 1, SKY), P(1, 1, SKY)], [P(1, 1, 0), P(W - 1, 1, 0), P(W - 1, 1, SKY), P(1, 1, SKY)]]) {
     g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) g.lineTo(q[0], q[1]); g.closePath(); g.fillStyle = sky; g.fill();
   }
@@ -2176,6 +2178,7 @@ function drawPlayground(z: Zone, night: boolean): RoomDraw {
   poly([P(1, 1, 0), P(W - 1, 1, 0), P(W - 1, 1, 18), P(1, 1, 18)], wallR);
   poly([P(1, 1, 18), P(1, H - 1, 18), P(1, H - 1, 21), P(1, 1, 21)], '#bab6ae');
   poly([P(1, 1, 18), P(W - 1, 1, 18), P(W - 1, 1, 21), P(1, 1, 21)], '#c6c2ba');
+  if (duo) { poly([P(1, 1, 20), P(1, H - 1, 20), P(1, H - 1, 25), P(1, 1, 25)], '#dfe7f0'); poly([P(1, 1, 20), P(W - 1, 1, 20), P(W - 1, 1, 25), P(1, 1, 25)], '#eef3f8'); } // 담 위에 쌓인 눈
   for (let a = 1.5; a < H - 1; a += 1.3) poly([P(1, a, 2), P(1, a + 0.02, 2), P(1, a + 0.02, 18), P(1, a, 18)], '#8a867e'); // 블록 줄눈
   for (let a = 1.5; a < W - 1; a += 1.3) poly([P(a, 1, 2), P(a + 0.02, 1, 2), P(a + 0.02, 1, 18), P(a, 1, 18)], '#9a968e');
   g.strokeStyle = 'rgba(96,100,104,0.75)'; g.lineWidth = 1;
@@ -2185,15 +2188,19 @@ function drawPlayground(z: Zone, night: boolean): RoomDraw {
     for (let a = 1; a <= n; a += 2) { const [x1p, y1p] = onLeft ? P(1, a, 18) : P(a, 1, 18), [, y2p] = onLeft ? P(1, a, 50) : P(a, 1, 50); g.fillStyle = '#5a5e62'; g.fillRect(Math.round(x1p) - 1, Math.round(y2p), 2, Math.round(y1p - y2p)); }
   }
   // 5) 모래 바닥 (점점이 자갈 · 발자국) + 연석
-  const [fa, fb] = FLOORS.sand;
+  const [fa, fb] = duo ? ['#dfe6ee', '#e9eff5'] : FLOORS.sand;
   for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) {
     poly([P(i, j, 0), P(i + 1, j, 0), P(i + 1, j + 1, 0), P(i, j + 1, 0)], (i * 3 + j * 5) % 7 < 3 ? fb : fa);
-    for (let n = 0; n < 3; n++) { const [sx, sy] = P(i + hsh(i, j + n), j + hsh(j, i + n), 0); g.fillStyle = hsh(n, i * j) < 0.5 ? '#b8a072' : '#e4d0a4'; g.fillRect(Math.round(sx), Math.round(sy), 2, 1); }
+    for (let n = 0; n < 3; n++) { const [sx, sy] = P(i + hsh(i, j + n), j + hsh(j, i + n), 0); g.fillStyle = duo ? (hsh(n, i * j) < 0.5 ? '#c4d0de' : '#fbfdff') : hsh(n, i * j) < 0.5 ? '#b8a072' : '#e4d0a4'; g.fillRect(Math.round(sx), Math.round(sy), 2, 1); }
   }
-  for (const [a, b2] of [[3.2, 3.6], [3.6, 4.3], [3.1, 5.0], [3.7, 5.7]] as const) { const [fx, fy] = P(a, b2, 0); g.fillStyle = 'rgba(150,120,80,0.5)'; g.beginPath(); g.ellipse(fx, fy, 3, 1.6, 0.3, 0, Math.PI * 2); g.fill(); } // 그네 밑 발자국
-  { const [bx, by] = P(4.4, 7.6, 0); g.fillStyle = '#d8402a'; g.fillRect(Math.round(bx) - 3, Math.round(by) - 5, 6, 5); g.fillStyle = '#2a7ac8'; g.fillRect(Math.round(bx) + 4, Math.round(by) - 2, 7, 2); } // 두고 간 모래 놀이 통과 삽
+  for (const [a, b2] of [[3.2, 3.6], [3.6, 4.3], [3.1, 5.0], [3.7, 5.7]] as const) { const [fx, fy] = P(a, b2, 0); g.fillStyle = duo ? 'rgba(120,136,160,0.75)' : 'rgba(150,120,80,0.5)'; g.beginPath(); g.ellipse(fx, fy, 3, 1.6, 0.3, 0, Math.PI * 2); g.fill(); } // 그네 밑 발자국
+  if (duo) { // 문에서 두 아이가 선 자리까지 이어진 발자국 두 줄 · 그네 밑만 파인 눈
+    for (let k = 0; k < 11; k++) for (const o of [0, 0.75]) { const t2 = k / 10, [fx, fy] = P(info.exit.i + 0.3 + o - t2 * (info.exit.i - 4.7), info.exit.j - 0.2 - t2 * (info.exit.j - 7.9) + (k % 2) * 0.16, 0); g.fillStyle = 'rgba(112,128,154,0.7)'; g.beginPath(); g.ellipse(fx, fy, 2.4, 1.3, 0.3, 0, Math.PI * 2); g.fill(); }
+    for (const x of [3.5, 4.5]) { const [fx, fy] = P(x, 2.7, 0); g.fillStyle = 'rgba(150,134,104,0.7)'; g.beginPath(); g.ellipse(fx, fy, 13, 5.5, 0, 0, Math.PI * 2); g.fill(); }
+  }
+  if (!duo) { const [bx, by] = P(4.4, 7.6, 0); g.fillStyle = '#d8402a'; g.fillRect(Math.round(bx) - 3, Math.round(by) - 5, 6, 5); g.fillStyle = '#2a7ac8'; g.fillRect(Math.round(bx) + 4, Math.round(by) - 2, 7, 2); } // 두고 간 모래 놀이 통과 삽
   { const [lx, ly] = P(W - 2.5, 5.5, 0); const gl = g.createRadialGradient(lx, ly, 2, lx, ly, 46); gl.addColorStop(0, 'rgba(255,226,150,0.35)'); gl.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = gl; g.beginPath(); g.ellipse(lx, ly, 46, 24, 0, 0, Math.PI * 2); g.fill(); } // 가로등 불빛
-  poly([P(1, 1, 0), P(W - 1, 1, 0), P(W - 1, H - 1, 0), P(1, H - 1, 0)], night ? '#101030' : '#3a2050', night ? 0.25 : 0.1); // 저녁빛
+  poly([P(1, 1, 0), P(W - 1, 1, 0), P(W - 1, H - 1, 0), P(1, H - 1, 0)], duo ? '#0c1430' : night ? '#101030' : '#3a2050', duo ? 0.42 : night ? 0.25 : 0.1); // 저녁빛
   poly([P(W - 1, 1, 0), P(W - 1, H - 1, 0), P(W - 1, H - 1, 6), P(W - 1, 1, 6)], '#8a867e');
   poly([P(1, H - 1, 0), P(W - 1, H - 1, 0), P(W - 1, H - 1, 6), P(1, H - 1, 6)], '#a29e96');
   const ex = info.exit;
@@ -3362,7 +3369,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       const red = '#b8402e', redD = '#7e2a20';
       for (const x of [i + 0.15, i1 - 0.15]) ln(P(x, j + 0.05, 0), P(x, j + 0.5, h), 3, redD); // 뒷다리
       ln(P(i + 0.15, j + 0.5, h), P(i1 - 0.15, j + 0.5, h), 3.5, red); // 가로대
-      for (const x of [i + 1.5, i + 2.5]) {
+      if (f.v !== 7) for (const x of [i + 1.5, i + 2.5]) { // 301차: v 7 = 앉을판 없이 (흔들리는 앉을판은 세계가 따로 그린다)
         for (const dx of [-0.2, 0.2]) ln(P(x + dx, j + 0.5, h - 1), P(x + dx, j + 0.5, 13), 1, '#8a8a8a');
         B3(x - 0.24, j + 0.38, x + 0.24, j + 0.62, 10, 12.5, '#2a2a2a');
       }
@@ -3417,7 +3424,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       g.fillStyle = '#2e3236'; g.fillRect(Math.round(bx) - 2, Math.round(ty), 4, Math.round(by - ty));
       g.fillRect(Math.round(tx) - 12, Math.round(ty) - 2, 14, 3);
       const lx = Math.round(tx) - 12, ly = Math.round(ty) + 1;
-      const gl = g.createRadialGradient(lx, ly + 4, 1, lx, ly + 4, 26); gl.addColorStop(0, 'rgba(255,230,160,0.75)'); gl.addColorStop(1, 'rgba(255,220,150,0)');
+      const gl = g.createRadialGradient(lx, ly + 4, 1, lx, ly + 4, 26); gl.addColorStop(0, f.v === 8 ? 'rgba(255,230,160,0)' : 'rgba(255,230,160,0.75)'); gl.addColorStop(1, 'rgba(255,220,150,0)'); // 301차: v 8 = 낮이라 꺼져 있다
       g.fillStyle = gl; g.beginPath(); g.ellipse(lx, ly + 4, 26, 26, 0, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#3a3e42'; g.beginPath(); g.moveTo(lx - 6, ly + 4); g.lineTo(lx + 6, ly + 4); g.lineTo(lx + 3, ly - 1); g.lineTo(lx - 3, ly - 1); g.closePath(); g.fill();
       g.fillStyle = '#fff2c4'; g.fillRect(lx - 4, ly + 4, 8, 2);
