@@ -26247,7 +26247,8 @@ export class WorldScene {
     const step = Math.min(d - reach * 0.8, sp * dt);
     if (step <= 0) return false;
     let nx = w.x + (dx / d) * step, ny = w.y + (dy / d) * step;
-    if (!walkable(this.zone, Math.floor(nx), Math.floor(ny))) { // 225차: 곧장 막히면 한 축으로 미끄러진다 (모서리에 걸려 사거리 밖에 서 있던 것)
+    // 306차: 나무 사이를 대각선으로 지나다 막힌 칸의 귀퉁이에서 멈춘 몸은 그 칸을 벗어날 때까지 움직인다 (한 걸음이 아직 같은 막힌 칸이라 거절되어 굳어 서던 것)
+    if (!walkable(this.zone, Math.floor(nx), Math.floor(ny)) && !(Math.floor(nx) === Math.floor(w.x) && Math.floor(ny) === Math.floor(w.y))) { // 225차: 곧장 막히면 한 축으로 미끄러진다 (모서리에 걸려 사거리 밖에 서 있던 것)
       const ax = w.x + Math.sign(dx) * step, ay = w.y + Math.sign(dy) * step;
       if (Math.abs(dx) > 0.05 && walkable(this.zone, Math.floor(ax), Math.floor(w.y))) { nx = ax; ny = w.y; }
       else if (Math.abs(dy) > 0.05 && walkable(this.zone, Math.floor(w.x), Math.floor(ay))) { nx = w.x; ny = ay; }
