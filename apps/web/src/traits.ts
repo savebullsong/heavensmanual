@@ -50,11 +50,11 @@ export const TRAITS: TraitDef[] = [
     desc: { ko: '외국 도시에서 일해도 취업 허가 수수료를 떼이지 않는다.', th: 'ทำงานในเมืองต่างประเทศได้โดยไม่ถูกหักค่าใบอนุญาตทำงาน', en: 'No work-permit cut from your wages in foreign cities.' } },
   { key: 'nurse', tone: 'good', group: 'work',
     name: { ko: '간호조무사', th: 'ผู้ช่วยพยาบาล', en: 'Nurse Aide' },
-    desc: { ko: '회복 물건(음식 · 약)의 회복량 +30%. 병원 · 약국 급여 +30%.', th: 'ของฟื้นฟู (อาหาร · ยา) ฟื้นพลังเพิ่ม +30% ค่าแรงโรงพยาบาล · ร้านขายยา +30%', en: 'Healing from food and medicine +30%. Clinic and pharmacy wages +30%.' } },
+    desc: { ko: '회복 물건(음식 · 약)의 회복량 +30%. 병원 · 약국 급여 +30%. 간호사 자리는 내면 바로 붙는다.', th: 'ของฟื้นฟู (อาหาร · ยา) ฟื้นพลังเพิ่ม +30% ค่าแรงโรงพยาบาล · ร้านขายยา +30% สมัครตำแหน่งพยาบาลแล้วได้งานทันที', en: 'Healing from food and medicine +30%. Clinic and pharmacy wages +30%. Nursing positions hire you on the spot.' } },
   // 124차 의사: 병원 · 치과 · 약국 공고는 내면 바로 붙고, 그곳 급여가 두 배
   { key: 'doctor', tone: 'good', group: 'work',
     name: { ko: '의사', th: 'แพทย์', en: 'Doctor' },
-    desc: { ko: '다시 태어나 보니 의사 면허가 있다. 병원 · 치과 · 약국 공고에 내면 바로 붙고, 그곳 급여가 두 배.', th: 'คุณเกิดใหม่พร้อมใบอนุญาตประกอบวิชาชีพแพทย์ สมัครงานที่โรงพยาบาล คลินิกทันตกรรม หรือร้านขายยาแล้วจะได้งานทันทีและได้ค่าแรงสองเท่า', en: 'You’re reborn with a medical license. Apply for a job at a hospital, dental clinic or pharmacy and you’ll be hired on the spot for double pay.' } },
+    desc: { ko: '다시 태어나 보니 의사 면허가 있다. 의사 · 치과의사 · 수의사 · 약사 자리에 지원할 수 있고, 내면 바로 붙는다. 시급은 보통 자리의 세 배가 넘는다.', th: 'คุณเกิดใหม่พร้อมใบอนุญาตประกอบวิชาชีพแพทย์ สมัครตำแหน่งแพทย์ ทันตแพทย์ สัตวแพทย์ และเภสัชกรได้ และได้งานทันที ค่าแรงมากกว่าตำแหน่งทั่วไปสามเท่า', en: 'You’re reborn with a medical license. You can apply for doctor, dentist, vet and pharmacist positions, and you’re hired on the spot. They pay over three times the ordinary rate.' } },
   { key: 'cabbie', tone: 'good', group: 'work',
     name: { ko: '택시 기사', th: 'คนขับแท็กซี่', en: 'Cab Driver' },
     desc: { ko: '아는 기사들이라 택시비가 절반.', th: 'คนขับรู้จักกันหมด ค่าแท็กซี่ครึ่งราคา', en: 'You know the drivers, so you pay half fare for taxis.' } },

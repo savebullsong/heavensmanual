@@ -2,6 +2,7 @@
 // 집: 초가집(둥근 짚 지붕) · 감옥(쇠창살 감방) · 뼈집(뼈를 쌓은 벽, 갈비뼈 지붕에 가죽)
 // 덩어리: 대형 짐승 시체(갈비뼈 아치와 썩은 살, 뿔 달린 해골) · 뼈 무더기 · 내장 더미
 // 모두 바닥 칸을 차지하고 지나갈 수 없다. 층 색(재·늪·피)에 따라 조금씩 다르다.
+import { seatDraw308 } from './temple308.ts';
 import { TW, TH } from './gfx.ts';
 import type { Building, HellBuildKind } from './zone.ts';
 import type { Theme } from './hell.ts';
@@ -1003,8 +1004,7 @@ export function drawHellBuild(b: Building, kind: HellBuildKind, theme: Theme): {
   if (kind === 'library') return library(b);
   if (kind === 'flaghall') return flaghall(b);
   if (kind === 'demontemple') return demonTemple(b);
-  if (kind === 'apostle') return apostle(b);
-  if (kind === 'lordstatue') return lordStatue(b);
+  if (kind === 'judgeseat') return seatDraw308(b.i0, b.j0, b.w, b.d); // 308차 하르덴의 재판석 (구운 그림)
   if (kind === 'dragonbones') return dragonBones(b);
   if (kind === 'edgeseat') return edgeSeat(b);
   if (kind === 'sealstair') return sealStair(b);
@@ -2107,69 +2107,6 @@ function demonTemple(b: Building) {
   { const [b0x, b0y] = P(a1 + 0.2, c0 - 0.1, bz + Hw + 20); poly([[pr, pry], [b0x, b0y], [b0x + (pm[0] - pr), b0y + (pm[1] - pry)], pm], '#140e12'); }
   // 문 앞 화로 둘
   for (const t of [0.15, 0.85]) { const [x, y] = P(a0 + (a1 - a0) * t, j1 - 0.3, 15); R(x - 6, y - 14, 12, 14, '#2a2026'); ell(cv, x, y - 14, 8, 3, '#3a2e34'); for (let q = 0; q < 5; q++) R(x - 5 + q * 2, y - 18 - hash(q, 3, i0) * 10, 2, 6, q % 2 ? '#ff6a1a' : '#ffb04a'); g.globalAlpha = 0.25; ell(cv, x, y - 20, 18, 14, '#ff4a1a'); g.globalAlpha = 1; }
-  finish();
-  return { canvas: cv.c, x: cv.minX, y: cv.minY };
-}
-/** 12층 신전 앞길의 열두 사도상: 저마다 다른 뿔 · 손에 든 것 (사도 번호 n) — 잿빛 돌, 받침에 이름 판 */
-function apostle(b: Building) {
-  const n = b.n ?? 0, top = b.h + 20;
-  const cv = canvasFor(b, top, 22);
-  const { P, R, line, poly, finish } = cv;
-  const { i0, j0, w, d } = b;
-  plinth(cv, b, 0, 14, 0.05, '#4a4448', '#363034', '#26222a');
-  const [cx, cy] = P(i0 + w / 2, j0 + d / 2, 14), H = b.h - 14;
-  const st = '#5a5458', stL = '#7a7478', stD = '#3a3438';
-  // 두루마기 몸
-  poly([[cx - 10, cy], [cx + 10, cy], [cx + 7, cy - H * 0.66], [cx - 7, cy - H * 0.66]], st); poly([[cx + 2, cy], [cx + 10, cy], [cx + 7, cy - H * 0.66], [cx + 2, cy - H * 0.66]], stD);
-  for (let q = 0; q < 3; q++) line([cx - 6 + q * 4, cy - 2], [cx - 4 + q * 3, cy - H * 0.6], 1, stD);
-  // 머리 · 뿔 (번호마다 모양이 다르다)
-  const hy = cy - H * 0.74; ell(cv, cx, hy, 6, 7, stL); R(cx - 3, hy - 1, 2, 2, stD); R(cx + 1, hy - 1, 2, 2, stD);
-  const horn = n % 4;
-  if (horn === 0) { line([cx - 4, hy - 5], [cx - 9, hy - 16], 2.5, stD); line([cx + 4, hy - 5], [cx + 9, hy - 16], 2.5, stD); }
-  else if (horn === 1) { line([cx - 5, hy - 4], [cx - 12, hy - 8], 2.5, stD); line([cx - 12, hy - 8], [cx - 10, hy - 16], 2, stD); line([cx + 5, hy - 4], [cx + 12, hy - 8], 2.5, stD); line([cx + 12, hy - 8], [cx + 10, hy - 16], 2, stD); }
-  else if (horn === 2) { for (let q = 0; q < 5; q++) line([cx - 6 + q * 3, hy - 6], [cx - 7 + q * 3.5, hy - 12 - (q % 2) * 4], 1.5, stD); }
-  else { line([cx - 3, hy - 6], [cx - 2, hy - 20], 2.5, stD); line([cx + 3, hy - 6], [cx + 2, hy - 20], 2.5, stD); }
-  // 손에 든 것
-  const hand = n % 6, hx = cx + 10, hyy = cy - H * 0.45;
-  line([cx + 6, cy - H * 0.6], [hx, hyy], 3, st);
-  if (hand === 0) line([hx, hyy + 18], [hx, hyy - 30], 2, stD); // 지팡이
-  else if (hand === 1) { R(hx - 3, hyy - 4, 7, 8, stL); R(hx - 2, hyy - 6, 5, 2, stD); } // 잔
-  else if (hand === 2) { line([hx, hyy + 6], [hx + 2, hyy - 26], 2, '#8a8a90'); R(hx - 4, hyy + 4, 9, 2, stD); } // 칼
-  else if (hand === 3) { R(hx - 4, hyy - 6, 8, 10, '#8a7a5a'); R(hx - 4, hyy - 6, 8, 1, stD); } // 책
-  else if (hand === 4) { ell(cv, hx, hyy, 4, 4, '#c9a23e'); } // 금화
-  else { for (let q = 0; q < 4; q++) R(hx - 1, hyy + q * 3, 2, 2, '#4a4e54'); } // 사슬
-  // 이름 판
-  { const [px, py] = P(i0 + w / 2, j0 + d, 7); R(px - 7, py - 4, 14, 5, '#8a7a5a'); R(px - 5, py - 2, 10, 1, '#3a3020'); }
-  finish();
-  return { canvas: cv.c, x: cv.minX, y: cv.minY };
-}
-/** 12층 지옥 군주의 상: 높은 받침 위에 선 거대한 뿔 달린 군주 — 펼친 날개 · 대검을 짚은 두 손 · 얼굴은 일부러 깎지 않은 매끈한 돌 */
-function lordStatue(b: Building) {
-  const top = b.h + 30;
-  const cv = canvasFor(b, top, 60);
-  const { P, R, line, poly, finish } = cv;
-  const { i0, j0, w, d } = b;
-  plinth(cv, b, 0, 12, 0.0, '#2a2228', '#1e181c', '#141014');
-  plinth(cv, b, 12, 34, 0.35, '#342a32', '#261e24', '#1a1418');
-  const [cx, cy] = P(i0 + w / 2, j0 + d / 2, 34), H = b.h - 34;
-  const st = '#2e2630', stL = '#4a3e4a', stD = '#1a141c';
-  // 날개
-  for (const sd of [-1, 1]) {
-    const pts: [number, number][] = [[cx + sd * 10, cy - H * 0.7], [cx + sd * 48, cy - H * 1.02], [cx + sd * 60, cy - H * 0.86], [cx + sd * 52, cy - H * 0.62], [cx + sd * 56, cy - H * 0.46], [cx + sd * 34, cy - H * 0.5], [cx + sd * 18, cy - H * 0.44]];
-    poly(pts, stD); line([cx + sd * 10, cy - H * 0.7], [cx + sd * 48, cy - H * 1.02], 3, stL);
-    for (let q = 0; q < 3; q++) line([cx + sd * (44 - q * 8), cy - H * (0.96 - q * 0.08)], [cx + sd * (26 - q * 4), cy - H * 0.5], 1, st);
-  }
-  // 몸 (긴 갑주 두루마기)
-  poly([[cx - 16, cy], [cx + 16, cy], [cx + 13, cy - H * 0.7], [cx - 13, cy - H * 0.7]], st);
-  poly([[cx + 3, cy], [cx + 16, cy], [cx + 13, cy - H * 0.7], [cx + 3, cy - H * 0.7]], stD);
-  for (let q = 0; q < 5; q++) line([cx - 13, cy - H * (0.15 + q * 0.12)], [cx + 13, cy - H * (0.15 + q * 0.12)], 1, stL);
-  // 어깨 · 머리 (얼굴 없음) · 뿔 왕관
-  poly([[cx - 22, cy - H * 0.7], [cx + 22, cy - H * 0.7], [cx + 16, cy - H * 0.78], [cx - 16, cy - H * 0.78]], stL);
-  const hy = cy - H * 0.86; ell(cv, cx, hy, 9, 11, '#3a303a'); ell(cv, cx - 2, hy - 2, 6, 8, '#4a3e4a');
-  for (let q = 0; q < 5; q++) { const a = -Math.PI / 2 + (q - 2) * 0.42; line([cx + Math.cos(a) * 7, hy - 8], [cx + Math.cos(a) * 18, hy - 22 - (q === 2 ? 10 : 0)], 3 - Math.abs(q - 2) * 0.5, stD); }
-  // 대검 (두 손으로 짚었다)
-  line([cx, cy - H * 0.52], [cx, cy + 4], 6, '#4a4450'); line([cx - 1, cy - H * 0.5], [cx - 1, cy], 1, '#6a6470'); R(cx - 14, cy - H * 0.54, 28, 4, stD); R(cx - 5, cy - H * 0.62, 10, 8, st);
-  ell(cv, cx - 5, cy - H * 0.58, 5, 4, stL); ell(cv, cx + 5, cy - H * 0.58, 5, 4, st);
   finish();
   return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }

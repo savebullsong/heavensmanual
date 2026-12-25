@@ -5,7 +5,7 @@ import { mirror, tileAt, FILL_CELL, type Zone, type Building, type Lane, type Be
 /** 거울에 비추지 않는 건물: 하나뿐이어야 하는 곳 (우주새 · 내 집 · 지옥의 관청 · 좌판 · 우상) */
 const ONLY_ONE = new Set(['foodtruck', 'ujusae', 'home', 'loan', 'hbank', 'atone', 'rebirth', 'terrace', 'goatroom', 'hymnhall']); // 145차 찬송의 대회당
 /** 210차: 지옥의 하나뿐인 구조물 (드나드는 곳 · 층의 상징) — 지도 밖 거울에 비추지 않는다 (14층 북쪽 우물이 바다 건너에 하나 더 보이던 것) */
-const ONLY_ONE_HK = new Set(['well14', 'upwell', 'bigwell', 'drywell', 'cistern', 'watertax', 'ration', 'naveladder', 'navedoor', 'smithy', 'mineshaft', 'puppetidol', 'puppetshop', 'apostle', 'demontemple', 'chaingiant', 'abyssshard', 'bakehouse', 'capsule', 'sealstair']);
+const ONLY_ONE_HK = new Set(['well14', 'upwell', 'bigwell', 'drywell', 'cistern', 'watertax', 'ration', 'naveladder', 'navedoor', 'smithy', 'mineshaft', 'puppetidol', 'puppetshop', 'judgeseat', 'demontemple', 'chaingiant', 'abyssshard', 'bakehouse', 'capsule', 'sealstair']);
 /** 가장자리에서 이만큼 안쪽 건물까지 비춘다 (휴대폰 세로 화면의 반보다 넉넉히) */
 const DEPTH = 48;
 const COLORS = ['#bfb39f', '#9b968c', '#c7a88a', '#d4d8d6', '#a89c8a', '#b8b0a2'];

@@ -1,5 +1,6 @@
 // 서버: 아이디·비밀번호 가입과 저장 (Supabase 함수), 같은 동네 사람들 실시간 (Supabase Realtime)
 // 표는 직접 못 읽는다. 모든 것은 hm_* 함수로만 (비밀번호는 서버에서 bcrypt로 바꿔 보관).
+import { deviceId, seatFree } from './oneseat308.ts';
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
 import type { RemoteInfo, NetPos } from './world.ts';
 
@@ -730,6 +731,10 @@ export function onAwayQueue(f: (q: AwayQ) => void) { awayQ = f; }
 export function awayAck(n: string) { const co = channel as unknown as { __coly?: boolean; aqk?: (n: string) => void } | null; if (co?.__coly) co.aqk?.(n); }
 /** 304차: 다른 기기 · 창이 내 자리를 넘겨받았다(4044) — 정말 자리를 내주었는지 물어보는 갈고리 */
 const REPLACED = 4044;
+/** 308차: 같은 기기에서 다른 계정이 들어왔다 (한 기기에 한 접속 · 관리자 제외) */
+const SAME_DEVICE = 4045;
+let sameDeviceHook: (() => void) | null = null;
+export function onSameDevice(f: () => void) { sameDeviceHook = f; }
 let replacedHook: (() => Promise<'ok' | 'taken' | 'fail' | 'none'>) | null = null;
 export function onReplaced(f: () => Promise<'ok' | 'taken' | 'fail' | 'none'>) { replacedHook = f; }
 export function setSocial(h: SocialHooks) { social = h; }
@@ -936,7 +941,7 @@ function colyChannel(key: string, id: string) {
       const acc = account();
       if (acc?.token) client.auth.token = acc.token;
       const pick = colyPick; colyPick = {};
-      const opts = { key, id };
+      const opts = { key, id, ...(import.meta.env.DEV && !location.search.includes('oneseat') ? {} : { dv: deviceId(), ...(seatFree() ? { xm: 1 } : {}) }) }; // 308차 한 기기에 한 접속
       let r: any = null;
       const list = pick.want || pick.party?.length || pick.need ? await colyChannels(key) : [];
       if (pick.want) {
@@ -980,6 +985,7 @@ function colyChannel(key: string, id: string) {
         room = null; colyLost = Date.now(); // 196차: 끊겼다 — 서버 몹은 그 자리에 멈춰 기다린다 (지우지 않는다)
         for (const k of Object.keys(state)) { delete state[k]; fire('presence', 'leave', { key: k }); }
         // 304차: 같은 아이디로 다른 기기 · 창이 들어왔다 — 곧바로 다시 들어가면 새 기기를 밀어낸다 (PC와 휴대폰이 서로 밀어내던 것). 정말 자리를 내주었으면 쉬고, 아니면 보고 있을 때만 다시
+        if (code === SAME_DEVICE) { sameDeviceHook?.(); return; } // 308차
         if (code === REPLACED) {
           void (async () => {
             const res = await (replacedHook?.() ?? Promise.resolve('none' as const)).catch(() => 'fail' as const);

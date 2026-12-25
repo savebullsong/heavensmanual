@@ -255,7 +255,7 @@ export interface Save {
   /** 52차 먹이 주기: 그날 준 횟수 (선업은 하루 세 번까지) */
   feedDay?: string; feedN?: number;
   /** 52차 휴대전화: 오늘 전화를 받아 준 사람 · 인물들이 보낸 문자 · 다음 문자가 올 때 · 유내를 만났나 */
-  phone?: { day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean; /** 170차 후속: 내가 보낸 문자 (휴가 알리기) */ out?: boolean; /** 236차 검은 장부회 일감 목록(목록 id) · 회비 요구(요구한 때) — 문자 안의 단추 */ blo?: string; bld?: number; /** 293차 테메나크 임무 목록(목록 id) */ tmo?: string }[]; nextText?: number; yunae?: boolean; /** 156차(3): 다시 태어나 잊은 번호 — 염소대왕(지옥에 가면) · 노을 · 황색날개(천국에 가면) 다시 생긴다 */ forgot?: { gk?: boolean; hv?: boolean }; /** 61차 후속: 그레테를 만나면 전화번호가 생긴다 */ grete?: boolean;
+  phone?: { day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean; /** 170차 후속: 내가 보낸 문자 (휴가 알리기) */ out?: boolean; /** 236차 검은 장부회 일감 목록(목록 id) · 회비 요구(요구한 때) — 문자 안의 단추 */ blo?: string; bld?: number; /** 293차 테메나크 임무 목록(목록 id) */ tmo?: string }[]; nextText?: number; yunae?: boolean; /** 156차(3): 다시 태어나 잊은 번호 — 염소대왕(지옥에 가면) · 노을 · 황색날개(천국에 가면) 다시 생긴다 */ forgot?: { gk?: boolean; hv?: boolean }; /** 61차 후속: 그레테를 만나면 전화번호가 생긴다 */ grete?: boolean; /** 308차: 한 권사가 준 번호 */ kwonsa?: boolean;
     /** 275차 메모 탭: 아는 사람(초상 칸 → 이름 · 처음 만난 곳 · 때 · 본 적) · 적어 둔 것(이야기가 남기는 쪽지). 다시 태어나면 지워진다 */
     memo?: { people?: Record<string, { n: string; p: string; at: number; seen?: boolean }>; notes?: { id: string; title: string; body: string; at: number; seen?: boolean }[] };
     /** 275차 부재중 전화 (거절한 전화 · 연락처 이름 · 때 · 본 적) — 전화 탭에 붉게 · 소지품 단추에 점 */
@@ -383,6 +383,8 @@ export interface Save {
   duraFloor?: Record<string, number>;
   /** 174차: 헤비 더스팅 이상 무기가 강화에 실패해 영구히 줄어든 최대 내구 (%p · 물건 키마다) — 대장장이의 합련(동일 장비)으로 되돌린다 */
   duraLoss?: Record<string, number>;
+  /** 308차 마지막 수리 (때 · 개수 · 값 · 지옥 층) */
+  lastFix?: { at: number; n: number; cost: number; f?: number };
   /** 174차 깃털 용병의 태도 (용병마다) */
   /** 183차 권속 줍기 · 278차: 처음엔 켜져 있다 (정하지 않은 계약 = 켜짐 · 끈 것만 false) */
   mercLoot?: Record<string, boolean>;
@@ -409,7 +411,15 @@ export interface Save {
   /** 35차 내 집 (방콕 콘도 · 서울 아파트) — 통장처럼 다음 생에도 남는다 */
   homes?: { bkk?: boolean; seoul?: boolean; hk?: boolean; /** 187차 뉴욕 콘도 · 14번가 스튜디오(룸) */ nyc?: boolean; nycroom?: boolean; /** 230차 두바이 마리나 탑 · JBR 스튜디오(룸) */ dubai?: boolean; dubairoom?: boolean; /** 188차 파리 오스만 아파트 · 지붕 밑 방 */ paris?: boolean; parisroom?: boolean };
   /** 116차 일자리: 일터(구역 · 건물 자리) · 시급(바트 셈) · 하루 몫의 체력 소모 · 피로 · 받을 돈 · 오늘 일한 초 · 연달아 일하기 */
-  job?: { z: string; i0: number; j0: number; k: number; name: string; kind: string; wage: number; drain: number; fat: number; owed: number; sec: number; last: number; ot?: boolean; city: string;
+  /** 308차 평생의 셈: 사람(과 그 영혼)을 쓰러뜨린 수 · 조장 · 죽은 수 · 마지막 일곱 번의 까닭 (군단병은 dex · 기사는 records.fb · 대장은 records.fl) */
+  tally?: { hum: number; el: number; die: number; last: { at: number; k: 'death'; why?: string; who?: string; pk?: 1; at2?: string; aw?: 1 }[] };
+  /** 308차 할 일(퀘스트): 진행 중 · 끝낸 것 · 만남 수 (quest308.ts) */
+  q308?: import('./quest308.ts').Q308;
+  /** 308차 이미 한 번이라도 알게 된 것 (메모의 사람 p: · 쪽지 n:) — 다시 태어나 다시 적힐 때는 새 소식으로 알리지 않는다 */
+  known308?: Record<string, 1>;
+  /** 308차 마지막으로 일한 곳 (사후세계의 휴대전화에 '전생직업'으로 · 다시 태어나면 지워진다) */
+  lastJob?: { name: string; kind: string; role?: string; city: string; at: number };
+  job?: { z: string; i0: number; j0: number; k: number; name: string; kind: string; /** 308차 맡은 자리 (roles308) */ role?: string; wage: number; drain: number; fat: number; owed: number; sec: number; last: number; ot?: boolean; city: string;
     /** 170차 후속: 마지막 출근(last)부터 이만큼(ms · 현실 3~7일) 안 나오면 해고될 수 있다 · 휴가를 알린 때와 사장의 답(좋게/나쁘게) · 급여가 들어갈 통장(나라) */
     grace?: number; leave?: { at: number; ok: boolean }; bk?: BankCity;
     /** 238차: 해고 규칙이 윤회력 12일 · 10% 주사위로 바뀐 뒤의 값인가 */

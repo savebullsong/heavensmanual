@@ -3,6 +3,7 @@
 import type { Building } from './zone.ts';
 import { kindOf, mainPoi, canWork } from './names.ts';
 import type { Lang } from './i18n.ts';
+import { roleFor, type Role } from './roles308.ts'; // 308차 자리(직무)
 
 /** 게임 한 시간 = 현실 5분 (일하는 동안) */
 export const JOB_HOUR_SEC = 300;
@@ -46,7 +47,7 @@ export const JOBS: Record<JobKind, { lo: number; hi: number; fat: number }> = {
 };
 const KIND_OF: Record<string, JobKind> = {
   bank: 'office', bureau_de_change: 'office', travel_agency: 'office', coworking_space: 'office', office: 'office', insurance: 'office', estate_agent: 'office', company: 'office', lawyer: 'office', notary: 'office',
-  dentist: 'clinic', clinic: 'clinic', pharmacy: 'clinic', chemist: 'clinic', optician: 'clinic', doctors: 'clinic', veterinary: 'clinic',
+  dentist: 'clinic', clinic: 'clinic', hospital: 'clinic', /* 308차: 병원도 사람을 구한다 */ pharmacy: 'clinic', chemist: 'clinic', optician: 'clinic', doctors: 'clinic', veterinary: 'clinic',
   massage: 'massage', spa: 'massage',
   hardware: 'repair', car_repair: 'repair', motorcycle_repair: 'repair', bicycle: 'repair', car_wash: 'repair', tyres: 'repair', doityourself: 'repair', electronics: 'repair', mobile_phone: 'repair',
   bar: 'bar', pub: 'bar', nightclub: 'bar', cannabis: 'bar',
@@ -60,7 +61,7 @@ const KIND_OF: Record<string, JobKind> = {
   cinema: 'cinema', theatre: 'cinema',
 };
 /** 공고가 붙지 않는 곳: 중요한 시설(광고판 빌딩 · 병원 · 관청) · 종교시설 · 학교 · 우주새 · 집 */
-const NO_POST_T = new Set(['place_of_worship', 'school', 'kindergarten', 'library', 'post_office', 'advertising', 'hospital', 'townhall', 'police', 'fire_station', 'embassy', 'courthouse', 'government', 'residence', 'ownedhome', 'home']);
+const NO_POST_T = new Set(['place_of_worship', 'school', 'kindergarten', 'library', 'post_office', 'advertising', 'townhall', 'police', 'fire_station', 'embassy', 'courthouse', 'government', 'residence', 'ownedhome', 'home']);
 const NO_POST_CAT = new Set(['foodtruck', 'billboard', 'ujusae', 'home', 'estate', 'palace', 'sanct', 'hbank', 'atone', 'rebirth', 'loan', 'terrace', 'attraction']);
 export function jobKindOf(b: Building): JobKind {
   return KIND_OF[kindOf(b)] ?? 'shop';
@@ -75,31 +76,37 @@ function hash(s: string) { let h = 2166136261; for (let k = 0; k < s.length; k++
 /** 현실 시간 한 시간마다 바뀌는 공고 번호 */
 export const postHour = (now = Date.now()) => Math.floor(now / 3600e3);
 export const bKey = (zone: string, b: Building) => `${zone}:${b.i0},${b.j0}`;
+export interface Posting { lo: number; hi: number; kind: JobKind; role: Role }
+/** 308차: 그 자리의 시급 폭 (업종의 폭 × 자리의 배수 · 가장 낮아도 최저임금 위) */
+const payRange = (kind: JobKind, r: Role) => { const J = JOBS[kind], lo = Math.max(50, J.lo * r.pay); return { lo, hi: Math.max(lo + 4, J.hi * r.pay) }; };
 /**
  * 이 시각 이 가게에 공고가 붙었나 — 모두가 같은 공고를 본다 (구역 · 건물 자리 · 시각으로 정한다). 붙을 수 있는 가게의 절반쯤.
  * 붙었으면 시급 폭 (방콕 바트 · mul을 곱해 그 도시 셈으로)
  */
-export function postingAt(zone: string, b: Building, mul: number, now = Date.now()): { lo: number; hi: number; kind: JobKind } | null {
+export function postingAt(zone: string, b: Building, mul: number, now = Date.now()): Posting | null {
   if (!postable(b)) return null;
   const h = hash(`${bKey(zone, b)}@${postHour(now)}`);
   if (h % 2) return null;
-  const kind = jobKindOf(b), J = JOBS[kind];
+  const kind = jobKindOf(b), role = roleFor(kind, kindOf(b), hash(`${bKey(zone, b)}#${postHour(now)}`)), J = payRange(kind, role);
   const u1 = ((h >>> 8) % 1000) / 1000, u2 = ((h >>> 18) % 1000) / 1000;
   const lo = J.lo + (J.hi - J.lo) * u1 * 0.6;
   const hi = Math.min(J.hi, lo + (J.hi - J.lo) * 0.4 * (0.5 + u2 / 2));
-  return { lo: Math.round(lo * mul), hi: Math.max(Math.round(lo * mul) + 1, Math.round(hi * mul)), kind };
+  return { lo: Math.round(lo * mul), hi: Math.max(Math.round(lo * mul) + 1, Math.round(hi * mul)), kind, role };
 }
 /** 122차 공항 구인 공고 — 도시마다 한 장, 매시 정각에 바뀐다 (붙는 때는 셋에 둘) */
 export const airportKey = (city: string) => `airport:${city}`;
-export function airportPosting(city: string, mul: number, now = Date.now()): { lo: number; hi: number; kind: JobKind } | null {
+export function airportPosting(city: string, mul: number, now = Date.now()): Posting | null {
   const h = hash(`${airportKey(city)}@${postHour(now)}`);
   if (h % 3 === 0) return null;
-  const J = JOBS.airport;
+  const role = roleFor('airport', 'airport', hash(`${airportKey(city)}#${postHour(now)}`)), J = payRange('airport', role);
   const u1 = ((h >>> 8) % 1000) / 1000, u2 = ((h >>> 18) % 1000) / 1000;
   const lo = J.lo + (J.hi - J.lo) * u1 * 0.6;
   const hi = Math.min(J.hi, lo + (J.hi - J.lo) * 0.4 * (0.5 + u2 / 2));
-  return { lo: Math.round(lo * mul), hi: Math.max(Math.round(lo * mul) + 1, Math.round(hi * mul)), kind: 'airport' };
+  return { lo: Math.round(lo * mul), hi: Math.max(Math.round(lo * mul) + 1, Math.round(hi * mul)), kind: 'airport', role };
 }
+/** 308차: 자리마다 몸에 드는 값 — 시급이 아니라 일의 무게로 (의사의 시급이 세 배여도 몸이 세 배로 닳지는 않는다) */
+export const roleDrain = (kind: JobKind, r: Role, wageBaht: number) => Math.max(0.08, Math.min(0.6, drainOf(Math.min(JOBS[kind].hi, wageBaht / r.pay)) * r.load));
+export const roleFat = (kind: JobKind, r: Role) => JOBS[kind].fat * r.fat;
 /** 비싼 일일수록 몸이 많이 닳는다: 하루 8시간을 꽉 채우면 최대 체력의 10%~60% */
 export function drainOf(wageBaht: number) {
   return Math.max(0.1, Math.min(0.6, 0.1 + (wageBaht - 45) / 145 * 0.5));

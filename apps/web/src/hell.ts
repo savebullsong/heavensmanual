@@ -1248,12 +1248,11 @@ export function hellZone(floor: number, site?: number): Zone {
   // 44차: 층계 대기소 바닥(돌 광장) · 광산 작업장 마당 · 숨은 공방 앞 · 둘째 마을 바닥
   disc(SU.i, SU.j, 3, 'walk'); disc(SD.i, SD.j, 3, 'walk');
   if (NOV) { disc(SU.i + 3, SU.j + 1, 2, 'walk'); disc(SD.i - 3, SD.j, 2, 'walk'); }
-  // 60차 3단계 12층 악마 신전: 신전(북쪽) · 앞에 지옥의 주인 석상 · 남쪽으로 사도 석상 열둘이 늘어선 길
+  // 60차 3단계 12층 악마 신전: 신전(북쪽) · 308차 앞에 하르덴의 재판석 · 남쪽 길 양옆이 형장
   if (TPL) {
     for (let j = TPL.j - 1; j <= TPL.j + 17; j++) for (let i = TPL.i - 5; i <= TPL.i + 5; i++) set(i, j, Math.abs(i - TPL.i) <= 1 ? 'walk' : 'lot');
     buildings.push({ i0: TPL.i - 4, j0: TPL.j - 8, w: 9, d: 7, h: 190, cat: 'dtemple', color: '#1a1014', hk: 'demontemple' }); // 69차: 붉은 문으로 들어간다
-    buildings.push({ i0: TPL.i - 1, j0: TPL.j + 1, w: 3, d: 3, h: 240, cat: 'generic', color: '#1a1014', hk: 'lordstatue' });
-    for (let k = 0; k < 12; k++) { const side = k % 2 ? 1 : -1, row = Math.floor(k / 2); buildings.push({ i0: TPL.i + side * 3 - (side < 0 ? 0 : 0), j0: TPL.j + 6 + row * 2, w: 1, d: 1, h: 96, cat: 'generic', color: '#1a1014', hk: 'apostle', n: k }); }
+    buildings.push({ i0: TPL.i - 1, j0: TPL.j + 1, w: 3, d: 2, h: 150, cat: 'generic', color: '#1a1014', hk: 'judgeseat' }); // 308차: 군주상 · 사도상은 신전 안으로 — 밖은 하르덴의 형장 (재판석이 길을 굽어본다)
   }
   // 13층: 심연의 끝에 앉은 별을 세는 자의 자리 · 들판의 거대한 용뼈 · 14층으로 내려가는 봉인된 계단
   if (SC) { disc(SC.i + 1, SC.j, 3, 'soi'); buildings.push({ i0: SC.i - 2, j0: SC.j - 2, w: 2, d: 2, h: 34, cat: 'generic', color: '#0e0c14', hk: 'edgeseat' }); }
@@ -1603,22 +1602,24 @@ export function hellZone(floor: number, site?: number): Zone {
     put('burntree', Math.round(4 * S * wet), 12);
     put('burncorpse', Math.round(4 * S * wet), 10);
   }
-  // 141차 12층 악마 신전 앞 고문터: 사도 석상 길 양옆 · 신전 앞마당에 형틀을 늘어놓는다 — 온갖 죄인이 법관 하르덴 앞에서 고문당한다.
+  // 141차 12층 악마 신전 앞 고문터 → 308차 하르덴의 형장: 신전 앞마당에 형틀을 늘어놓는다 — 온갖 죄인이 법관 하르덴 앞에서 고문당한다.
   //   따로 씨앗을 써서 다른 것의 자리는 그대로 (형틀 말뚝 · 바닥에 눕힌 죄인 · 화형대 · 채찍 말뚝, 그 사이에 철창 · 꼬챙이 · 해골 더미)
   if (TPL) {
     const r3 = rng(floor * 7717 + 141);
     const spots: [number, number][] = [];
     for (let j = TPL.j - 6; j <= TPL.j + 17; j++) for (const side of [-1, 1]) for (let di = 6; di <= 12; di++) spots.push([TPL.i + side * di, j]);
     for (let k = spots.length - 1; k > 0; k--) { const m = Math.floor(r3() * (k + 1)); [spots[k], spots[m]] = [spots[m], spots[k]]; }
-    const STY = [0, 13, 1, 11, 13, 0, 1, 11, 13, 0]; // 0 말뚝 매질 · 1 눕혀 매질 · 11 화형 · 13 채찍 (world addTorture: 10 넘는 값은 고문 방식을 정한다)
+    // 308차: 저마다 다른 형틀 열 — 길 양옆 두 줄로 여덟(형차 · 저울 · 늘이는 틀 · 칼날 · 누름돌 · 낙인 · 매단 쇠우리 · 못 의자), 바깥에 화형 · 채찍 (world addTorture: 10 넘는 값은 방식을 정한다 · 16~23 은 temple308.ts)
+    const STY = [16, 18, 17, 19, 20, 21, 22, 23, 11, 13];
+    const LINE: [number, number][] = [[-6, 2], [6, 2], [-6, 6], [6, 6], [-6, 10], [6, 10], [-6, 14], [6, 14], [-10, 8], [10, 8]];
     let n = 0, c = 0;
     // 신전 둘레는 keep 원 안이라 empty()의 free()가 늘 막는다 — 고문터는 따로 본다 (걷는 바닥 · 큰길 밖 · 건물 곁 아님 · 다른 장식과 두 칸)
     const okT = (i: number, j: number) => { const t = at(i, j); return (t === TI.lot || t === TI.walk || t === TI.park) && Math.abs(i - TPL.i) > 2 && !freeRoad.has(j * W + i) && !buildings.some((b) => i >= b.i0 - 1 && i <= b.i0 + b.w && j >= b.j0 - 1 && j <= b.j0 + b.d) && !props.some((p) => Math.abs(p.i - i) + Math.abs(p.j - j) < 2); };
-    for (const [i, j] of spots) {
-      if (n >= 10) break;
-      if (!okT(i, j) || !okT(i + 1, j) || !okT(i - 1, j)) continue;
-      if (props.some((q) => q.kind === 'torture' && Math.hypot(q.i - i, q.j - j) < 4)) continue;
-      props.push({ i, j, kind: 'torture', o: STY[n % STY.length] }); n++;
+    for (; n < STY.length; n++) {
+      const [di, dj] = LINE[n], fit = (i: number, j: number) => okT(i, j) && okT(i + 1, j) && okT(i - 1, j) && !props.some((q) => q.kind === 'torture' && Math.hypot(q.i - i, q.j - j) < 3.6);
+      let at2: [number, number] | null = null; const wi = TPL.i + di, wj = TPL.j + dj;
+      for (let rr = 0; rr <= 2 && !at2; rr++) for (let a = -rr; a <= rr && !at2; a++) for (let b = -rr; b <= rr && !at2; b++) if (Math.max(Math.abs(a), Math.abs(b)) === rr && fit(wi + a, wj + b)) at2 = [wi + a, wj + b];
+      at2 ??= spots.find(([i, j]) => fit(i, j)) ?? null; if (at2) props.push({ i: at2[0], j: at2[1], kind: 'torture', o: STY[n] });
     }
     for (const [i, j] of spots) {
       if (c >= 8) break;
@@ -2199,6 +2200,8 @@ function flipNS(z: Zone): Zone {
       props.push({ i, j, kind: KINDS[Math.floor(hash2(i * 13 + 1, j * 17 + 2) * KINDS.length)], o: Math.floor(hash2(i * 5 + 9, j * 3 + 4) * 4) });
     }
   }
+  // 308차: 굴뚝끝 빵집과 남쪽 울타리 사이 한 칸짜리 길을 문 곁의 등롱이 막아, 남문에서 오른쪽으로 갈 수 없었다 — 등롱을 문 밖 기둥 곁으로
+  { const v = pt(h.rest), k = props.findIndex((p) => p.kind === 'lantern' && Math.abs(p.i - v.i) === 2 && p.j === v.j + v.r - 1 && buildings.some((b) => p.i >= b.i0 && p.i < b.i0 + b.w && b.j0 + b.d === p.j)); if (k >= 0) props[k] = { ...props[k], i: v.i + (props[k].i < v.i ? -3 : 3), j: v.j + v.r + 1 }; }
   const out = finalize({
     ...z, tiles, buildings, props, door: pt(z.door), spawn: pt(z.spawn), thin: flipArr(z.thin),
     hell: {

@@ -1,4 +1,5 @@
 // 우주새 상품: 소비품 · 무기 · 방어구 (브랜드 실명 없음, 가격은 바트)
+import { Q308T } from './quest308.ts'; // 308차 할 일의 물건 한마디
 import { weaponArt } from './weaponart.ts';
 import { t, type Lang } from './i18n.ts';
 import { X297, WAI_ATK } from './muay297.ts'; // 297차 무에타이 장비
@@ -25,6 +26,8 @@ export interface ItemDef {
   cross?: boolean;
   /** 107차 지니는 물건 (우주새 깃털): 버릴 수 없고 상점에 팔리지 않으며 쓰러져도 잃지 않는다 — 다른 영혼과 거래는 된다 */
   keep?: boolean;
+  /** 308차 할 일(퀘스트)의 물건: 팔 · 버릴 · 맡길 · 거래할 수 없고 세계를 건너도 남는다 — 다시 태어나면 사라진다 (keep · cross 와 함께) */
+  quest?: boolean;
   /** 25차: 쓴 세계(현실·지옥)에서 훔치기 확률이 오른다 (0.02 = 2%) */
   steal?: number;
   /** 54차 짐꾼 가방 · 리어카: 가지고 있으면 무게 한도가 는다 (리어카는 걸음이 조금 느려진다)
@@ -461,6 +464,20 @@ export const ITEMS: ItemDef[] = [
   { key: 'starveil', cat: 'armor', price: 1, def: 3, wear: 'neck', hell: true, cross: true, store: 'star', icon: 'amulet', tint: '#b8c8ff', name: { ko: '은하 목도리', th: 'ผ้าพันคอทางช้างเผือก', en: 'Milky Way scarf' } },
   // 107차 우주새 깃털: 13층 계단 앞 인시토르가 백만에 하나 떨군다 (0.0001%). 무게 없음 · 버릴 수 없음 · 거래는 됨 · 세계를 건너도, 새 생에도 남는다
   { key: 'ujufeather', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, store: 'drop', icon: 'ujufeather', name: { ko: '우주새 깃털', th: 'ขนของนกจักรวาล', en: 'Cosmic Bird feather' } },
+  // 308차 할 일(퀘스트)의 물건 — 이름은 quest308.ts 의 item 과 같다
+  { key: 'qpage', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qpage', name: { ko: '찢어진 예약장부', th: 'สมุดจองที่ขาด', en: 'Torn appointment book' } },
+  { key: 'qpaper', cat: 'goods', price: 0, kg: 0.2, cross: true, keep: true, quest: true, store: 'drop', icon: 'qpaper', name: { ko: '신문봉투', th: 'ซองหนังสือพิมพ์', en: 'Newspaper envelope' } },
+  { key: 'qcollar', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qcollar', name: { ko: '애완동물 목걸이', th: 'ปลอกคอสัตว์เลี้ยง', en: 'Pet collar' } },
+  { key: 'qpet', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qpet', name: { ko: '날개 달린 짐승', th: 'สัตว์มีปีก', en: 'Winged animal' } },
+  { key: 'qlift1', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qlift1', name: { ko: '지옥엘리베이터 1층 이동권', th: 'ตั๋วลิฟต์นรกไปชั้น 1', en: 'Hell elevator pass: floor 1' } },
+  { key: 'qkey', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qkey', name: { ko: '맞지 않는 열쇠', th: 'กุญแจที่ไม่เข้ากับอะไร', en: 'The key that fits nothing' } },
+  { key: 'qchoco', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qchoco', name: { ko: '초코파이', th: 'ช็อกโกพาย', en: 'Choco pie' } },
+  { key: 'qcandy', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qcandy', name: { ko: '사탕봉지', th: 'ถุงลูกอม', en: 'Bag of candy' } },
+  { key: 'qhalf', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qhalf', name: { ko: '반쪽 빵', th: 'ขนมปังครึ่งก้อน', en: 'Half a loaf' } },
+  { key: 'qsack', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qsack', name: { ko: '노전 100억 자루', th: 'ถุงหนึ่งหมื่นล้านโอบอล', en: 'Sack of ten billion obols' } },
+  { key: 'qegg', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qegg', name: { ko: '모이의 계란', th: 'ไข่ของโมอี', en: 'Moi’s egg' } },
+  { key: 'qpill', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qpill', name: { ko: '하얀 알약', th: 'ยาเม็ดสีขาว', en: 'White pill' } },
+  { key: 'qwater', cat: 'goods', price: 0, kg: 18.9, cross: true, keep: true, quest: true, store: 'drop', icon: 'qwater', name: { ko: '18.9kg 생수통', th: 'ถังน้ำดื่ม 18.9 กก.', en: '18.9 kg water jug' } },
   // 60차 떠도는 반딧불이의 등롱 (어둠 속을 비춘다 · 8층부터 칠흑 같은 곳이 있다) · 8층 루카의 길들이기 주문서
   { key: 'fflantern', cat: 'goods', price: 24_000, hell: true, store: 'firefly', icon: 'lantern', name: { ko: '반딧불이 등롱', th: 'โคมหิ่งห้อย', en: 'Firefly lantern' } },
   { key: 'tamescroll', cat: 'goods', price: 2_400, hell: true, store: 'luka', use: 'tame', icon: 'scroll', name: { ko: '길들이기 주문서', th: 'ม้วนคาถาฝึกสัตว์', en: 'Taming scroll' } },
@@ -1022,6 +1039,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
     slow: { ko: '붙잡기: 2.5초 동안 느려진다', th: 'ตรึง: ช้าลง 2.5 วินาที', en: 'Bind: slows for 2.5s' },
     drain: { ko: '거머리: 준 피해의 2할을 되찾는다', th: 'ปลิง: ดูดคืน 20% ของความเสียหาย', en: 'Leech: regain 20% of damage dealt' } } as Record<string, Record<Lang, string>>)[it.arrowFx][l]); // 44차
   if (it.steal) parts.push(E.steal.replace('{n}', String(Math.round(it.steal * 100))));
+  if (it.quest) return Q308T[l].note[it.key] ?? ''; // 308차 할 일의 물건: 한마디만
   if (it.keep) parts.push(({ ko: '버릴 수 없다 · 상점에서 사지 않는다 · 거래할 수 있다', th: 'ทิ้งไม่ได้ · ร้านไม่รับซื้อ · แลกเปลี่ยนได้', en: 'Can’t be discarded · No shop will buy it · Tradeable' } as Record<Lang, string>)[l]); // 107차
   if (it.cross) parts.push(E.cross);
   if (it.smug) parts.push(({ ko: '밀수품 · 현실과 지옥 어디서든 쓴다 · 세계를 건너도 남는다 · 천국에선 못 쓴다', th: 'ของเถื่อน · ใช้ได้ทั้งโลกจริงและนรก · ข้ามโลกก็ยังติดตัว · ใช้บนสวรรค์ไม่ได้', en: 'Contraband · usable in both the real world and Hell · stays with you across worlds · useless in Heaven' } as Record<Lang, string>)[l]);
@@ -1528,6 +1546,62 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
   };
 
   switch (key) {
+    // ── 308차 할 일의 물건 ──
+    case 'qpage': // 찢어진 예약장부: 누런 줄 친 종이 · 한쪽이 뜯겨 나갔다 · 염소 이빨 자국
+      P([[7, 4], [23, 3], [24, 9], [21, 11], [25, 15], [22, 18], [25, 22], [21, 25], [22, 28], [6, 29]], '#e9ddbb'); P([[7, 4], [23, 3], [23, 6], [7, 7]], '#c9503c');
+      for (let y = 11; y < 27; y += 3) R(9, y, 11, 1, '#a9b6c4'); R(12, 7, 1, 21, '#d99a8a');
+      R(14, 13, 5, 1, '#2c2a34'); R(14, 14, 1, 1, '#2c2a34'); R(17, 14, 2, 1, '#2c2a34'); E(20, 24, 2.4, 1.6, '#cfe0d2'); R(21, 9, 2, 1, '#fff8e2');
+      break;
+    case 'qpaper': // 신문봉투: 누런 봉투 밖으로 비죽 나온 신문 · 붉은 봉인
+      P([[8, 3], [24, 3], [24, 12], [8, 12]], '#e6e3da'); R(10, 5, 12, 2, '#2c2a2c'); R(10, 8, 5, 1, '#8c8a86'); R(17, 8, 5, 1, '#8c8a86'); R(10, 10, 5, 1, '#8c8a86');
+      P([[4, 11], [28, 11], [28, 28], [4, 28]], '#c79a5c'); P([[4, 11], [28, 11], [16, 21]], '#dcb274'); Ln(4, 11, 16, 21, 1, '#9a7238'); Ln(28, 11, 16, 21, 1, '#9a7238');
+      E(16, 20, 3.2, 3, '#a81c1c'); E(15.4, 19.4, 1.3, 1.1, '#e05a4a');
+      break;
+    case 'qcollar': // 애완동물 목걸이: 붉은 가죽 고리 · 놋쇠 버클 · 방울 하나
+      E(16, 14, 11, 8, '#8a1f24'); E(16, 14, 11, 7, '#b8323a'); g.globalCompositeOperation = 'destination-out'; E(16, 13, 8, 4.6, '#000'); g.globalCompositeOperation = 'source-over';
+      R(7, 18, 2, 2, '#f0d890'); R(23, 18, 2, 2, '#f0d890'); R(11, 20, 1, 1, '#f0d890'); R(20, 20, 1, 1, '#f0d890');
+      R(15, 21, 2, 2, '#9a7a2a'); E(16, 25.5, 3.4, 3.2, '#e0b43a'); E(15, 24.6, 1.3, 1.1, '#fff0b0'); R(13, 26, 6, 1, '#7a5a18'); R(15, 27, 2, 1, '#3a2a0c');
+      break;
+    case 'qpet': // 품에 안긴 날개 달린 짐승: 갈색 머리 · 감은 눈 · 접은 날개 · 긴 꼬리
+      E(17, 21, 9, 7, '#a9754a'); E(17, 22, 6, 4.6, '#e2c096'); P([[17, 13], [29, 8], [28, 13], [30, 16], [25, 20], [18, 20]], '#f2ece0'); Ln(20, 15, 28, 11, 1, '#c4b8a4'); Ln(20, 18, 27, 16, 1, '#c4b8a4');
+      E(9, 15, 6, 5.4, '#b98254'); P([[4, 12], [3, 5], [8, 9]], '#8a5a34'); P([[11, 10], [14, 4], [15, 12]], '#8a5a34'); R(5, 15, 3, 1, '#3a2416'); R(10, 15, 3, 1, '#3a2416'); E(8, 18, 2.6, 1.8, '#f0dcc0'); R(7, 17, 2, 1, '#3a2416');
+      Ln(25, 25, 30, 29, 2, '#8a5a34'); Ln(30, 29, 27, 31, 1, '#e2c096');
+      break;
+    case 'qlift1': // 1층 이동권: 검붉은 표 · 절취선 · 굵은 1
+      P([[3, 9], [29, 6], [30, 22], [4, 25]], '#7a1a18'); P([[4, 10], [29, 7], [29, 9], [4, 12]], '#b83a2a'); P([[5, 13], [21, 11], [22, 21], [6, 23]], '#e6cfa0');
+      R(12, 13, 3, 8, '#5a1210'); R(11, 14, 1, 2, '#5a1210'); R(10, 20, 7, 2, '#5a1210'); for (let y = 9; y < 23; y += 3) R(24, y, 1, 2, '#e6cfa0'); R(26, 13, 2, 1, '#e6cfa0'); R(26, 16, 2, 1, '#e6cfa0');
+      break;
+    case 'qkey': // 맞지 않는 열쇠: 푸르게 녹슨 긴 열쇠 · 이가 엉뚱하다
+      E(9, 9, 6.4, 6.4, '#4c6a5e'); E(9, 9, 5, 5, '#7a9a84'); g.globalCompositeOperation = 'destination-out'; E(9, 9, 2.6, 2.6, '#000'); g.globalCompositeOperation = 'source-over';
+      Ln(13, 13, 27, 27, 3, '#4c6a5e'); Ln(13, 13, 26, 26, 1, '#9cbaa2'); Ln(22, 23, 18, 27, 2, '#4c6a5e'); Ln(25, 26, 22, 30, 2, '#4c6a5e'); R(19, 25, 1, 1, '#c07a3a'); R(6, 5, 2, 1, '#c4dcc4');
+      break;
+    case 'qchoco': // 초코파이: 둥근 초콜릿 과자 · 한입 자리의 마시멜로
+      E(16, 21, 12, 6, '#2e1810'); E(16, 17, 12, 7, '#4a2818'); E(15, 15, 9, 4.4, '#6a3c26'); E(12, 13.6, 3, 1.4, '#94603e'); g.globalCompositeOperation = 'destination-out'; E(27, 14, 4.6, 5, '#000'); g.globalCompositeOperation = 'source-over';
+      R(21, 18, 5, 2, '#f8f0e0'); R(22, 17, 3, 1, '#d8a860'); R(22, 20, 4, 1, '#d8a860'); R(6, 26, 1, 1, '#4a2818'); R(27, 26, 2, 1, '#4a2818');
+      break;
+    case 'qcandy': // 사탕봉지: 속이 비치는 봉지 · 알록달록한 사탕 · 묶은 리본
+      P([[10, 10], [22, 10], [27, 28], [5, 28]], '#dbe8ee'); P([[9, 3], [23, 3], [20, 9], [12, 9]], '#eaf4f8'); R(11, 9, 10, 2, '#d8485a'); E(9, 10, 2.4, 1.8, '#d8485a'); E(23, 10, 2.4, 1.8, '#d8485a');
+      for (const [x, y, col] of [[10, 24, '#e84a5a'], [15, 25, '#f2c43a'], [21, 24, '#5ab86a'], [12, 19, '#5a9ae0'], [18, 19, '#ee8ab8'], [15, 15, '#f28a3a'], [22, 20, '#9a6ad8']] as const) { E(x, y, 2.6, 2.4, col); R(x - 1, y - 1, 1, 1, '#ffffff'); }
+      break;
+    case 'qhalf': // 반쪽 빵: 뜯어 낸 자리의 흰 속살
+      E(14, 19, 11, 8, '#8a5426'); E(14, 17, 10.6, 7.4, '#c08040'); E(12, 14, 7, 3.2, '#dca25e'); Ln(8, 14, 11, 19, 1, '#8a5426'); Ln(13, 12, 15, 17, 1, '#8a5426');
+      P([[19, 9], [25, 12], [23, 16], [26, 19], [23, 22], [25, 26], [18, 26]], '#f2e2c0'); R(21, 14, 1, 1, '#cfae7a'); R(22, 19, 1, 2, '#cfae7a'); R(20, 23, 2, 1, '#cfae7a'); R(27, 27, 2, 1, '#e2c892'); R(29, 23, 1, 1, '#e2c892');
+      break;
+    case 'qsack': // 노전 100억 자루: 터질 듯한 자루 · 삐져나온 돈다발 · 붉은 끈
+      E(16, 21, 12, 9, '#6a5236'); E(16, 20, 11.4, 8.4, '#957248'); E(12, 17, 5, 3.6, '#b48e5c'); P([[11, 12], [21, 12], [24, 4], [8, 4]], '#957248'); R(10, 11, 12, 2, '#a82420');
+      P([[10, 6], [15, 2], [17, 8]], '#d8c890'); P([[17, 7], [22, 2], [23, 7]], '#e6d8a4'); R(12, 5, 2, 1, '#7a4a30'); R(20, 4, 2, 1, '#7a4a30'); R(13, 19, 7, 1, '#3a2614'); R(13, 22, 7, 1, '#3a2614'); R(16, 17, 1, 8, '#3a2614');
+      break;
+    case 'qegg': // 모이의 계란 두 알: 지푸라기 위
+      for (let k = 0; k < 9; k++) Ln(4 + k * 2.6, 27 - (k % 3), 9 + k * 2.4, 24 + (k % 4), 1, k % 2 ? '#d8b04a' : '#a87a26');
+      E(11, 18, 5.6, 7.2, '#e6c09a'); E(10, 16, 2.6, 3.4, '#fbe6cc'); E(21, 19, 5.6, 7, '#f0d2b0'); E(20, 17, 2.6, 3.2, '#fff4e2'); R(13, 21, 1, 1, '#b88a62'); R(23, 23, 1, 1, '#b88a62');
+      break;
+    case 'qpill': // 하얀 알약: 가운데 금이 그어진 둥근 알 하나 · 흐린 빛
+      g.globalAlpha = 0.25; E(16, 16, 13, 13, '#f4f8ff'); g.globalAlpha = 1; E(16, 18, 8.4, 6.6, '#aeb6c2'); E(16, 16, 8.4, 6.6, '#eef1f6'); E(14, 14, 4, 2.4, '#ffffff'); R(10, 16, 12, 1, '#b4bcc8'); R(10, 17, 12, 1, '#ffffff');
+      break;
+    case 'qwater': // 18.9kg 생수통: 푸른 큰 통 · 골이 진 몸 · 파란 마개
+      R(12, 2, 8, 3, '#2a5ab0'); R(13, 5, 6, 3, '#a8d4f0'); P([[13, 8], [19, 8], [26, 12], [26, 29], [6, 29], [6, 12]], '#7ab8e4'); P([[8, 13], [12, 10], [12, 28], [8, 28]], '#c4e6fa'); R(6, 16, 20, 1, '#4a86c0'); R(6, 21, 20, 1, '#4a86c0'); R(6, 26, 20, 1, '#4a86c0'); R(23, 12, 2, 16, '#5a98d0');
+      E(19, 19, 1.2, 1.2, '#e6f6ff'); E(17, 24, 0.9, 0.9, '#e6f6ff');
+      break;
     // ── 88차: 같은 그림을 빌려 쓰던 물건들에 제 그림 (모든 물건이 한눈에 다르게) ──
     case 'jjajang': // 짜장면: 흰 그릇 · 노란 면 · 검은 춘장 · 오이채
       E(16, 20, 13, 7, '#efe9dc'); E(16, 19, 10, 5, '#f2d88a');

@@ -571,8 +571,8 @@ function drawTrade() {
     const inp = mk('input') as HTMLInputElement; inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '1'; inp.max = String(max); inp.value = '1';
     const set = (v: number) => { n = Math.max(1, Math.min(max, Math.floor(v) || 1)); inp.value = String(n); };
     inp.oninput = () => set(Number(inp.value));
-    const minus = mk('button', 'st', '−'); minus.onclick = () => set(n - 1);
-    const plus = mk('button', 'st', '+'); plus.onclick = () => set(n + 1);
+    const minus = mk('button', 'st', '−'); minus.onclick = () => set(n <= 1 ? max : n - 1); // 308차: 끝에서 한 번 더 누르면 반대쪽 끝
+    const plus = mk('button', 'st', '+'); plus.onclick = () => set(n >= max ? 1 : n + 1);
     const step = mk('div', 'step'); step.append(minus, inp, plus); card.appendChild(step);
     const quick = mk('div', 'quick');
     for (const [lb, v] of [['1', 1], ['10', 10], [X.all, max]] as [string, number][]) { const b = mk('button', '', lb); b.onclick = () => set(v); quick.appendChild(b); }
