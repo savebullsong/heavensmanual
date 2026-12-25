@@ -463,7 +463,7 @@ export interface Save {
   entryBan?: Record<string, number>;
   /** 247차 경호원 · 빌린 조직원 (그 도시 안에서만 따라다닌다) · hp는 남은 몫 0~1 */
   /** 251차 전투 로그 (최근 24시간만 남긴다): PK 쓰러뜨림 · 쓰러짐(이름) · 주운 노전 · 현금 · 물건 (노전 · 물건은 10분씩 묶는다) */
-  clog?: { at: number; k: 'kill' | 'down' | 'notes' | 'cash' | 'item'; n?: number; who?: string }[];
+  clog?: { at: number; k: 'kill' | 'down' | 'notes' | 'cash' | 'item' | 'death'; n?: number; who?: string; /** 307차 쓰러진 기록: 까닭 (DeathWhy · 'oremet' · 'hz') · 사람이었나 · 곳 · 자리를 비운 사이 */ why?: string; pk?: 1; at2?: string; aw?: 1 }[];
   /** 253차 현실 피로도: 윤회력 날 번호 · 그날 일한 시간 · 봉사한 시간 (현실 초 — 8시간 = SHIFT_SEC) */
   fat253?: { d: number; job: number; serve: number };
   escorts?: { id: number; /** 253차: 경호원 셋(비무장 guard · 호신 gdef · 총기 ggun) · 조직원 둘(bat · gun) */ k: 'guard' | 'gdef' | 'ggun' | 'bat' | 'gun'; city: string; hp: number; /** 253차 쓰러진 이 대신 오는 사람이 닿는 때 · 교대해 온 사람 */ at?: number; sub?: boolean; /** 248차 하루 일당 (바트) · 오늘 몫으로 남은 현실 시간(ms, 현실 세계에 있는 동안만 준다) */ fee?: number; left?: number; /** 247차 옛 계약 (끝나는 때) */ until?: number; /** 251차 콜사인 번호 · 미리 치른 날(오늘 포함) · 자동 연장 */ cs?: number; days?: number; auto?: boolean; /** 259차 함께 비행기를 타고 나라 밖에 나와 있다 (계약이 끝나면 돌아갈 표 값을 통장에서) */ abroad?: boolean }[];
@@ -486,7 +486,7 @@ export interface Save {
   /** 252차 아직 닫지 않은 자리 비움 보고 (닫기 전에 또 비우면 더한다 · times = 더한 번 수) */
   /** 304차: 이미 셈한 자리 비움 장부의 번호 (서버가 같은 것을 다시 건네도 두 번 셈하지 않는다) */
   aqDone?: string[];
-  awayPend?: { n: number; stolen: number; users: Record<string, number>; exp: number; notes: number; cash: number; items: number; died?: boolean; cause?: { k: 'pk' | 'mob' | 'hz'; n?: string }; times: number };
+  awayPend?: { /** 307차 몰려온 떼 · 오르멧 */ surge?: number; ormet?: number; n: number; stolen: number; users: Record<string, number>; exp: number; notes: number; cash: number; items: number; died?: boolean; cause?: { k: 'pk' | 'mob' | 'hz'; n?: string }; times: number };
   /** 31차: 염소대왕을 만난 횟수 (영혼) · 마지막으로 머문 때 · 이 기기에서 한 시간(초) */
   gk?: number;
   /** 31차: 142층 염소대왕의 방에서 상담을 기다리는 중 (창을 닫았다 열어도 그 방에서) */

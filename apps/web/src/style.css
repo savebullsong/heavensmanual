@@ -1339,6 +1339,7 @@ body.room-ui .stance .st-pick, body.room-ui .stance .st-sword { opacity: 0.42; f
 .clog-panel .clog-row.dim { color: #a89878; }
 .clog-panel .clog-row.kill { color: #ffb08a; }
 .clog-panel .clog-row.down { color: #d8a0a0; }
+.clog-panel .clog-row.dlog { white-space: pre-line; line-height: 1.45; margin-bottom: 6px; } /* 307차 쓰러진 기록: 때 · 곳 / 까닭 */
 /* 251차 자리를 비운 동안 — 돌아오면 한 장 */
 .away-report { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 9000; min-width: 220px; max-width: min(86vw, 360px);
   padding: 14px 18px 12px; border-radius: 12px; background: linear-gradient(180deg, rgba(36, 24, 14, 0.96), rgba(20, 12, 8, 0.96)); border: 1px solid #8a6a2e;

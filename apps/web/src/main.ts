@@ -44,6 +44,7 @@ import { X280 } from './i280.ts';
 import { X281 } from './i281.ts';
 import { X283 } from './i283.ts';
 import { X293, type TmKind } from './i293.ts';
+import { X307 } from './i307.ts'; // 307차
 import { X294 } from './i294.ts'; // 294차 테메나크 거점 단속 // 293차 의뢰는 이틀에 하나 · 테메나크 문자 임무 · 임무 다섯
 import { X284 } from './i284.ts';
 import { X285 } from './i285.ts'; // 285차 거울 · 비석 · 별을 세는 자 · 재가입
@@ -1569,6 +1570,7 @@ async function boot() {
     camp: () => world?.campStart(0x6a5a8a, false) ?? null, camping: () => !!world?.camping, hurt: (k: 'heat' | 'cold') => world?.envHurt(5, k) ?? 0,
     doze: () => { const w = world as unknown as { idleT: number; dozeSat: boolean } | null; if (w) w.idleT = 400; },
     act: () => world?.activity() ?? null,
+  }, k307: { hands: (ms: number) => { handAt = Date.now() - ms; }, clog: () => openCombatLog(), deaths: () => (state.clog ?? []).filter((e) => e.k === 'death'), red: () => ({ red: redOf(), name: isRedName(), fill: myNameFill() }), deeds: (good: number, evil: number) => { state.deeds = { good, evil }; renderHud(); }
   }, k275: { // 275차 시험용: 휴대전화 메모
     meet: (slot: string, name: string) => memoMeet(slot, name), note: (id: string, title: string, body: string) => memoNote(id, title, body),
     memo: () => JSON.parse(JSON.stringify(state.phone?.memo ?? null)), isNew: () => memoNew(),
@@ -2570,6 +2572,7 @@ const hooks: WorldHooks = {
   goatKingWalk: () => void talkToGoatKing('walk'),
   changer: () => void talkToChanger(),
   notice(text) { toast(text, 'evil'); },
+  handsOff: () => Date.now() - handAt > 180_000, // 307차
   thanks(n) {
     // 34차: 도움받은 행인이 쥐여 준 사례
     state.wallet = (state.wallet ?? 0) + n;
@@ -2733,6 +2736,7 @@ const hooks: WorldHooks = {
     // 154차 죽음의 이유: 화면 가운데 붉게 (그 뒤 죽음 창이 뜬다)
     const why: DeathWhy = realm() === 'heaven' ? 'angel' : deathWhy ?? (cause === 'ill' ? 'ill' : cause === 'fall' ? 'fall' : cause === 'heat' ? 'heat' : cause === 'cold' ? 'cold' : cause === 'car' ? 'car' : cause === 'drown' ? 'drown' : cause === 'burn' ? 'burn' : cause === 'thorn' ? 'thorn' : cause === 'starve' ? 'starve' : world?.killedByPk ? 'pk' : cause === 'hell' || cause === 'oremet' || inHell() ? 'demon' : 'beaten');
     deathWhy = null;
+    clogDeath(cause === 'oremet' ? 'oremet' : why); // 307차 전투 로그
     deathBanner(why);
     if (realm() === 'heaven') { heavenFaint(); return; }
     const env = cause === 'drown' || cause === 'burn' || cause === 'thorn' || cause === 'heat' || cause === 'cold' || cause === 'fall';
@@ -2792,7 +2796,7 @@ const hooks: WorldHooks = {
   // 114차 PK 패널티: 이번 윤회의 악업이 100이면 반드시, 그 아래는 (악업/100)^1.5 — 끼고 있거나 가방에 든 장비 하나 (이 세계에서 쓰는 것만 · 지니는 물건 · 박살난 것 · 천국 물건은 빼고)
   // 신앙 · 에틸라도 막지 못한다 (사람을 친 값)
   karmaDrop() {
-    if (Math.random() >= karmaDropChance(stainOf())) return null; // 이번 생의 악업 (234차: 선업 · 기부가 먼저 지운다)
+    if (Math.random() >= karmaDropChance(redOf())) return null; // 이름이 붉은 만큼 (307차: 악업 − 선업)
     const ok = (k: string) => { const it = itemByKey(k); return !!it && isGearItem(it) && !isAmmo(it) && it.note !== 'fuel' && !it.keep && !it.wreck && !it.heaven && worldOk(it); };
     const eq = state.equip ?? {}, bag = (state.bag ??= {});
     const worn = (Object.entries(eq) as [Slot, string | undefined][]).filter(([, k]) => !!k && ok(k)) as [Slot, string][];
@@ -7192,6 +7196,20 @@ let wellWarned = -1, wellMoving = false, shiftAt: [number, number] | null = null
 // ───────── 251차 전투 로그 · 자리를 비운 동안의 보고 ─────────
 let expTally = 0;
 const DAY24 = 86_400_000;
+/** 307차 쓰러진 기록 — 무엇에 · 어디서 · 언제 (24시간). 자리를 비운 사이 서버에서 쓰러졌으면 그때의 시각으로 */
+function clogDeath(why: string) {
+  const f = world?.deathFoe ?? null, now = Date.now(), at = f?.when && f.when < now && now - f.when < DAY24 ? f.when : now;
+  if (world) world.deathFoe = null;
+  const l = (state.clog ?? []).filter((e) => now - e.at < DAY24);
+  l.push({ at, k: 'death', why: f?.hz ? 'hz' : why, at2: memoPlace().slice(0, 40), ...(f?.n ? { who: f.n.slice(0, 40) } : {}), ...(f?.pk ? { pk: 1 as const } : {}), ...(f?.away ? { aw: 1 as const } : {}) });
+  state.clog = l.slice(-400);
+}
+/** 한 줄로 — 무엇에게 쓰러졌는지, 모르면 까닭을 */
+function clogDeathText(e: NonNullable<Save['clog']>[number]): string {
+  const X = X307[lang()], by = e.why === 'demon' || e.why === 'beaten' || e.why === 'pk';
+  const c = e.why === 'old' ? X.clOld : e.why === 'oremet' ? X.clOrmet : e.why === 'hz' ? X.clHz : by && e.who ? (e.pk ? X.clByPk : X.clBy).replace('{name}', e.who) : by ? X.clUnknown : e.why && e.why in X154[lang()].why ? X154[lang()].why[e.why as DeathWhy] : X.clUnknown;
+  return e.aw ? `${c} · ${X.clAway}` : c;
+}
 function clogAdd(k: 'kill' | 'down' | 'notes' | 'cash' | 'item', n = 1, who?: string) {
   if (!(n > 0)) return;
   const now = Date.now(), l = (state.clog ?? []).filter((e) => now - e.at < DAY24), last = l[l.length - 1];
@@ -7211,12 +7229,14 @@ function awayGains(s0: AwaySnap) {
 /** 자리를 비운 동안 — 공격받은 횟수(치명타) · 때린 사람 · 경험치 · 노전 · 주운 물건 · 쓰러졌다면 원인. 한 장으로 띄운다 (누르면 닫히고 20초 뒤 저절로) */
 /** 252차: 아직 닫지 않은 자리 비움 보고 — 닫기 전에 또 자리를 비우면 다음 보고에 더해 한 장으로 (따로 뜨거나 앞의 것이 사라지지 않게 · 다시 켜도 남는다) */
 type AwayPend = NonNullable<Save['awayPend']>;
-function awayReport(r: { n: number; c: number; stolen: number; heal?: number; burn?: number; users?: Record<string, number>; died?: boolean; cause?: { k: 'pk' | 'mob' | 'hz'; n?: string } }, g: { money: number; exp: number; items: number }) {
+function awayReport(r: { surge?: number; ormet?: number; n: number; c: number; stolen: number; heal?: number; burn?: number; users?: Record<string, number>; died?: boolean; cause?: { k: 'pk' | 'mob' | 'hz'; n?: string } }, g: { money: number; exp: number; items: number }) {
   const Y = X251[lang()], rows: [string, string?][] = [];
   if (r.died && r.cause?.k === 'pk') clogAdd('down', 1, r.cause.n ?? '?'); // 새로 온 것만 전투 로그에 (더해서 다시 띄울 때 두 번 적지 않게)
-  const hell = inHell(), fresh = r.n > 0 || r.stolen > 0 || !!r.died || g.exp > 0 || g.money > 0 || g.items > 0 || Object.keys(r.users ?? {}).length > 0;
+  const hell = inHell(), fresh = (r.surge ?? 0) > 0 || (r.ormet ?? 0) > 0 || r.n > 0 || r.stolen > 0 || !!r.died || g.exp > 0 || g.money > 0 || g.items > 0 || Object.keys(r.users ?? {}).length > 0;
   const P: AwayPend = state.awayPend ?? { n: 0, stolen: 0, users: {}, exp: 0, notes: 0, cash: 0, items: 0, times: 0 };
   if (fresh) {
+    if (r.surge) P.surge = (P.surge ?? 0) + r.surge; // 307차
+    if (r.ormet) P.ormet = (P.ormet ?? 0) + r.ormet;
     P.n += r.n; P.stolen += r.stolen; P.exp += g.exp; P.items += g.items;
     if (hell) P.notes += g.money; else P.cash += g.money;
     for (const [nm, k] of Object.entries(r.users ?? {})) P.users[nm] = (P.users[nm] ?? 0) + k;
@@ -7225,6 +7245,8 @@ function awayReport(r: { n: number; c: number; stolen: number; heal?: number; bu
   }
   // 252차: 사용자가 정한 것만 — 공격받은 횟수 · 때린 유저 · 경험치 · 노전 · 주운 물건 개수 · 털린 돈 · 쓰러졌으면 까닭 (치명타 · 회복품 · 위험한 땅 줄은 뺐다)
   if (P.n > 0) rows.push([Y.awHits.replace('{n}', String(P.n))]);
+  if (P.surge) rows.push([X307[lang()].awSurge.replace('{n}', String(P.surge))]); // 307차
+  if (P.ormet) rows.push([X307[lang()].awOrmet.replace('{n}', String(P.ormet)), 'bad']);
   for (const [nm, k] of Object.entries(P.users).sort((a, b) => b[1] - a[1]).slice(0, 4)) rows.push([Y.awBy.replace('{name}', nm).replace('{n}', String(k)), 'pk']);
   if (P.exp > 0) rows.push([Y.awExp.replace('{n}', P.exp.toLocaleString('en-US')), 'good']);
   if (P.notes > 0) rows.push([Y.awNotes.replace('{n}', P.notes.toLocaleString('en-US')), 'good']);
@@ -7273,11 +7295,20 @@ function openCombatLog() {
   const sum = (k: string) => l.filter((e) => e.k === k).reduce((a, e) => a + (e.n ?? 1), 0);
   const row = (txt: string, cls = '') => { const p = document.createElement('p'); p.className = `clog-row ${cls}`; p.textContent = txt; list.appendChild(p); };
   const head = (txt: string) => { const p = document.createElement('h4'); p.className = 'clog-h'; p.textContent = txt; list.appendChild(p); };
+  // 307차 쓰러진 기록: 까닭 · 쓰러뜨린 것 · 곳 · 때 (사람에게 쓰러진 것도 여기 한 번만 — PK 기록에는 쓰러뜨린 것만)
+  const X = X307[lang()], deaths = l.filter((e) => e.k === 'death');
+  // 이 기록이 생기기 전의 것도: 지난 기록(records)과 PK 기록에서 때만 가져온다
+  for (const e of l) if (e.k === 'down' && !deaths.some((d) => Math.abs(d.at - e.at) < 90_000)) deaths.push({ at: e.at, k: 'death', why: 'pk', pk: 1, who: e.who });
+  for (const r of state.records?.log ?? []) if (r.k === 'd' && now - r.at < DAY24 && !deaths.some((d) => Math.abs(d.at - r.at) < 90_000)) deaths.push({ at: r.at, k: 'death', why: 'old', at2: r.w && /^h\d+$/.test(r.w) ? X275[lang()].hellFloor.replace('{n}', r.w.slice(1)) : undefined });
+  deaths.sort((p, q) => q.at - p.at);
+  head(X.clDeathHead.replace('{n}', String(deaths.length)));
+  if (!deaths.length) row(X.clDeathNone, 'dim');
+  for (const e of deaths.slice(0, 30)) row(`${tf(e.at)}${e.at2 ? ` · ${e.at2}` : ''}\n${clogDeathText(e)}`, 'down dlog');
   head(Y.clPkHead);
-  row(`${Y.clPkKill.replace('{n}', String(sum('kill')))} · ${Y.clPkDown.replace('{n}', String(sum('down')))}`, 'big');
-  const pks = l.filter((e) => e.k === 'kill' || e.k === 'down').slice(-30).reverse();
+  row(Y.clPkKill.replace('{n}', String(sum('kill'))), 'big');
+  const pks = l.filter((e) => e.k === 'kill').slice(-30).reverse();
   if (!pks.length) row(Y.clNone, 'dim');
-  for (const e of pks) row(`${tf(e.at)}  ${(e.k === 'kill' ? Y.clRowKill : Y.clRowDown).replace('{name}', e.who ?? '?')}`, e.k === 'kill' ? 'kill' : 'down');
+  for (const e of pks) row(`${tf(e.at)}  ${Y.clRowKill.replace('{name}', e.who ?? '?')}`, 'kill');
   head(' ');
   row(Y.clNotes.replace('{n}', sum('notes').toLocaleString('en-US')), 'big');
   const cash = sum('cash'); if (cash > 0) row(`+${moneyText(cash)}`, 'dim');
@@ -7353,8 +7384,8 @@ function applyAwayQ() {
   const s0 = awaySnapNow(); // 251차: 돌아와서 한 장으로 (얻은 것은 셈 앞뒤를 견준다)
   toastHushUntil = Date.now() + 60_000;
   let ar: ReturnType<WorldScene['awayQueueIn']>;
-  try { ar = world.awayQueueIn(q.l, q.pk, q.rw); } finally { toastHushUntil = 0; } // 252차: 함께 잡음 · 경험치 알림이 화면 가득 쌓이던 것 — 보고 한 장으로
-  if (q.dn && !ar.died && !world.isDead) { ar.died = true; ar.cause ??= q.dnBy; world.awayFall(); }
+  try { ar = world.awayQueueIn(q.l, q.pk, q.rw, { dn: !!q.dn, hp: q.hp }); } finally { toastHushUntil = 0; } // 252차: 함께 잡음 · 경험치 알림이 화면 가득 쌓이던 것 — 보고 한 장으로
+  if (q.dn && !ar.died && !world.isDead) { ar.died = true; ar.cause ??= q.dnBy; world.awayFall(q.dnBy, q.dnAt); }
   ammoSyncUntil = 0;
   awayReport(ar, awayGains(s0)); // 249차: 서버에서 이 몸이 쓰러졌다 (남의 화면에도 쓰러져 있었다) — 회복품 셈이 조금 달라도 그 자리에서 쓰러진다 (떨군 것은 그 자리 · 10분 뒤 황혼에게)
   if (q.n) { // 304차: 저장까지 마친 뒤에 답한다
@@ -9711,12 +9742,15 @@ setInterval(() => {
 }, 5000);
 
 // ───────────────────────── 233차 이름의 붉은 빛 → 234차 속죄의 규칙 ─────────────────────────
-/** 이름의 붉은 빛 = 이번 생의 악업 (선업이 먼저 지우니 따로 셀 것이 없다) — 남의 화면의 이름 색 · 쓰러질 때 장비 떨굼 · 도시의 정의 · 뉴욕 자경단 */
+/** 이번 생의 악업 (속죄의 값 · 씻을 몫). 이름의 색 · 쓰러질 때 장비 떨굼 · 도시의 정의 · 뉴욕 자경단은 redOf */
 /** 238차 카르마 눈금의 폭: 악업 − 선업이 이만큼이면 눈금이 끝까지의 76% (tanh) */
 const KARMA_SPAN = 60;
 function stainOf(): number { return Math.max(0, state.deeds?.evil ?? 0); }
+/** 307차 이름의 붉은 빛 = 악업에서 선업을 뺀 몫 — 선업이 더 무거우면 붉지 않다 (카르마 눈금과 같은 셈). 예전엔 악업만 봐서, 선업 27.7 · 악업 13.6인 사람도 붉었다.
+ *  속죄의 값(stainOf)은 그대로 남은 악업만큼 */
+function redOf(): number { return Math.max(0, (state.deeds?.evil ?? 0) - (state.deeds?.good ?? 0)); }
 /** 붉은 이름 (RED_NAME 이상) — 도시의 정의를 지키는 이들이 알아본다 */
-function isRedName() { return stainOf() >= RED_NAME; }
+function isRedName() { return redOf() >= RED_NAME; }
 /** 단계를 넘을 때 한 줄 — 내 이름 색은 내 화면에 보이지 않으니 알려 준다 */
 function stainTierNote(a: number, b: number) {
   const X = X233[lang()], ta = stainTier(a), tb = stainTier(b);
@@ -9761,7 +9795,7 @@ function recordDeed(key: DeedKey, opt: { floor?: number; share?: number; amt?: n
   const rule = DEED_TABLE[key];
   if (rule?.kind === 'good' && trait() === 'saint') times = Math.max(1, times) * 2; // 122차 성인: 선업이 두 배로
   // 114차 times: 한 번에 여러 번 (기부 ฿1,000 = ฿100 열 번) — 알림은 한 번
-  const s0 = stainOf();
+  const s0 = redOf();
   const parts: string[] = [];
   let exp = 0;
   if (rule.kind === 'good') {
@@ -9823,7 +9857,7 @@ function recordDeed(key: DeedKey, opt: { floor?: number; share?: number; amt?: n
     if (up.rank > soul.rank) rankUpShow(up.rank);
   }
   toast(parts.join(' · '), rule.kind === 'evil' ? 'evil' : rule.kind === 'good' ? 'good' : '');
-  stainTierNote(s0, stainOf());
+  stainTierNote(s0, redOf());
   renderHud();
   // 25차: 지옥에서 악업이 더 깊은 층을 가리켜도 바로 떨어지지 않는다 — 쓰러질 때 가라앉는다 (한 번만 알린다)
   if (inHell() && rule.kind === 'evil') {
@@ -9916,7 +9950,7 @@ async function serveOffer(o: { deed: 'serve' | 'hellServe'; who: string; place: 
   if (o.deed === 'serve' && livingBody() && fatDay().serve >= SHIFT_SEC) { toast(X253[lang()].serveFull, '', 6000); return; } // 253차: 봉사는 윤회력 하루 8시간까지
   busy = true;
   dlg.open({ name: o.who, exit: true });
-  const tr = stainTier(stainOf()), ti = Math.floor(Math.random() * o.tasks.length), task = o.tasks[ti];
+  const tr = stainTier(redOf()), ti = Math.floor(Math.random() * o.tasks.length), task = o.tasks[ti];
   await dlg.say(pick(o.hi));
   if (tr > 0 && !dlg.cancelled) await dlg.say(pick(o.sees[tr - 1]));
   if (!dlg.cancelled) await dlg.say(task[0]);
@@ -15777,7 +15811,7 @@ function myInfo(): RemoteInfo {
   const g = gear();
   const acc = net.account();
   const age = realm() === 'real' && state.look ? ageNow() ?? undefined : undefined; // 161차: 다른 사람의 프로필 카드에 생애 단계 · 나이
-  return { age, name: acc?.username ?? '', nick: acc?.name, look: bodyLook(), weapon: g.weapon, armor: g.armor, lv: soulRank(), mhp: maxHp(), atk: g.atk, member: !!acc, gid: myGid, hidden: invisible() || undefined, promo: acc && profBub() && myIntro ? myIntro.slice(0, 60) : undefined, pth: acc && profBub() && myIntro && myProf.theme !== 'gold' ? myProf.theme : undefined, pfr: acc && profBub() && myIntro && myProf.frame !== 'plain' ? myProf.frame : undefined, cb: world?.inCombat ? 1 : undefined, /* 280차: 판매가판 말풍선(sl)은 없앴다 · 싸우는 중(cb)이면 남의 화면에서도 말풍선을 숨긴다 */ nat: state.nation, ev: stainOf() > 0 ? Math.round(stainOf() * 10) / 10 : undefined }; // 이름 색은 이번 생의 악업 (234차: 선업이 먼저 지운다)
+  return { age, name: acc?.username ?? '', nick: acc?.name, look: bodyLook(), weapon: g.weapon, armor: g.armor, lv: soulRank(), mhp: maxHp(), atk: g.atk, member: !!acc, gid: myGid, hidden: invisible() || undefined, promo: acc && profBub() && myIntro ? myIntro.slice(0, 60) : undefined, pth: acc && profBub() && myIntro && myProf.theme !== 'gold' ? myProf.theme : undefined, pfr: acc && profBub() && myIntro && myProf.frame !== 'plain' ? myProf.frame : undefined, cb: world?.inCombat ? 1 : undefined, /* 280차: 판매가판 말풍선(sl)은 없앴다 · 싸우는 중(cb)이면 남의 화면에서도 말풍선을 숨긴다 */ nat: state.nation, ev: redOf() > 0 ? Math.round(redOf() * 10) / 10 : undefined }; // 이름 색은 이번 생의 악업에서 선업을 뺀 몫 (307차)
 }
 
 function toggleBag(duraFocus = false) {
@@ -22917,6 +22951,10 @@ function oremetSlots(day: string): { floor: number; min: number }[] {
   for (let k = floors.length - 1; k > 0; k--) { const r = Math.floor(rnd() * (k + 1)); [floors[k], floors[r]] = [floors[r], floors[k]]; }
   return floors.map((floor, k) => ({ floor, min: Math.floor(k * 144 + rnd() * (144 - OREMET_WIN_MIN)) }));
 }
+/** 307차 손을 댄 때 — 화면을 켜 둔 채 3분 넘게 손대지 않으면 '잠든 사람'으로 알린다 · 오르멧이 묻는 사이 손을 대면 깨어 있다고 답한다 */
+let handAt = Date.now();
+for (const e of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(e, () => { handAt = Date.now(); world?.omAnswer(); }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') handAt = Date.now(); });
 let oremetSeen = '';
 let oremetForce = params.has('oremet');
 function oremetCome() {
@@ -22928,6 +22966,7 @@ function oremetCome() {
 setInterval(() => {
   if (scene !== 'world' || document.hidden || !inHell() || !world || world.zone.interior || busy || dlg.isOpen) return;
   if (oremetForce) { if (oremetCome()) oremetForce = false; return; }
+  if (world.srvOrmetOn) return; // 307차: 서버가 이끄는 오르멧이 층을 골라 다닌다 (예전엔 층마다 하루 한 번 4분 사이에만 스쳐 가 좀처럼 볼 수 없었다)
   const f = hellState().floor;
   if (f > 10) return;
   const bk = new Date(Date.now() + 7 * 3600e3), day = bk.toISOString().slice(0, 10), min = bk.getUTCHours() * 60 + bk.getUTCMinutes();
@@ -23206,11 +23245,11 @@ async function atoneDeathTalk() {
 }
 /** 238차: 속죄의 회당이 지우는 악업 (선업으로 바뀌지 않는다 · 모든 여정의 기록에서도 같은 만큼) */
 function atoneErase(a: number) {
-  const s0 = stainOf(), d = state.deeds ?? { good: 0, evil: 0 };
+  const s0 = redOf(), d = state.deeds ?? { good: 0, evil: 0 };
   state.deeds = { ...d, evil: Math.max(0, Math.round((d.evil - a) * 10000) / 10000) };
   if (state.deedsAll) state.deedsAll = { ...state.deedsAll, evil: Math.max(0, Math.round((state.deedsAll.evil - a) * 10000) / 10000) };
   toast(X234[lang()].toastErase.replace('{n}', fmtKarma(Math.max(0.1, a))), 'good');
-  stainTierNote(s0, stainOf());
+  stainTierNote(s0, redOf());
   renderHud();
 }
 /** 238차 악업의 몫: 100마다 한 몫씩 더 (악업 0~99 = 1 · 100~199 = 2 …) — 올라가는 통행값 · 씻기는 죽음 수에 곱한다 */
@@ -23753,7 +23792,7 @@ function renderHud() {
   document.body.classList.add('playing');
   hud.innerHTML = `
     <div class="hud-stat">
-      <button class="to-soul medal${ptsNow() > 0 ? ' has-pts' : ''}${livingBody() && state.look ? ' body' : ''}" title="${livingBody() && state.look ? X217[lang()].bodyTip : L.rank}"${stainOf() > 0 ? ` style="--rk:${myNameFill()}"` : ''}><b class="rk">${livingBody() && state.look ? bodyLv() : state.soul?.rank ?? 1}</b><small>${livingBody() && state.look ? X217[lang()].bodyShort : L.rankShort}</small></button>
+      <button class="to-soul medal${ptsNow() > 0 ? ' has-pts' : ''}${livingBody() && state.look ? ' body' : ''}" title="${livingBody() && state.look ? X217[lang()].bodyTip : L.rank}"${redOf() > 0 ? ` style="--rk:${myNameFill()}"` : ''}><b class="rk">${livingBody() && state.look ? bodyLv() : state.soul?.rank ?? 1}</b><small>${livingBody() && state.look ? X217[lang()].bodyShort : L.rankShort}</small></button>
       ${pkShow ? `<button class="to-pk${pkOn ? ' on' : ''}" title="${L.pkTitle}" aria-pressed="${pkOn}">${PK_SVG}<small>PK</small></button>` : ''}
       <div class="hs-body">
         <span class="hpbox" title="${L.hpLabel}"><i class="hpbar"><i></i><b class="hp-lock" hidden><i class="lk-h"></i><i class="lk-d"></i><i class="lk-f"></i><i class="lk-s"></i><i class="lk-i"></i></b><span class="hp-num"></span></i><b class="hp-over" hidden></b></span>
@@ -24450,7 +24489,7 @@ function hpPreviewRefresh() { const p = world?.hpPair(); if (p && p[1] > 0) upda
 let campShown = false;
 function updateHud() {
   hud.querySelector('.to-soul')?.classList.toggle('has-pts', ptsNow() > 0); // 238차 현실이면 몸의 포인트 · 82차: 찍지 않은 포인트가 남아 있으면 영격 메달에 점
-  { const md = hud.querySelector('.to-soul') as HTMLElement | null, f = stainOf() > 0 ? myNameFill() : ''; if (md && md.style.getPropertyValue('--rk') !== f) { if (f) md.style.setProperty('--rk', f); else md.style.removeProperty('--rk'); } world?.setMyTagFill(f || '#fff6d8'); } // 238차: 악업이 쌓이면 격 · 내 이름이 붉게
+  { const md = hud.querySelector('.to-soul') as HTMLElement | null, f = redOf() > 0 ? myNameFill() : ''; if (md && md.style.getPropertyValue('--rk') !== f) { if (f) md.style.setProperty('--rk', f); else md.style.removeProperty('--rk'); } world?.setMyTagFill(f || '#fff6d8'); } // 238차: 악업이 쌓이면 격 · 내 이름이 붉게
   { const cp = !!world?.camping || !!world?.dancing; if (cp !== campShown) { campShown = cp; hud.querySelector('.to-fn')?.classList.toggle('on', cp); renderFnQuick(); if (document.querySelector('.fn-panel')) renderFnMenu(); } } // 78차: 덮고 쉬다 일어나면 단추도 · 214차 춤을 멈추면 단추도
   // 좁은 화면에서는 '방콕'·'지갑' 글자를 빼고 숫자만 (CSS가 .lbl을 숨김)
   const el = hud.querySelector('.hud-time') as HTMLElement | null;
@@ -24714,7 +24753,7 @@ function renderSoul() {
   { // 238차: 현실은 '육격 N'만 · 천국 · 지옥은 '영격 N'만 — 악업이 쌓일수록 붉게 물든다 (내 이름 · 남의 화면과 같은 빛)
     const hb = el.querySelector('.menu-head b') as HTMLElement;
     hb.textContent = bodyMode ? `${X217[lang()].bodyShort} ${bodyLv()}` : `${L.rank} ${soul.rank}`;
-    if (stainOf() > 0) hb.style.color = myNameFill();
+    if (redOf() > 0) hb.style.color = myNameFill();
   }
   { // 158차 생애 단계 · 나이: 제목 줄 오른쪽 (닫기 단추 앞) — 살아 있는 몸이면 '장년 · 43세', 죽은 뒤면 '향년 43세'
     // 159차: 나이는 현실의 살아 있는 몸에만 — 천국 · 지옥 · 경계에서는 붙이지 않는다 (영혼에는 나이가 없다 · 158차의 '향년'도 걷었다)
