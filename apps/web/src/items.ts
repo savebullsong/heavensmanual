@@ -1012,7 +1012,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   else if (it.heal) parts.push(E.heal[it.heal <= 30 ? 0 : it.heal <= 80 ? 1 : it.heal <= 160 ? 2 : 3]);
   if (it.atk && !skipStats) parts.push(E.atkN.replace('{n}', String(it.atk)));
   if (it.def && !skipStats) parts.push(E.defN.replace('{n}', String(it.def)));
-  if (it.two) parts.push(E.two);
+  if (it.two || /^(spear|greatsword)$/.test(it.sprite ?? it.key)) parts.push(E.two); // 309차: 창 · 천하제일검도 양손
   if (it.reach && !it.ranged) parts.push(({ ko: '닿는 거리 {n}칸 · 맞으면 잠깐 묶인다', th: 'ระยะเอื้อม {n} ช่อง · โดนแล้วถูกรัดไว้ครู่หนึ่ง', en: 'Reach {n} tiles · a hit binds briefly' } as Record<Lang, string>)[l].replace('{n}', String(it.reach))); // 80차: 채찍 · 창이 멀리서 닿는 것을 처음으로 적었다
   if (it.ranged && !it.gun && it.key !== 'pistol' && it.note !== 'fuel' && it.note !== 'needsRifle') parts.push(E.ranged); // 218차: 총은 영격 · 민첩과 상관없다 (지옥)
   if (it.note) parts.push(E[it.note]);

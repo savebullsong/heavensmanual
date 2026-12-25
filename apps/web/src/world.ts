@@ -14,7 +14,7 @@ import { drawBillboardTower, drawAdStand, drawHellStand, paintScreen, paintScree
 import type { AdItem } from './net.ts';
 import { colyDown } from './net.ts';
 import { planMonitors, type MonSpec } from './streetads.ts';
-import { drawHeavenGround, drawHeavenPalace, drawAttraction, heavenMeta , ZOO_PENS, PALACE_TOP, palaceR, PALACE_BG, HCART_KINDS, TAXI_STOPS } from './heavenworld.ts';
+import { drawHeavenGround, drawHeavenPalace, drawAttraction, heavenMeta , ZOO_PENS, PALACE_TOP, palaceR, PALACE_BG, HCART_KINDS, TAXI_STOPS, DREAM } from './heavenworld.ts';
 import { drawSanctum, drawMarbleShop, SANCT_TOP, drawPalaceGate, drawShipCenter } from './heavensanct.ts';
 import { drawSkyFort } from './skyfort.ts';
 import { foldWingTexture, foldSuccWingTexture, FOLD_ANCHOR, wingTexture, cloudTexture, cloudStairTexture, heavenTowerTexture, terraceSkyTexture, hellPortalTexture, bedTexture, BED_ANCHOR, sleepBedTexture, SLEEP_ANCHOR, batWingTexture, hornTexture, devilTailTexture, succWingTexture, spadeTailTexture, SPADE_ANCHOR, demonArmTexture, ARM_PIVOT } from './heavengfx.ts';
@@ -68,7 +68,7 @@ import { X231 } from './i231.ts'; // 231차
 import { XBL, BL_ROLES, BL_HIT_HP, BL_CRIM_ROLES } from './ledger231.ts';
 import { X275 } from './i275.ts'; // 275차: 쌍둥이가 부르는 말(언어별)
 import { X308 } from './i308.ts'; // 308차
-import { ATK_BASE, type SpdParts } from './spd308.ts'; // 308차 공속
+import { TWO_GAP, ATK_BASE, type SpdParts } from './spd308.ts'; // 308차 공속
 import { X307 } from './i307.ts'; // 307차: 몰려오는 떼 · 잠든 사람에게 묻는 오르멧
 import { X276 } from './i276.ts'; // 276차: 잠결에 다쳐 깼다
 import { X281 } from './i281.ts';
@@ -6796,6 +6796,7 @@ export class WorldScene {
   get kwonsaFighting() { return !!this.kwF; }
   private kwLions() { return this.walkers.filter((x) => x.q308 === 'lion' && !x.sprite.destroyed); }
   private updateQ(dt: number) {
+    this.updatePill(dt);
     const p = this.player, c = this.qCome;
     if (c) {
       c.t += dt;
@@ -6918,16 +6919,46 @@ export class WorldScene {
     };
     const come = (n: number) => setTimeout(() => { if (this.root.destroyed || w.sprite.destroyed) { then(); return; } if (w.path.length && n < 70) { come(n + 1); return; } talk(); }, 280); come(0); // 창구 앞에 닿은 뒤에 말한다
   }
-  /** 천국의 쓰레기장에 주저앉은 채 깨어난다 (움직일 수 없다) */
-  qDumpWake(): boolean {
-    const a = this.walkers.find((w) => w.dumpAngel); if (!a) return false;
-    const at = this.nearestWalkable(Math.floor(a.x) + 1, Math.floor(a.y) + 1) ?? [Math.floor(a.x), Math.floor(a.y)]; const p = this.player;
-    this.cancelActs(); p.x = at[0] + 0.5; p.y = at[1] + 0.5; p.path = []; p.target = null; p.still = 'sit'; this.poseDress(p, p.look, this.gear.armor, 'sit'); this.cutscene = true; a.path = []; a.dir = dirFromTile(p.x - a.x, p.y - a.y, a.dir); return true;
+  // ── 308차 버릴 수 없는 것: 쓰레기장의 꿈 (그 자리만 떼어 낸 공간 — 바닥 · 더미 · 쓰레기차 · 굴삭기는 천국 1층의 것 그대로) ──
+  private setupDumpDream() {
+    const z = this.zone; this.setupHeavenSky(true); for (const c of this.heavenSky?.children ?? []) c.alpha *= c.y > this.app.screen.height * 0.5 ? 0.25 : 0.7; // 구름이 더미를 덮지 않게 옅게
+    const gd = drawHeavenGround(z, 0, 0, Math.max(z.W, z.H));
+    if (gd) { const gs = new Sprite(tex(gd.canvas)); gs.position.set(gd.x, gd.y); this.ground.addChild(gs); this.roomBox = { x0: gd.x - 60, y0: gd.y - 150, x1: gd.x + gd.canvas.width + 60, y1: gd.y + gd.canvas.height + 40 }; }
+    for (const p of z.props) {
+      const pp = streetProp(p.kind, (p.i * 7 + p.j * 3) % 3, p.o ?? 0), tx = Texture.from(pp.canvas); tx.source.scaleMode = 'nearest';
+      const s = new Sprite(tx), [x, y] = iso(p.i + 0.5, p.j + 0.5); s.anchor.set(pp.ax, pp.ay); s.position.set(x, y); s.zIndex = p.i + p.j + 0.99; this.objects.addChild(s);
+      if (pp.txt) this.propText(pp.txt, x - pp.ax * pp.canvas.width, y - pp.ay * pp.canvas.height, s.zIndex);
+    }
+    const [ai, aj] = DREAM.angel, a = this.makeWalker(this.npcLook('angel'), ai, aj, 'angel');
+    a.dumpAngel = true; a.q308 = 'dump'; a.wait = 1e9; a.speed = 0; a.maxHp = a.hp = 99999; a.home = [ai, aj]; this.giveWings(a, 0xe8e2d4); this.walkers.push(a);
+  }
+  /** 주저앉은 채 깨어난다 (움직일 수 없다) */
+  qDumpWake() {
+    const p = this.player, a = this.qW('dump'); this.cancelActs(); p.x = DREAM.me[0] + 0.5; p.y = DREAM.me[1] + 0.5; p.path = []; p.target = null; p.dir = 'se'; p.still = 'sit'; this.poseDress(p, p.look, this.gear.armor, 'sit'); this.cutscene = true;
+    if (a) a.dir = dirFromTile(p.x - a.x, p.y - a.y, a.dir);
+  }
+  /** 알약이 가방에서 빛난다 → 더미 위로 떠올라 소리 없이 꺼진다 */
+  private pillTo: [number, number] = [0, 0];
+  private pillFx: { g: Graphics; s: Sprite; t: number; go: boolean; then: (() => void) | null } | null = null;
+  qPillGlow() {
+    if (this.pillFx) return; const at = this.zone.props.filter((q) => /pile$/.test(q.kind)).map((q) => ({ q, d: Math.hypot(q.i - DREAM.me[0], q.j - DREAM.me[1]) })).filter(({ q, d }) => d > 2.4 && q.i > DREAM.me[0] && q.j - DREAM.me[1] > -1).sort((x, y) => x.d - y.d)[0]?.q; this.pillTo = at ? [at.i, at.j] : [DREAM.me[0] + 3, DREAM.me[1] + 2]; /* 앞에 보이는 가장 가까운 더미로 */
+    const g = new Graphics(), s = new Sprite(this.glowTex()); g.eventMode = 'none'; s.eventMode = 'none'; s.anchor.set(0.5); s.blendMode = 'add'; s.tint = 0xfffbe0; g.zIndex = s.zIndex = 1e6 - 6;
+    this.objects.addChild(s); this.objects.addChild(g); this.pillFx = { g, s, t: 0, go: false, then: null }; sfx.chime();
+  }
+  qPillDrop() { return new Promise<void>((r) => { const f = this.pillFx; if (!f) { r(); return; } f.go = true; f.t = 0; f.then = r; }); }
+  private updatePill(dt: number) {
+    const f = this.pillFx; if (!f) return; f.t += dt;
+    const p = this.player, [x0, y0] = iso(p.x, p.y), [x1, y1] = iso(this.pillTo[0] + 0.5, this.pillTo[1] + 0.5), T = 1.9, u = f.go ? Math.min(1, f.t / T) : 0, e = u * u * (3 - 2 * u);
+    const x = x0 + 7 + (x1 - x0 - 7) * e, y = y0 - 15 + (y1 - 20 - (y0 - 15)) * e - Math.sin(e * Math.PI) * 34, fade = f.go && f.t > T ? Math.max(0, 1 - (f.t - T) / 0.9) : 1, on = f.go ? 1 : Math.min(1, f.t / 0.6);
+    f.g.clear(); f.g.ellipse(x, y, 2.6, 1.7).fill({ color: 0xffffff, alpha: fade * on }); f.g.ellipse(x - 0.6, y - 0.5, 1.2, 0.6).fill({ color: 0xdfe8ff, alpha: fade * on });
+    f.s.position.set(x, y); f.s.scale.set((0.34 + Math.sin(this.time * 6) * 0.05) * (0.6 + fade * 0.4)); f.s.alpha = 0.85 * fade * on;
+    if (Math.random() < dt * 26 && fade > 0.4) this.sparks.push({ x: x + (Math.random() - 0.5) * 8, y: y + (Math.random() - 0.5) * 6, vx: (Math.random() - 0.5) * 10, vy: -6 - Math.random() * 10, t: 0.6, col: 0xfff6d0 });
+    if (f.go && f.t > T + 1.1) { const then = f.then; f.g.destroy(); f.s.destroy(); this.pillFx = null; then?.(); }
   }
   qFreeze(on: boolean) { this.cutscene = on; if (on) { this.cancelActs(); this.player.path = []; this.player.target = null; } }
   private thinkQ(w: Walker, moving: boolean, dt: number) {
     const X = Q308T[lang()], p = this.player, d = Math.hypot(p.x - w.x, p.y - w.y);
-    if (w.q308 === 'cust' || w.q308 === 'lion' || w.q308 === 'om' || w.q308 === 'kwrun' || w.q308 === 'chase' || this.qCome?.w === w || this.kwF?.w === w) return;
+    if (w.q308 === 'cust' || w.q308 === 'dump' || w.q308 === 'lion' || w.q308 === 'om' || w.q308 === 'kwrun' || w.q308 === 'chase' || this.qCome?.w === w || this.kwF?.w === w) return;
     if (w.q308 === 'pet') {
       if (w.flee > 0) { w.flee -= dt; if (w.flee <= 0) w.speed = 1.05; return; }
       if (d < 2.6) { w.path = []; this.qFace(w); w.wait = 1.5; return; } // 눈이 마주치면 앉는다
@@ -10937,6 +10968,7 @@ export class WorldScene {
   private setupInterior(chaser: { monster: boolean; hp: number } | null) {
     const info = this.zone.interior!;
     this.roomBox = null;
+    if (info.kind === 'ddump') { this.setupDumpDream(); return; } // 308차 알약의 꿈: 쓰레기장만 떼어 낸 구름섬
     // 밤이면 창밖이 어둡고 실내등이 따뜻하다 (들어갈 때의 방콕 시각)
     const { h: hh, m: mm } = bangkokClock();
     const nightIn = this.realm === 'hell' || info.kind === 'ghost' || (info.kind === 'pit' && (info.inst?.floor ?? 0) > 0) || info.kind === 'yacht' || (info.kind === 'walled' && (info.inst?.floor ?? 0) === 0) || !!ciKind(info.kind)?.night(info.inst?.floor ?? 0) || (this.realm !== 'heaven' && nightFactor(hh, mm) > 0.5); // 277차 명월빌딩은 늘 그 밤
@@ -13170,7 +13202,7 @@ export class WorldScene {
       hp: Math.round(Math.max(mercHpOf(hpv, this.rank, per, g.def), this.player.maxHp * FAM_HP_OWNER * Math.sqrt(Math.max(0.3, hpv))) * (1 + FORGE_FX.master * this.forgeT('master'))), // 217차: 주인의 1.6배 아래로는 내려가지 않는다 (계약의 몫 √) · 위조 '권속의 주인' · 177차: 계약 때 굴린 몫 × (영격 기준 + 공격 · 방어) · 181차 몫은 서버가 계약마다 (±40%)
       dmg: [Math.max(1, Math.round((4 + per) * mul * pw)), Math.max(2, Math.round((8 + per) * mul * pw))], // 181차: 계약마다 숨은 성능 7~8할
       dr: Math.round((g.dr ?? 0) * pw),
-      rate: ATK_INTERVAL * (two ? 1.6 : 1) * (g.fHaste ?? 1) / (1 + this.fv('quick')), // 286차: 그 무기의 기본 빠르기 × 내 공속(무기 강화 · 장신구 · 위조 '빠른 결재') — 예전엔 모두 1.3배 느렸다
+      rate: ATK_INTERVAL * (two ? TWO_GAP : 1) * (g.fHaste ?? 1) / (1 + this.fv('quick')), // 286차: 그 무기의 기본 빠르기 × 내 공속(무기 강화 · 장신구 · 위조 '빠른 결재') — 예전엔 모두 1.3배 느렸다
     };
   }
   mercWalker(): Walker | null { return this.walkers.find((x) => !!x.merc) ?? null; }
@@ -14619,7 +14651,7 @@ export class WorldScene {
     const per = g.atk * 3 + (g.realGun && ranged ? g.atk * 2 : 0) + this.statHit(ranged), mul = (two ? 1.35 : 1) * enhDmgMul(g.wenh ?? 0); // 101차: 거울 속 나도 강화 배수만큼 · 257차 스탯 몫은 싸울 때와 같게
     c.spar = {
       dmg: [Math.max(1, Math.round((4 + per) * mul * 1.5)), Math.max(2, Math.round((8 + per) * mul * 1.5))], home: [c.home[0] + 0.5, c.home[1] + 0.5], hp0: 99999, refl: true, // 285차: 거울 속 나는 공격 · 방어 · 체력이 1.5배
-      rate: ATK_INTERVAL * (two ? 1.6 : 1) * (ranged ? g.rate ?? 1 : 1) * (g.haste ?? 1), reach: ranged ? undefined : g.reach, ranged,
+      rate: ATK_INTERVAL * (two ? TWO_GAP : 1) * (ranged ? g.rate ?? 1 : 1) * (g.haste ?? 1), reach: ranged ? undefined : g.reach, ranged,
       crit: critChance(this.stats.fai, this.stats.agi) + (g.crit ?? 0), dr: Math.round((g.dr ?? 0) * 1.5), pots: (this.hooks.reflPotions?.() ?? []).map(([k, h, n]) => [k, h, n] as [string, number, number]), potT: 0,
     };
     c.maxHp = c.hp = Math.round(p.maxHp * 1.5); c.speed = p.speed || 1; c.target = p; c.firstBy = c; c.atkT = 0.8; c.path = []; c.wait = 0;
@@ -19079,7 +19111,7 @@ export class WorldScene {
     const ranged = !!g.ranged, flame = this.flames(p), two = !ranged && TWO.has(g.weapon ?? ''), hg = ranged && this.zone.hell ? g.gun : undefined;
     const one = (r: number) => hg ? hg.rd * hg.m * (hg.c === 's' ? pelletsAt(1.5) : 1) : (r + g.atk * 3 + (g.realGun ? g.atk * 2 : statDamage(this.stats, ranged) + (g.bump ?? 0))) * (two ? 1.35 : 1);
     const enh = enhDmgMul(g.wenh ?? 0);
-    const iv = ATK_INTERVAL * (two ? 1.6 : 1) * (ranged ? g.rate ?? 1 : 1) * (g.haste ?? 1) * (1 + Math.min(0.1, this.inj216 * 0.2)) / (1 + this.fv('quick')); // 254차
+    const iv = ATK_INTERVAL * (two ? TWO_GAP : 1) * (ranged ? g.rate ?? 1 : 1) * (g.haste ?? 1) * (1 + Math.min(0.1, this.inj216 * 0.2)) / (1 + this.fv('quick')); // 254차
     const k = flame ? 2 : ranged ? (this.bowOn() ? (g.arrowFx === 'fire' ? 4 : 1) : 3) : 0;
     const wk = (['arrow', 'blade', 'blunt', 'fist'] as const).indexOf(this.weakKind(p) as 'arrow') + 1;
     const fx = this.bowOn() ? (g.arrowFx === 'fire' ? 1 : g.arrowFx === 'slow' ? 2 : 0) : 0;
@@ -23400,7 +23432,7 @@ export class WorldScene {
   private myDps() {
     const ranged = !!this.gear.ranged, two = !ranged && TWO.has(this.gear.weapon ?? '');
     const per = (6 + this.gear.atk * 3 + (this.gear.realGun && ranged ? this.gear.atk * 2 : 0) + this.statHit(ranged)) * (two ? 1.35 : 1) * enhDmgMul(this.gear.wenh ?? 0) * (1 + ((critChance(this.stats.fai, this.stats.agi) + (this.gear.crit ?? 0)) / 100) * (CRIT_MULTIPLIER - 1));
-    return per / (ATK_INTERVAL * (two ? 1.6 : 1) * (ranged ? this.gear.rate ?? 1 : 1) * (this.gear.haste ?? 1));
+    return per / (ATK_INTERVAL * (two ? TWO_GAP : 1) * (ranged ? this.gear.rate ?? 1 : 1) * (this.gear.haste ?? 1));
   }
   /** 치안 천사의 생각: 내려온다 → 나를 친다 (제압되면 멈추고 내려다본다) */
   private thinkHGuard(w: Walker, dt: number) {
@@ -26618,7 +26650,7 @@ export class WorldScene {
     if (w.isPlayer) {
       // 양손 무기: 한 번 내려찍는 데 더 오래 걸리지만 훨씬 묵직하다
       const two = !ranged && TWO.has(this.gear.weapon ?? '');
-      w.atkT = ATK_INTERVAL * (two ? 1.6 : 1) * (ranged ? this.gear.rate ?? 1 : 1) * (this.gear.haste ?? 1) * (1 + Math.min(0.1, this.inj216 * 0.2)) / (1 + this.fv('quick')); // 254차 위조 '빠른 결재' · 저격총은 천천히 · 42차 강화 공속 · 216차 부상: 손이 조금 굼뜨다 (최대 +10%)
+      w.atkT = ATK_INTERVAL * (two ? TWO_GAP : 1) * (ranged ? this.gear.rate ?? 1 : 1) * (this.gear.haste ?? 1) * (1 + Math.min(0.1, this.inj216 * 0.2)) / (1 + this.fv('quick')); // 254차 위조 '빠른 결재' · 저격총은 천천히 · 42차 강화 공속 · 216차 부상: 손이 조금 굼뜨다 (최대 +10%)
       this.swingN++; this.lastSwing = this.time; this.lastSwingInt = w.atkT; // 143차: 평타 캔슬 셈 · 다시 붙을 때 쿨타임을 지키는 기준
       if (ranged && !this.hooks.useAmmo()) { this.gear.ranged = false; this.gear.dry = true; this.kite = false; this.hooks.outOfShots?.(); if (!this.gear.fist) { w.target = null; w.path = []; } else w.atkT = 0.25; return; } // 231차: 다 쏘면 활을 내리고 주먹으로 (일부러 뺀 것 · 연료는 멈춘다) // 31차: 다 쏘면 멈춘다 (예전엔 붙어서 활로 때렸다)
       if (ranged && this.gear.weapon === 'bow' && !this.zone.interior && Math.random() < 0.35) { const tx = tg.x, ty = tg.y; setTimeout(() => this.dropArrow(tx + (Math.random() - 0.5) * 1.4, ty + (Math.random() - 0.5) * 1.4), 380); } // 54차: 쏜 화살 셋에 하나꼴은 땅에 박혀 다시 줍는다

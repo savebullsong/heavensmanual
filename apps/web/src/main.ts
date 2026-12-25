@@ -129,7 +129,7 @@ import { gateOpenMs, bossReturnAt, CLOUD_NAP_MS, weakOf, staffGuardKey } from '.
 import { fieldHpMul, cashFloorMul, hellZone, hymnNave, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS, FLOOR_PAIN, wellSite, wellDay, wellMoveIn, setWellForce } from './hell.ts';
 import type { HellVendor } from './zone.ts';
 import { interiorZone, roomKind as roomKindOf, canEnter, setInstOpen, voidZone, drawFurn, setAdminVisit, setOwnerVisit, setHeavenVisit, streetSeller, MALL_FLOORS, setMallFloor, getMallFloor, isMall, deptName } from './interior.ts';
-import { heavenZone, HEAVEN_ID, heavenPriceMul, heavenMeta, TAXI_STOPS } from './heavenworld.ts';
+import { heavenZone, dumpDreamZone, HEAVEN_ID, heavenPriceMul, heavenMeta, TAXI_STOPS } from './heavenworld.ts';
 import { barrierProps } from './barrier.ts';
 import { postingAt, airportPosting, airportKey, drainOf, bKey, postHour, JOBS, JOB_HOUR_SEC, SHIFT_SEC, OFF_MS, BAN_MS, PASS_P, DAY_GAP_MS, FATIGUE_CAP, FATIGUE_WORK_MAX, OT_FAT_MUL, OT_END_FAT, PASS_TXT, FAIL_TXT, QUIT_TXT, SHORT_TXT, roleDrain, roleFat, type JobKind, type Posting } from './jobs.ts';
 import { roleOf, roleOk, roleP, type Role } from './roles308.ts'; // 308차 구인 자리
@@ -165,7 +165,6 @@ import { X141 } from './i141.ts';
 import { X142 } from './i142.ts';
 import { TRAITS, TX as TRAIT_TX, TRASH_DEATHS, traitDef, isTrait, rollTrait, traitPrice, HELL_TRAIT_PRICE, hellTraitPrice, bornHpRange, rollBornHpIn, wageMul, hireP, atkBonus, defBonus, isMeat, pickChance, stealMul, type TraitDef } from './traits.ts';
 import { TWO, DOT3, setCsUpload, setCsRush, charSet, frameOf, type CharSet, type Anim, type Dir } from './sprites.ts';
-import { streetProp } from './propgfx.ts'; // 308차 쓰레기장 꿈
 import { designateCrimeShops, hasCrimeShops } from './crimeshops.ts'; // 305차
 import { canWork, kindOf as bKindOf, buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, designateLaw, designateGuardCo, designateCityTop, deptOf, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
 import { LANDMARKS } from './landmarks.ts';
@@ -1592,7 +1591,7 @@ async function boot() {
     camp: () => world?.campStart(0x6a5a8a, false) ?? null, camping: () => !!world?.camping, hurt: (k: 'heat' | 'cold') => world?.envHurt(5, k) ?? 0,
     doze: () => { const w = world as unknown as { idleT: number; dozeSat: boolean } | null; if (w) w.idleT = 400; },
     act: () => world?.activity() ?? null,
-  }, k308: { use: (k: string) => qUse(k), post: (k: number) => openJobPost(k), posts: () => { const z = world?.zone; return z ? z.buildings.map((b, k) => { const p = jobTarget(k); return p ? [k, p.name('ko'), p.po.kind, p.po.role.name.ko, p.po.role.need ?? '', Math.round(p.po.lo), Math.round(p.po.hi)] : null; }).filter(Boolean) : []; }, isle: () => flyHome(), palace: () => { const w = world; if (!w) return; const k = w.zone.buildings.findIndex((b) => b.cat === 'palace'); const f = buildingFront(w.zone, w.zone.buildings[k]); if (f) adminTpEnter(f[0], f[1]); }, hen: () => qHenTap(), dream: () => qPill(), don: (n: number) => qDonated(n), tick: () => qTick(), pashar: () => talkToPashar(), dusk: () => duskTalk(), twins: () => qTwins(), zero: () => qZeroTalk(), page: () => recordPage(), phone: (w: PhoneWho) => phoneCallOut(w), staff: () => staffGuardTalk('test'), news: () => phoneNews(), spd: () => { const g = gear(); return { spd: g.spd, haste: g.haste, fHaste: g.fHaste }; }, turn: qtyTurn }, k307: { hands: (ms: number) => { handAt = Date.now() - ms; }, clog: () => openCombatLog(), deaths: () => (state.clog ?? []).filter((e) => e.k === 'death'), red: () => ({ red: redOf(), name: isRedName(), fill: myNameFill() }), deeds: (good: number, evil: number) => { state.deeds = { good, evil }; renderHud(); }
+  }, k308: { use: (k: string) => qUse(k), gearNow: () => { const w = world!; w.setGear(gear()); const n = (w as unknown as { atkNet(): number[] | undefined }).atkNet(); renderSoul(); const el = document.querySelector('.soul-panel .spd-row em'); const shown = parseFloat(el?.textContent ?? '0'); document.querySelector('.soul-panel')?.remove(); return { shown, fight: n ? Math.round((ATK_INTERVAL * 1000 / n[3]) * 1000) / 1000 : 0 }; }, dreamW: () => dreamW, post: (k: number) => openJobPost(k), posts: () => { const z = world?.zone; return z ? z.buildings.map((b, k) => { const p = jobTarget(k); return p ? [k, p.name('ko'), p.po.kind, p.po.role.name.ko, p.po.role.need ?? '', Math.round(p.po.lo), Math.round(p.po.hi)] : null; }).filter(Boolean) : []; }, isle: () => flyHome(), palace: () => { const w = world; if (!w) return; const k = w.zone.buildings.findIndex((b) => b.cat === 'palace'); const f = buildingFront(w.zone, w.zone.buildings[k]); if (f) adminTpEnter(f[0], f[1]); }, hen: () => qHenTap(), dream: () => qPill(), don: (n: number) => qDonated(n), tick: () => qTick(), pashar: () => talkToPashar(), dusk: () => duskTalk(), twins: () => qTwins(), zero: () => qZeroTalk(), page: () => recordPage(), phone: (w: PhoneWho) => phoneCallOut(w), staff: () => staffGuardTalk('test'), news: () => phoneNews(), spd: () => { const g = gear(); return { spd: g.spd, haste: g.haste, fHaste: g.fHaste }; }, turn: qtyTurn }, k307: { hands: (ms: number) => { handAt = Date.now() - ms; }, clog: () => openCombatLog(), deaths: () => (state.clog ?? []).filter((e) => e.k === 'death'), red: () => ({ red: redOf(), name: isRedName(), fill: myNameFill() }), deeds: (good: number, evil: number) => { state.deeds = { good, evil }; renderHud(); }
   }, k275: { // 275차 시험용: 휴대전화 메모
     meet: (slot: string, name: string) => memoMeet(slot, name), note: (id: string, title: string, body: string) => memoNote(id, title, body),
     memo: () => JSON.parse(JSON.stringify(state.phone?.memo ?? null)), isNew: () => memoNew(),
@@ -14441,7 +14440,9 @@ function fmtWeight(w: number) { return w < 0.1 ? '≈0' : w < 1 ? String(Math.ro
 /** 61차 후속(3): 장비(무기 · 방어구 · 장신구 · 화살 · 탄약)의 설명은 어디서나 공격력 · 방어력 · 무게 셋만 */
 function isGearLike(it: ItemDef) { return isGearItem(it) || it.note === 'arrows' || it.note === 'ammo' || it.note === 'rifleammo' || it.note === 'fuel'; }
 /** 111차: 양손 무기인가 (방패를 함께 들 수 없는 것 — 양손 근접 무기 · 활 · 총 · 화염방사기) */
-const twoHanded = (it: ItemDef) => !!it.ranged || !!it.two || TWO.has(it.sprite ?? it.key);
+/** 309차: 두 손으로 휘두르는 근접 무기 — 싸울 때(world)와 같은 잣대 (창 · 천하제일검도 양손인데 영혼 창만 한손으로 적던 것) */
+const twoMelee = (it?: ItemDef | null) => !!it && !it.ranged && (!!it.two || TWO.has(it.sprite ?? it.key));
+const twoHanded = (it: ItemDef) => !!it.ranged || twoMelee(it);
 const isHandWeapon = (it: ItemDef) => it.cat === 'weapon' && !['arrows', 'ammo', 'rifleammo', 'fuel'].includes(it.note ?? '');
 function gearDesc(it: ItemDef, w = itemWeight(it)) { const L = t(); const mat = armorMat(it); return [...(dustName(it.enh ?? 0) ? [dustName(it.enh ?? 0) + (inHell() ? '' : ' ' + X219[lang()].dustZz)] : []), /* 219차: 지옥 밖에서는 잠든 더스팅 */ ...(isHandWeapon(it) ? [it.dual ? L.handDual : twoHanded(it) ? L.handTwo : L.handOne] : []), ...(isAmmo(it) ? (it.atk ? [L.statAtk.replace('{n}', String(it.atk))] : []) : it.gun && (it.hell || inHell()) ? [(it.gun.c === 's' ? X219[lang()].gunRowS : X219[lang()].gunRow).replace('{n}', Math.round(ROUND_DMG[it.gun.t] * it.gun.m * enhDmgMul(it.enh ?? 0)).toLocaleString())] : [L.statAtk.replace('{n}', String(it.atk ?? 0)), L.statDef.replace('{n}', String(it.def ?? 0))]), /* 219차: 지옥의 총은 공격력 대신 한 발 */ ...(it.crit ? [L.statCrit.replace('{n}', String(it.crit))] : []), ...(mat ? [L.armorMat[mat]] : []), L.weightTag.replace('{n}', fmtWeight(w))].join(' · '); } // 216차: 탄 · 화살은 '공격력 0 · 방어력 0'을 적지 않는다 (화살의 공격력만) · 94차: 재질(천 · 가죽 · 사슬 · 판금)
 /** 91차: 고르는 목록에서 지금 입고 있는 장비에 작은 '착용' 표 */
@@ -14796,7 +14797,7 @@ const noShieldWith = (k?: string) => { const it = k ? itemByKey(k) : null; retur
  * 값비싼 장비는 더 오래 간다 (현실 10만 바트↑ ×1.5 · 100만↑ ×2 / 지옥 300닢↑ ×1.5 · 900닢↑ ×2)
  */
 function duraMax(it: ItemDef) {
-  const b = it.cat === 'armor' ? 220 : it.two || TWO.has(it.sprite ?? it.key) ? 260 : it.ranged ? 240 : 220;
+  const b = it.cat === 'armor' ? 220 : twoMelee(it) ? 260 : it.ranged ? 240 : 220;
   const tier = it.hell ? (it.price >= 20_000 ? 2 : it.price >= 3_000 ? 1.5 : 1) : // 46차: 지옥 값이 열 배 넘게 올라 기준도 함께
     it.price >= 1_000_000 ? 2 : it.price >= 100_000 ? 1.5 : 1;
   const loss = it.key ? state.duraLoss?.[it.key] ?? 0 : 0; // 174차: 헤비 더스팅 실패로 영구히 줄어든 몫 (합련으로 되돌린다)
@@ -15511,7 +15512,7 @@ function gear() {
   const aHaste = Object.entries(eq).reduce((s, [slot, k]) => (slot === 'weapon' || !k || broken(k) ? s : s + itemSpd(itemByKey(k)?.haste, dustOff ? 0 : itemByKey(k)?.enh ?? 0)), 0); // 79차 멈춘 손목 시계 · 308차: 에틸라를 깊이 입히면 배로
   // 308차 공속: 레벨(10마다 1%) + 무기 강화(문턱마다) + 장비 — 더한 뒤 무기의 기본 빠르기에 곱한다 (한계 2.50). 146차 쌍검은 번갈아 휘둘러 빠르다
   const spd: SpdParts = { lv: lvSpd(combatRank()), enh: w?.enh && !dustOff && !wBroken ? enhSpd(w.enh) : 0, acc: Math.min(0.6, aHaste) };
-  const gapMul = ranged && !wBroken ? w?.rate ?? (w?.note === 'needsArrows' ? BOW_GAP : w?.note !== 'fuel' ? 1.75 : 1) : w?.two && !wBroken ? TWO_GAP : 1, spdSum = spd.lv + spd.enh + spd.acc;
+  const gapMul = ranged && !wBroken ? w?.rate ?? (w?.note === 'needsArrows' ? BOW_GAP : w?.note !== 'fuel' ? 1.75 : 1) : twoMelee(w) && !wBroken ? TWO_GAP : 1, spdSum = spd.lv + spd.enh + spd.acc;
   const hs = hasteOf(spdSum, gapMul, w?.dual && !wBroken ? DUAL_GAP : 1);
   const hsF = hasteOf(spdSum, 1);
   const crit = Object.entries(eq).reduce((s, [, k]) => (!k || broken(k) ? s : s + (itemByKey(k)?.crit ?? 0)), 0) + (bareNow ? muay.reduce((s, x) => s + (x.fistCrit ?? 0), 0) : 0); // 297차 몽콘(맨손) // 146차: 치명타를 올리는 장신구
@@ -24902,7 +24903,7 @@ function renderSoul() {
   const atRows: HTMLElement[] = [];
   const sc = bodyMode ? cutStats(s, sickCut()) : livingBody() ? combatStats() : s, cFai = sc.fai; // 238차: 현실은 몸의 것 (고르는 중인 몫 · 아픈 몫까지 미리) · 217차
   ac.querySelector('em')!.textContent = String(g.def + agiDodge(sc.agi) * 3);
-  { const wpn = state.equip?.weapon ? itemByKey(state.equip.weapon) : null, two = !g.ranged && !!wpn?.two;
+  { const wpn = state.equip?.weapon ? itemByKey(state.equip.weapon) : null, two = !g.ranged && TWO.has(g.weapon ?? '');
     // 257차: 싸울 때의 셈 그대로 — 근접은 힘 · 활은 민첩 · 총은 어떤 스탯도 타지 않는다 (현실의 총: 총의 공격력만 · 지옥의 총: 탄 × 총의 배수) · 현실의 맨주먹은 힘이 반만 · 한 대도 약하게
     const realNow = realm() === 'real', fistNow = !g.ranged && (!g.weapon || !!g.fist), hg = g.ranged ? g.gun : undefined, gunNow = !!hg || (g.ranged && !!g.realGun);
     const sd = gunNow ? 0 : statDamage(sc, g.ranged) * (realNow && fistNow ? FIST_STR : 1) + (g.bump ?? 0);
@@ -24913,7 +24914,7 @@ function renderSoul() {
     at.querySelector('em')!.textContent = String(Math.round(atv * 10) / 10); // 257차: 소수 한 자리 (힘 한 점 = 공격력 0.4쯤 — 반올림에 묻혀 '그대로'로 보이던 것) · 101차: 강화 배수 포함 · 79차: 무기 공격력과 같은 단위 (한 대 피해 ≈ 6 + 공격력 × 3)
     // 114차 초당 피해: 공격력은 한 번 휘두를 때의 값 — 양손 무기는 1.6배 느리게 휘두르니 초당으로도 함께 (치명타 기댓값 포함 · 악마 기준, 싸울 때 뜨는 피해 숫자와 같은 단위)
     const per = (hg ? hit : hit * (two ? 1.35 : 1) * enhDmgMul(g.wenh ?? 0) * rm) * (hg ? 1 : 1 + ((critChance(cFai, sc.agi) + (g.crit ?? 0) + perkCritNow()) / 100) * (CRIT_MULTIPLIER - 1)); // 지옥의 총은 치명타와 상관없이
-    const gap = ATK_INTERVAL * (two ? 1.6 : 1) * (g.ranged ? g.rate ?? 1 : 1) * (g.haste ?? 1);
+    const gap = ATK_INTERVAL * (two ? TWO_GAP : 1) * (g.ranged ? g.rate ?? 1 : 1) * (g.haste ?? 1);
     const dp = document.createElement('div'); dp.className = 'stat-row soft'; dp.innerHTML = '<b></b><em></em>';
     dp.querySelector('b')!.textContent = L.dpsRow;
     dp.querySelector('em')!.textContent = String(Math.round(per / gap));
@@ -27558,47 +27559,36 @@ async function qDusk() {
 async function qPill() {
   const X = qT(); if (!inHell() || !world || world.isDead || world.fighting || state.crusade) { toast(X.liftNo); return; }
   let eat = false; await qTalk(qMe(), async () => { await dlg.say(X.pillAsk); eat = (await dlg.choose([X.pillEat, X.pillKeep])) === 0; });
-  if (!eat || !qTake('qpill')) return;
-  busy = true; const yes = await dumpDream(X.dumpAsk, X.dumpYes, X.dumpNo, X.dumpDrop); busy = false;
-  if (inHell()) await enterHell(15, 'stairs' as never);
-  world?.placeNear(world.zone.hell!.rest.i, world.zone.hell!.rest.j);
-  if (yes) qGive('qwater'); else { qSetN('sick', Date.now() + 2 * 3600e3); lockTick(); setTimeout(() => { if (world && !busy) void qTalk(qMe(), async () => { await dlg.say(X.pillGone); }); }, 1600); }
-  qExp(Q_EXP.pill); qEnd('pill');
+  if (!eat || !qHave('qpill') || busy) return;
+  busy = true;
+  await dumpDream(X.dumpAsk, X.dumpYes, X.dumpNo, X.dumpDrop, async (yes) => {
+    qTake('qpill'); if (yes) qGive('qwater'); else qSetN('sick', Date.now() + 2 * 3600e3);
+    qExp(Q_EXP.pill); qEnd('pill'); lockTick(); busy = false; // 답한 순간 한꺼번에 적는다 — 알약만 사라지는 일이 없게
+    await enterHell(15, 'stairs' as never);
+    world?.placeNear(world.zone.hell!.rest.i, world.zone.hell!.rest.j);
+    if (!yes) setTimeout(() => { if (world && !busy) void qTalk(qMe(), async () => { await dlg.say(X.pillGone); }); }, 1600);
+  });
+  busy = false;
 }
-/** 천국의 쓰레기장 꿈: 주저앉은 채 움직일 수 없다 — 온 화면을 덮는 점 그림 한 장 */
-async function dumpDream(ask: string, a: string, b: string, drop: string): Promise<boolean> {
-  const el = document.createElement('div'); el.className = 'q-dump';
-  el.innerHTML = '<canvas></canvas><div class="qd-box"><b></b><p></p><div class="qd-act"></div></div>'; document.body.appendChild(el);
-  const cv = el.querySelector('canvas') as HTMLCanvasElement, g = cv.getContext('2d')!; let stop = false, glow = 0;
-  const scale = Math.max(2, Math.round(Math.min(innerWidth / 300, innerHeight / 210)));
-  const W = cv.width = Math.ceil(innerWidth / scale), H = cv.height = Math.ceil(innerHeight / scale), fl = Math.round(H * 0.49);
-  const rnd = ((x) => () => ((x = Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + 0x9e3779b9 | 0) >>> 0) / 4294967296)(308);
-  const kinds = ['bagpile', 'jewelpile', 'appliance', 'litter', 'junkpile', 'junkpile'], piles = Array.from({ length: Math.round(W / 9) }, () => { const far = rnd(); return { p: streetProp(kinds[Math.floor(rnd() * kinds.length)], Math.floor(rnd() * 97), 0), x: Math.round(rnd() * W), y: Math.round(fl - 6 + far * (H - fl) * 0.5) }; }).filter((q) => !(q.x > W / 2 - 52 && q.x < W / 2 + 104 && q.y > fl + 2)).sort((m, n) => m.y - n.y);
-  const [meSet, anSet] = await Promise.all([charSet(bodyLook()), charSet({ sex: 'f', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'angelk', cols: { 2: '#e8c870', 3: '#f8f4ea', 4: '#efe8d8', 5: '#c9b48a' } })]).catch(() => [null, null] as const);
-  const put = (cs: CharSet | null, anim: Anim, dir: Dir, x: number, y: number) => { if (!cs) return; const n = cs.counts[anim] ? anim : 'idle', f = frameOf(cs, n, dir, 0) ?? frameOf(cs, 'idle', dir, 0); if (!f) return; const r = f.tex.frame, w = r.width * f.k, h = r.height * f.k; try { g.drawImage(f.tex.source.resource as CanvasImageSource, r.x, r.y, r.width, r.height, Math.round(x - w * f.ax), Math.round(y - h * f.ay), Math.round(w), Math.round(h)); } catch { /* 그림이 아직 없다 */ } };
-  const draw = (t0: number) => {
-    if (stop) return;
-    g.imageSmoothingEnabled = false;
-    const sky = g.createLinearGradient(0, 0, 0, fl); sky.addColorStop(0, '#8fb4d8'); sky.addColorStop(0.6, '#d6e2ea'); sky.addColorStop(1, '#f6ead6'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    g.fillStyle = 'rgba(255,255,255,0.75)'; for (let k = 0; k < 9; k++) { const x = ((k * 97 + t0 / 90 * (0.4 + k * 0.05)) % (W + 120)) - 60, y = 10 + (k * 37) % Math.max(20, fl - 34); g.fillRect(Math.round(x), y, 38, 4); g.fillRect(Math.round(x) + 6, y - 3, 22, 3); g.fillRect(Math.round(x) + 10, y + 4, 30, 2); }
-    g.fillStyle = '#d9d2c4'; g.fillRect(0, fl, W, H - fl); g.fillStyle = '#cbc3b2'; for (let y = fl; y < H; y += 9) for (let x = (y / 9 % 2) * 12; x < W; x += 24) g.fillRect(Math.round(x), y, 12, 1);
-    for (const q of piles) if (q.y <= fl + 34) g.drawImage(q.p.canvas, Math.round(q.x - q.p.canvas.width * q.p.ax), Math.round(q.y - q.p.canvas.height * q.p.ay));
-    const cx = Math.round(W / 2), cy = fl + 44;
-    g.fillStyle = 'rgba(60,60,80,0.2)'; g.beginPath(); g.ellipse(cx, cy, 14, 4, 0, 0, 7); g.ellipse(cx + 34, cy - 12, 12, 3.6, 0, 0, 7); g.fill();
-    const fl2 = Math.sin(t0 / 700) * 1.2; for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) { g.fillStyle = k % 2 ? '#fffdf6' : '#e9e2d2'; g.beginPath(); g.moveTo(cx + 34 + sd * 2, cy - 44); g.lineTo(cx + 34 + sd * (17 - k * 1.6), cy - 58 + k * 6 + fl2 * (1 - k * 0.2)); g.lineTo(cx + 34 + sd * (14 - k * 1.8), cy - 48 + k * 6.4); g.closePath(); g.fill(); } // 쓰레기장 천사의 날개
-    put(anSet, 'idle', 'sw', cx + 34, cy - 12); put(meSet, 'sit', 'se', cx, cy);
-    if (glow > 0) { glow = Math.min(1, glow + 0.02); const r = 5 + Math.sin(t0 / 160) * 2; for (const [rr, al] of [[r * 3.2, 0.18], [r * 1.9, 0.35], [2.2, 1]] as const) { g.fillStyle = `rgba(255,255,240,${al * glow})`; g.beginPath(); g.arc(cx + 9, cy - 12, rr, 0, 7); g.fill(); } }
-    for (const q of piles) if (q.y > fl + 34) g.drawImage(q.p.canvas, Math.round(q.x - q.p.canvas.width * q.p.ax), Math.round(q.y - q.p.canvas.height * q.p.ay));
-    requestAnimationFrame(draw);
-  };
-  requestAnimationFrame(draw); requestAnimationFrame(() => el.classList.add('show'));
-  const nm = el.querySelector('b')!, p = el.querySelector('p')!, act = el.querySelector('.qd-act') as HTMLElement;
-  const say = (who: string, txt: string, btn: string[]) => new Promise<number>((r) => { nm.textContent = who; p.textContent = txt; act.innerHTML = ''; btn.forEach((x, k) => { const bt = document.createElement('button'); bt.textContent = x; bt.onclick = () => r(k); act.appendChild(bt); }); });
-  await new Promise((r) => setTimeout(r, 1500)); el.classList.add('talk');
-  const c = await say(t().dumpAngel, ask, [a, b]);
-  if (c === 0) { glow = 0.02; await say('', drop, [t().act.close]); }
-  el.classList.remove('show'); await new Promise((r) => setTimeout(r, 900)); stop = true; el.remove(); return c === 0;
+/**
+ * 천국의 쓰레기장 꿈: 쓰레기장 그 자리만 떼어 낸 공간에서 주저앉은 채 깨어난다 (놀이터 회상처럼 — 게임 화면 그대로 · 움직일 수 없다).
+ * 지옥의 자리 · 저장은 건드리지 않는다 (답하기 전에 창을 닫으면 알약은 그대로 가방에 있다). 답한 뒤 then()까지 마치고 밝아진다
+ */
+async function dumpDream(ask: string, a: string, b: string, drop: string, then: (yes: boolean) => Promise<void>): Promise<void> {
+  const from = world; if (!from) return;
+  const fx = worldFade('heaven', false); await fx.covered;
+  net.leaveZone(); from.stop(); from.root.visible = false; closeMenus(); document.querySelector('.bag-panel')?.remove(); hud.hidden = true; document.body.classList.add('dreaming');
+  const z = dumpDreamZone(t().placeDump), v = new WorldScene(app, z, bodyLook(), () => undefined, hooks, state.hp ?? maxHp(), { realm: 'heaven' });
+  app.stage.addChild(v.root); v.setLook(bodyLook()); v.setGear(gear()); v.placeNear(z.spawn.i, z.spawn.j, state.hp ?? maxHp()); v.setStance('talk'); v.qDumpWake(); v.start(); dreamW = v;
+  showPlace(t().placeDump, ''); fx.done(); await sleepMs(2600);
+  let c = -1; while (c < 0) { dlg.open({ name: t().dumpAngel }); await dlg.say(ask); c = await dlg.choose([a, b]); } // ✕로 닫아도 답할 때까지 다시 묻는다
+  const yes = c === 0; dlg.close();
+  if (yes) { v.qPillGlow(); await sleepMs(900); dlg.open({ name: '', monologue: true }); await dlg.say(drop); dlg.close(); await v.qPillDrop(); } else await sleepMs(700);
+  const fx2 = worldFade('heaven', false); await fx2.covered;
+  v.stop(); v.destroy(); dreamW = null; hud.hidden = false; document.body.classList.remove('dreaming');
+  try { await then(yes); } finally { fx2.done(); }
 }
+let dreamW: WorldScene | null = null;
 
 // ── 12 번호표 0번 ──
 async function qZeroTalk() {

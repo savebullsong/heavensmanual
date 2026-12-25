@@ -3366,18 +3366,10 @@ body.in-vision > *:not(#game):not(#app):not(script):not(style) { opacity: 0 !imp
 .rec-none { margin: 6px 0; font-size: 13.5px; color: #7a6246; }
 .rec-close { display: block; width: 100%; min-height: 44px; margin-top: 18px; border: 1px solid #5a3e22; border-radius: 3px; background: #5a3e22; color: #f3e8cc; font: inherit; font-size: 14.5px; cursor: pointer; }
 .rec-close:hover { background: #6d4d2c; }
-.q-dump { position: fixed; inset: 0; z-index: 520; background: #000; opacity: 0; transition: opacity 0.9s; }
-.q-dump.show { opacity: 1; }
-.q-dump canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-.q-dump .qd-box { position: absolute; left: 50%; bottom: max(26px, env(safe-area-inset-bottom)); transform: translate(-50%, 12px); width: min(460px, calc(100% - 28px)); padding: 15px 18px; border-radius: 12px; background: rgba(20, 22, 30, 0.86); color: #f2f4f8; opacity: 0; transition: opacity 0.4s, transform 0.4s; }
-.q-dump.talk .qd-box { opacity: 1; transform: translate(-50%, 0); }
-.q-dump .qd-box b { display: block; font-size: 13px; color: #cfd8ea; margin-bottom: 4px; } .q-dump .qd-box b:empty { display: none; }
-.q-dump .qd-box p { margin: 0 0 12px; font-size: 16px; line-height: 1.55; word-break: keep-all; }
-.q-dump .qd-act { display: flex; gap: 9px; }
-.q-dump .qd-act button { flex: 1; min-height: 44px; border: 1px solid rgba(255, 255, 255, 0.26); border-radius: 9px; background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-size: 15px; cursor: pointer; }
-.q-dump .qd-act button:hover { background: rgba(255, 255, 255, 0.18); }
 .dup-page { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 20px; background: #0d0e13; color: #e9ebf0; text-align: center; }
 .dup-page div { max-width: 380px; }
 .dup-page b { display: block; font-size: 19px; margin-bottom: 10px; word-break: keep-all; }
 .dup-page p { margin: 0 0 20px; font-size: 14.5px; line-height: 1.6; color: #aeb4c0; word-break: keep-all; }
 .dup-page button { min-height: 46px; padding: 0 26px; border: 0; border-radius: 10px; background: #d9b25a; color: #1c150a; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+/* 308차 알약의 꿈: 움직일 수 없는 동안 싸움 · 달리기 단추를 치운다 */
+body.dreaming .stance, body.dreaming .store-panel { display: none !important; }

@@ -2,7 +2,7 @@
 // 서쪽 끝 우주새(도착) → 상점가(현실의 모든 가게 · 돈을 마음껏 꺼내는 은행) → 한가운데 거대한 천국 본청 →
 // 북쪽 놀이공원 · 남쪽 동물원 · 동쪽 휴양지(수영장 · 썬베드 · 호텔 · 오락실) → 동쪽 끝 우주선 기지(환생)까지 걸어서 간다.
 import { captureText, textLayer } from './textlayer.ts';
-import { TYPES, finalize, type Zone, type Building, type Prop } from './zone.ts';
+import { TYPES, finalize, type Zone, type Building, type Prop, type InteriorInfo } from './zone.ts';
 import { TW, TH, iso } from './gfx.ts';
 import type { PropPic } from './propgfx.ts';
 import { lang } from './i18n.ts';
@@ -236,19 +236,7 @@ export function heavenZone(): Zone {
   rect(dump.i0, dump.j0, dump.i1, dump.j1, 'lot'); rect(172, 58, 172, 80, 'walk');
   // 50차: 명품 가방 더미 · 귀금속 더미 · 멀쩡한 TV · 냉장고 · 세탁기가 섞인다
   // 52차: 줄 맞춘 더미가 아니라 뒤죽박죽 — 크고 작은 더미가 제멋대로 흩어지고, 낱개 쓰레기가 그 사이에 굴러다닌다. 쓰레기차가 와서 쏟고 집게 굴삭기가 집어 올린다
-  { const rr = rnd(5252); const taken = new Set<string>();
-    const free = (i: number, j: number) => !taken.has(`${i},${j}`) && tiles[j * W + i] === TI.lot;
-    const claim = (i: number, j: number, r0 = 1) => { for (let a2 = -r0; a2 <= r0; a2++) for (let b2 = -r0; b2 <= r0; b2++) taken.add(`${i + a2},${j + b2}`); };
-    claim(176, 92, 2); claim(186, 84, 2); claim(181, 81, 1);
-    prop(176, 92, 'garbagetruck'); prop(186, 84, 'grabber'); prop(181, 82, 'junkpile', 7);
-    for (let n = 0; n < 320; n++) {
-      const i = dump.i0 + 1 + Math.floor(rr() * (dump.i1 - dump.i0 - 1)), j = dump.j0 + 1 + Math.floor(rr() * (dump.j1 - dump.j0 - 1));
-      if (!free(i, j)) continue;
-      const hh = rr();
-      const kind = hh < 0.16 ? 'bagpile' : hh < 0.27 ? 'jewelpile' : hh < 0.42 ? 'appliance' : hh < 0.62 ? 'litter' : 'junkpile';
-      prop(i, j, kind, Math.floor(rr() * 97)); claim(i, j, kind === 'appliance' && rr() < 0.4 ? 1 : 0);
-    }
-  }
+  props.push(...dumpHeap(dump));
   // 92차 바이킹: 회전목마 맞은편(큰길 건너) — 흰 배가 금빛 A자 다리 사이에서 흔들린다 (타는 기능은 없다 · 맨 끝에 붙여 다른 건물 번호는 그대로)
   { const vk = { i0: 105, j0: 29, w: 7, d: 5 };
     for (let k = props.length - 1; k >= 0; k--) { const q = props[k]; if (q.i >= vk.i0 - 1 && q.i <= vk.i0 + vk.w && q.j >= vk.j0 - 1 && q.j <= vk.j0 + vk.d) props.splice(k, 1); }
@@ -268,6 +256,36 @@ export function heavenZone(): Zone {
     if (buildings.some((b2) => q.i >= b2.i0 && q.i < b2.i0 + b2.w && q.j >= b2.j0 && q.j < b2.j0 + b2.d)) props.splice(k, 1);
   }
   return finalize({ id: HEAVEN_ID, W, H, tiles, buildings, props, lanes: [], door, spawn: door, heavenGen: true } as unknown as Omit<Zone, 'blocked'>);
+}
+
+/** 과소비의 쓰레기장 더미: 그 네모 안의 소품 전부 (천국 1층의 그 자리 · 308차 알약의 꿈이 같은 것을 쓴다) */
+interface Dump { i0: number; j0: number; i1: number; j1: number }
+function dumpHeap(d: Dump): Prop[] {
+  const out: Prop[] = [], rr = rnd(5252), taken = new Set<string>();
+  const prop = (i: number, j: number, kind: string, o = 0) => out.push({ i, j, kind, o } as unknown as Prop);
+  const claim = (i: number, j: number, r0 = 1) => { for (let a2 = -r0; a2 <= r0; a2++) for (let b2 = -r0; b2 <= r0; b2++) taken.add(`${i + a2},${j + b2}`); };
+  claim(d.i0 + 3, d.j0 + 12, 2); claim(d.i0 + 13, d.j0 + 4, 2); claim(d.i0 + 8, d.j0 + 1, 1);
+  prop(d.i0 + 3, d.j0 + 12, 'garbagetruck'); prop(d.i0 + 13, d.j0 + 4, 'grabber'); prop(d.i0 + 8, d.j0 + 2, 'junkpile', 7);
+  for (let n = 0; n < 320; n++) {
+    const i = d.i0 + 1 + Math.floor(rr() * (d.i1 - d.i0 - 1)), j = d.j0 + 1 + Math.floor(rr() * (d.j1 - d.j0 - 1));
+    if (taken.has(`${i},${j}`)) continue;
+    const hh = rr();
+    const kind = hh < 0.16 ? 'bagpile' : hh < 0.27 ? 'jewelpile' : hh < 0.42 ? 'appliance' : hh < 0.62 ? 'litter' : 'junkpile';
+    prop(i, j, kind, Math.floor(rr() * 97)); claim(i, j, kind === 'appliance' && rr() < 0.4 ? 1 : 0);
+  }
+  return out;
+}
+/** 308차 버릴 수 없는 것: 쓰레기장만 떼어 낸 구름섬 하나 (놀이터 회상처럼 그 자리에서 깨어난다 · 나가는 문이 없다) */
+export const DREAM = { me: [11, 11] as [number, number], angel: [12, 9] as [number, number] }; // 천사는 뒤 오른쪽에 — 나를 내려다보며 얼굴이 보인다
+export function dumpDreamZone(name: string): Zone {
+  const N = 23, tiles = new Uint8Array(N * N).fill(TI.void), d: Dump = { i0: 3, j0: 3, i1: 20, j1: 20 };
+  const c = (d.i0 + d.i1 + 1) / 2;
+  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const x = Math.abs(i + 0.5 - c) / 9.9, y = Math.abs(j + 0.5 - c) / 9.9, a = Math.atan2(j - c, i - c); if (x ** 5 + y ** 5 < 1 + 0.16 * Math.sin(a * 7 + 0.8)) tiles[j * N + i] = TI.lot; }
+  // 주저앉은 자리 · 천사 자리 · 둘을 가리는 앞쪽 칸은 비운다
+  const [mi, mj] = DREAM.me, clear = (i: number, j: number) => { const a = i - mi, b = j - mj; return (Math.abs(a) <= 1 && Math.abs(b) <= 1) || (Math.abs(i - DREAM.angel[0]) <= 1 && Math.abs(j - DREAM.angel[1]) <= 1) || (a >= -1 && a <= 5 && b >= -1 && b <= 4 && a - b <= 4 && b - a <= 2 && a + b <= 7); };
+  const props = dumpHeap(d).filter((p) => tiles[p.j * N + p.i] === TI.lot && !clear(p.i, p.j));
+  const info: InteriorInfo = { kind: 'ddump', rest: true, name, floor: 'cloud', wall: '#f6f2ea', trim: '#c9a23e', exit: { i: -9, j: -9 }, furn: [], from: { b: -9, out: { i: 0, j: 0 } }, seats: [] };
+  return finalize({ id: 'dream-dump', W: N, H: N, tiles, buildings: [], props, lanes: [], door: { i: mi, j: mj }, spawn: { i: mi, j: mj }, interior: info });
 }
 
 // ───────────────────────── 바닥 ─────────────────────────
