@@ -1591,7 +1591,7 @@ async function boot() {
     camp: () => world?.campStart(0x6a5a8a, false) ?? null, camping: () => !!world?.camping, hurt: (k: 'heat' | 'cold') => world?.envHurt(5, k) ?? 0,
     doze: () => { const w = world as unknown as { idleT: number; dozeSat: boolean } | null; if (w) w.idleT = 400; },
     act: () => world?.activity() ?? null,
-  }, k308: { use: (k: string) => qUse(k), gearNow: () => { const w = world!; w.setGear(gear()); const n = (w as unknown as { atkNet(): number[] | undefined }).atkNet(); renderSoul(); const el = document.querySelector('.soul-panel .spd-row em'); const shown = parseFloat(el?.textContent ?? '0'); document.querySelector('.soul-panel')?.remove(); return { shown, fight: n ? Math.round((ATK_INTERVAL * 1000 / n[3]) * 1000) / 1000 : 0 }; }, dreamW: () => dreamW, post: (k: number) => openJobPost(k), posts: () => { const z = world?.zone; return z ? z.buildings.map((b, k) => { const p = jobTarget(k); return p ? [k, p.name('ko'), p.po.kind, p.po.role.name.ko, p.po.role.need ?? '', Math.round(p.po.lo), Math.round(p.po.hi)] : null; }).filter(Boolean) : []; }, isle: () => flyHome(), palace: () => { const w = world; if (!w) return; const k = w.zone.buildings.findIndex((b) => b.cat === 'palace'); const f = buildingFront(w.zone, w.zone.buildings[k]); if (f) adminTpEnter(f[0], f[1]); }, hen: () => qHenTap(), dream: () => qPill(), don: (n: number) => qDonated(n), tick: () => qTick(), pashar: () => talkToPashar(), dusk: () => duskTalk(), twins: () => qTwins(), zero: () => qZeroTalk(), page: () => recordPage(), phone: (w: PhoneWho) => phoneCallOut(w), staff: () => staffGuardTalk('test'), news: () => phoneNews(), spd: () => { const g = gear(); return { spd: g.spd, haste: g.haste, fHaste: g.fHaste }; }, turn: qtyTurn }, k307: { hands: (ms: number) => { handAt = Date.now() - ms; }, clog: () => openCombatLog(), deaths: () => (state.clog ?? []).filter((e) => e.k === 'death'), red: () => ({ red: redOf(), name: isRedName(), fill: myNameFill() }), deeds: (good: number, evil: number) => { state.deeds = { good, evil }; renderHud(); }
+  }, k308: { use: (k: string) => qUse(k), futZone: () => futureSpot(Q_FUT_ZONES), need: () => [bodyNeed(bodyLv()), soulExpToNext(soulRank())], lines: (k: string) => (qT() as unknown as Record<string, string[]>)[k], gearNow: () => { const w = world!; w.setGear(gear()); const n = (w as unknown as { atkNet(): number[] | undefined }).atkNet(); renderSoul(); const el = document.querySelector('.soul-panel .spd-row em'); const shown = parseFloat(el?.textContent ?? '0'); document.querySelector('.soul-panel')?.remove(); return { shown, fight: n ? Math.round((ATK_INTERVAL * 1000 / n[3]) * 1000) / 1000 : 0 }; }, dreamW: () => dreamW, post: (k: number) => openJobPost(k), posts: () => { const z = world?.zone; return z ? z.buildings.map((b, k) => { const p = jobTarget(k); return p ? [k, p.name('ko'), p.po.kind, p.po.role.name.ko, p.po.role.need ?? '', Math.round(p.po.lo), Math.round(p.po.hi)] : null; }).filter(Boolean) : []; }, isle: () => flyHome(), palace: () => { const w = world; if (!w) return; const k = w.zone.buildings.findIndex((b) => b.cat === 'palace'); const f = buildingFront(w.zone, w.zone.buildings[k]); if (f) adminTpEnter(f[0], f[1]); }, hen: () => qHenTap(), dream: () => qPill(), don: (n: number) => qDonated(n), tick: () => qTick(), pashar: () => talkToPashar(), dusk: () => duskTalk(), twins: () => qTwins(), zero: () => qZeroTalk(), page: () => recordPage(), phone: (w: PhoneWho) => phoneCallOut(w), staff: () => staffGuardTalk('test'), news: () => phoneNews(), spd: () => { const g = gear(); return { spd: g.spd, haste: g.haste, fHaste: g.fHaste }; }, turn: qtyTurn }, k307: { hands: (ms: number) => { handAt = Date.now() - ms; }, clog: () => openCombatLog(), deaths: () => (state.clog ?? []).filter((e) => e.k === 'death'), red: () => ({ red: redOf(), name: isRedName(), fill: myNameFill() }), deeds: (good: number, evil: number) => { state.deeds = { good, evil }; renderHud(); }
   }, k275: { // 275차 시험용: 휴대전화 메모
     meet: (slot: string, name: string) => memoMeet(slot, name), note: (id: string, title: string, body: string) => memoNote(id, title, body),
     memo: () => JSON.parse(JSON.stringify(state.phone?.memo ?? null)), isNew: () => memoNew(),
@@ -11066,7 +11066,7 @@ async function bossTalk() {
 }
 // ── 피로 누적 · 굶주림 · 쉬기
 /** 음식인가 (약 · 붕대 · 맹물 · 편지는 아니다) */
-const NOT_FOOD = new Set(['bandage', 'plaster', 'painkiller', 'firstaid', 'hbandage', 'hsalve', 'hstitch', 'hbitter', 'featherbalm', 'h13letter', 'water', 'hmurky', 'hboiled', 'lethe', 'ethwater', 'saline', 'stimpill', 'hnosleep']); // 154차 각성제는 약 · 211차 수면방해제
+const NOT_FOOD = new Set(['jugwater', 'bandage', 'plaster', 'painkiller', 'firstaid', 'hbandage', 'hsalve', 'hstitch', 'hbitter', 'featherbalm', 'h13letter', 'water', 'hmurky', 'hboiled', 'lethe', 'ethwater', 'saline', 'stimpill', 'hnosleep']); // 154차 각성제는 약 · 211차 수면방해제
 function isFood(it: ItemDef | null | undefined) { return !!it && it.cat === 'goods' && (it.heal ?? 0) > 0 && !NOT_FOOD.has(it.key) && !DRINK.has(it.key) && !it.use; } // 153차: 마실 것은 음식이 아니다 (탈수를 푼다)
 /** 153차: 마실 것 (물 · 음료 · 지옥의 물) */
 function isDrink(it: ItemDef | null | undefined) { return !!it && it.cat === 'goods' && DRINK.has(it.key) && !it.use; }
@@ -26797,12 +26797,12 @@ async function phoneCallOut(who: PhoneWho) {
   if (who === 'yunae') { await phoneScreen(name, L.phoneNoNumber, 1500); return; }
   if (who === 'kwonsa') { await kwonsaCall(name); return; } // 308차
   if ((who === 'noeul' || who === 'yellowwing') && world?.nearKind(who, 12)) { toast(L.phoneBeside.replace('{n}', name)); return; }
+  if (who === 'noeul' && qReportOpen()) { await qReport(name); return; } // 308차 감시 보고서 — 310차: 그날 이미 통화했거나 답하다 끊었어도 이 일은 받는다
   const ph = (state.phone ??= {});
   const day = svcDayKey();
   if (ph.day !== day) { ph.day = day; ph.answered = {}; }
   if (ph.answered?.[who]) { await phoneScreen(name, pick(L.phoneNoAnswer), 2200); return; }
   (ph.answered ??= {})[who] = 1; save(state);
-  if (who === 'noeul' && qReportOpen()) { await qReport(name); return; } // 308차 감시 보고서
   if (who === 'noeul') { await phoneScreen(name, L.phoneNoeulNo, 2600); world?.noeulCome(); return; } // 받지 않는다 — 그런데 곁으로 내려앉는다
   busy = true;
   await ringFor();
@@ -27257,7 +27257,10 @@ async function qApron(open: () => void) {
   qStart('book'); qSetN('apron', 1); save(state); open();
 }
 /** 앞치마 이야기를 하고 나갔다가 다시 왔다 — 단 한 번 */
-function qSalonIn() { if (qN('apron') === 2) { qSetN('apron', 3); save(state); setTimeout(() => world?.zone.interior?.kind === 'ysalon' && world.qClerkSay(qT().apronMock), 1600); } }
+function qSalonIn() { // 310차: 가림막이 걷히고 원장이 보일 때 말한다 — 느린 휴대폰에서 단 한 번의 말이 불러오는 화면 뒤에서 지나가던 것
+  const w = world; if (qN('apron') !== 2 || !w || w.zone.interior?.kind !== 'ysalon' || busy || dlg.isOpen || loadingOpen() || document.querySelector('.zl.show') || !w.qClerkSay(qT().apronMock)) return;
+  qSetN('apron', 3); save(state);
+}
 async function qGoat() {
   const X = qT();
   await qTalk(qMe(), async () => {
@@ -27633,7 +27636,7 @@ let qIn = '';
 function qTick() {
   const w = world; if (!w || scene !== 'world' || document.hidden || !state.look) return;
   const r = realm(), info = w.zone.interior, k = info ? `${info.kind}` : '';
-  if (k !== qIn) { if (qIn === 'ysalon' && qN('apron') === 1) { qSetN('apron', 2); save(state); } qIn = k; if (k === 'ysalon') qSalonIn(); }
+  if (k !== qIn) { if (qIn === 'ysalon' && qN('apron') === 1) { qSetN('apron', 2); save(state); } qIn = k; } else if (k === 'ysalon') qSalonIn();
   if (r === 'real' && !info) { const here = futureSpot(Q_FUT_ZONES) === w.zone.id; if (here) w.qFuture(); else if (w.qHas('future') && !w.qNear('future', 14)) w.qGone('future'); }
   if (r === 'heaven') { if (!info && (state.heavenTrip ?? 0) >= 3) w.qTwinsStall(); if (info?.kind === 'hpalace' && (state.heavenTrip ?? 0) >= 2 && !Q().ever?.zero && !Q().done?.zero) w.qZero(); }
   if (r !== 'hell' || w.isDead) return;
@@ -27650,7 +27653,7 @@ function qUse(k: string): boolean {
   if (k === 'qpaper') { void qPaperOpen(); return true; }
   if (k === 'qlift1') { qUseLift(); return true; }
   if (k === 'qpill') { void qPill(); return true; }
-  if (k === 'qwater') { if (qTake('qwater')) { const it = itemByKey('water'); (state.bag ??= {})[it.key] = (state.bag[it.key] ?? 0) + 90; save(state); renderQuick(); toast(qT().waterOpen, 'good'); } return true; }
+  if (k === 'qwater') { if (qTake('qwater')) { const it = itemByKey('jugwater'); (state.bag ??= {})[it.key] = (state.bag[it.key] ?? 0) + 90; save(state); renderQuick(); toast(qT().waterOpen, 'good'); } return true; }
   toast(qT().note[k] ?? ''); return true;
 }
 function phonePanel(): HTMLElement {

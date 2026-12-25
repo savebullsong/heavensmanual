@@ -478,6 +478,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'qegg', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qegg', name: { ko: '모이의 계란', th: 'ไข่ของโมอี', en: 'Moi’s egg' } },
   { key: 'qpill', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qpill', name: { ko: '하얀 알약', th: 'ยาเม็ดสีขาว', en: 'White pill' } },
   { key: 'qwater', cat: 'goods', price: 0, kg: 18.9, cross: true, keep: true, quest: true, store: 'drop', icon: 'qwater', name: { ko: '18.9kg 생수통', th: 'ถังน้ำดื่ม 18.9 กก.', en: '18.9 kg water jug' } },
+  { key: 'jugwater', cat: 'goods', price: 4, heal: 130, kg: 0.15, cross: true, store: 'drop', icon: 'water', name: { ko: '생수', th: 'น้ำดื่ม', en: 'Drinking water' } }, // 310차 생수통의 물: 천국에서 온 물이라 어느 세계에서나 마신다 (현실의 '물'은 지옥에서 못 마셨다)
   // 60차 떠도는 반딧불이의 등롱 (어둠 속을 비춘다 · 8층부터 칠흑 같은 곳이 있다) · 8층 루카의 길들이기 주문서
   { key: 'fflantern', cat: 'goods', price: 24_000, hell: true, store: 'firefly', icon: 'lantern', name: { ko: '반딧불이 등롱', th: 'โคมหิ่งห้อย', en: 'Firefly lantern' } },
   { key: 'tamescroll', cat: 'goods', price: 2_400, hell: true, store: 'luka', use: 'tame', icon: 'scroll', name: { ko: '길들이기 주문서', th: 'ม้วนคาถาฝึกสัตว์', en: 'Taming scroll' } },

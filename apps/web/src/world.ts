@@ -6895,7 +6895,7 @@ export class WorldScene {
     c.path = findPath(this.zone, Math.floor(c.x), Math.floor(c.y), at[0], at[1]) ?? [];
     const see = (n: number) => setTimeout(() => { if (this.root.destroyed || this.clerkW !== c) return; if (c.path.length && n < 24) { see(n + 1); return; } c.dir = 'sw'; this.bubble(c, Q308T[lang()].apronFind, true); }, 260); see(0);
   }
-  qClerkSay(line: string) { if (this.clerkW) { this.qFace(this.clerkW); this.bubble(this.clerkW, line, true); } }
+  qClerkSay(line: string): boolean { if (!this.clerkW) return false; this.qFace(this.clerkW); this.bubble(this.clerkW, line, true); return true; }
   // ── 천국 주민센터의 민원인 ──
   qZero(done = false) {
     const info = this.zone.interior; if (!info || info.kind !== 'hpalace' || this.qHas('zero') || done) return;
