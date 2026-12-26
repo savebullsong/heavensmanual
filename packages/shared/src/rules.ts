@@ -570,3 +570,8 @@ export const THROW_DMG = { fire: 19000, frag: 32000, flash: 0 } as const;
 export const THROW_RAD = { fire: 2.2, frag: 2.6, flash: 3.2 } as const;
 /** 총 · 탄 · 던지는 것은 지옥 상인에게 팔면 산 값의 15%만 */
 export const GUN_RESALE = 0.15;
+
+/** 317차 위험한 땅에서 1초에 잃는 체력의 몫 (내 몸 · 권속) — [없음, 화염길, 용암길, 가시밭]. 불길과 용암은 가시밭보다 훨씬 세다 (예전 2.8% · 3.5%). 괴물이 타는 몫은 예전 그대로 (용암으로 꾀어 잡지 않게) */
+export const HZ_RATE = [0, 0.055, 0.09, 0.018] as const;
+/** 물가: 차가운 물 · 끓는 물 */
+export const HZ_SHORE = 0.07, HZ_SHORE_HOT = 0.1;

@@ -1,6 +1,7 @@
 // 현실 세계 장면 (PixiJS): 실제 지도, 화면 근처만 불러오기, 클릭 이동, 행인·불량배, 차량, 방콕 실시간 낮밤
 // 1단계-B: 대상 메뉴(말 걸기·살펴보기·공격·강제 공격), 싸움과 체력, 쓰러짐과 돈 줍기, 가게 노동, 차 사고
 import { X316 } from './i316.ts'; // 316차
+import { X317 } from './i317.ts'; // 317차
 import { Hound } from './hound.ts';
 import { podCanvas, cubeCanvas } from './ufogfx.ts';
 import { packFor, PACK_FOOT } from './maskgear.ts';
@@ -367,7 +368,7 @@ import { X165 } from './i165.ts';
 import { X229 } from './i229.ts';
 import { foeCritChance, healRoll, HEAL_GOOD, HEAL_WEAK, pickEventMin, pickEventSec, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats, armored, mobArmor, mobXp, floorXph, pelletsAt, GUN_PVP, GUN_PVP_CAP, THROW_DMG, THROW_RAD, MATCH_MISFIRE } from '../../../packages/shared/src/rules.ts';
 import { busRoutes, busAt as busOn, busSched, busSpeed, busPart, busAng, busDir, BUS_LINES, BUS_MORE, BUS_L, type BusRoute } from './bus312.ts'; // 312차 바바오요 시내버스
-import { BABA_FOES, rollBabaGang, babaCalm, BABA_HOSTILES, gangMul, GANG_MUL, INST_BASE, instFloorMul } from '../../../packages/shared/src/rules.ts'; // 291차 거리의 적 등급 · 인스턴스 층 · 의뢰의 값
+import { HZ_RATE, HZ_SHORE, HZ_SHORE_HOT, BABA_FOES, rollBabaGang, babaCalm, BABA_HOSTILES, gangMul, GANG_MUL, INST_BASE, instFloorMul } from '../../../packages/shared/src/rules.ts'; // 291차 거리의 적 등급 · 인스턴스 층 · 의뢰의 값
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
 /** 115차 개발 서버 시험용: 주소 ?month=7 로 홍콩 옷의 달을 바꿔 본다 (배포판에선 늘 0 — 실제 달) */
@@ -21848,10 +21849,21 @@ export class WorldScene {
   /**
    * 317차: 화면은 켜 두었지만 손을 뗀 채 위험한 땅(화염길 · 용암길 · 가시밭 · 물가) 위에 서 있다 — 저절로 빠져나갈 때인가.
    * 자동 반격으로 다가섰거나 · 밀려났거나 · 고른 상대를 쓰러뜨린 자리가 가시밭이면, 거기 선 채 1분쯤 뒤에 쓰러져 있던 것 (창을 내렸을 때만 빠져나갔다)
-   *  · 싸우다 들어선 자리면 1.5초 · 내가 걸어 들어온 자리(일부러일 수 있다)나 내가 고른 상대와 싸우는 중이면 손을 뗀 지 10초
+   *  · 싸우다 들어선 자리면 1.5초(불길 · 용암 · 끓는 물가는 0.8초) · 내가 걸어 들어온 자리(일부러일 수 있다)나 내가 고른 상대와 싸우는 중이면 손을 뗀 지 10초(화염길 4초 · 용암길과 끓는 물가 2.5초 — 더 빨리 탄다)
    *  · 걷는 중 · 방향키를 누르는 중에는 끼어들지 않는다. 싸우던 상대는 두고 먼저 비켜선다 (서버의 자동 사냥과 같다)
    */
   private hzMine = false;
+  private shoreHot() { const th = this.zone.hell ? floorDef(this.zone.hell.floor).theme : ''; return th !== 'swamp' && th !== 'mask' && th !== 'mirror' && th !== 'prison'; }
+  /** 317차 빠져나오며 하는 혼잣말 — 같은 말을 거푸 하지 않고, 8초에 한 번만 */
+  private hzTalkAt = -99;
+  private hzTalkLast = '';
+  private hzTalk(kind: number) {
+    if (this.awayNow() || this.time - this.hzTalkAt < 8) return;
+    const X = X317[lang()], a = (kind === 1 ? X.fire : kind === 2 ? X.lava : kind === 3 ? X.thorn : kind === 4 ? (this.shoreHot() ? X.hot : X.cold) : []).filter((l) => l !== this.hzTalkLast);
+    if (!a.length) return;
+    this.hzTalkAt = this.time; this.hzTalkLast = a[Math.floor(Math.random() * a.length)];
+    this.bubble(this.player, this.hzTalkLast);
+  }
   private hzPrev = 0;
   private hzIdle = 0;
   private hzIdleAt = 0;
@@ -21862,7 +21874,8 @@ export class WorldScene {
     if (this.keyDir.on || (p.path.length > 0 && !p.target) || this.passage || this.cutscene || this.seat || this.riding) { this.hzIdle = 0; return false; }
     this.hzIdle += dt;
     const slow = this.hzMine || (!!p.target && p.target !== this.autoTgt);
-    return this.hzIdle > 1.5 && this.handMs() > (slow ? 10_000 : 1500);
+    const hot = kind === 1 || kind === 2 || (kind === 4 && this.shoreHot()), quick = hot ? 0.8 : 1.5;
+    return this.hzIdle > quick && this.handMs() > (slow ? (kind === 1 ? 4000 : hot ? 2500 : 10_000) : quick * 1000);
   }
   /** 239차: 자리를 비운 동안 위험한 땅(화염길 · 용암길 · 가시밭 · 물가 · 깊은 물 · 곧 떨어질 기술 표식)에 서 있으면 가까운 안전한 칸으로 저절로 빠져나간다 */
   private awayEscape(p: Walker, kind: number) {
@@ -21874,7 +21887,7 @@ export class WorldScene {
     const path = findPath(this.zone, Math.floor(p.x), Math.floor(p.y), sp[0], sp[1], undefined, 40);
     if (!path) return;
     p.target = null; this.autoTgt = null; p.path = path; this.awayEscT = this.time + 4;
-    if (!this.awayNow()) { this.sideOf = null; this.stopAt = this.time; } // 317차: 두고 온 상대에게 혼자 되돌아가지 않는다 (다가온 놈과는 자동 반격으로 맞선다)
+    if (!this.awayNow()) { this.sideOf = null; this.stopAt = this.time; this.hzTalk(kind); } // 317차: 두고 온 상대에게 혼자 되돌아가지 않는다 (다가온 놈과는 자동 반격으로 맞선다)
   }
   /** 213차: 앱이 얼어 있던 동안을 뒤늦게 셈하는 중 — 화면은 보이지만 그동안의 일이라 무방비로 맞는다 */
   private awayForce = false;
@@ -26303,7 +26316,7 @@ export class WorldScene {
       return;
     }
     this.drownT = 0;
-    const rate = (kind === 4 ? 0.07 : kind === 2 ? 0.035 : kind === 1 ? 0.028 : 0.018) * (1 - Math.min(0.9, this.gear.hazard ?? 0)) * (junkHot ? 1 - JUNK.elem : 1); // 1초에 체력의 몫 · 우주의 쓰레기는 불 피해 −90%
+    const rate = (kind === 4 ? (hot ? HZ_SHORE_HOT : HZ_SHORE) : HZ_RATE[kind]) * (1 - Math.min(0.9, this.gear.hazard ?? 0)) * (junkHot ? 1 - JUNK.elem : 1); // 1초에 체력의 몫 · 우주의 쓰레기는 불 피해 −90%
     this.hzAcc += p.maxHp * rate * dt;
     if (hot && Math.random() < dt * 10) { const [sx, sy] = iso(p.x, p.y); this.sparks.push({ x: sx + (Math.random() - 0.5) * 16, y: sy - Math.random() * 6, vx: (Math.random() - 0.5) * 20, vy: -30 - Math.random() * 40, t: 0.4 + Math.random() * 0.3, col: Math.random() < 0.5 ? 0xffb02a : 0xff6a1a }); }
     const chunk = Math.max(1, Math.round(p.maxHp * 0.02));
@@ -26332,7 +26345,7 @@ export class WorldScene {
       if (w.merc && !this.dead) { // 222차: 내 권속도 위험한 땅에서 다친다 (예전엔 밟아도 멀쩡했다 — 이제 피해 다닌다)
         const kf = this.terrainHz(w.x, w.y);
         if (!kf) { w.hzAcc = 0; continue; }
-        w.hzAcc = (w.hzAcc ?? 0) + w.maxHp * (kf === 2 ? 0.035 : kf === 1 ? 0.028 : 0.018) * st;
+        w.hzAcc = (w.hzAcc ?? 0) + w.maxHp * HZ_RATE[kf] * st; // 317차
         const ch = Math.max(1, Math.round(w.maxHp * 0.04));
         if (w.hzAcc < ch) continue;
         const n = Math.floor(w.hzAcc); w.hzAcc -= n;
@@ -26346,7 +26359,7 @@ export class WorldScene {
       if (i < 0 || j < 0 || i >= ZW || j >= this.zone.H) continue;
       const kind = h.hazard[j * ZW + i] ?? 0;
       if (kind < 1 || kind > 3) { w.hzAcc = 0; continue; }
-      const rate = kind === 2 ? 0.035 : kind === 1 ? 0.028 : 0.018; // 내 몸과 같은 몫 (1초에 최대 체력의)
+      const rate = kind === 2 ? 0.035 : kind === 1 ? 0.028 : 0.018; // 1초에 최대 체력의 몫 (317차: 내 몸은 HZ_RATE로 더 세게 — 괴물은 예전 그대로)
       w.hzAcc = (w.hzAcc ?? 0) + w.maxHp * rate * st;
       if ((kind === 1 || kind === 2) && Math.random() < 0.5) { const [sx, sy] = iso(w.x, w.y); this.sparks.push({ x: sx + (Math.random() - 0.5) * 14, y: sy - Math.random() * 6, vx: (Math.random() - 0.5) * 20, vy: -30 - Math.random() * 40, t: 0.4 + Math.random() * 0.3, col: kind === 2 ? 0xff7a2a : 0xffb04a }); }
       const chunk = Math.max(1, Math.round(w.maxHp * 0.04));
@@ -26391,6 +26404,8 @@ export class WorldScene {
   fellDead() { this.die('fall'); }
   /** 156차(3): 드문 병사 — 쓰러진다 (이유는 main 이 고른 병) */
   fallIll() { this.die('ill'); }
+  /** 317차: 싸우다(10초 안에 치거나 맞았다) 쓰러졌다 — 지옥의 가시밭 · 불길 · 물가에서 죽어도 스스로 목숨을 끊은 것이 아니라 싸우다 죽은 것 (씻김 · 기록에 든다) */
+  fellFighting = false;
   private die(cause: 'car' | 'beaten' | 'suicide' | 'oremet' | 'starve' | 'drown' | 'burn' | 'thorn' | 'heat' | 'cold' | 'ill' | 'fall') {
     if (this.zone.hell) { vcrimeClear(this.zone.id); this.vcOn = false; } // 273차: 쓰러지면 마을 사람을 친 일은 끝났다
     if (this.camp) this.campStop(); // 78차: 모포를 덮은 채 쓰러지면 모포부터 걷는다 (몸이 안 보이는 채 남지 않게)
@@ -26406,6 +26421,7 @@ export class WorldScene {
     if (!this.dead) this.killedByPk = cause === 'beaten' && !!this.lastHitBy && this.combatT < 3;
     if (this.dead) return;
     this.dead = true;
+    this.fellFighting = this.combatT < 10; // 317차
     if (!this.deathFoe?.away) this.deathFoe = cause === 'beaten' && this.lastFoe && this.time - this.lastFoe.at < 12 ? { n: this.lastFoe.n, pk: this.lastFoe.pk } : null; // 307차 전투 로그
     const p = this.player;
     p.hp = 0;
@@ -27330,7 +27346,7 @@ export class WorldScene {
       w.repathT -= dt;
       // 59차: 바로 곁(사거리 + 1.6칸 안)에서는 칸 한가운데로 가지 않고 곧장 다가선다 — 여럿이 같은 칸으로 몰려 겹치던 것 (밀어내기와 함께 둘레에 퍼진다)
       if (!w.isPlayer && dist < reach + 1.6 && this.straightClear(w, tg)) { w.path = []; this.closeIn(w, tg, dt, reach); return; }
-      const awayHz = w.isPlayer && !!this.zone.hell?.hazard && (this.awayFight() || this.autoTgt === tg || this.handMs() > 10_000); // 242차 후속: 자리를 비운 내 몸도 서버의 자동 사냥처럼 위험한 땅을 밟지 않고 쫓는다 · 317차: 화면을 켜 둔 자동 반격도
+      const awayHz = w.isPlayer && !!this.zone.hell?.hazard && (this.awayFight() || this.autoTgt === tg || this.handMs() > 4000); // 242차 후속: 자리를 비운 내 몸도 서버의 자동 사냥처럼 위험한 땅을 밟지 않고 쫓는다 · 317차: 화면을 켜 둔 자동 반격도
       if (w.repathT <= 0 || !w.path.length) {
         w.repathT = 0.45;
         if (awayHz) {

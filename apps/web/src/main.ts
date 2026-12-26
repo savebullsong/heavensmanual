@@ -2794,7 +2794,7 @@ const hooks: WorldHooks = {
     if (realm() === 'heaven') { heavenFaint(); return; }
     const env = cause === 'drown' || cause === 'burn' || cause === 'thorn' || cause === 'heat' || cause === 'cold' || cause === 'fall';
     // 157차: 현실의 익사 · 추락 · 더위 · 추위는 싸움 기록(맞아 죽음)을 남기지 않는다 · 지옥에서 치명타에 밀려 떨어진 것은 악마에게 죽은 것 (스스로 뛰어든 것만 씻김에 들지 않는다)
-    showDeath(cause === 'ill' ? 'starve' : env ? (inHell() ? (cause === 'fall' && (world?.inFight || world?.zone.hell?.floor === 15) ? 'hell' : 'suicide') : 'starve') : cause, why); // 212차 후속: 15층 땅 바깥 낭떠러지는 추락사 (스스로 목숨을 끊은 것이 아니다 — 씻김 · 기록에 든다) // 156차(3): 병사는 싸움 기록 없이 // 156차: 현실의 익사 · 불 · 가시는 현실의 죽음 흐름 그대로 (이유만 다르다)
+    showDeath(cause === 'ill' ? 'starve' : env ? (inHell() ? (world?.fellFighting || (cause === 'fall' && world?.zone.hell?.floor === 15) ? 'hell' : 'suicide') : 'starve') : cause, why); // 212차 후속: 15층 땅 바깥 낭떠러지는 추락사 (스스로 목숨을 끊은 것이 아니다 — 씻김 · 기록에 든다) // 156차(3): 병사는 싸움 기록 없이 // 156차: 현실의 익사 · 불 · 가시는 현실의 죽음 흐름 그대로 (이유만 다르다)
   },
   heavenFood(from, cart) {
     heavenFood(from, cart);
