@@ -18669,6 +18669,13 @@ export class WorldScene {
     for (const q of this.zone.hell?.safes ?? []) if (Math.abs(x - (q.i + 0.5)) <= q.r + 0.5 && Math.abs(y - (q.j + 0.5)) <= q.r + 0.5) return q;
     return null;
   }
+  /** 313차 배경 음악 '관문'의 자리: 층주의 터 · 위아래 층계 대기소 (광산 작업장 · 큰 거울 앞은 그 층의 곡) */
+  musicGate(): boolean {
+    if (!this.zone.hell) return false;
+    const p = this.player, q = this.inSafe(p.x, p.y);
+    if (q) return q.kind === 'stairUp' || q.kind === 'stairDown';
+    return this.regionAt(p.x, p.y) === 2;
+  }
   /** 44차 구역: 0 들판 · 1 깊은 들판 · 2 층주의 터 · 3 광산 */
   regionAt(x: number, y: number): number {
     const h = this.zone.hell;

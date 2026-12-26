@@ -211,6 +211,7 @@ import { playArcade } from './arcade.ts';
 import * as sfx from './sfx.ts';
 import { bgmMode, setBgmMode, setIndoor, bgmVolume, setBgmVolume, type BgmMode } from './bgm.ts';
 import * as bgm from './bgm.ts';
+import { floorTrack, makeMusicPicker, type MusicSpot } from './bgmtracks.ts'; // 313차
 import { startHymn, stopHymn } from './hymn.ts';
 import { glog, wearTick, glogPending, glogFlush, wearFlush } from './gearlog272.ts';
 import { healRoll, CRIT_MULTIPLIER, karmaDropChance, enhDmgMul, enhOddsFor, hellEntryShare, rebirthShare, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, agiDodge, statDamage, applyDeed, karmaPoints, fmtKarma, armorClass, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, ROUND_DMG, GUN_RESALE, levelDef, soulDR, addBodyExp, bodyNeed, bodyNeedOld, BODY_LV_MAX, bodyPoints, jobFoeMul, soulExpToNextOld, partyXpMul, BODY_HP, BODY_HIT, BODY_DEF, BODY_CARRY, BODY_LABOR, stainTier, atoneApply, RED_NAME, DONATE_UNIT_BKK, ATONE_UNIT, HELP_EVERY, DEVOTE_PCT, DEVOTE_MIN, type DeedKey, type StatKey, type Stats } from '../../../packages/shared/src/rules.ts';
@@ -1596,7 +1597,7 @@ async function boot() {
     camp: () => world?.campStart(0x6a5a8a, false) ?? null, camping: () => !!world?.camping, hurt: (k: 'heat' | 'cold') => world?.envHurt(5, k) ?? 0,
     doze: () => { const w = world as unknown as { idleT: number; dozeSat: boolean } | null; if (w) w.idleT = 400; },
     act: () => world?.activity() ?? null,
-  }, k312: { baht: (n: number) => usdToBaht(n), tile: (x: number, y: number) => { const z = world!.zone; return TYPES[z.tiles[Math.floor(y) * z.W + Math.floor(x)]]; } }, k308: { use: (k: string) => qUse(k), futZone: () => futureSpot(Q_FUT_ZONES), need: () => [bodyNeed(bodyLv()), soulExpToNext(soulRank())], lines: (k: string) => (qT() as unknown as Record<string, string[]>)[k], gearNow: () => { const w = world!; w.setGear(gear()); const n = (w as unknown as { atkNet(): number[] | undefined }).atkNet(); renderSoul(); const el = document.querySelector('.soul-panel .spd-row em'); const shown = parseFloat(el?.textContent ?? '0'); document.querySelector('.soul-panel')?.remove(); return { shown, fight: n ? Math.round((ATK_INTERVAL * 1000 / n[3]) * 1000) / 1000 : 0 }; }, dreamW: () => dreamW, post: (k: number) => openJobPost(k), posts: () => { const z = world?.zone; return z ? z.buildings.map((b, k) => { const p = jobTarget(k); return p ? [k, p.name('ko'), p.po.kind, p.po.role.name.ko, p.po.role.need ?? '', Math.round(p.po.lo), Math.round(p.po.hi)] : null; }).filter(Boolean) : []; }, isle: () => flyHome(), palace: () => { const w = world; if (!w) return; const k = w.zone.buildings.findIndex((b) => b.cat === 'palace'); const f = buildingFront(w.zone, w.zone.buildings[k]); if (f) adminTpEnter(f[0], f[1]); }, hen: () => qHenTap(), dream: () => qPill(), don: (n: number) => qDonated(n), tick: () => qTick(), pashar: () => talkToPashar(), dusk: () => duskTalk(), twins: () => qTwins(), zero: () => qZeroTalk(), page: () => recordPage(), phone: (w: PhoneWho) => phoneCallOut(w), staff: () => staffGuardTalk('test'), news: () => phoneNews(), spd: () => { const g = gear(); return { spd: g.spd, haste: g.haste, fHaste: g.fHaste }; }, turn: qtyTurn }, k307: { hands: (ms: number) => { handAt = Date.now() - ms; }, clog: () => openCombatLog(), deaths: () => (state.clog ?? []).filter((e) => e.k === 'death'), red: () => ({ red: redOf(), name: isRedName(), fill: myNameFill() }), deeds: (good: number, evil: number) => { state.deeds = { good, evil }; renderHud(); }
+  }, k313: { spot: () => musicSpot(), state: () => bgm.musicState(), mode: (m: BgmMode) => setBgmMode(m), shop: () => enterShop(true), duck: (on: boolean) => bgm.duckBgm(on) }, k312: { baht: (n: number) => usdToBaht(n), tile: (x: number, y: number) => { const z = world!.zone; return TYPES[z.tiles[Math.floor(y) * z.W + Math.floor(x)]]; } }, k308: { use: (k: string) => qUse(k), futZone: () => futureSpot(Q_FUT_ZONES), need: () => [bodyNeed(bodyLv()), soulExpToNext(soulRank())], lines: (k: string) => (qT() as unknown as Record<string, string[]>)[k], gearNow: () => { const w = world!; w.setGear(gear()); const n = (w as unknown as { atkNet(): number[] | undefined }).atkNet(); renderSoul(); const el = document.querySelector('.soul-panel .spd-row em'); const shown = parseFloat(el?.textContent ?? '0'); document.querySelector('.soul-panel')?.remove(); return { shown, fight: n ? Math.round((ATK_INTERVAL * 1000 / n[3]) * 1000) / 1000 : 0 }; }, dreamW: () => dreamW, post: (k: number) => openJobPost(k), posts: () => { const z = world?.zone; return z ? z.buildings.map((b, k) => { const p = jobTarget(k); return p ? [k, p.name('ko'), p.po.kind, p.po.role.name.ko, p.po.role.need ?? '', Math.round(p.po.lo), Math.round(p.po.hi)] : null; }).filter(Boolean) : []; }, isle: () => flyHome(), palace: () => { const w = world; if (!w) return; const k = w.zone.buildings.findIndex((b) => b.cat === 'palace'); const f = buildingFront(w.zone, w.zone.buildings[k]); if (f) adminTpEnter(f[0], f[1]); }, hen: () => qHenTap(), dream: () => qPill(), don: (n: number) => qDonated(n), tick: () => qTick(), pashar: () => talkToPashar(), dusk: () => duskTalk(), twins: () => qTwins(), zero: () => qZeroTalk(), page: () => recordPage(), phone: (w: PhoneWho) => phoneCallOut(w), staff: () => staffGuardTalk('test'), news: () => phoneNews(), spd: () => { const g = gear(); return { spd: g.spd, haste: g.haste, fHaste: g.fHaste }; }, turn: qtyTurn }, k307: { hands: (ms: number) => { handAt = Date.now() - ms; }, clog: () => openCombatLog(), deaths: () => (state.clog ?? []).filter((e) => e.k === 'death'), red: () => ({ red: redOf(), name: isRedName(), fill: myNameFill() }), deeds: (good: number, evil: number) => { state.deeds = { good, evil }; renderHud(); }
   }, k275: { // 275차 시험용: 휴대전화 메모
     meet: (slot: string, name: string) => memoMeet(slot, name), note: (id: string, title: string, body: string) => memoNote(id, title, body),
     memo: () => JSON.parse(JSON.stringify(state.phone?.memo ?? null)), isNew: () => memoNew(),
@@ -24532,6 +24533,32 @@ function renderAccountSettings(box: Element) {
 }
 
 const escHtml = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+/** 313차: 배경 음악이 보는 자리. 건물 안에서는 들어온 문 앞의 곡이 이어진다. 세계를 짓는 중이면 null (울리던 곡 그대로) */
+function musicSpot(): MusicSpot | null {
+  if (realm() !== 'hell') return { floor: null, gate: false };
+  if (world?.zone.interior?.kind === 'goatroom') return { floor: null, gate: false }; // 142층 염소대왕의 방
+  const out = world?.zone.interior ? street : world, h = out?.zone.hell;
+  if (scene === 'shop') { // 유황새 (지옥에서 켜면 바깥이 아직 없다)
+    if (!shopSince) return null;
+    const f = hellState().floor;
+    return { floor: f, gate: !!out && h?.floor === f && out.musicGate() };
+  }
+  return out && h ? { floor: h.floor, gate: out.musicGate() } : null;
+}
+const pickMusic = makeMusicPicker();
+let musicFloor: number | null = null, musicFloorAt = 0;
+function musicTick() {
+  if (document.hidden) return;
+  const s = musicSpot();
+  if (!s) return;
+  const now = Date.now();
+  bgm.setTrack(pickMusic(s, now));
+  // 지옥에 자리를 잡고 12초쯤 지나면 그 층의 다른 한 곡도 조용히 받아 둔다 (층주의 터에 들어서는 순간 바로 울리게)
+  if (s.floor !== musicFloor) { musicFloor = s.floor; musicFloorAt = now; }
+  else if (s.floor !== null && musicFloorAt && now - musicFloorAt > 12_000) { musicFloorAt = 0; bgm.prefetchTrack(s.gate ? floorTrack(s.floor) : 'gate'); }
+}
+musicTick(); setInterval(musicTick, 500);
+
 /** 지금 있는 곳의 이름 (상단 왼쪽) */
 /** 44차: 지옥에서 지금 선 곳의 이름 (마을 · 층계 대기소 · 광산 작업장 · 깊은 들판 · 층주의 터) — 들판이면 층 이름 그대로 */
 let hellAreaLabel: string | null = null;

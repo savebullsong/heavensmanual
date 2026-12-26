@@ -1,12 +1,12 @@
-// 배경 소리: ① 올린 음악(Dreamlike Realm) ② 그 자리에서 만드는 방콕 자연음 ③ 끄기
+// 배경 소리: ① 올린 음악(313차부터 자리마다 네 곡 — bgmtracks.ts) ② 그 자리에서 만드는 방콕 자연음 ③ 끄기
 // 단추 하나로 ① → ② → ③ 차례로 바뀐다.
 // 음악 파일은 '음악'을 고른 기기만 한 번 받고(서비스 워커가 기기에 남김), 자연음은 파일이 없다.
 // 자연음은 방콕 시각을 따른다: 낮 = 바람·잎·작은 새·뻐꾸기류(코엘) 울음·한낮 매미, 밤 = 귀뚜라미·도마뱀붙이(뚝깨) 울음.
 import { audioContext, noiseBuffer, onUnlock } from './sfx.ts';
 import { bangkokClock } from './clock.ts';
+import { TRACKS, type TrackId } from './bgmtracks.ts';
 
 export type BgmMode = 'music' | 'nature' | 'off';
-export const MUSIC = { url: 'audio/dreamlike-realm.mp3', title: 'Dreamlike Realm' };
 const KEY = 'heavensmanual.bgm';
 
 let mode: BgmMode = (() => {
@@ -39,8 +39,12 @@ export function setBgmVolume(v: number) {
 
 export function bgmMode() { return mode; }
 /** 62차 오프닝: 음악 파일을 미리 받아 둔다 (누르기 전이라도 받기는 된다 — 누르는 순간 바로 울리게) */
-let preBlob: Promise<Blob> | null = null;
-export function preloadMusic() { preBlob ??= fetch(MUSIC.url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }); preBlob.catch(() => { preBlob = null; }); }
+export function preloadMusic() { void blobOf(want ?? 'dream').catch(() => undefined); }
+/** 313차: 곧 울릴 곡을 조용할 때 미리 받는다 (음악을 고른 기기만 · 데이터 절약을 켠 기기는 빼고) */
+export function prefetchTrack(id: TrackId) {
+  if (mode !== 'music' || (navigator as unknown as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  if (!decks.has(id)) void blobOf(id).catch(() => undefined);
+}
 /** 62차 오프닝 다시 보기(?opening): 저장된 설정은 건드리지 않고 이번에만 음악 */
 export function forceMusicOnce() { if (mode !== 'music') { mode = 'music'; void apply(); } }
 export function setBgmMode(m: BgmMode) {
@@ -63,26 +67,95 @@ export function setIndoor(v: boolean) {
 }
 
 // ───────────────────────── 음악 ─────────────────────────
-let audioEl: HTMLAudioElement | null = null;
-let musicGain: GainNode | null = null;
-let musicLoading: Promise<void> | null = null;
+// 313차: 곡이 여럿. 곡마다 플레이어 하나(처음 울릴 때 만든다) — 새 곡이 다 받아질 때까지는 앞의 곡이 계속 울리고,
+// 바뀔 때는 앞의 곡이 먼저 잦아든 뒤 새 곡이 피어난다 (조가 다른 두 곡이 겹쳐 울리지 않게).
+interface Deck { id: TrackId; el: HTMLAudioElement; gain: GainNode; leftAt: number }
+const decks = new Map<TrackId, Deck>();
+const blobs = new Map<TrackId, Promise<Blob>>();
+/** 울려야 할 곡 (자리가 정해지기 전에는 없음 — 엉뚱한 곡을 받지 않는다) · 지금 울리는 곡 */
+let want: TrackId | null = null;
+let now: TrackId | null = null;
+let swapSeq = 0, retryT = 0, tapWait = false;
+const SWAP_GAP = 1000; // 앞의 곡이 잦아드는 동안
+const RESUME_MS = 90_000; // 이 안에 돌아오면 듣던 데서 잇고, 더 지났으면 처음부터
 
-function loadMusic(c: AudioContext) {
-  if (musicLoading) return musicLoading;
-  musicLoading = (async () => {
-    // 통째로 한 번 받아 기기에 남긴다 (조각 요청이 없어 서비스 워커가 그대로 보관)
-    const blob = await (preBlob ?? fetch(MUSIC.url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); }));
-    const el = new Audio();
-    el.src = URL.createObjectURL(blob);
-    el.loop = true;
-    el.preload = 'auto';
-    audioEl = el;
-    musicGain = c.createGain();
-    musicGain.gain.value = 0;
-    // iOS는 audio.volume을 못 바꿔서 Web Audio 볼륨으로 조절한다
-    c.createMediaElementSource(el).connect(musicGain).connect(c.destination);
-  })().catch((e) => { musicLoading = null; throw e; });
-  return musicLoading;
+/** 통째로 한 번 받아 기기에 남긴다 (조각 요청이 없어 서비스 워커가 그대로 보관) */
+function blobOf(id: TrackId): Promise<Blob> {
+  let p = blobs.get(id);
+  if (!p) {
+    p = fetch(TRACKS[id].url, typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(180_000) } : undefined)
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); });
+    blobs.set(id, p);
+    p.catch(() => { blobs.delete(id); });
+  }
+  return p;
+}
+async function deckOf(c: AudioContext, id: TrackId): Promise<Deck> {
+  const had = decks.get(id);
+  if (had) return had;
+  const blob = await blobOf(id);
+  const again = decks.get(id); // 기다리는 동안 다른 부름이 먼저 만들었다
+  if (again) return again;
+  const el = new Audio();
+  el.src = URL.createObjectURL(blob);
+  el.loop = true;
+  el.preload = 'auto';
+  const gain = c.createGain();
+  gain.gain.value = 0;
+  // iOS는 audio.volume을 못 바꿔서 Web Audio 볼륨으로 조절한다
+  c.createMediaElementSource(el).connect(gain).connect(c.destination);
+  const d: Deck = { id, el, gain, leftAt: 0 };
+  decks.set(id, d);
+  blobs.delete(id);
+  return d;
+}
+/** 자리에 맞는 곡으로 (같은 곡이면 아무 일도 없다) */
+export function setTrack(id: TrackId) {
+  if (want === id) return;
+  want = id;
+  void apply();
+}
+/** 순찰 봇 · 시험용: 고른 곡 · 울리는 곡 · 곡마다 상태 */
+export function musicState() {
+  return { mode, want, now, decks: [...decks.values()].map((d) => ({ id: d.id, playing: !d.el.paused, t: Math.round(d.el.currentTime * 10) / 10, len: Math.round(d.el.duration), gain: Math.round(d.gain.gain.value * 1000) / 1000 })) };
+}
+function fadeOut(c: AudioContext, d: Deck, tc: number, ms: number, gone: () => boolean) {
+  d.gain.gain.setTargetAtTime(0, c.currentTime, tc);
+  if (d.el.paused) return;
+  if (d.id !== now) d.leftAt = Date.now();
+  setTimeout(() => { if (gone()) d.el.pause(); }, ms);
+}
+function startDeck(c: AudioContext, d: Deck) {
+  if (mode !== 'music' || now !== d.id || document.hidden) return;
+  if (d.el.paused) {
+    d.el.play().catch((e: unknown) => {
+      // 어떤 기기는 새로 만든 플레이어를 '누른 순간'에만 허락한다 — 다음에 화면을 누를 때 다시
+      if ((e as { name?: string })?.name !== 'NotAllowedError' || tapWait) return;
+      tapWait = true;
+      document.addEventListener('pointerdown', () => { tapWait = false; void apply(); }, { once: true, capture: true });
+    });
+  }
+  d.gain.gain.setTargetAtTime(0.42 * vol * duckK, c.currentTime, duckK < 1 ? 0.25 : 0.8);
+}
+async function applyMusic(c: AudioContext) {
+  const id = want;
+  if (!id) return;
+  let d: Deck;
+  try { d = await deckOf(c, id); } catch {
+    // 못 받았다 (전파가 약한 곳): 앞의 곡은 그대로 울리고 20초 뒤 다시
+    clearTimeout(retryT); retryT = window.setTimeout(() => { void apply(); }, 20_000);
+    return;
+  }
+  if (mode !== 'music' || want !== id || c.state !== 'running') return; // 받는 사이 자리나 설정이 바뀌었다
+  if (now !== id) {
+    const old = now ? decks.get(now) : undefined, sounding = !!old && !old.el.paused;
+    now = id;
+    const seq = ++swapSeq;
+    for (const o of decks.values()) if (o !== d) fadeOut(c, o, 0.3, 1600, () => now !== o.id);
+    if (d.leftAt && Date.now() - d.leftAt > RESUME_MS) { try { d.el.currentTime = 0; } catch { /* 듣던 데서 */ } }
+    if (sounding) { setTimeout(() => { if (seq === swapSeq) startDeck(c, d); }, SWAP_GAP); return; }
+  }
+  startDeck(c, d);
 }
 
 // ───────────────────────── 자연음 ─────────────────────────
@@ -247,20 +320,8 @@ async function apply() {
     clearInterval(timer); timer = 0;
   }
   // 음악
-  if (mode === 'music') {
-    try {
-      await loadMusic(c);
-    } catch {
-      return;
-    }
-    if (mode !== 'music' || !audioEl || !musicGain) return;
-    if (audioEl.paused) await audioEl.play().catch(() => undefined);
-    musicGain.gain.setTargetAtTime(0.42 * vol * duckK, c.currentTime, duckK < 1 ? 0.25 : 0.8);
-  } else if (audioEl && musicGain) {
-    musicGain.gain.setTargetAtTime(0, t, 0.25);
-    const el = audioEl;
-    setTimeout(() => { if (mode !== 'music') el.pause(); }, 900);
-  }
+  if (mode === 'music') await applyMusic(c);
+  else for (const d of decks.values()) fadeOut(c, d, 0.25, 900, () => mode !== 'music');
 }
 
 onUnlock(() => { void apply(); });
@@ -268,6 +329,6 @@ onUnlock(() => { void apply(); });
 document.addEventListener('visibilitychange', () => {
   const c = audioContext();
   if (!c) return;
-  if (document.hidden) { audioEl?.pause(); void c.suspend(); }
+  if (document.hidden) { for (const d of decks.values()) d.el.pause(); void c.suspend(); }
   else void c.resume().then(() => apply());
 });
