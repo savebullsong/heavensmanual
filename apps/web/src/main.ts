@@ -2624,6 +2624,7 @@ const hooks: WorldHooks = {
   changer: () => void talkToChanger(),
   notice(text) { toast(text, 'evil'); },
   handsOff: () => Date.now() - handAt > 180_000, // 307차
+  handMs: () => Date.now() - handAt, // 317차
   thanks(n) {
     // 34차: 도움받은 행인이 쥐여 준 사례
     state.wallet = (state.wallet ?? 0) + n;

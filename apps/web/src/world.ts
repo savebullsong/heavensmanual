@@ -990,6 +990,8 @@ export interface MobOut {
 export interface WorldHooks {
   /** 307차: 화면은 켜 두었지만 3분 넘게 손대지 않았다 */
   handsOff?(): boolean;
+  /** 317차: 마지막으로 손을 댄 지 몇 ms */
+  handMs?(): number;
   /** 172차: 대화창 · 장면이 떠 있다 (소매치기 이벤트가 그 사이엔 일어나지 않는다) */
   busy?(): boolean;
   /** 87차: 택시 기사에게 말을 걸었다 — 거리 끝에서는 공항으로, 공항 안에서는 시내로 */
@@ -21841,9 +21843,30 @@ export class WorldScene {
   }
   /** 239차: 위험한 땅에서 빠져나오는 동안(this.time까지)은 다시 쫓지 않는다 */
   private awayEscT = 0;
+  /** 317차: 손을 뗀 지 몇 ms (화면은 켜져 있어도) */
+  private handMs() { return this.hooks.handMs?.() ?? 0; }
+  /**
+   * 317차: 화면은 켜 두었지만 손을 뗀 채 위험한 땅(화염길 · 용암길 · 가시밭 · 물가) 위에 서 있다 — 저절로 빠져나갈 때인가.
+   * 자동 반격으로 다가섰거나 · 밀려났거나 · 고른 상대를 쓰러뜨린 자리가 가시밭이면, 거기 선 채 1분쯤 뒤에 쓰러져 있던 것 (창을 내렸을 때만 빠져나갔다)
+   *  · 싸우다 들어선 자리면 1.5초 · 내가 걸어 들어온 자리(일부러일 수 있다)나 내가 고른 상대와 싸우는 중이면 손을 뗀 지 10초
+   *  · 걷는 중 · 방향키를 누르는 중에는 끼어들지 않는다. 싸우던 상대는 두고 먼저 비켜선다 (서버의 자동 사냥과 같다)
+   */
+  private hzMine = false;
+  private hzPrev = 0;
+  private hzIdle = 0;
+  private hzIdleAt = 0;
+  private idleHz(p: Walker, kind: number): boolean {
+    const now = this.time, dt = Math.min(0.5, Math.max(0, now - this.hzIdleAt)); this.hzIdleAt = now;
+    if (!kind || kind === 5) { this.hzPrev = 0; this.hzIdle = 0; return false; }
+    if (!this.hzPrev) { this.hzPrev = kind; this.hzIdle = 0; this.hzMine = this.keyDir.on || (p.path.length > 0 && !p.target && now >= this.awayEscT); }
+    if (this.keyDir.on || (p.path.length > 0 && !p.target) || this.passage || this.cutscene || this.seat || this.riding) { this.hzIdle = 0; return false; }
+    this.hzIdle += dt;
+    const slow = this.hzMine || (!!p.target && p.target !== this.autoTgt);
+    return this.hzIdle > 1.5 && this.handMs() > (slow ? 10_000 : 1500);
+  }
   /** 239차: 자리를 비운 동안 위험한 땅(화염길 · 용암길 · 가시밭 · 물가 · 깊은 물 · 곧 떨어질 기술 표식)에 서 있으면 가까운 안전한 칸으로 저절로 빠져나간다 */
   private awayEscape(p: Walker, kind: number) {
-    if (!this.awayNow() || this.dead) return;
+    if (this.dead || (!this.awayNow() && !this.idleHz(p, kind))) return;
     if (!kind && !this.hazardAt(p.x, p.y)) return;
     if (p.path.length && this.time < this.awayEscT) return; // 이미 빠져나가는 중
     const sp = this.safeTileNear(p.x, p.y, 10);
@@ -21851,6 +21874,7 @@ export class WorldScene {
     const path = findPath(this.zone, Math.floor(p.x), Math.floor(p.y), sp[0], sp[1], undefined, 40);
     if (!path) return;
     p.target = null; this.autoTgt = null; p.path = path; this.awayEscT = this.time + 4;
+    if (!this.awayNow()) { this.sideOf = null; this.stopAt = this.time; } // 317차: 두고 온 상대에게 혼자 되돌아가지 않는다 (다가온 놈과는 자동 반격으로 맞선다)
   }
   /** 213차: 앱이 얼어 있던 동안을 뒤늦게 셈하는 중 — 화면은 보이지만 그동안의 일이라 무방비로 맞는다 */
   private awayForce = false;
@@ -27306,12 +27330,12 @@ export class WorldScene {
       w.repathT -= dt;
       // 59차: 바로 곁(사거리 + 1.6칸 안)에서는 칸 한가운데로 가지 않고 곧장 다가선다 — 여럿이 같은 칸으로 몰려 겹치던 것 (밀어내기와 함께 둘레에 퍼진다)
       if (!w.isPlayer && dist < reach + 1.6 && this.straightClear(w, tg)) { w.path = []; this.closeIn(w, tg, dt, reach); return; }
-      const awayHz = w.isPlayer && !!this.zone.hell?.hazard && this.awayFight(); // 242차 후속: 자리를 비운 내 몸도 서버의 자동 사냥처럼 위험한 땅을 밟지 않고 쫓는다
+      const awayHz = w.isPlayer && !!this.zone.hell?.hazard && (this.awayFight() || this.autoTgt === tg || this.handMs() > 10_000); // 242차 후속: 자리를 비운 내 몸도 서버의 자동 사냥처럼 위험한 땅을 밟지 않고 쫓는다 · 317차: 화면을 켜 둔 자동 반격도
       if (w.repathT <= 0 || !w.path.length) {
         w.repathT = 0.45;
         if (awayHz) {
           const path = this.awayChasePath(w, tg, reach);
-          if (!path) { w.path = []; return; } // 밟지 않고 갈 길이 없다 — 그 자리에서 기다린다
+          if (!path) { w.path = []; if (!this.awayFight()) { w.target = null; this.autoTgt = null; } return; } // 밟지 않고 갈 길이 없다 — 그 자리에서 기다린다 (317차 화면을 켜 둔 채면 놓는다 — 곁에 다가온 놈과 싸우게)
           w.path = path;
         } else {
           const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(tg.x), Math.floor(tg.y));
