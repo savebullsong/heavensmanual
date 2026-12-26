@@ -79,6 +79,7 @@ import { GHOST_DMG } from './ghostbldg.ts'; // 303차
 import { XP as XPIT, PIT_FOES, isPit, pitFans, type PitFoeKey, type PitFoeDef, type PitMob } from './pit288.ts'; // 288차 방콕 얼음 밑 링
 import { ciOf, ciKind } from './cityinsts.ts'; // 295차~ 도시 인스턴스의 공통 틀
 import { EC_BOB } from './baba311.ts'; // 311차 바바오요 그림
+import { X312 } from './i312.ts'; // 312차
 import { X311, BB_NATIVE, BB_GANGS, type BbRole, type BbGang } from './i311.ts'; // 311차 바바오요 사람 · 갱
 import { X299 } from './sev299.ts'; // 299차 퇴직금
 import { X298, flameSheet, visionVeil, FLAME_W, FLAME_H, FLAME_N, FLAME_V } from './vision298.ts'; // 298차 불타는 도시
@@ -364,6 +365,7 @@ import { X164b } from './i164.ts';
 import { X165 } from './i165.ts';
 import { X229 } from './i229.ts';
 import { foeCritChance, healRoll, HEAL_GOOD, HEAL_WEAK, pickEventMin, pickEventSec, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, armorClass, rollToHit, pvpToHit, toHit, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats, armored, mobArmor, mobXp, floorXph, pelletsAt, GUN_PVP, GUN_PVP_CAP, THROW_DMG, THROW_RAD, MATCH_MISFIRE } from '../../../packages/shared/src/rules.ts';
+import { busRoutes, busAt as busOn, busSched, busSpeed, busPart, busAng, busDir, BUS_LINES, BUS_MORE, BUS_L, type BusRoute } from './bus312.ts'; // 312차 바바오요 시내버스
 import { BABA_FOES, rollBabaGang, babaCalm, BABA_HOSTILES, gangMul, GANG_MUL, INST_BASE, instFloorMul } from '../../../packages/shared/src/rules.ts'; // 291차 거리의 적 등급 · 인스턴스 층 · 의뢰의 값
 
 /** 61차 후속: 빛 효과 단순하게 (슬림젯 등 일부 브라우저에서 가산 혼합 · 화면 필터가 화면을 하얗게 번쩍이게 할 때) */
@@ -489,7 +491,7 @@ const SOULRUN = new Map<number, SoulRun>();
 export function soulRunOf(floor: number) { return SOULRUN.get(floor) ?? null; }
 /** 목격자: 계단 대기소에서 이만큼(칸) 안에 들어선 사람 */
 const SOUL_WITNESS = 16;
-export interface NetPos { /** 307차 화면은 켜 두었지만 3분 넘게 손대지 않았다 (오르멧이 묻는다) */ zz?: 1; /** 252차 자리를 비운 몸이 서버에서 칠 한 대 (기기와 같은 셈 — atkNet) · 줍기를 켠 권속이 줍는 거리 */ pat?: number[]; /** 254차 지옥 총의 탄 계획 [총 배수, 한 발 · 수 · 성수 …] */ pgr?: number[]; fl?: number; /** 252차 킵: 마귀 권속이 쏠 수 있는 화살 수 (주인의 화살과 같은 화살통) */ fal?: number; /** 248차 일기장 · 가게로 빠져나갔다 (남의 화면에서 몸이 남지 않게) */ tp?: 1; /** 247차 권속 최대 체력 · 막는 몫(248차: 한 대에서 빼는 값) · 248차 권속 AC */ fmh?: number; fdr?: number; fac?: number; /** 250차 곁의 경호원 · 조직원 [종류 0 경호원 · 1 방망이 · 2 총, x, y, 방향, 체력%, 번호, 쓰러짐] (남의 화면에도) */ es?: number[][]; /** 249차 내 몸의 AC · 영격의 피해 감소(비율) · 장비의 막기 · 악마의 치명타 확률(%) — 끊긴 몸을 서버가 같은 셈으로 */ pac?: number; pdp?: number; pdr?: number; pcr?: number; /** 241차 자동 회복 설정 */ ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
+export interface NetPos { /** 312차 타고 있는 시내버스의 번호 */ bu?: number; /** 307차 화면은 켜 두었지만 3분 넘게 손대지 않았다 (오르멧이 묻는다) */ zz?: 1; /** 252차 자리를 비운 몸이 서버에서 칠 한 대 (기기와 같은 셈 — atkNet) · 줍기를 켠 권속이 줍는 거리 */ pat?: number[]; /** 254차 지옥 총의 탄 계획 [총 배수, 한 발 · 수 · 성수 …] */ pgr?: number[]; fl?: number; /** 252차 킵: 마귀 권속이 쏠 수 있는 화살 수 (주인의 화살과 같은 화살통) */ fal?: number; /** 248차 일기장 · 가게로 빠져나갔다 (남의 화면에서 몸이 남지 않게) */ tp?: 1; /** 247차 권속 최대 체력 · 막는 몫(248차: 한 대에서 빼는 값) · 248차 권속 AC */ fmh?: number; fdr?: number; fac?: number; /** 250차 곁의 경호원 · 조직원 [종류 0 경호원 · 1 방망이 · 2 총, x, y, 방향, 체력%, 번호, 쓰러짐] (남의 화면에도) */ es?: number[][]; /** 249차 내 몸의 AC · 영격의 피해 감소(비율) · 장비의 막기 · 악마의 치명타 확률(%) — 끊긴 몸을 서버가 같은 셈으로 */ pac?: number; pdp?: number; pdr?: number; pcr?: number; /** 241차 자동 회복 설정 */ ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
 /** 254차 피해의 갈래 */
 type Elem = 'phys' | 'gun' | 'bomb' | 'fire' | 'light';
 /** 254차: 사람의 불화살이 맞은 사람을 태우는 초당 피해 (그 한 대의 15% · 괴물은 30%) */
@@ -946,7 +948,9 @@ interface Car {
 }
 interface Coin { /** 249차 내가 쓰러지며 떨군 노전 (황혼이 알려 준다) */ dd?: 1; /** 250차 떨군 때 */ at?: number; /** 181차 이 더미를 만든 판의 기여자들 (파티 나눔: 기여 없는 곁의 파티원은 1할) */ cb?: string[]; x: number; y: number; amount: number; sprite: Graphics; fromVictim: boolean; life: number; notes?: boolean; claimed?: boolean; sid?: number; taking?: boolean; pid?: number; owner?: string; until?: number; tag?: Text; takeT?: number; srv?: boolean; /** 80차: 경비병이 잡은 습격 괴물의 더미 — 아무나 줍고, 이 때까지 아무도 안 주우면 마을 사람이 가져간다 */ npcAt?: number; npcBy?: Walker }
 /** 69차 나눔 더미: 쓰러진 괴물 둘레에 기여한 사람마다 떨어지는 몫 (o = 주인 아이디 · c 돈 / i 물건 · n 노전이면 1) */
-interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 130차: 층주 · 필드 보스의 몫 (잠금 열쇠 · 그 판의 번호) — 이번 주기에 다른 판(채널)의 같은 보스 몫을 받은 이는 줍지 못한다 */ b?: string; k?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1; /** 144차 2-2a: 서버가 떨군 더미 (줍기는 서버에게 묻는다) */ sv?: 1; /** 170차: 도둑맞은 돈을 돌려주는 더미 — 주인만 */ r?: 1 }
+/** 312차 방에 맡긴 더미의 표시 (pub 맡긴 번호 · pubAt 그때 · pubN 몇 번 물었나 · at0 떨어진 때) */
+interface PubDrop { x: number; y: number; life: number; pid?: number; owner?: string; until?: number; sv?: boolean; pub?: number; pubAt?: number; pubN?: number; at0?: number }
+interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 130차: 층주 · 필드 보스의 몫 (잠금 열쇠 · 그 판의 번호) — 이번 주기에 다른 판(채널)의 같은 보스 몫을 받은 이는 줍지 못한다 */ b?: string; k?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1; /** 144차 2-2a: 서버가 떨군 더미 (줍기는 서버에게 묻는다) */ sv?: 1; /** 170차: 도둑맞은 돈을 돌려주는 더미 · 312차: 이것도 3초가 지나면 아무나 */ r?: 1; /** 312차 물건 개수 · 떨어진 지 몇 초 · 남은 초 · 가방에서 버린 것 */ q?: number; a?: number; lf?: number; w?: 1 }
 /** 144차 2-2a: 서버가 몹을 알릴 때의 이름 (net.ts SRV와 같다) */
 const SRV = '~srv';
 /** 303차 불타는 도시 속 한 사람 (그림의 자리 · 방향 · 몸짓 — 몸은 그대로) */
@@ -971,6 +975,8 @@ export interface MobOut {
   event?(ev: Record<string, unknown>): void;
   /** 69차 손님 → 방장: 이 나눔 더미를 줍겠다 */
   lootTake?(id: number, to?: string): void;
+  /** 312차 내가 떨군 돈 · 물건을 방에 맡긴다 (3초 뒤엔 아무나) — 맡길 수 없는 길이면 false */
+  dropPut?(p: Record<string, unknown>): boolean;
   /** 144차 2-2b: 서버 몹에게 하는 일 (구르마 먹이기 · 법관 도발 …) */
   srv?(e: string, p: Record<string, unknown>): void;
   /** 134차 손님 → 방장: 마을 둘레에서 싸움을 걸었다 (방장 기기의 경비병이 나를 본다) */
@@ -1120,6 +1126,11 @@ export interface WorldHooks {
   q308?(w: { q308?: string; kind: string; kwonsa?: boolean; goat?: boolean; fighter?: boolean; bread?: boolean; name: string }, look: boolean, mark: () => void): boolean;
   henTap?(): boolean;
   q308Ev?(ev: string, n?: number): void;
+  /** 312차 시내버스: 세운 버스 곁에 닿았다 · 타고 내렸다 (n 번호 · stop 다음 정류장) */
+  /** 312차 강변의 물결을 살폈다 (k번째) · 할 일의 싸움이 끝났다 */
+  bbRipple?(k: number): void; bbFight?(ev: 'win' | 'run', id: string): void;
+  lootHint?(): void;
+  busHail?(n: number): void; busRide?(n: number | null, next: number, left: number): void;
   /** 308차 조장(정예)을 쓰러뜨렸다 */
   eliteDown?(): void;
   judgeTalk?(): void;
@@ -1275,7 +1286,7 @@ export interface WorldHooks {
   hk?(role: 'ritual' | 'hawker' | 'toys' | 'beggar', name: string): void;
   /** 230차 두바이 지역 사람과 말하기 (상점 · 분양 · 수상택시) */
   dx?(role: DxRole, name: string): void;
-  /** 311차 바바오요 사람 · 카차리의 여인에게 말을 걸었다 */ bb?(role: BbRole | 'dica', name: string, k: number): void; dama?(): void;
+  /** 311차 바바오요 사람 · 카차리의 여인에게 말을 걸었다 */ bb?(role: BbRole | 'dica', name: string, k: number, dead?: boolean): void; dama?(): void;
   /** 230차: 금 장신구(목걸이 · 반지 · 귀걸이)를 하고 있는가 — 두바이 귀금속 절도범이 노린다 */
   wearsGold?(): boolean;
   /** 113차: 타소인을 받은 뒤 한동안 소매치기 · 사채 수금원이 붙지 않는다 */
@@ -6855,6 +6866,269 @@ export class WorldScene {
     B.soup.forEach(([i, j], k) => this.bbPerson('soup', behind(i, j), k, 'sw')); B.fish.forEach(([i, j], k) => this.bbPerson('fishman', behind(i, j), k, 'sw'));
     B.ferry.forEach(([i, j], k) => this.bbPerson('ferry', near(i, j), k, 'sw')); B.carp.forEach(([i, j], k) => this.bbPerson('carp', near(i, j), k, 'sw'));
     this.damaT = 2 + Math.random() * 6;
+    this.setupBuses(B.bus);
+  }
+  // ───────── 312차 시내버스: 번호를 달고 도는 다섯 대 — 누르면 서고, 타고 다닌다 ─────────
+  private buses: { rt: BusRoute; s: number; v: number; hold: number; hail: boolean; parts: Sprite[]; ang: number; night: boolean; q: { x: number; y: number; hx: number; hy: number }; blockT: number; honk: number; bub?: Text; bubT: number; mark?: Graphics; tag?: Text; tagS?: string; want?: boolean; on: boolean; noStop?: number }[] = [];
+  private busTex = new Map<string, { t: Texture; ax: number; ay: number }>();
+  private busWant: WorldScene['buses'][number] | null = null;
+  private busAsked = false;
+  /** 지금 타고 있는 버스 · 내리겠다고 했다 */
+  private busRiding: WorldScene['buses'][number] | null = null;
+  private busOut = false;
+  private busTold = '';
+  private setupBuses(stops: [number, number][]) {
+    if (!this.zone.lanes.length) return;
+    for (const rt of busRoutes(this.zone, [...stops, ...BUS_MORE])) {
+      const parts = [0, 1, 2].map(() => { const s = new Sprite(); s.visible = false; s.eventMode = 'none'; s.scale.set(0.5); this.objects.addChild(s); return s; });
+      const s0 = busSched(rt); this.buses.push({ rt, s: s0, v: 3, hold: 0, hail: false, parts, ang: -1, night: false, q: busOn(rt, s0), blockT: 0, honk: 0, bubT: 0, on: false });
+    }
+  }
+  private busPic(n: number, a: number, p: 0 | 1 | 2, night: boolean) {
+    const k = `${n}:${a}:${p}:${night ? 1 : 0}`; let x = this.busTex.get(k);
+    if (!x) {
+      if (this.busTex.size > 72) { const use = new Set(this.buses.filter((b) => b.on).flatMap((b) => [0, 1, 2].map((q) => `${b.rt.n}:${b.ang}:${q}:${b.night ? 1 : 0}`))); for (const [k2, v] of this.busTex) if (!use.has(k2) && !this.buses.some((b) => b.parts.some((s2) => s2.texture === v.t))) { v.t.destroy(true); this.busTex.delete(k2); } } // 휴대폰의 그림 기억을 아낀다
+      const d = busPart(BUS_LINES.find((l) => l.n === n)!, a, p, night), tx = Texture.from(d.canvas); tx.source.scaleMode = 'linear'; x = { t: tx, ax: d.ax, ay: d.ay }; this.busTex.set(k, x); }
+    return x;
+  }
+  /** 할 일: 이 번호의 버스에 표시를 단다 */
+  busMarks(ns: number[]) { for (const b of this.buses) b.want = ns.includes(b.rt.n); }
+  busAtN(n: number): [number, number] | null { const b = this.buses.find((x) => x.rt.n === n); return b ? [b.q.x, b.q.y] : null; }
+  get onBus(): number | null { return this.busRiding?.rt.n ?? null; }
+  /** 버스에서 가장 가까운 옆구리까지의 거리 */
+  private busDist(b: WorldScene['buses'][number], x: number, y: number) { const dx = x - b.q.x, dy = y - b.q.y, u = Math.max(-BUS_L / 2, Math.min(BUS_L / 2, dx * b.q.hx + dy * b.q.hy)); return Math.hypot(dx - b.q.hx * u, dy - b.q.hy * u); }
+  private busTap(gx: number, gy: number) {
+    let best: WorldScene['buses'][number] | null = null, bz = -1e9;
+    for (const b of this.buses) {
+      if (!b.on || b === this.busRiding) continue;
+      if (b.parts.some((s) => { if (!s.visible) return false; const r = s.getBounds(), w = r.maxX - r.minX, h = r.maxY - r.minY; return gx >= r.minX + w * 0.24 && gx <= r.maxX - w * 0.24 && gy >= r.minY + h * 0.2 && gy <= r.maxY - h * 0.26; }) && b.q.x + b.q.y > bz) { best = b; bz = b.q.x + b.q.y; }
+    }
+    return best;
+  }
+  /** 버스를 세운다 → 문 쪽(오른쪽) 길가로 걸어간다 */
+  private busHail(b: WorldScene['buses'][number]) {
+    const X = X312[lang()].bus, pick = (l: readonly string[]) => l[Math.floor(Math.random() * l.length)];
+    if (this.fighting) { this.bubble(this.player, X.noFight); return; }
+    if (this.busWant && this.busWant !== b) this.busGo(this.busWant, false);
+    b.hail = true; b.hold = 30; this.busWant = b; this.busAsked = false; this.busBub(b, pick(X.stopOk)); sfx.horn(this.spotOf({ x: b.q.x, y: b.q.y } as Walker)); this.cancelActs();
+    if (this.busDist(b, this.player.x, this.player.y) < 2) return;
+    const c = this.busSide(b, 1.9 + b.v * 0.5); // 멈출 때까지 조금 더 간다
+    if (c && this.walkTo(c[0], c[1])) this.rippleAt(c[0], c[1]);
+  }
+  /** 버스 옆 길가의 칸 (오른쪽 문 앞이 먼저) */
+  private busSide(b: WorldScene['buses'][number], fwd = 1.6): [number, number] | null {
+    const { x, y, hx, hy } = b.q;
+    for (const side of [1, -1]) for (const f of [fwd, fwd - 1, fwd - 2.2, fwd + 1]) for (const r of [1.35, 1.9, 2.5]) { const i = Math.floor(x + hx * f - hy * r * side), j = Math.floor(y + hy * f + hx * r * side); if (walkable(this.zone, i, j) && tileAt(this.zone, i, j) !== 'road') return [i, j]; }
+    return this.nearestWalkable(Math.floor(x - hy * 2), Math.floor(y + hx * 2));
+  }
+  private busBub(b: WorldScene['buses'][number], s: string) { b.bub?.destroy(); b.bub = this.talkText(s, 13); b.bub.anchor.set(0.5); b.bubT = Math.min(4.6, 1.8 + s.length * 0.06); }
+  busSay(n: number, s: string) { const b = this.buses.find((x) => x.rt.n === n); if (b) this.busBub(b, s); }
+  /** 보낸다 */
+  private busGo(b: WorldScene['buses'][number], quiet = true) { b.hail = false; b.hold = 0; if (this.busWant === b) { this.busWant = null; this.busAsked = false; } if (!quiet && b.on) { const l = X312[lang()].bus.bye; this.busBub(b, l[Math.floor(Math.random() * l.length)]); } }
+  busRelease(n: number, quiet = false) { const b = this.buses.find((x) => x.rt.n === n); if (b) this.busGo(b, quiet); }
+  busBoard(n: number): boolean {
+    const b = this.buses.find((x) => x.rt.n === n), p = this.player; if (!b || this.dead || this.riding || this.busDist(b, p.x, p.y) > 5) return false;
+    this.cancelActs(); p.path = []; p.target = null; p.act = null; p.cloak = true;
+    this.riding = { k: -1, att: 'bus', t: 0, t0: performance.now(), T: 1e9, back: [p.x, p.y] }; this.busRiding = b; this.busOut = false; this.busTold = ''; this.busGo(b); b.hold = 0.9; sfx.thud(this.spotOf(p));
+    for (const w of this.walkers) if (w.target === p) { w.target = null; w.path = []; w.wait = 2; } // 쫓던 사람들은 버스 뒤에 남는다
+    return true;
+  }
+  /** 내리겠다고 벨을 눌렀다 */
+  busRing() { if (!this.busRiding || this.busOut) return; this.busOut = true; sfx.chime(); }
+  private busLeave() {
+    const b = this.busRiding, p = this.player; if (!b) return;
+    const at = this.busSide(b, 1.6); if (at) { p.x = at[0] + 0.5; p.y = at[1] + 0.5; }
+    p.cloak = false; p.path = []; p.dir = dirFromTile(-b.q.hy, b.q.hx, p.dir); this.riding = null; this.busRiding = null; this.busOut = false; b.hold = 1.2; this.hooks.busRide?.(null, -1, 0);
+    const l = X312[lang()].bus.off; this.bubble(p, l[Math.floor(Math.random() * l.length)]);
+  }
+  private updateBuses(dt: number) {
+    const p = this.player, now = Date.now(), night = this.night === 1, X = X312[lang()].bus, z = this.zoom;
+    const vx0 = -this.camera.x / z - 170, vy0 = -this.camera.y / z - 160, vx1 = vx0 + this.app.screen.width / z + 340, vy1 = vy0 + this.app.screen.height / z + 330;
+    for (const [k, b] of this.buses.entries()) {
+      const rt = b.rt, me = b === this.busRiding; let lag = busSched(rt, now) - b.s; if (lag > rt.len / 2) lag -= rt.len; if (lag < -rt.len / 2) lag += rt.len;
+      const { x, y, hx, hy } = b.q;
+      // ── 얼마나 빨리: 시계보다 늦으면 조금 서두르고, 빠르면 느긋하게 ──
+      let want = busSpeed(rt, b.s) * (lag > 0.4 ? 1 + Math.min(0.55, lag * 0.07) : lag < -0.4 ? Math.max(0.25, 1 + lag * 0.12) : 1), stop = false;
+      const st = rt.stops.find((q) => { let d = q.s - b.s; if (d < -rt.len / 2) d += rt.len; return d >= -0.05 && d < 0.5; });
+      if (st && b.noStop !== st.k && lag < 0.35) stop = true; else if (!st) b.noStop = undefined; else if (st && lag >= 0.35) b.noStop = st.k; // 정류장: 떠날 때가 될 때까지
+      if (b.hold > 0) { b.hold -= dt; stop = true; if (b.hold <= 0 && b.hail) { this.busGo(b, false); } }
+      if (me && this.busOut) stop = true;
+      // ── 앞을 본다: 사람 앞에서는 꼭 선다 (버스는 사람을 치지 않는다) ──
+      let ahead: Walker | null = null;
+      if (b.on) for (const w of this.walkers) {
+        if (w.down > 0 || w.cloak || w.sprite.destroyed) continue; const dx = w.x - x, dy = w.y - y, u = dx * hx + dy * hy, v = Math.abs(dx * -hy + dy * hx);
+        if (v < 0.95 && u > 0 && u < BUS_L / 2 + 1.5) { if (!ahead || w.isPlayer) ahead = w; }
+      }
+      if (ahead) {
+        b.blockT += dt; stop = stop || ahead.isPlayer || b.blockT < 0.8; if (!stop) want = Math.min(want, 1.1);
+        if (b.honk <= 0 && b.blockT > 0.5) { b.honk = 3.4; sfx.horn(this.spotOf({ x, y } as Walker), b.blockT > 4); if (ahead.isPlayer || Math.random() < 0.4) this.busBub(b, X.honk[Math.floor(Math.random() * X.honk.length)]); }
+        if (!ahead.isPlayer ? b.blockT > 0.8 : b.blockT > 7) this.busAside(ahead, b); // 비켜 주지 않으면 사람이 옆으로 비켜선다 (자동으로 세워 둔 몸도 길을 막지 않게)
+      } else b.blockT = 0;
+      b.honk -= dt;
+      for (const [m, o] of this.buses.entries()) { // 앞의 버스
+        if (o === b) continue; const dx = o.q.x - x, dy = o.q.y - y; if (Math.abs(dx) + Math.abs(dy) > 10) continue;
+        const u = dx * hx + dy * hy, v = Math.abs(dx * -hy + dy * hx), same = o.q.hx * hx + o.q.hy * hy > 0.6;
+        if (same ? v < 1.4 && u < BUS_L + 1 && (u > 0.4 || (u > -0.4 && m < k)) : m < k && u > 0 && u < 4.6 && v < 3.4) { if (!me || same) stop = true; }
+      }
+      b.v = stop ? Math.max(0, b.v - 9 * dt) : b.v < want ? Math.min(want, b.v + 3.2 * dt) : Math.max(want, b.v - 5 * dt);
+      b.s = (b.s + b.v * dt) % rt.len; if (!b.on && !me && !b.hail && Math.abs(lag) > 5) b.s = busSched(rt, now); // 보이지 않는 동안 늦은 것은 곧바로 제자리로
+      b.q = busOn(rt, b.s);
+      // ── 그림 ──
+      const [cx, cy] = iso(b.q.x, b.q.y), on = me || (cx > vx0 && cx < vx1 && cy > vy0 && cy < vy1), a = busAng(b.q.hx, b.q.hy), [ax, ay] = busDir(a);
+      b.on = on;
+      b.parts.forEach((s, pi) => {
+        s.visible = on; if (!on) return;
+        if (b.ang !== a || b.night !== night || s.texture === Texture.EMPTY) { const t2 = this.busPic(rt.n, a, pi as 0 | 1 | 2, night); s.texture = t2.t; s.anchor.set(t2.ax, t2.ay); }
+        const o = (1 - pi) * (BUS_L / 3), px = b.q.x + ax * o, py = b.q.y + ay * o, [sx, sy] = iso(px, py); s.position.set(sx, sy + (b.v > 0.5 ? Math.sin(this.time * 17 + pi) * 0.35 : 0)); s.zIndex = px + py + 0.35 + (Math.abs(ax + ay) < 0.05 ? (2 - pi) * 0.001 : 0);
+      });
+      if (on) { b.ang = a; b.night = night; }
+      if (b.want && on) { // 할 일의 버스: 지붕 위의 봉투
+        const m = b.mark ??= (() => { const g = new Graphics(); g.roundRect(-11, -8, 22, 15, 2).fill(0xf6e7bd).stroke({ color: 0x7a5a20, width: 1.4 }); g.moveTo(-10, -7).lineTo(0, 1).lineTo(10, -7).stroke({ color: 0x7a5a20, width: 1.4 }); g.moveTo(-4, 10).lineTo(0, 15).lineTo(4, 10).closePath().fill(0xf6e7bd); g.eventMode = 'none'; this.objects.addChild(g); return g; })();
+        m.visible = true; m.position.set(cx, cy - 92 + Math.sin(this.time * 3) * 3); m.zIndex = 99998;
+      } else if (b.mark) b.mark.visible = false;
+      const who = on ? this.walkers.filter((w) => w.kind === 'remote' && w.rpos?.bu === rt.n && !w.lingerT).map((w) => this.ownerName(w.rid!)).filter(Boolean).slice(0, 3).join(' · ') : ''; // 타고 있는 다른 사람의 이름
+      if (who !== (b.tagS ?? '')) { b.tagS = who; b.tag?.destroy(); b.tag = undefined; if (who) { b.tag = new Text({ text: who, style: { fontFamily: 'system-ui, sans-serif', fontSize: 11, fontWeight: '700', fill: '#fff4d8', stroke: { color: '#14100c', width: 3 } } }); b.tag.anchor.set(0.5, 1); b.tag.zIndex = 99998; this.objects.addChild(b.tag); } }
+      if (b.tag) { b.tag.visible = on; b.tag.position.set(cx, cy - 74); }
+      if (b.bub) { b.bubT -= dt; b.bub.visible = on; b.bub.position.set(cx, cy - 96); b.bub.zIndex = 99999; if (b.bubT <= 0) { b.bub.destroy(); b.bub = undefined; } }
+      if (me) { // 나를 데려간다 (화면은 버스를 따라간다)
+        p.x = b.q.x; p.y = b.q.y; p.path = []; p.target = null; p.act = null;
+        if (this.busOut && b.v < 0.2) { this.busLeave(); continue; }
+        const nx = rt.stops.map((q) => ({ k: q.k, d: ((q.s - b.s + rt.len) % rt.len) })).filter((q) => q.d > 0.6).sort((m, n) => m.d - n.d)[0], tell = `${nx?.k}:${Math.round((nx?.d ?? 0) / 10)}:${this.busOut}`;
+        if (tell !== this.busTold) { this.busTold = tell; this.hooks.busRide?.(rt.n, nx?.k ?? -1, Math.round(nx?.d ?? 0)); }
+      }
+    }
+    const w = this.busWant;
+    if (w) { const d = this.busDist(w, p.x, p.y); if (!this.busAsked && d < 2.7 && w.v < 0.3 && !this.dead) { this.busAsked = true; p.path = []; p.dir = dirFromTile(w.q.x - p.x, w.q.y - p.y, p.dir); w.hold = 60; this.hooks.busHail?.(w.rt.n); } else if (d > 18 || this.fighting) this.busGo(w, false); else if (!this.busAsked && w.v < 0.3 && !p.path.length && d < 9) { const c = this.busSide(w); if (c) this.walkTo(c[0], c[1]); } }
+  }
+  /** 길을 막은 사람이 옆으로 비켜선다 */
+  private busAside(w: Walker, b: WorldScene['buses'][number]) {
+    const { x, y, hx, hy } = b.q, v = (w.x - x) * -hy + (w.y - y) * hx, side = v >= 0 ? 1 : -1, u = (w.x - x) * hx + (w.y - y) * hy;
+    for (const s of [side, -side]) for (const r of [1.4, 1.9, 2.4]) { const nx = x + hx * u - hy * r * s, ny = y + hy * u + hx * r * s; if (walkable(this.zone, Math.floor(nx), Math.floor(ny))) { if (w.isPlayer) { w.path = [[Math.floor(nx), Math.floor(ny)]]; } else { const q = 0.1; w.x += (nx - w.x) * q; w.y += (ny - w.y) * q; } return; } } // 가던 길은 그대로 둔다 (지우면 길가에 사람이 쌓인다)
+  }
+  // ───────── 312차 할 일 15 · 16의 몸들 (나만의 것): 수금원 · 지부장 · 목수 · 강변의 물결 ─────────
+  /** 이미 총에 맞아 누운 차장 (몇 번째) · 사라진 목수 */
+  private busDead = -1;
+  bbInit = false;
+  private carpGone = false;
+  /** 들어올 때 · 일이 끝났을 때 main이 알려 준다: 누운 차장 · 비어 있는 정류장 · 사라진 목수 */
+  bbState(dead: number, gone: number, carp: boolean) {
+    this.busDead = dead;
+    for (const w of [...this.bbPeople]) {
+      if (w.sprite.destroyed) continue;
+      if (w.bb === 'busman' && w.bbK === gone) { this.bbPeople.splice(this.bbPeople.indexOf(w), 1); this.removeWalker(w); }
+      else if (w.bb === 'busman' && w.bbK === dead && w.down <= 0) this.bbShoot(w);
+      else if (w.bb === 'carp' && carp) { this.bbPeople.splice(this.bbPeople.indexOf(w), 1); this.removeWalker(w); }
+    }
+    this.carpGone = carp;
+  }
+  bbDeadAt(): boolean { const w = this.bbPeople.find((x) => x.bb === 'busman' && x.bbK === this.busDead); return !!w && !w.sprite.destroyed && Math.hypot(w.x - this.player.x, w.y - this.player.y) < 7; }
+  private bbShoot(w: Walker) { w.path = []; w.wait = 1e9; w.bubble?.destroy(); w.bubble = undefined; w.act = { anim: 'fall', t: 0 }; w.down = 1e9; w.hp = 1; this.splat(w, 22); const [x, y] = iso(w.x, w.y), g = new Graphics(); g.ellipse(0, 0, 25, 11).fill({ color: 0x5a0e0c, alpha: 0.72 }).ellipse(7, 3, 15, 6).fill({ color: 0x7a1612, alpha: 0.7 }).ellipse(-19, 6, 6, 2.6).fill({ color: 0x5a0e0c, alpha: 0.6 }); g.position.set(x, y); g.zIndex = -4e5; g.eventMode = 'none'; this.objects.addChild(g); }
+  /** 먼 데서 난 총소리 둘 */
+  farShots() { const s = sfx.spot(Math.random() < 0.5 ? 620 : -620, -240); sfx.gunshot(s); setTimeout(() => sfx.gunshot(s), 520); }
+  private bbFoes(): Walker[] { return this.walkers.filter((w) => (w.q308 === 'bcob' || w.q308 === 'bjefe' || w.q308 === 'bcarp') && !w.sprite.destroyed); }
+  get bbFoeOn() { return this.bbFoes().some((w) => w.down <= 0); }
+  /** 걸어온다: 화면 밖에서 와서 내 앞에 선다 → 다 오면 then (목수가 지부장을 데려올 땐 둘이 함께) */
+  bbCome(ids: ('bcob' | 'bjefe' | 'bcarp')[], then: () => void) {
+    const X = X311[lang()], from = this.qSpot(10) ?? this.qSpot(4); if (!from) { then(); return; }
+    ids.forEach((id, k) => {
+      let w = this.qW(id);
+      if (!w) {
+        const gang = id === 'bcob' ? 'cobrador' as const : id === 'bjefe' ? 'jefe' as const : undefined, at = k ? this.nearestWalkable(from[0] + 1, from[1] + 1) ?? from : from;
+        const lk = id === 'bcarp' ? this.bbLookOf('carp') : { look: this.npcLookNew('thug', undefined, gang), armor: [] as string[] };
+        this.prioDress = true; w = this.makeWalker(lk.look, at[0], at[1], 'soul', null, lk.armor); this.prioDress = false;
+        w.q308 = id; w.title = X.names[id === 'bcob' ? 'cobrador' : id === 'bjefe' ? 'jefe' : 'carp']; w.maxHp = w.hp = 99999; w.home = [at[0], at[1]]; this.walkers.push(w);
+      }
+      w.speed = 1.5; w.wait = 0; w.path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(this.player.x), Math.floor(this.player.y))?.slice(0, -1) ?? [];
+    });
+    this.qCome = { w: this.qW(ids[0])!, then, t: 0, r: 1.9 };
+  }
+  bbSay(id: string, line: string) { this.qSay(id, line); }
+  /** 총을 뽑는다 — 이제 싸움이다 */
+  bbDraw(ids: ('bcob' | 'bjefe' | 'bcarp')[]) {
+    const p = this.player;
+    for (const id of ids) {
+      const w = this.qW(id); if (!w) continue; const gang = id === 'bcob' ? 'cobrador' as const : id === 'bjefe' ? 'jefe' as const : 'cobrador' as const;
+      w.kind = 'thug'; const arm = id === 'bjefe' ? 'smg' : 'pistol'; this.dress(w, w.look, arm, w.armor ?? []); w.weapon = arm; const keep = w.title; this.makeGang(w, gang); w.title = keep; w.q308 = id; w.duel = true; w.target = p; w.firstBy = w; w.path = []; w.wait = 0; w.repathT = 0; w.atkT = 0.9; w.stalk = 0;
+      this.burst(w.x, w.y, 0xd8c8a0, 8);
+    }
+    this.bbRunT = 0; sfx.thud(this.spotOf(p));
+  }
+  private bbRunT = 0;
+  /** 볼일을 마치고 돌아간다 (몇 걸음 걷다 사라진다) */
+  bbLeave(ids: string[]) {
+    for (const id of ids) {
+      const w = this.qW(id); if (!w) continue; w.q308 = 'bbout'; w.speed = 1.2; w.wait = 0; w.target = null; const to = this.qSpot(11, w); if (to) w.path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]) ?? [];
+      let a = 1.7; const iv = setInterval(() => { if (w.sprite.destroyed || this.objects.destroyed) { clearInterval(iv); return; } a -= 0.05; w.sprite.alpha = Math.max(0, Math.min(1, a)); if (a <= 0) { clearInterval(iv); this.removeWalker(w); } }, 110);
+    }
+  }
+  /** 쓰러뜨렸다 (knockDown이 부른다) */
+  private bbDown(w: Walker) {
+    const id = w.q308!; w.duel = false; w.target = null; w.down = 1e9; if (this.player.target === w) this.player.target = null;
+    if (id === 'bjefe') this.hooks.bbFight?.('win', 'jefeDown');
+    if (this.bbFoeOn) return;
+    this.hooks.bbFight?.('win', id === 'bcob' ? 'bcob' : 'sack');
+    for (const f of this.bbFoes()) { let a = 3.4; const iv = setInterval(() => { if (f.sprite.destroyed || this.objects.destroyed) { clearInterval(iv); return; } a -= 0.05; f.sprite.alpha = Math.max(0, Math.min(1, a)); if (a <= 0) { clearInterval(iv); this.removeWalker(f); } }, 110); f.q308 = 'bbout'; }
+  }
+  /** 떨군 돈 (지부장의 50달러) */
+  bbCash(x: number, y: number, amount: number) { this.dropCoin(x, y, amount, false); }
+  bbFoeAt(id: string): [number, number] | null { const w = this.qW(id); return w ? [w.x, w.y] : null; }
+  private bbFightTick(dt: number) {
+    const f = this.bbFoes().filter((w) => w.duel && w.down <= 0); if (!f.length) return; const p = this.player;
+    if (this.dead) return;
+    const far = f.every((w) => Math.hypot(w.x - p.x, w.y - p.y) > 24) || !!this.riding; // 버스를 타고 달아났다
+    this.bbRunT = far ? this.bbRunT + dt : 0;
+    if (this.bbRunT > 2.5) { const id = f[0].q308 === 'bcob' ? 'bcob' : 'sack'; for (const w of this.bbFoes()) this.removeWalker(w); this.bbRunT = 0; this.hooks.bbFight?.('run', id); return; }
+    for (const w of f) if (!w.target) { w.target = p; w.repathT = 0; }
+  }
+  // ── 강변의 물결 ──
+  private ripples: { k: number; x: number; y: number; at: [number, number]; g: Graphics; ph: number }[] = [];
+  private ripWant: { k: number; t: number } | null = null;
+  /** 물결이 일 만한 자리: 걸어서 닿는 물가 칸 · 그 앞의 물 (배 · 집 · 난간 끝은 피한다) → [물 x, 물 y, 땅 i, 땅 j] */
+  ripSpots(n: number, seed: number, far?: [number, number]): [number, number, number, number][] {
+    const z = this.zone, B = z.baba, e = z.edges, out: [number, number, number, number][] = []; if (!B || !e) return out;
+    let h = (seed >>> 0) || 1; const rnd = () => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9) >>> 0; return h / 4294967296; };
+    const busy: number[][] = [...z.props.filter((q) => ['ecboat', 'echouse'].includes(String(q.kind))).map((q) => [q.i, q.j]), ...B.fishers, ...B.ferry];
+    for (let q = 0; q < 900 && out.length < n; q++) {
+      const i = Math.floor(e.i0 + 4 + rnd() * (e.i1 - e.i0 - 8)); let j = -1;
+      for (let y = Math.max(e.j0, 96); y < e.j1 - 3; y++) if (walkable(z, i, y) && tileAt(z, i, y + 1) === 'water' && tileAt(z, i, y + 2) === 'water') { j = y; break; }
+      if (j < 0) for (let y = Math.max(e.j0, 96); y < e.j1 - 4; y++) if (walkable(z, i, y) && !walkable(z, i, y + 1) && tileAt(z, i, y + 2) === 'water' && tileAt(z, i, y + 3) === 'water') { j = y; break; } // 난간 너머
+      if (j < 0) continue; let wy = j + 1; while (tileAt(z, i, wy) !== 'water') wy++;
+      const x = i + 0.5, y = wy + 1.05;
+      if (out.some((o) => Math.hypot(o[0] - x, o[1] - y) < 13) || busy.some((b) => Math.hypot(b[0] - x, b[1] - y) < 4.6) || (far && Math.hypot(far[0] - x, far[1] - y) < 42)) continue;
+      if (!findPath(z, i, j, z.door.i, z.door.j)) continue;
+      out.push([x, y, i, j]);
+    }
+    return out;
+  }
+  ripSet(list: { k: number; x: number; y: number; i: number; j: number }[]) {
+    for (const r of [...this.ripples]) if (!list.some((q) => q.k === r.k)) { r.g.destroy(); this.ripples.splice(this.ripples.indexOf(r), 1); }
+    for (const q of list) if (!this.ripples.some((r) => r.k === q.k)) { const g = new Graphics(); g.eventMode = 'none'; const [x, y] = iso(q.x, q.y); g.position.set(x, y); g.zIndex = -3e5; this.objects.addChild(g); this.ripples.push({ k: q.k, x: q.x, y: q.y, at: [q.i, q.j], g, ph: Math.random() * 6 }); }
+  }
+  ripAt(k: number): [number, number] | null { const r = this.ripples.find((q) => q.k === k); return r ? r.at : null; }
+  private ripTap(gx: number, gy: number): boolean {
+    if (!this.ripples.length) return false; const { wx, wy } = this.toWorld(gx, gy), pad = this.touchTap ? 1.35 : 1.1;
+    const r = this.ripples.find((q) => Math.abs(wx - q.g.x) < 34 * pad && Math.abs(wy - q.g.y) < 22 * pad); if (!r) return false;
+    if (this.fighting) { this.hooks.notice(X312[lang()].sack.busy); return true; }
+    this.cancelActs(); this.ripWant = { k: r.k, t: -1 };
+    if (Math.hypot(this.player.x - r.at[0] - 0.5, this.player.y - r.at[1] - 0.5) > 0.9) { if (!this.walkTo(r.at[0], r.at[1])) this.ripWant = null; else this.rippleAt(r.at[0], r.at[1]); }
+    return true;
+  }
+  private updateRipples(dt: number) {
+    const p = this.player, w = this.ripWant;
+    for (const r of this.ripples) {
+      if (Math.abs(r.x - p.x) + Math.abs(r.y - p.y) > 44) { r.g.visible = false; continue; }
+      r.g.visible = true; r.ph += dt; r.g.clear();
+      for (let n = 0; n < 3; n++) { const u = ((r.ph * 0.42 + n / 3) % 1), R = 7 + u * 33; r.g.ellipse(0, 0, R, R * 0.46).stroke({ color: 0xfaf0d2, width: 2.3, alpha: (1 - u) * 0.95 }); }
+      const a = r.ph * 2.1; for (let n = 0; n < 7; n++) { const t2 = a + n * 0.9, q = 4 + n * 1.7; r.g.circle(Math.cos(t2) * q, Math.sin(t2) * q * 0.46, 1.1).fill({ color: 0xfff6dc, alpha: 0.75 }); } // 도는 거품
+      r.g.ellipse(0, 1, 7, 3).fill({ color: 0x3a2c1c, alpha: 0.55 });
+      if (w?.k === r.k && w.t < 0 && !p.path.length) { if (Math.hypot(p.x - r.at[0] - 0.5, p.y - r.at[1] - 0.5) < 1.2) { w.t = 0; p.dir = dirFromTile(r.x - p.x, r.y - p.y, p.dir); this.bubble(p, X312[lang()].sack.search); } else this.ripWant = null; }
+    }
+    if (!w || w.t < 0) return;
+    if (p.path.length || p.target || this.dead) { this.ripWant = null; return; }
+    const r = this.ripples.find((q) => q.k === w.k); if (!r) { this.ripWant = null; return; }
+    w.t += dt;
+    if (Math.random() < dt * 14) for (let n = 0; n < 3; n++) this.sparks.push({ x: r.g.x + (Math.random() - 0.5) * 20, y: r.g.y - 2, vx: (Math.random() - 0.5) * 30, vy: -26 - Math.random() * 26, t: 0.42, col: n % 2 ? 0xd8c8a0 : 0xf6eeda });
+    if (w.t > 1.9) { this.ripWant = null; this.burst(r.x, r.y, 0xd8c8a0, 14); this.hooks.bbRipple?.(r.k); }
   }
   /** 어부에게 가는 길 (할 일) */
   bbSpot(role: BbRole | 'dica'): [number, number] | null { const w = this.bbPeople.find((x) => x.bb === role && !x.sprite.destroyed); return w ? [Math.floor(w.x), Math.floor(w.y)] : null; }
@@ -6910,6 +7184,7 @@ export class WorldScene {
     let a = 1; const iv = setInterval(() => { if (w.sprite.destroyed || this.objects.destroyed) { clearInterval(iv); return; } a -= 0.045; w.sprite.alpha = Math.max(0, a); if (a <= 0) { clearInterval(iv); this.burst(w.x, w.y, 0xfff2d0, 12); this.removeWalker(w); } }, 120);
   }
   private updateBaba(dt: number) {
+    this.bbFightTick(dt); if (this.ripples.length) this.updateRipples(dt); // 312차
     const p = this.player, X = X311[lang()], d = this.dama;
     if (!d) { if ((this.damaT -= dt) <= 0 && !this.dead) { this.damaT = 20; if (!this.qHas('dama')) this.damaCome(); } }
     else if (d.w.sprite.destroyed) { this.dama = null; this.damaT = 20; }
@@ -6922,7 +7197,7 @@ export class WorldScene {
     if ((this.bbTalkT -= dt) > 0) return;
     this.bbTalkT = 2.4;
     for (const w of [...this.bbPeople].sort(() => Math.random() - 0.5)) {
-      if (w.sprite.destroyed || w.bubble || Math.hypot(p.x - w.x, p.y - w.y) > 9 || Math.random() > 0.34) continue;
+      if (w.sprite.destroyed || w.down > 0 || w.bubble || Math.hypot(p.x - w.x, p.y - w.y) > 9 || Math.random() > 0.34) continue;
       const role = w.bb === 'dica' ? 'fisher' : w.bb!;
       this.bubble(w, this.lineOf(w, Math.random() < 0.18 ? BB_NATIVE : X.mutter[role]));
       break;
@@ -7101,7 +7376,7 @@ export class WorldScene {
   qFreeze(on: boolean) { this.cutscene = on; if (on) { this.cancelActs(); this.player.path = []; this.player.target = null; } }
   private thinkQ(w: Walker, moving: boolean, dt: number) {
     const X = Q308T[lang()], p = this.player, d = Math.hypot(p.x - w.x, p.y - w.y);
-    if (w.q308 === 'cust' || w.q308 === 'dump' || w.q308 === 'lion' || w.q308 === 'om' || w.q308 === 'kwrun' || w.q308 === 'chase' || this.qCome?.w === w || this.kwF?.w === w) return;
+    if (w.q308 === 'cust' || w.q308 === 'dump' || w.q308 === 'lion' || w.q308 === 'om' || w.q308 === 'kwrun' || w.q308 === 'chase' || w.q308 === 'bbout' || w.q308 === 'bcob' || w.q308 === 'bjefe' || w.q308 === 'bcarp' || this.qCome?.w === w || this.kwF?.w === w) return;
     if (w.q308 === 'pet') {
       if (w.flee > 0) { w.flee -= dt; if (w.flee <= 0) w.speed = 1.05; return; }
       if (d < 2.6) { w.path = []; this.qFace(w); w.wait = 1.5; return; } // 눈이 마주치면 앉는다
@@ -8985,7 +9260,7 @@ export class WorldScene {
     const id = Number(ev.id) || 0;
     const m = this.mirrors.get(id);
     // 69차 나눔: 방장이 떨군 더미 · 누가 주웠다 · 내 몫의 경험치 · 결계 방어 보상
-    if (ev.e === 'lp' && Array.isArray(ev.l)) { const l = (ev.l as Record<string, unknown>[]).map((q) => ({ id: Number(q.id), x: Number(q.x) / 100, y: Number(q.y) / 100, o: String(q.o ?? ''), c: q.c ? Math.max(0, Math.min(1e7, Number(q.c))) : undefined, n: Number(q.n) ? 1 : 0, i: typeof q.i === 'string' ? q.i : undefined, ...(q.s ? { s: 1 as const } : {}), ...(q.r ? { r: 1 as const } : {}), ...(q.sv && this.srvFrom(host) ? { sv: 1 as const } : {}), ...(typeof q.b === 'string' ? { b: q.b.slice(0, 40), k: String(q.k ?? '').slice(0, 60) } : {}) })).filter((q) => Number.isFinite(q.id) && Number.isFinite(q.x) && (q.c || (q.i && ITEMS.some((it) => it.key === q.i)))); this.placePiles(l, Math.max(30, Math.min(900, Number(ev.life) || 180))); return; }
+    if (ev.e === 'lp' && Array.isArray(ev.l)) { this.placePiles(this.pileSpecs(ev.l, this.srvFrom(host)), Math.max(30, Math.min(900, Number(ev.life) || 180))); return; }
     if (ev.e === 'lt') { this.lootTaken(Number(ev.id), String(ev.by ?? '')); return; }
     if (ev.e === 'say' && this.srvFrom(host)) { this.srvSay(m, String(ev.k ?? ''), ev); return; } // 144차 4-2: 서버 몹의 한마디
     if (this.srvFrom(host) && ev.e === 'lgo') { this.lowerGateSet(Number(ev.u) || 0, true); return; } // 221차: 아래층 층주가 쓰러져 문이 열렸다 — 이 층의 내려가는 길
@@ -15079,7 +15354,7 @@ export class WorldScene {
     box.position.set(sx, sy);
     box.zIndex = cx + cy - 0.35;
     this.objects.addChild(box);
-    this.loots.push({ x: cx, y: cy, key, sprite: box, life });
+    this.loots.push({ x: cx, y: cy, key, sprite: box, life, at0: this.time } as WorldScene['loots'][number]);
   }
   /** 44차: 가방에서 버린 물건은 발치에 떨어져 보인다. 아무도 안 주우면 2~3분 뒤 둘레의 누군가(행인 · 영혼 · 불량배)가 와서 주워 간다 */
   dropDiscard(key: string, n: number) {
@@ -15093,8 +15368,9 @@ export class WorldScene {
       this.henEgg = l; // 200차 모이가 먹으러 온다
       if (this.time - this.henAte < 60 && this.time - this.henFullSaid > 8) { this.henFullSaid = this.time; const F = X212[lang()].henFull; this.later(1.2, () => this.hooks.notice(F[Math.floor(Math.random() * F.length)])); } // 212차: 1분에 하나 — 방금 먹었으면 힐끗 보고 만다
     }
-    if (n > 1) { const tag = new Text({ text: `×${n}`, style: { fontFamily: 'sans-serif', fontSize: 9, fill: 0xffffff, stroke: { color: 0x000000, width: 3 }, fontWeight: '700' } }); tag.anchor.set(0, 1); tag.position.set(5, -2); l.sprite.addChild(tag); }
+    this.qtyTag(l);
   }
+  private qtyTag(l: { n?: number; sprite: Container }) { if ((l.n ?? 1) < 2) return; const tag = new Text({ text: `×${l.n}`, style: { fontFamily: 'sans-serif', fontSize: 9, fill: 0xffffff, stroke: { color: 0x000000, width: 3 }, fontWeight: '700' } }); tag.anchor.set(0, 1); tag.position.set(5, -2); l.sprite.addChild(tag); }
   /** 주워 가러 온 이: 물건에 닿으면 집어 들고 한마디 */
   private thinkClaim(w: Walker, moving: boolean): boolean {
     const l = this.loots.find((x) => x.claimer === w);
@@ -15142,6 +15418,7 @@ export class WorldScene {
         if (!l.taking) { l.taking = true; const sid = l.sid; void this.hooks.dropTake?.(sid).then((r) => { const k2 = this.loots.indexOf(l); if (r?.ok) { this.hooks.loot(l.key, l.n ?? 1); const it = ITEMS.find((q) => q.key === l.key); if (it) this.float(this.player, `+ ${it.name[lang()]}${(l.n ?? 1) > 1 ? ` ×${l.n}` : ''}`, '#ffd27a'); } else this.float(this.player, t().dropTaken, '#c8c0b0'); if (k2 >= 0) { l.sprite.destroy({ children: true }); this.loots.splice(k2, 1); } }); }
         continue;
       }
+      if (close) this.pubPicked(l); // 312차
       if (close && l.past) this.hooks.pastFound?.(l.key); // 54차
       if (close) this.creditLoot(l.key, l.n ?? 1, !l.discard && !l.death && !l.past); // 69차: 괴물이 떨군 물건이면 파티 주사위
       // 53차: 천국 쓰레기장 둘레에 버리면 쓰레기장 천사가 곧 한숨을 쉬며 주워 간다
@@ -19154,7 +19431,7 @@ export class WorldScene {
   private laneNext = new Map<Lane, Lane>();
   private lanePrev = new Map<Lane, Lane>();
   private carLanes(): Lane[] {
-    const L = this.zone.lanes, z = this.zone, e = z.edges, i0e = e?.i0 ?? 0, i1e = e?.i1 ?? z.W, T = 8;
+    const L = this.zone.baba ? this.zone.lanes.filter((l) => l.j < 43) : this.zone.lanes /* 312차 바바오요: 큰길 남쪽 줄은 시내버스의 것 */, z = this.zone, e = z.edges, i0e = e?.i0 ?? 0, i1e = e?.i1 ?? z.W, T = 8;
     this.laneNext.clear(); this.lanePrev.clear();
     const link = (l: Lane, fwd: boolean): Lane | null => {
       let best: Lane | null = null, bs = 1e9;
@@ -19338,6 +19615,7 @@ export class WorldScene {
       t: end ? [end[0] + 0.5, end[1] + 0.5] : undefined,
       v: end ? Math.round(this.moveSpeed(p) * 10) / 10 : undefined, // 132차: 무게 · 가시밭 · 물가 · 활 당김까지 든 실제 빠르기 (예전엔 기본 빠르기만 보내 남의 화면에서 앞서 가다 뒤로 튀었다)
       a: p.act && p.act.anim !== 'fall' && !p.act.dn ? p.act.anim : undefined, // 214차: 춤의 발차기 · 주먹 흔들기는 공격이 아니다
+      bu: this.busRiding?.rt.n, // 312차: 몇 번 버스에 타고 있는가 (남의 화면에서는 그 버스 안으로)
       st: !p.path.length && (p.still === 'sit' || p.still === 'lotus' || p.still === 'doze') ? p.still : undefined,
       h: Math.round((p.hp / p.maxHp) * 100) / 100,
       c: this.criminalT > 0 ? 1 : undefined,
@@ -20813,19 +21091,64 @@ export class WorldScene {
     this.bedLeavers.push(w);
   }
   private ownerName(id: string) { const r = this.walkers.find((x) => x.rid === id); return r?.rinfo?.nick || r?.rinfo?.name || ''; }
+  /** 받은 글을 더미로 (69차 · 312차: 개수 · 떨어진 지 몇 초 · 남은 초) */
+  private pileSpecs(l: unknown[], srv: boolean): PileSpec[] {
+    const num = (v: unknown, a: number, b: number) => Math.max(a, Math.min(b, Number(v) || 0));
+    return (l as Record<string, unknown>[]).map((q) => ({ id: Number(q.id), x: Number(q.x) / 100, y: Number(q.y) / 100, o: String(q.o ?? ''), c: q.c ? num(q.c, 0, 1e7) : undefined, n: Number(q.n) ? 1 : 0, i: typeof q.i === 'string' ? q.i : undefined, ...(q.s ? { s: 1 as const } : {}), ...(q.r ? { r: 1 as const } : {}), ...(q.f ? { f: 1 as const } : {}), ...(q.w ? { w: 1 as const } : {}), ...(q.q ? { q: Math.floor(num(q.q, 1, 999)) } : {}), ...(q.a !== undefined ? { a: num(q.a, 0, 3) } : {}), ...(q.lf ? { lf: num(q.lf, 1, 900) } : {}), ...(q.sv && srv ? { sv: 1 as const } : {}), ...(typeof q.b === 'string' ? { b: q.b.slice(0, 40), k: String(q.k ?? '').slice(0, 60) } : {}) }))
+      .filter((q) => Number.isFinite(q.id) && Number.isFinite(q.x) && Number.isFinite(q.y) && (q.c || (q.i && ITEMS.some((it) => it.key === q.i))));
+  }
+  // ───── 312차 '3초 안에 줍지 않은 것은 아무나' ─────
+  //  서버가 굴리지 않는 곳에서 내 화면에만 떨어지던 돈 · 물건(거리의 적 · 사람 · 버린 물건)을 곁에 사람이 있으면 방에 맡긴다.
+  //  맡긴 것은 방이 모두에게 알리고('dp'), 주인은 바로 · 남은 3초 뒤에 줍는다. 줍는 사람은 방이 정한다('dt') — 둘이 함께 밟아도 한 사람만.
+  private pubT = 0;
+  private pubDrops(dt: number) {
+    if ((this.pubT -= dt) > 0) return; this.pubT = 0.3;
+    if (!this.mobOut?.dropPut || !this.walkers.some((w) => w.kind === 'remote' && !w.lingerT)) return;
+    const dump = this.zone.heavenGen ? heavenMeta()?.dump : undefined;
+    let n = 0;
+    const put = (o: PubDrop, m: Record<string, unknown>, dx: number, dy: number) => {
+      if (n >= 4) return; // 몰려 있으면 나눠서
+      o.at0 ??= this.time;
+      const id = o.pub ?? ++this.pileSeq; n++; o.pub = id; o.pubAt = this.time; o.pubN = (o.pubN ?? 0) + 1;
+      if (!this.mobOut!.dropPut!({ id, x: Math.round((o.x - dx) * 100), y: Math.round((o.y - dy) * 100), a: Math.min(3, this.time - o.at0), life: Math.round(o.life), ...m })) o.pubN = 9;
+    };
+    const due = (o: PubDrop) => (o.pubN ?? 0) < 2 && (o.pubAt === undefined || this.time - o.pubAt > 4);
+    for (const c of this.coins) if (c.pid === undefined && !c.sid && !c.dd && !c.claimed && c.life > 3 && c.amount >= 1 && due(c)) put(c, { c: Math.round(c.amount), n: c.notes ? 1 : 0 }, 0.3, 0.15);
+    for (const l of this.loots) {
+      if (l.pid !== undefined || l.sid || l.death || l.past || l.claimer || l.gone || l === this.henEgg || l.life <= 3 || !due(l) || itemByKey(l.key)?.quest) continue;
+      if (dump && l.x > dump.i0 - 8 && l.x < dump.i1 + 8 && l.y > dump.j0 - 8 && l.y < dump.j1 + 8) continue; // 천국 쓰레기장: 천사가 주워 간다
+      put(l, { i: l.key, ...((l.n ?? 1) > 1 ? { q: l.n } : {}), ...(l.discard ? { w: 1 } : {}) }, 0.25, 0.2);
+    }
+  }
+  /** 방이 알려 준 더미: 내가 맡긴 것이면 표시만 · 남의 것 · 들어오기 전부터 있던 것이면 놓는다 */
+  dropsIn(p: Record<string, unknown>) {
+    if (!Array.isArray(p.l) || this.objects.destroyed) return;
+    const rest: PileSpec[] = [];
+    for (const q of this.pileSpecs(p.l, false)) {
+      const o = (this.coins as PubDrop[]).find((c) => c.pub === q.id) ?? (this.loots as PubDrop[]).find((l) => l.pub === q.id);
+      if (o) { o.pid = q.id; o.owner = q.o; o.sv = true; o.until = this.time + Math.max(0, 3 - (q.a ?? 0)); } else rest.push({ ...q, sv: 1 });
+    }
+    if (rest.length) this.placePiles(rest, Math.max(5, Math.min(900, Number(p.life) || 120)));
+  }
+  dropGone(id: number, by: string) { this.lootTaken(id, by); }
+  /** 방의 대답이 오기 전에 내가 먼저 밟았다 — 방에도 알려 남의 화면에서 치운다 */
+  private pubPicked(o: PubDrop) { if (o.pub !== undefined && o.pid === undefined) this.mobOut?.lootTake?.(o.pub, SRV); }
   private placePiles(list: PileSpec[], life: number) {
     const me = this.meId();
+    list = list.filter((q) => !this.coins.some((c) => c.pid === q.id) && !this.loots.some((l) => l.pid === q.id)); // 312차: 다시 이어질 때 받은 목록과 겹치지 않게
     const cb = [...new Set(list.filter((q) => q.o && !q.f).map((q) => q.o))]; // 181차: 이 판의 더미 주인 = 그 괴물에 피해를 준 사람들
     for (const q of list) {
       let obj: { sprite: Container; pid?: number; owner?: string; until?: number; tag?: Text } | undefined;
       if (q.c) { this.dropCoin(q.x, q.y, q.c, false, !!q.n); obj = this.coins[this.coins.length - 1]; (obj as Coin).cb = cb; }
-      else if (q.i) { const n0 = this.loots.length; this.dropLoot(q.x, q.y, q.i, life); obj = this.loots[n0]; }
+      else if (q.i) { const n0 = this.loots.length; this.dropLoot(q.x, q.y, q.i, life); obj = this.loots[n0]; if (obj && ((q.q ?? 1) > 1 || q.w)) { const l = this.loots[n0]; l.n = q.q ?? 1; if (q.w) l.discard = true; this.qtyTag(l); } }
       if (!obj) continue;
-      obj.pid = q.id; obj.owner = q.o; obj.until = this.time + (q.r ? 1e9 : 3); if (q.s) (obj as { srv?: boolean }).srv = true; // 170차 r: 도둑맞은 돈 — 주인만 (3초가 지나도 남은 줍지 못한다)
+      if (q.lf) (obj as { life?: number }).life = q.lf;
+      obj.pid = q.id; obj.owner = q.o; obj.until = this.time + Math.max(0, 3 - (q.a ?? 0)); if (q.s) (obj as { srv?: boolean }).srv = true; // 312차: 도둑맞은 돈(r)도 3초 뒤엔 아무나 (170차: 주인만)
       if (q.sv) (obj as { sv?: boolean }).sv = true; // 144차: 서버가 떨군 더미 — 줍기는 서버에게
       if (q.b) Object.assign(obj, { bl: q.b, bk: q.k ?? '' }); // 130차 보스 몫 잠금
-      if (q.f) { obj.until = undefined; (obj as { npcAt?: number }).npcAt = this.time + 30; continue; } // 80차: 아무나 · 30초 뒤엔 마을 사람이
-      if (q.o !== me) {
+      if (q.f) { obj.until = undefined; if (!q.sv) (obj as { npcAt?: number }).npcAt = this.time + 30; continue; } // 80차: 아무나 · 30초 뒤엔 마을 사람이
+      if (q.o !== me && obj.until! > this.time) {
+        this.hooks.lootHint?.(); // 312차 처음 한 번
         obj.sprite.alpha = 0.55; // 남의 몫: 3초 동안 흐리게 · 주인 이름
         const nm = this.ownerName(q.o);
         if (nm) { const tx = new Text({ text: nm, style: { fontFamily: 'system-ui, sans-serif', fontSize: 9, fontWeight: '700', fill: '#e8dcc0', stroke: { color: '#14100c', width: 3 } } }); tx.anchor.set(0.5, 1); tx.position.set(obj.sprite.x, obj.sprite.y - 10); tx.zIndex = 1e6 - 5; this.objects.addChild(tx); obj.tag = tx; }
@@ -20870,14 +21193,14 @@ export class WorldScene {
     const k = this.coins.findIndex((x) => x.pid === pid);
     if (k >= 0) {
       const c = this.coins[k];
-      if (by === me) { if (c.srv && this.hooks.shareTake) this.takeShared(pid, { cash: c.amount, notes: !!c.notes, cb: c.cb }); else this.creditCash(c.amount, !!c.notes, false, undefined, c.cb); }
+      if (by === me) { if (c.srv && this.hooks.shareTake) this.takeShared(pid, { cash: c.amount, notes: !!c.notes, cb: c.cb }); else this.creditCash(c.amount, !!c.notes, c.fromVictim, undefined, c.cb); }
       c.tag?.destroy(); c.sprite.destroy(); this.coins.splice(k, 1);
       return;
     }
     const j = this.loots.findIndex((x) => x.pid === pid);
     if (j >= 0) {
       const l = this.loots[j];
-      if (by === me) { if (l.srv && this.hooks.shareTake) this.takeShared(pid, { item: l.key, n: l.n ?? 1 }); else this.creditLoot(l.key, l.n ?? 1, true); }
+      if (by === me) { if (l.srv && this.hooks.shareTake) this.takeShared(pid, { item: l.key, n: l.n ?? 1 }); else this.creditLoot(l.key, l.n ?? 1, !l.discard); }
       l.tag?.destroy(); l.sprite.destroy({ children: true }); this.loots.splice(j, 1);
     }
   }
@@ -20924,6 +21247,7 @@ export class WorldScene {
       this.syncResc(id, pos); // 250차 그 사람의 경호원
       this.syncRlift(id, pos.lf); // 186차
       if (pos.lf && LIFT_PH[pos.lf[2]] === 'arrive') r.cloak = true;
+      if (pos.bu) r.cloak = true; // 312차
       return;
     }
     const infoJs = info ? JSON.stringify(info) : '', infoNew = !!info && infoJs !== (r.rinfoJs ?? JSON.stringify(r.rinfo ?? null)); // 253차: 지난 생김새는 글로 들고 있다 (소식마다 둘을 글로 바꾸던 것)
@@ -20943,6 +21267,7 @@ export class WorldScene {
       if (pos.ft) { r.faceAt = [pos.ft[0] + 0.5, pos.ft[1] + 0.5]; r.faceT = 0.7; }
       if (pos.sh && pos.sh[0] !== r.rpos?.sh?.[0]) this.remoteShot(r, pos.sh);
       if (pos.h !== undefined && pos.h < (r.rpos?.h ?? 1)) r.barT = 5;
+      if (pos.bu) r.cloak = true; else if (r.rpos?.bu) r.cloak = false; // 312차: 버스에 탔다 · 내렸다
       r.rpos = pos;
       r.hp = pos.h ?? 1;
       r.maxHp = 1;
@@ -22480,6 +22805,8 @@ export class WorldScene {
     //   (곁에 선 채 같은 사람을 한 번 더 누르면 살펴보기·강제 공격 메뉴). ⚔ 칼 태세 — 적은 누르면 공격, 중립은 누르면 그 곁으로 걷기만.
     //   고문하던 괴물은 칼 태세에서 몸을 정확히 눌렀을 때만 고문을 멈추고 덤빈다
     // 89차 시내 택시: 지나가거나 서 있는 택시를 누르면 선다 (사람을 누른 것이 먼저)
+    if (this.ripples.length && !this.inspecting && !this.walkerAt(gx, gy) && this.ripTap(gx, gy)) return; // 312차 강변의 물결
+    if (this.buses.length && !this.inspecting) { const b = this.busTap(gx, gy); if (b && !this.walkerAt(gx, gy)) { this.busHail(b); return; } } // 312차 시내버스를 세운다
     if (this.realm === 'real' && !this.zone.interior && !this.inspecting) { const c = this.cabAt(gx, gy); if (c && !this.walkerAt(gx, gy)) { this.hailCab(c); return; } }
     if (this.chicken && !this.inspecting && this.henAt(gx, gy) && this.hooks.henTap?.()) return; // 308차 암탉
     const sword = this.stance !== 'talk';
@@ -22905,6 +23232,8 @@ export class WorldScene {
     if (m.front) { const [fx, fy] = iso(m.front[0] + 0.5, m.front[1] + 0.5); m.ring.position.set(Math.round(fx), Math.round(fy)); const k = 0.5 + 0.5 * Math.sin(this.time * 2.4); m.ring.scale.set(0.9 + k * 0.18); m.ring.alpha = 0.45 + k * 0.4; }
     else m.ring.visible = false;
   }
+  /** 312차: 땅 위의 한 칸까지 길을 가리킨다 */
+  guideTile(label: string, i: number, j: number) { this.markGuide(label, [i + 0.5, j + 0.5], 30, [i, j]); }
   guideToBuilding(k: number) { const b = this.zone.buildings[k]; if (b) this.markGuide(this.nameOf(b), [b.i0 + b.w / 2, b.j0 + b.d / 2], b.h + 18, this.frontOf(b)); }
   /** 21차: 황색날개가 알려 준 구름 계단 (루엔에게 가는 길). 계단이 없는 구역이면 false */
   guideStair(): boolean {
@@ -23339,6 +23668,7 @@ export class WorldScene {
       this.damaHold(true); this.hooks.dama?.(); return;
     }
     if (w.bb) { // 311차 바바오요 사람
+      if (w.down > 0) { this.hooks.bb?.(w.bb, this.npcName(w), w.bbK ?? 0, true); return; } // 312차 쓰러진 차장
       w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
       if (pd.kind === 'look') { this.hooks.say(this.npcName(w), X311[lang()].look[w.bb]); return; }
       this.hooks.bb?.(w.bb, this.npcName(w), w.bbK ?? 0); return;
@@ -24098,6 +24428,7 @@ export class WorldScene {
   }
   private updateRide(dt: number) {
     const r = this.riding; if (!r) return;
+    if (r.att === 'bus') return; // 312차: 버스는 updateBuses가 데려간다
     const p = this.player, b = this.zone.buildings[r.k] as Building & { att?: string };
     r.t = (performance.now() - r.t0) / 1000; // 벽시계로 (프레임이 느려도 제때 끝난다)
     const q = Math.min(1, r.t / r.T);
@@ -24728,6 +25059,7 @@ export class WorldScene {
       else { if (from.isPlayer && Math.random() < 0.6) this.float(to, t().evadeTxt, '#cfd8ea'); return; }
     } // 91차: 자리로 돌아가는 괴물은 맞지 않는다 · 97차: 사람의 손에만 (경비병 · 싸우는 영혼의 몽둥이는 닿는다)
     if (to.isPlayer && this.hooks.shielded?.() && !this.awayForce) return; // 213차: 얼어 있던 동안을 셈하는 것은 지난 일 (로고가 떠도 맞는다)
+    if (to.isPlayer && this.riding && from !== to) return; // 312차: 버스에 탄 사람은 맞지 않는다
     if (to.isPlayer && this.invisible && from !== to) return; // 114차: 투명해지기 전에 휘두른 주먹도 닿지 않는다
     if (to.isPlayer && from.muay === 'm' && from !== to) { // 83차: 고수는 사람을 죽이지 않는다 — 한 줌 남기고 멈춘다
       dmg = Math.min(dmg, Math.max(0, Math.floor(to.hp) - 1));
@@ -25132,6 +25464,7 @@ export class WorldScene {
     if (w.gunEater && this.shopHeat > this.time) this.gunDue = this.time + 5; // 81차: 총을 든 대식자를 쓰러뜨려도 다음이 온다
     if (w.kind === 'suturer') { w.down = 4; return; }
     // 경비병: 쓰러뜨려도 보상·카르마·영격 없음. 잠시 뒤 자리로 돌아온다
+    if (w.q308 === 'bcob' || w.q308 === 'bjefe' || w.q308 === 'bcarp') { this.bbDown(w); return; } // 312차 할 일 15 · 16
     if (w.q308 === 'chase') { w.duel = false; w.target = null; w.down = 9999; w.act = { anim: 'fall', t: 0 }; if (this.player.target === w) this.player.target = null; this.hooks.q308Ev?.('chaseWin'); return; } // 308차
     if (w.gdef && w.duel && w.hardDmg) { // 220차: 둘 다 넘어져야 이긴다
       w.duel = false; w.target = null; w.down = 6;
@@ -25557,7 +25890,7 @@ export class WorldScene {
     // 빚이 있으면 떨어진 노전은 미납귀 몫 (내가 먼저 밟아도 못 줍는다)
     const claimed = notes && !!this.zone.hell && this.hooks.debt() > 0;
     if (claimed) g.circle(0, -9, 2.2).fill({ color: 0xff3a1a, alpha: 0.85 });
-    this.coins.push({ x: cx, y: cy, amount, sprite: g, fromVictim, life: 120, notes, claimed });
+    this.coins.push({ x: cx, y: cy, amount, sprite: g, fromVictim, life: 120, notes, claimed, at0: this.time } as Coin);
   }
 
   /**
@@ -28183,6 +28516,7 @@ export class WorldScene {
       else if (sw.kind === 'bank') this.hooks.bank(this.nameOf(this.zone.buildings[sw.k]));
       else this.hooks.store(sw.kind, this.nameOf(this.zone.buildings[sw.k]), cuisineOf(this.zone.buildings[sw.k]));
     }
+    this.pubDrops(dt); // 312차 바닥의 것을 곁의 사람들과 나눈다
     // 돈 줍기
     for (let k = this.coins.length - 1; k >= 0; k--) {
       const c = this.coins[k];
@@ -28200,6 +28534,7 @@ export class WorldScene {
         continue;
       }
       if (close || c.life <= 0) {
+        if (close) this.pubPicked(c); // 312차
         if (close) this.creditCash(c.amount, !!c.notes, c.fromVictim); // 32차: 서울이면 원화 · 69차: 파티면 나눈다
         else if (c.dd) this.hooks.notice(X250[lang()].notesGone.replace('{n}', Math.floor(c.amount).toLocaleString('en-US'))); // 250차: 내가 떨군 노전이 흩어졌다
         c.sprite.destroy();
@@ -28234,6 +28569,7 @@ export class WorldScene {
     if (this.criminalT > 0) this.criminalT -= dt;
     if (this.zone.interior) this.updateInterior(dt);
     this.updateCars(dt, p);
+    if (this.buses.length) this.updateBuses(dt); // 312차 시내버스
     this.princeTick(dt); // 128차 천국의 왕자: 하늘로 뛰어오른 뒤 두세 분 지나면 다시 앉아 있다
     if (this.realm === 'heaven') { this.joyTick(dt); this.leapTick(dt); } // 139차 천국 음식 · 술 · 번지 점프
     if (this.plungeS) this.plungeTick(dt); // 157차 벼랑 · 물 · 맨홀에 몸을 던진다
@@ -28413,7 +28749,7 @@ export class WorldScene {
       const a = 0.2 + Math.sin(this.time * 5) * 0.08;
       for (let k = 0; k < 6; k++) this.danger.rect(k * 6, k * 6, W - k * 12, H - k * 12).stroke({ color: 0xb01010, width: 6, alpha: a * (1 - k / 6) });
     }
-    if (this.riding) this.seeThrough(-1e6, -1e6, -1e6); else this.seeThrough(px, py, p.x + p.y); // 46차: 놀이기구 위에선 건물을 비추지 않는다
+    if (this.riding && this.riding.att !== 'bus') this.seeThrough(-1e6, -1e6, -1e6); else this.seeThrough(px, py, p.x + p.y); // 46차: 놀이기구 위에선 건물을 비추지 않는다
     this.updateGhosts(p.x, p.y, dt);
     this.updateCuts(px, py, p.x + p.y, dt); // 115차 건물 걷어내기
     this.updateBillboards(dt); // 83차
@@ -28759,7 +29095,7 @@ export class WorldScene {
       const d = Math.hypot(p.x - w.x, p.y - w.y);
       const notice = nf > 0.5 ? 8.5 : 6;
       w.aggroCool = Math.max(0, (w.aggroCool ?? 0) - dt);
-      const hidden = !!this.working?.on || this.invisible || (this.realm === 'real' && this.hooks.trait?.() === 'mafia'); // 122차 마피아 조직원: 거리의 범죄자들은 먼저 덤비지 않는다
+      const hidden = !!this.working?.on || this.invisible || !!this.riding || (this.realm === 'real' && this.hooks.trait?.() === 'mafia'); // 312차: 버스 안 · 122차 마피아 조직원: 거리의 범죄자들은 먼저 덤비지 않는다
       if (w.stalk) {
         w.stalk += dt;
         if (hidden || d > notice + (this.gangZone() ? 12 : 5) || Math.hypot(w.x - w.home[0], w.y - w.home[1]) > (this.gangZone() ? 22 : 14)) {
@@ -28820,7 +29156,7 @@ export class WorldScene {
       for (let k = 0; k < cs.length - 1; k++) ahead.set(cs[k], (cs[k + 1].x - cs[k].x) * lane.dir);
     }
     const rowWalkers = new Map<number, Walker[]>();
-    for (const w of this.walkers) { if (w.down > 0) continue; const r = Math.floor(w.y); const a = rowWalkers.get(r); if (a) a.push(w); else rowWalkers.set(r, [w]); }
+    for (const w of this.walkers) { if (w.down > 0 || (w.isPlayer && this.riding)) continue; const r = Math.floor(w.y); const a = rowWalkers.get(r); if (a) a.push(w); else rowWalkers.set(r, [w]); }
     for (const c of this.cars) {
       const cy = c.lane.j + 0.5;
       let blocked = false, byMe = false;

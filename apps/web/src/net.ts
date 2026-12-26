@@ -569,6 +569,9 @@ export interface MobHooks {
   kill(id: number, by: string, host?: string, boss?: number): void; // 210차 boss: 서버가 알린 층주의 층 (그 몸을 못 본 영혼도 '쓰러졌다'를 본다)
   /** 52차 방장 → 모두: 몹의 말풍선 · 필드 보스 예고 · 소매치기 */
   event?(host: string, ev: Record<string, unknown>): void;
+  /** 312차 서버 → 모두: 바닥에 놓인 돈 · 물건 · 누가 주웠다 */
+  drops?(p: Record<string, unknown>): void;
+  dropGone?(id: number, by: string): void;
   /** 134차 손님 → 방장: 마을 둘레에서 싸움을 걸었다 (방장 기기의 경비병이 본다) */
   guard?(from: string, p: Record<string, unknown>): void;
   /** 143차 2-1 서버 → 모두: 괴물을 굴리던 기기가 나갔다 — 서버 장부 (새 방장이 이어받는다) */
@@ -707,6 +710,8 @@ export function sendMobEvent(ev: Record<string, unknown>) { bsend('mv', { ...ev,
 /** 143차 2-1 방장 → 서버(건네지 않음): 온 판 괴물 장부. 2-1단계 서버(me.v ≥ 2)에만 — 옛 서버 · Supabase 길에서는 보내지 않는다 */
 export function sendMobLedger(m: { r?: unknown[]; d?: unknown[]; full?: 1 }) { if (netMode === 'coly' && colyVer >= 2) (channel as unknown as { ml?: (x: unknown) => void } | null)?.ml?.(m); }
 /** 69차 손님 → 방장: 이 나눔 더미를 줍겠다 */
+/** 312차: 내가 떨군 돈 · 물건을 방에 맡긴다 (서버 길에서만 — 다른 길이면 예전처럼 내 화면에만) */
+export function sendDropPut(p: Record<string, unknown>): boolean { if (netMode !== 'coly' || !channel) return false; bsend('pd', { ...p, from: myId(), to: SRV }); return true; }
 export function sendLootTake(id: number, to = curHost) { bsend('lq', { from: myId(), to, id }); }
 /** 144차 2-2b: 서버 몹에게 하는 일 (구르마 먹이기 · 법관 도발 …) — 서버 몹 방에서만 */
 export function sendSrv(e: string, p: Record<string, unknown>) { if (srvSim) bsend(e, { ...p, from: myId(), to: SRV }); }
@@ -1095,6 +1100,8 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   ch.on('broadcast', { event: 'mx' }, ({ payload }) => { if (payload?.to === id && (payload.h === curHost || fromSrv(payload.h))) mob?.strike(num(payload.id, 0, 1e9), num(payload.dmg, 0, 3000), !!payload.crit, String(payload.kind ?? 'fist'), String(payload.h), payload.f === 1); });
   ch.on('broadcast', { event: 'mk' }, ({ payload }) => { if (payload?.h && (payload.h === curHost || fromSrv(payload.h))) mob?.kill(num(payload.id, 0, 1e9), String(payload.by ?? ''), String(payload.h), num(payload.bs, 0, 99) || undefined); });
   ch.on('broadcast', { event: 'lq' }, ({ payload }) => { if (payload?.to === id && isHost() && payload.from) social?.lootReq(String(payload.from), num(payload.id, 0, 1e15)); });
+  ch.on('broadcast', { event: 'dp' }, ({ payload }) => { if (netMode === 'coly' && payload && typeof payload === 'object') mob?.drops?.(payload as Record<string, unknown>); }); // 312차
+  ch.on('broadcast', { event: 'dt' }, ({ payload }) => { if (netMode === 'coly' && payload) mob?.dropGone?.(num(payload.id, 0, 1e15), String(payload.by ?? '')); });
   ch.on('broadcast', { event: 'pt' }, ({ payload }) => { if (payload?.from && payload.from !== id && typeof payload === 'object') social?.party(payload as Record<string, unknown>); });
   ch.on('broadcast', { event: 'tr' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) social?.trade(payload as Record<string, unknown>); });
   ch.on('broadcast', { event: 'pp' }, ({ payload }) => { if (payload?.from && payload.from !== id && payload.to === id) pickHook?.picked(String(payload.from), !!payload.ok); }); // 122차

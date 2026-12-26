@@ -415,6 +415,8 @@ export interface Save {
   tally?: { hum: number; el: number; die: number; last: { at: number; k: 'death'; why?: string; who?: string; pk?: 1; at2?: string; aw?: 1 }[] };
   /** 308차 할 일(퀘스트): 진행 중 · 끝낸 것 · 만남 수 (quest308.ts) */
   q308?: import('./quest308.ts').Q308;
+  /** 312차 남의 더미(3초 규칙) 안내를 보았다 */
+  lootHint?: 1;
   /** 308차 이미 한 번이라도 알게 된 것 (메모의 사람 p: · 쪽지 n:) — 다시 태어나 다시 적힐 때는 새 소식으로 알리지 않는다 */
   known308?: Record<string, 1>;
   /** 308차 마지막으로 일한 곳 (사후세계의 휴대전화에 '전생직업'으로 · 다시 태어나면 지워진다) */

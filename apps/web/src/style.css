@@ -82,6 +82,12 @@ button.primary:hover { background: #e0b437; }
 .store-tabs { padding: 0 8px; margin-top: 6px; border-bottom: 1px solid #4f3a28; }
 .store-tabs button.sell { margin-left: 0; }
 .nav-chip { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 16px; border: 1px solid #8a6a2a; background: rgba(26, 18, 10, 0.88); color: #ffe08a; font: 700 13px system-ui, sans-serif; cursor: pointer; }
+.bus-chip { position: fixed; left: 50%; top: 96px; transform: translateX(-50%); z-index: 21; display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 9px; border-radius: 16px; border: 1px solid rgba(236, 210, 150, 0.45); background: rgba(22, 17, 12, 0.92); color: #f6ead0; font: 700 14px system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); white-space: nowrap; max-width: calc(100vw - 24px); } /* 312차 시내버스 */
+.bus-chip b { min-width: 34px; height: 30px; padding: 0 7px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; color: #fffaf0; font-size: 17px; font-weight: 900; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+.bus-chip span { overflow: hidden; text-overflow: ellipsis; }
+.bus-chip span:empty { display: none; }
+.bus-chip button { min-height: 38px; padding: 0 15px; border-radius: 11px; border: 1px solid #ffdf94; background: #e2ad3c; color: #241806; font: 800 14px system-ui, sans-serif; cursor: pointer; }
+.bus-chip button:disabled { background: #4a4030; border-color: #6a5c42; color: #cfc2a4; }
 .nav-chip i { font-style: normal; color: #eadfc8; opacity: 0.85; }
 .doll-slot { position: relative; }
 .doll-slot .dura { position: absolute; left: 4px; right: 4px; bottom: 2px; height: 2px; background: rgba(255, 255, 255, 0.12); border-radius: 1px; }
@@ -1262,7 +1268,7 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 #hud .hpbar.danger > i { background: linear-gradient(#ff6a5a, #c02a20); animation: dlg-blink 0.8s steps(2) infinite; }
 #hud .hp-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #fff6ec; letter-spacing: 0.02em; text-shadow: 0 1px 1px #000, 0 0 3px #000; font-variant-numeric: tabular-nums; pointer-events: none; }
 #hud .hp-over { color: #ffd45a; font-size: 12px; text-shadow: 0 1px 2px #000; }
-#hud .hud-left { display: flex; flex-direction: row; align-items: baseline; gap: 8px; min-width: 0; font-size: 12px; background: none; border: 0; padding: 0; }
+#hud .hud-left { display: flex; flex-direction: row; align-items: baseline; gap: 8px; min-width: 0; font-size: 12px; background: none; border: 0; padding: 0 0 0 11px; } /* 312차: 위치 글이 PK 단추에 가리지 않게 오른쪽으로 */
 #hud .hud-left .where { min-width: 0; flex: 1 1 auto; }
 #hud .where b { font-size: 12px; color: #eadfc8; max-width: 100%; }
 #hud .where small { max-width: 100%; }
@@ -2360,10 +2366,12 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
   .hud-stat .hs-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; align-items: center; }
   #hud .hs-body > .hpbox, #hud .hs-body > .needs { grid-column: 1 / -1; }
   #hud .hud-time { position: static; margin: 0; font-size: 9.5px; }
+  #hud .hud-time .gd { display: none; } /* 312차: 날짜 대신 장소 이름이 다 보이게 (날짜는 가로 화면 · PC에) */
   #hud .hud-money { top: calc(max(8px, env(safe-area-inset-top)) + 82px); }
   #hud .live { top: calc(max(8px, env(safe-area-inset-top)) + 80px); }
   .nav-chip { top: calc(max(8px, env(safe-area-inset-top)) + 134px); }
   body:has(#hud .live) .party-chip { top: calc(max(8px, env(safe-area-inset-top)) + 130px); }
+  .bus-chip { top: calc(max(8px, env(safe-area-inset-top)) + 176px); } /* 312차: 지갑 · 결정 단추 · 길 안내 칩 아래 */
 }
 
 /* ───── 158차 ───── */

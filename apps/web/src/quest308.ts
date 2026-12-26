@@ -13,12 +13,15 @@
  *  egg    계란을 얻자         (천국 세 번 → 놀이공원의 업이와 난이 → 섬의 암탉 모이)
  *  pill   버릴 수 없는 것     (15층 황혼을 열두 번 → 천국의 쓰레기장)
  *  zero   번호표 0번          (천국 두 번 → 지붕 빌딩의 민원인)             한 번만
+ *  busenv 차장의 부탁        (312차 바바오요 버스차장 → 버스 세 대 → 수금원 → 채워 넣거나 / 그게 전부라고)
+ *  sacks  떠내려간 자루      (312차 수상가옥 목수 → 강변의 물결 넷 → 알리거나 / 열어 보거나)
  *  dica   성실한 어부의 통조림 (311차 바바오요 강변 → 다른 나라의 식당 → 버리거나 / 알리거나 → 검은 장부회)
  */
 import type { Lang } from './i18n.ts';
 import { X311 } from './i311.ts'; // 311차 바바오요의 할 일
+import { X312 } from './i312.ts'; // 312차 버스차장 · 수상가옥 목수
 
-export const QIDS = ['book', 'paper', 'collar', 'key', 'noname', 'kwonsa', 'bread', 'debt', 'report', 'egg', 'pill', 'zero', 'dica'] as const; // 311차 성실한 어부
+export const QIDS = ['book', 'paper', 'collar', 'key', 'noname', 'kwonsa', 'bread', 'debt', 'report', 'egg', 'pill', 'zero', 'dica', 'busenv', 'sacks'] as const; // 311차 성실한 어부
 export type QId = typeof QIDS[number];
 export type QWorld = 'real' | 'hell' | 'heaven';
 /** 진행 중인 할 일 하나 — s 단계 · d 그 일만의 값 */
@@ -34,7 +37,7 @@ export interface Q308 {
 export const Q_KEEP = new Set<QId>(['noname']);
 export const Q_ONCE = new Set<QId>(['book', 'collar', 'noname', 'report', 'zero']);
 /** 레벨에 견준 경험치 (다음 레벨까지 필요한 양의 몫) */
-export const Q_EXP = { book: 0.1, collar: 0, noname: 0.3, lion: 0.15, bread: 0.09, debt: 0.1, reportYes: 0.2, reportNo: 0.1, egg: 0.1, pill: 0.12, zero: 0.15, dicaDrop: 0.1, dicaTell: 0.01 } as const;
+export const Q_EXP = { book: 0.1, collar: 0, noname: 0.3, lion: 0.15, bread: 0.09, debt: 0.1, reportYes: 0.2, reportNo: 0.1, egg: 0.1, pill: 0.12, zero: 0.15, dicaDrop: 0.1, dicaTell: 0.01, busenv: 0.01, sackTell: 0.03, sackOpen: 0.05 } as const;
 
 /** 미래에서 온 남자: 현실 시간 두 시간(윤회력 하루)마다 한 도시의 한 구역에서만 — 모두에게 같다 */
 export const FUT_SLOT = 2 * 3600e3;
@@ -78,8 +81,8 @@ export interface QText {
 }
 
 const ko: QText = {
-  title: { dica: X311.ko.dica.title, book: '잃어버린 예약장부', paper: '내일 신문', collar: '애완동물 목걸이', key: '맞지 않는 열쇠', noname: '이름을 찾자', kwonsa: '한 권사의 성공 가도', bread: '훔친 빵', debt: '빚을 받아라', report: '감시 보고서', egg: '계란을 얻자', pill: '버릴 수 없는 것', zero: '번호표 0번' },
-  step: { dica: X311.ko.dica.step,
+  title: { busenv: X312.ko.env.title, sacks: X312.ko.sack.title, dica: X311.ko.dica.title, book: '잃어버린 예약장부', paper: '내일 신문', collar: '애완동물 목걸이', key: '맞지 않는 열쇠', noname: '이름을 찾자', kwonsa: '한 권사의 성공 가도', bread: '훔친 빵', debt: '빚을 받아라', report: '감시 보고서', egg: '계란을 얻자', pill: '버릴 수 없는 것', zero: '번호표 0번' },
+  step: { busenv: X312.ko.env.step, sacks: X312.ko.sack.step, dica: X311.ko.dica.step,
     book: ['미용사가 예약장부를 찾고 있다. 오래전에 내 이름을 적었던 것 같다. 장부는 이 세상에 없는지도 모른다.', '찢어진 예약장부를 얻었다. 소지품에서 읽어 볼 수 있다.'],
     paper: ['미래에서 온 남자의 신문봉투를 「{name}」에 전한다. 내일이 가기 전까지. 열어 보지는 말 것. ({zone})'],
     collar: ['루카가 짐승을 찾는다. 날개가 달렸고 꼬리가 길다. 지옥 1층 들판에서 본 사람이 있다고 한다.', '짐승을 찾았다. 8층의 루카에게 데려다준다.'],
@@ -94,8 +97,8 @@ const ko: QText = {
     zero: ['민원인의 번호표는 0번이다. 번호표 기계에서 새 번호표를 뽑아 준다.', '새 번호표를 뽑았다. 민원인에게 준다.'],
   },
   exp: '경험치 {p}%를 얻었다.',
-  item: { qbulg: X311.ko.bullet.gold, qbuls: X311.ko.bullet.silver, qdica: X311.ko.dica.item, qpage: '찢어진 예약장부', qpaper: '신문봉투', qcollar: '애완동물 목걸이', qpet: '날개 달린 짐승', qlift1: '지옥엘리베이터 1층 이동권', qkey: '맞지 않는 열쇠', qchoco: '초코파이', qcandy: '사탕봉지', qhalf: '반쪽 빵', qsack: '노전 100억 자루', qegg: '모이의 계란', qpill: '하얀 알약', qwater: '18.9kg 생수통' },
-  note: { qbulg: X311.ko.bullet.noteGold, qbuls: X311.ko.bullet.noteSilver, qdica: X311.ko.dica.note, qpage: '염소 침이 묻었다. 글자는 남아 있다.', qpaper: '봉해져 있다. 내일 날짜가 찍혔다.', qcollar: '작다. 방울이 하나 떨어졌다.', qpet: '품에서 꼬리가 삐져나온다. 자는 척한다.', qlift1: '한 번 쓴다. 다시 태어나면 사라진다.', qkey: '맞는 문을 모르는 열쇠.', qchoco: '팔 수도 버릴 수도 없다. 받는 사람이 있을지 모른다.', qcandy: '팔 수도 버릴 수도 없다. 받는 사람이 있을지 모른다.', qhalf: '두미가 맡긴 빵. 싸우는 영혼에게.', qsack: '진짜 돈인지 세어 볼 수가 없다.', qegg: '따뜻하다.', qpill: '아무 냄새도 나지 않는다.', qwater: '열면 생수 90개가 된다.' },
+  item: { qbulg: X311.ko.bullet.gold, qbuls: X311.ko.bullet.silver, qdica: X311.ko.dica.item, qbusenv: X312.ko.env.item, qtsack: X312.ko.sack.item, qpage: '찢어진 예약장부', qpaper: '신문봉투', qcollar: '애완동물 목걸이', qpet: '날개 달린 짐승', qlift1: '지옥엘리베이터 1층 이동권', qkey: '맞지 않는 열쇠', qchoco: '초코파이', qcandy: '사탕봉지', qhalf: '반쪽 빵', qsack: '노전 100억 자루', qegg: '모이의 계란', qpill: '하얀 알약', qwater: '18.9kg 생수통' },
+  note: { qbulg: X311.ko.bullet.noteGold, qbuls: X311.ko.bullet.noteSilver, qdica: X311.ko.dica.note, qbusenv: X312.ko.env.note, qtsack: X312.ko.sack.note, qpage: '염소 침이 묻었다. 글자는 남아 있다.', qpaper: '봉해져 있다. 내일 날짜가 찍혔다.', qcollar: '작다. 방울이 하나 떨어졌다.', qpet: '품에서 꼬리가 삐져나온다. 자는 척한다.', qlift1: '한 번 쓴다. 다시 태어나면 사라진다.', qkey: '맞는 문을 모르는 열쇠.', qchoco: '팔 수도 버릴 수도 없다. 받는 사람이 있을지 모른다.', qcandy: '팔 수도 버릴 수도 없다. 받는 사람이 있을지 모른다.', qhalf: '두미가 맡긴 빵. 싸우는 영혼에게.', qsack: '진짜 돈인지 세어 볼 수가 없다.', qegg: '따뜻하다.', qpill: '아무 냄새도 나지 않는다.', qwater: '열면 생수 90개가 된다.' },
   custName: '거울 앞의 손님', custSay: ['움직이면 안 돼요. 귀가 걱정돼서요.', '끝만 다듬어 달라고 했는데 원장님 표정이 진지해요.', '여기 원래 다른 분이 하지 않았어요? 저도 가물가물해요.', '거울로 보니까 뒤에 서 계신 게 다 보여요.'],
   apronQ: '앞치마',
   apron: [[0, '아주머니 앞치마. 어디서 봤던 것 같아요.'], [1, '이거요? 이전에 오신 적 있어요?'], [0, '확실하지 않아요.'], [1, '오늘은요? 예약하셨어요?'], [0, '오래전에 했던 것 같은데, 안 왔던 것 같아요.'], [1, '노쇼예요? 예약장부가 어디 갔더라?']],
@@ -138,8 +141,8 @@ const ko: QText = {
   zName: '슬픈 민원인', zSigh: '하아…', z: [[1, '500년째 찾아오고 있어요. 그런데 아직 민원 천사와 대화를 못 했어요.'], [0, '왜 항의하지 않으세요?'], [1, '모두가 차례를 기다리라고 말해요.'], [0, '번호표를 보여 주세요.'], [1, '0번이에요.'], [0, '번호표를 어디서 얻으셨어요?'], [1, '예전에 노을 님이 주셨어요. 특별한 번호라고 하셨어요.']], zPick: '번호표 기계가 저기 있다. 새로 뽑아 주자.', zOffer: '제 번호표를 드릴게요.', zGive: '번호표를 준다', zThanks: '…숫자가 있네요. 0이 아닌 숫자요. 감사합니다. 감사합니다.', zTurn: [[0, '저는 여기서 1000년을 있었어요. 2층으로 날아갈 거예요.'], [1, '통행국으로 가세요.'], [0, '감사합니다.']], zClerk: '민원 천사', zNoTicket: '아직 0번이에요. 괜찮아요. 익숙해요.',
 };
 const th: QText = {
-  title: { dica: X311.th.dica.title, book: 'สมุดจองที่หายไป', paper: 'หนังสือพิมพ์พรุ่งนี้', collar: 'ปลอกคอสัตว์เลี้ยง', key: 'กุญแจที่ไม่เข้ากับอะไร', noname: 'ตามหาชื่อ', kwonsa: 'เส้นทางรุ่งโรจน์ของผู้อาวุโสฮัน', bread: 'ขนมปังที่ถูกขโมย', debt: 'ไปทวงหนี้', report: 'รายงานการสอดส่อง', egg: 'หาไข่', pill: 'ของที่ทิ้งไม่ได้', zero: 'บัตรคิวเลข 0' },
-  step: { dica: X311.th.dica.step,
+  title: { busenv: X312.th.env.title, sacks: X312.th.sack.title, dica: X311.th.dica.title, book: 'สมุดจองที่หายไป', paper: 'หนังสือพิมพ์พรุ่งนี้', collar: 'ปลอกคอสัตว์เลี้ยง', key: 'กุญแจที่ไม่เข้ากับอะไร', noname: 'ตามหาชื่อ', kwonsa: 'เส้นทางรุ่งโรจน์ของผู้อาวุโสฮัน', bread: 'ขนมปังที่ถูกขโมย', debt: 'ไปทวงหนี้', report: 'รายงานการสอดส่อง', egg: 'หาไข่', pill: 'ของที่ทิ้งไม่ได้', zero: 'บัตรคิวเลข 0' },
+  step: { busenv: X312.th.env.step, sacks: X312.th.sack.step, dica: X311.th.dica.step,
     book: ['ช่างทำผมกำลังหาสมุดจอง เหมือนนานมาแล้วฉันเคยลงชื่อไว้ สมุดเล่มนั้นอาจไม่ได้อยู่ในโลกนี้', 'ได้สมุดจองที่ขาดมาแล้ว เปิดอ่านได้จากสัมภาระ'],
     paper: ['เอาซองหนังสือพิมพ์ของชายที่มาจากอนาคตไปให้ “{name}” ก่อนพรุ่งนี้จะผ่านไป ห้ามเปิดดู ({zone})'],
     collar: ['ลูก้าตามหาสัตว์ตัวหนึ่ง มีปีกและหางยาว มีคนเห็นที่ทุ่งนรกชั้น 1', 'เจอสัตว์แล้ว พากลับไปหาลูก้าที่ชั้น 8'],
@@ -154,8 +157,8 @@ const th: QText = {
     zero: ['บัตรคิวของผู้มาติดต่อเป็นเลข 0 ไปกดบัตรใบใหม่จากเครื่องให้เขา', 'กดบัตรใบใหม่แล้ว เอาไปให้ผู้มาติดต่อ'],
   },
   exp: 'ได้ค่าประสบการณ์ {p}%',
-  item: { qbulg: X311.th.bullet.gold, qbuls: X311.th.bullet.silver, qdica: X311.th.dica.item, qpage: 'สมุดจองที่ขาด', qpaper: 'ซองหนังสือพิมพ์', qcollar: 'ปลอกคอสัตว์เลี้ยง', qpet: 'สัตว์มีปีก', qlift1: 'ตั๋วลิฟต์นรกไปชั้น 1', qkey: 'กุญแจที่ไม่เข้ากับอะไร', qchoco: 'ช็อกโกพาย', qcandy: 'ถุงลูกอม', qhalf: 'ขนมปังครึ่งก้อน', qsack: 'ถุงหนึ่งหมื่นล้านโอบอล', qegg: 'ไข่ของโมอี', qpill: 'ยาเม็ดสีขาว', qwater: 'ถังน้ำดื่ม 18.9 กก.' },
-  note: { qbulg: X311.th.bullet.noteGold, qbuls: X311.th.bullet.noteSilver, qdica: X311.th.dica.note, qpage: 'เปื้อนน้ำลายแพะ แต่ตัวหนังสือยังอยู่', qpaper: 'ปิดผนึกไว้ ประทับวันที่ของพรุ่งนี้', qcollar: 'เล็ก กระดิ่งหลุดไปหนึ่งลูก', qpet: 'หางโผล่ออกมาจากอ้อมแขน แกล้งหลับอยู่', qlift1: 'ใช้ได้ครั้งเดียว เกิดใหม่แล้วจะหายไป', qkey: 'กุญแจที่ไม่รู้ว่าเข้ากับประตูไหน', qchoco: 'ขายไม่ได้ ทิ้งไม่ได้ อาจมีคนรับไว้', qcandy: 'ขายไม่ได้ ทิ้งไม่ได้ อาจมีคนรับไว้', qhalf: 'ขนมปังที่ดูมีฝากไว้ ให้วิญญาณนักสู้', qsack: 'นับไม่ไหวว่าเป็นเงินจริงหรือเปล่า', qegg: 'ยังอุ่นอยู่', qpill: 'ไม่มีกลิ่นอะไรเลย', qwater: 'เปิดแล้วจะได้น้ำดื่ม 90 ขวด' },
+  item: { qbulg: X311.th.bullet.gold, qbuls: X311.th.bullet.silver, qdica: X311.th.dica.item, qbusenv: X312.th.env.item, qtsack: X312.th.sack.item, qpage: 'สมุดจองที่ขาด', qpaper: 'ซองหนังสือพิมพ์', qcollar: 'ปลอกคอสัตว์เลี้ยง', qpet: 'สัตว์มีปีก', qlift1: 'ตั๋วลิฟต์นรกไปชั้น 1', qkey: 'กุญแจที่ไม่เข้ากับอะไร', qchoco: 'ช็อกโกพาย', qcandy: 'ถุงลูกอม', qhalf: 'ขนมปังครึ่งก้อน', qsack: 'ถุงหนึ่งหมื่นล้านโอบอล', qegg: 'ไข่ของโมอี', qpill: 'ยาเม็ดสีขาว', qwater: 'ถังน้ำดื่ม 18.9 กก.' },
+  note: { qbulg: X311.th.bullet.noteGold, qbuls: X311.th.bullet.noteSilver, qdica: X311.th.dica.note, qbusenv: X312.th.env.note, qtsack: X312.th.sack.note, qpage: 'เปื้อนน้ำลายแพะ แต่ตัวหนังสือยังอยู่', qpaper: 'ปิดผนึกไว้ ประทับวันที่ของพรุ่งนี้', qcollar: 'เล็ก กระดิ่งหลุดไปหนึ่งลูก', qpet: 'หางโผล่ออกมาจากอ้อมแขน แกล้งหลับอยู่', qlift1: 'ใช้ได้ครั้งเดียว เกิดใหม่แล้วจะหายไป', qkey: 'กุญแจที่ไม่รู้ว่าเข้ากับประตูไหน', qchoco: 'ขายไม่ได้ ทิ้งไม่ได้ อาจมีคนรับไว้', qcandy: 'ขายไม่ได้ ทิ้งไม่ได้ อาจมีคนรับไว้', qhalf: 'ขนมปังที่ดูมีฝากไว้ ให้วิญญาณนักสู้', qsack: 'นับไม่ไหวว่าเป็นเงินจริงหรือเปล่า', qegg: 'ยังอุ่นอยู่', qpill: 'ไม่มีกลิ่นอะไรเลย', qwater: 'เปิดแล้วจะได้น้ำดื่ม 90 ขวด' },
   custName: 'ลูกค้าหน้ากระจก', custSay: ['ขยับไม่ได้ค่ะ เป็นห่วงหู', 'บอกว่าเล็มปลายนิดเดียว แต่หน้าช่างจริงจังมาก', 'เมื่อก่อนคนทำไม่ใช่คนนี้หรือเปล่าคะ ฉันก็จำไม่ค่อยได้', 'เห็นในกระจกหมดนะคะว่ายืนอยู่ข้างหลัง'],
   apronQ: 'ผ้ากันเปื้อน',
   apron: [[0, 'ผ้ากันเปื้อนของคุณป้า เหมือนเคยเห็นที่ไหน'], [1, 'อันนี้เหรอ เคยมาที่นี่มาก่อนหรือเปล่าคะ'], [0, 'ไม่แน่ใจครับ'], [1, 'แล้ววันนี้ล่ะ จองไว้ไหม'], [0, 'เหมือนจะจองไว้นานมากแล้ว แต่คงไม่ได้มา'], [1, 'จองแล้วไม่มาเหรอ สมุดจองไปไหนแล้วนะ']],
@@ -198,8 +201,8 @@ const th: QText = {
   zName: 'ผู้มาติดต่อที่เศร้า', zSigh: 'เฮ้อ…', z: [[1, 'ฉันมาที่นี่ห้าร้อยปีแล้ว แต่ยังไม่เคยได้คุยกับนางฟ้ารับเรื่องเลย'], [0, 'ทำไมไม่ร้องเรียนล่ะ'], [1, 'ทุกคนบอกให้รอคิว'], [0, 'ขอดูบัตรคิวหน่อย'], [1, 'เลข 0 ค่ะ'], [0, 'ได้บัตรนี้มาจากไหน'], [1, 'เมื่อก่อนท่านโนอึลให้มา บอกว่าเป็นเลขพิเศษ']], zPick: 'เครื่องกดบัตรคิวอยู่ตรงนั้น ไปกดใบใหม่ให้เขากัน', zOffer: 'ฉันจะให้บัตรคิวของฉัน', zGive: 'ให้บัตรคิว', zThanks: '…มีตัวเลขด้วย ตัวเลขที่ไม่ใช่ 0 ขอบคุณค่ะ ขอบคุณ', zTurn: [[0, 'ฉันอยู่ที่นี่มาพันปีแล้ว จะบินไปชั้น 2'], [1, 'ไปที่กรมการผ่านทางนะคะ'], [0, 'ขอบคุณค่ะ']], zClerk: 'นางฟ้ารับเรื่อง', zNoTicket: 'ยังเป็นเลข 0 อยู่เลย ไม่เป็นไร ชินแล้ว',
 };
 const en: QText = {
-  title: { dica: X311.en.dica.title, book: 'The lost appointment book', paper: 'Tomorrow’s paper', collar: 'The pet collar', key: 'The key that fits nothing', noname: 'Find a name', kwonsa: 'Deaconess Han’s road to glory', bread: 'Stolen bread', debt: 'Collect the debt', report: 'Surveillance report', egg: 'Get some eggs', pill: 'What can’t be thrown away', zero: 'Ticket number 0' },
-  step: { dica: X311.en.dica.step,
+  title: { busenv: X312.en.env.title, sacks: X312.en.sack.title, dica: X311.en.dica.title, book: 'The lost appointment book', paper: 'Tomorrow’s paper', collar: 'The pet collar', key: 'The key that fits nothing', noname: 'Find a name', kwonsa: 'Deaconess Han’s road to glory', bread: 'Stolen bread', debt: 'Collect the debt', report: 'Surveillance report', egg: 'Get some eggs', pill: 'What can’t be thrown away', zero: 'Ticket number 0' },
+  step: { busenv: X312.en.env.step, sacks: X312.en.sack.step, dica: X311.en.dica.step,
     book: ['The hairdresser is looking for her appointment book. I think I wrote my name in it, long ago. It may not be in this world anymore.', 'I have the torn appointment book. I can read it from my belongings.'],
     paper: ['Deliver the envelope from the man from the future to “{name}” before tomorrow is over. Don’t open it. ({zone})'],
     collar: ['Luka is looking for an animal. It has wings and a long tail. Someone saw it on the fields of hell’s first floor.', 'Found it. Take it back to Luka on floor 8.'],
@@ -214,8 +217,8 @@ const en: QText = {
     zero: ['The petitioner’s ticket is number 0. Take a new one from the ticket machine.', 'I have a new ticket. Give it to the petitioner.'],
   },
   exp: 'You gained {p}% experience.',
-  item: { qbulg: X311.en.bullet.gold, qbuls: X311.en.bullet.silver, qdica: X311.en.dica.item, qpage: 'Torn appointment book', qpaper: 'Newspaper envelope', qcollar: 'Pet collar', qpet: 'Winged animal', qlift1: 'Hell elevator pass: floor 1', qkey: 'The key that fits nothing', qchoco: 'Choco pie', qcandy: 'Bag of candy', qhalf: 'Half a loaf', qsack: 'Sack of ten billion obols', qegg: 'Moi’s egg', qpill: 'White pill', qwater: '18.9 kg water jug' },
-  note: { qbulg: X311.en.bullet.noteGold, qbuls: X311.en.bullet.noteSilver, qdica: X311.en.dica.note, qpage: 'Goat drool on it. The writing survived.', qpaper: 'Sealed. Stamped with tomorrow’s date.', qcollar: 'Small. One bell is missing.', qpet: 'A tail sticks out of your arms. It’s pretending to sleep.', qlift1: 'Single use. It vanishes when you’re reborn.', qkey: 'Nobody knows the door it opens.', qchoco: 'Can’t be sold or thrown away. Someone may want it.', qcandy: 'Can’t be sold or thrown away. Someone may want it.', qhalf: 'Bread from Dumi, for the fighting souls.', qsack: 'There’s no way to count whether it’s real.', qegg: 'Still warm.', qpill: 'It doesn’t smell of anything.', qwater: 'Opens into 90 bottles of water.' },
+  item: { qbulg: X311.en.bullet.gold, qbuls: X311.en.bullet.silver, qdica: X311.en.dica.item, qbusenv: X312.en.env.item, qtsack: X312.en.sack.item, qpage: 'Torn appointment book', qpaper: 'Newspaper envelope', qcollar: 'Pet collar', qpet: 'Winged animal', qlift1: 'Hell elevator pass: floor 1', qkey: 'The key that fits nothing', qchoco: 'Choco pie', qcandy: 'Bag of candy', qhalf: 'Half a loaf', qsack: 'Sack of ten billion obols', qegg: 'Moi’s egg', qpill: 'White pill', qwater: '18.9 kg water jug' },
+  note: { qbulg: X311.en.bullet.noteGold, qbuls: X311.en.bullet.noteSilver, qdica: X311.en.dica.note, qbusenv: X312.en.env.note, qtsack: X312.en.sack.note, qpage: 'Goat drool on it. The writing survived.', qpaper: 'Sealed. Stamped with tomorrow’s date.', qcollar: 'Small. One bell is missing.', qpet: 'A tail sticks out of your arms. It’s pretending to sleep.', qlift1: 'Single use. It vanishes when you’re reborn.', qkey: 'Nobody knows the door it opens.', qchoco: 'Can’t be sold or thrown away. Someone may want it.', qcandy: 'Can’t be sold or thrown away. Someone may want it.', qhalf: 'Bread from Dumi, for the fighting souls.', qsack: 'There’s no way to count whether it’s real.', qegg: 'Still warm.', qpill: 'It doesn’t smell of anything.', qwater: 'Opens into 90 bottles of water.' },
   custName: 'Customer at the mirror', custSay: ['I can’t move. I’m worried about my ears.', 'I only asked for a trim, but she looks very serious about it.', 'Wasn’t it someone else who used to run this place? I can’t quite remember either.', 'I can see you standing there in the mirror, you know.'],
   apronQ: 'The apron',
   apron: [[0, 'Your apron. I think I’ve seen it somewhere.'], [1, 'This? Have you been here before?'], [0, 'I’m not sure.'], [1, 'And today? Do you have an appointment?'], [0, 'I think I made one a long time ago. I don’t think I came.'], [1, 'A no-show? Now where did I put the appointment book?']],

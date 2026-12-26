@@ -31,7 +31,7 @@ export interface T308 {
 
 export const X308: Record<Lang, T308> = {
   ko: {
-    spdRow: '공속', spdPer: ' 초당 {n}번',
+    spdRow: '공격속도', spdPer: ' 초당 {n}번',
     spdTip: '한손 단검을 맨몸으로 휘두를 때가 1.00입니다. 숫자가 클수록 빨리 칩니다.',
     spdBase: '무기 {n}', spdLv: '레벨 {p}', spdEnh: '강화 {p}', spdAcc: '장비 {p}', spdForge: '위조 {p}',
     spdNext: '무기를 +{n}까지 올리면 강화 몫이 {p}로 뛴다', spdMax: '아무리 빨라도 {n}까지',

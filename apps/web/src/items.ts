@@ -485,6 +485,8 @@ export const ITEMS: ItemDef[] = [
   { key: 'qbulg', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qbulg', name: { ko: '금빛 총알', th: 'กระสุนสีทอง', en: 'Golden bullet' } }, // 311차 카차리의 여인 — 천국의 노을 · 황색날개에게 선물할 수 있다
   { key: 'qbuls', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qbuls', name: { ko: '은빛 총알', th: 'กระสุนสีเงิน', en: 'Silver bullet' } },
   { key: 'qdica', cat: 'goods', price: 0, kg: 0.2, keep: true, quest: true, store: 'drop', icon: 'qdica', name: { ko: '디카 토마토소스 통조림', th: 'ปลาดิกาในซอสมะเขือเทศกระป๋อง', en: 'Canned dica in tomato sauce' } }, // 311차 성실한 어부
+  { key: 'qbusenv', cat: 'goods', price: 0, kg: 0, keep: true, quest: true, store: 'drop', icon: 'qbusenv', name: { ko: '차장의 봉투', th: 'ซองของกระเป๋ารถ', en: 'Conductor\'s envelope' } }, // 312차 차장의 부탁
+  { key: 'qtsack', cat: 'goods', price: 0, kg: 0.5, keep: true, quest: true, store: 'drop', icon: 'qtsack', name: { ko: '젖은 공구 자루', th: 'กระสอบเครื่องมือเปียก', en: 'Wet tool sack' } }, // 312차 떠내려간 자루
   { key: 'qcandy', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qcandy', name: { ko: '사탕봉지', th: 'ถุงลูกอม', en: 'Bag of candy' } },
   { key: 'qhalf', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qhalf', name: { ko: '반쪽 빵', th: 'ขนมปังครึ่งก้อน', en: 'Half a loaf' } },
   { key: 'qsack', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qsack', name: { ko: '노전 100억 자루', th: 'ถุงหนึ่งหมื่นล้านโอบอล', en: 'Sack of ten billion obols' } },
@@ -1108,7 +1110,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
     if (it.cure === 'poison') parts.push(({ ko: '중독을 푼다', th: 'ถอนพิษ', en: 'Cures poison' } as Record<Lang, string>)[l]);
     if (it.foul) parts.push(({ ko: '갈증은 풀리지만 1분 동안 중독된다', th: 'ดับกระหายได้ แต่ติดพิษ 1 นาที', en: 'Quenches thirst, but poisons you for 1 min' } as Record<Lang, string>)[l]); }
   if (it.fist) { const M = X297[l]; parts.push(M.fist.replace('{n}', String(it.fist)) + (it.fistCrit ? M.crit.replace('{n}', String(it.fistCrit)) : ''), it.sprite === 'mongkol' ? M.setOne : M.setTwo); if (it.sprite === 'mongkol') parts.push(M.waiTip.replace('{n}', String(WAI_ATK))); } // 297차 무에타이 장비
-  if (it.haste) parts.push(({ ko: '공격 속도 +{n}%', th: 'ความเร็วโจมตี +{n}%', en: 'Attack speed +{n}%' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.haste * 100)))); // 79차
+  if (it.haste) parts.push(({ ko: '공격속도 +{n}%', th: 'ความเร็วโจมตี +{n}%', en: 'Attack speed +{n}%' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.haste * 100)))); // 79차
   if (it.enhW) parts.push((it.enh ? ({ ko: '쓰고 있으면 가방 무게 −{n}', th: 'สวมอยู่แล้วกระเป๋าเบาลง −{n}', en: 'While worn, bag weight −{n}' } as Record<Lang, string>)[l].replace('{n}', String(-it.enhW * it.enh)) : ({ ko: '무게 0 · 강화할 때마다 쓰고 있으면 가방 무게 −{n}', th: 'น้ำหนัก 0 · ตีบวกแต่ละขั้น สวมแล้วกระเป๋าเบาลง −{n}', en: 'Weightless · each upgrade lightens your bag by {n} while worn' } as Record<Lang, string>)[l].replace('{n}', String(-it.enhW))));
   if (it.sprite === 'skirt') parts.push(({ ko: '입으면 치마가 보인다 (긴 겉옷을 걸치면 가려진다)', th: 'ใส่แล้วเห็นกระโปรง (เสื้อคลุมยาวจะบังไว้)', en: 'Shows as a skirt (hidden under long coats)' } as Record<Lang, string>)[l]);
   if (it.one) parts.push(({ ko: '하나만 지닐 수 있다', th: 'พกได้เพียงชิ้นเดียว', en: 'You can carry only one' } as Record<Lang, string>)[l]);
@@ -1667,6 +1669,16 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
     case 'qdica': { // 311차 디카 통조림: 납작한 깡통 · 손글씨 이름표 · 물고기 그림 · 따개 고리
       E(16, 25, 13, 4.6, '#5a6066'); R(3, 13, 26, 12, '#b8c0c6'); R(3, 13, 4, 12, '#e2e8ec'); R(25, 13, 4, 12, '#8a9298'); E(16, 12.6, 13, 4.6, '#8a9298'); E(16, 12, 12.6, 4.2, '#dfe5e9'); E(16, 12, 10, 3, '#c4ccd2');
       R(3, 15, 26, 9, '#c4402e'); R(3, 15, 26, 1, '#f2ead8'); R(3, 23, 26, 1, '#f2ead8'); R(6, 16, 20, 7, '#f6f0e0'); E(12, 19.4, 4, 2, '#5a7a86'); P([[15, 19], [18, 17], [18, 22]], '#5a7a86'); R(9, 19, 1, 1, '#ffffff'); R(20, 18, 4, 1, '#3a2a1e'); R(20, 20, 3, 1, '#3a2a1e'); E(19, 11.6, 3.2, 1.3, '#7a828a'); E(19, 11.6, 1.8, 0.6, '#dfe5e9');
+      break;
+    }
+    case 'qbusenv': { // 312차 차장의 봉투: 손때 묻은 누런 봉투 · 연필로 적은 번호 셋 · 삐져나온 지폐
+      R(5, 27, 23, 2, 'rgba(0,0,0,0.25)'); P([[9, 9], [21, 6], [22, 12], [10, 14]], '#8fae7c'); P([[10, 10], [20, 7.5], [20.6, 10], [10.6, 12]], '#c8dab0'); R(4, 11, 24, 16, '#a8823e'); R(4, 11, 24, 15, '#dcb86c'); P([[4, 11], [16, 20], [28, 11]], '#c89e50'); P([[5, 11], [16, 18.6], [27, 11]], '#ecd08c');
+      R(7, 21, 4, 1, '#4a3a26'); R(14, 23, 4, 1, '#4a3a26'); R(21, 21, 4, 1, '#4a3a26'); R(6, 23, 3, 1, '#8a6a3a'); R(22, 24, 3, 1, '#8a6a3a'); E(24, 15, 2.2, 1.6, 'rgba(120,80,40,0.35)');
+      break;
+    }
+    case 'qtsack': { // 312차 젖은 공구 자루: 물이 떨어지는 마대 · 두 번 감은 노끈 · 삐져나온 톱자루
+      E(16, 28, 11, 2.6, 'rgba(40,60,70,0.4)'); Ln(20, 9, 26, 2, 3, '#7a4a26'); Ln(20, 9, 25, 3, 1, '#b07a44'); E(16, 20, 11, 8.6, '#4a3e2c'); E(15.4, 19.4, 10.4, 8, '#746246'); E(12, 17, 5, 4, '#8e7a58'); P([[11, 12], [21, 12], [24, 5], [18, 8], [14, 4], [8, 6]], '#746246'); R(10, 11, 12, 1, '#d8c08a'); R(10, 13, 12, 1, '#c2a870');
+      Ln(12, 17, 14, 26, 1, '#5a4c36'); Ln(20, 16, 18, 26, 1, '#5a4c36'); R(8, 22, 1, 3, '#a8c4d0'); R(22, 24, 1, 3, '#a8c4d0'); R(15, 27, 1, 2, '#a8c4d0');
       break;
     }
     case 'qchoco': // 초코파이: 둥근 초콜릿 과자 · 한입 자리의 마시멜로

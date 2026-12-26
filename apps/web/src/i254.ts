@@ -29,7 +29,7 @@ const V = (k: ForgeMs, n: number) => forgeMsV(k, n);
 
 const ko: Tx254 = {
   ms: {
-    quick: { name: '빠른 결재', desc: (n) => `공격 속도 +${pct(V('quick', n))}%`, lore: '도장이 마르기도 전에 다음 서류가 올라온다.' },
+    quick: { name: '빠른 결재', desc: (n) => `공격속도 +${pct(V('quick', n))}%`, lore: '도장이 마르기도 전에 다음 서류가 올라온다.' },
     stamp: { name: '두 번 찍은 도장', desc: (n) => `치명타 확률 +${pp(V('stamp', n))}%p`, lore: '같은 자리에 두 번 찍은 도장은 더 깊이 박힌다.' },
     stride: { name: '발 빠른 사환', desc: (n) => `이동 속도 +${pct(V('stride', n))}%`, lore: '사환은 복도를 걷지 않는다. 미끄러진다.' },
     folder: { name: '두꺼운 서류철', desc: (n) => `물리 피해 −${pct(V('folder', n))}%`, lore: '서류철이 이만큼 두꺼우면 주먹도 한 번 쉬어 간다.' },
