@@ -1491,6 +1491,20 @@ export function hellZone(floor: number, site?: number): Zone {
     }
     if (best) vendors.push({ i: best[0], j: best[1], kind: 'imado' });
   }
+  // 319차 재단사: 대장장이 곁 (망토 · 천 · 가죽을 고치고 판다) — 난수를 쓰지 않는 자리 찾기라 다른 것들의 자리는 그대로. 등 뒤에 옷 걸친 몸통과 가죽 말리는 틀
+  { const sm = vendors.find((v) => v.kind === 'smith');
+    if (sm) {
+      const okT = (i: number, j: number, gap: number) => inV(i, j, 1) && !taken(i, j) && Math.abs(i - door.i) + Math.abs(j - door.j) >= 3 && vendors.every((v) => Math.abs(v.i - i) + Math.abs(v.j - j) >= gap) && !inLane(i, j, 6);
+      let best: [number, number, boolean] | null = null;
+      for (const [gap, post] of [[3, true], [2, true], [2, false]] as [number, boolean][]) {
+        for (let rr = 2; rr <= 6 && !best; rr++) for (const [a, b] of [[rr, 0], [0, rr], [-rr, 0], [0, -rr], [rr, 1], [1, rr], [-1, rr], [rr, -1], [-rr, 1], [1, -rr], [rr, 2], [2, rr], [-2, rr], [-rr, 2], [2, -rr], [rr, -2], [rr, rr], [-rr, rr], [rr, -rr]] as [number, number][]) {
+          const i = sm.i + a, j = sm.j + b;
+          if (okT(i, j, gap) && !hidden(i, j) && (!post || (inV(i - 1, j - 1, 1) && !taken(i - 1, j - 1)))) { best = [i, j, post]; break; }
+        }
+        if (best) break;
+      }
+      if (best) { vendors.push({ i: best[0], j: best[1], kind: 'tailor' }); if (best[2]) props.push({ i: best[0] - 1, j: best[1] - 1, kind: 'tailorpost' }); }
+    } }
   // 앉거나 누운 영혼들: 모닥불 둘레와 좌판 앞, 담 밑 (1층 많이 · 깊을수록 지쳐 누운 이가 많다)
   const souls: { i: number; j: number; pose: 'sit' | 'lie' | 'stand'; d: number; pray?: boolean }[] = [];
   const idol = buildings.find((b) => b.hk === 'idol')!;

@@ -408,6 +408,10 @@ export interface Save {
   giftN?: number;
   /** 35차: 내구도 셈이 바뀐 판 (2 = 더 오래 가는 셈, 무기는 바닥나면 박살) */
   duraV?: number;
+  /** 319차 집 구조: 집 열쇠('hut' · 도시 집) → 0~3 · 진행 중인 공사 */
+  lay?: Record<string, number>; reno?: Record<string, { to: number; at: number; until: number; cost: number }>;
+  /** 319차: 레벨이 올라 정해진 죽음의 전조가 걷힌 때까지 (ms) */
+  sickFree?: number;
   /** 36차: 바뀐 조작 안내를 보였다 */
   ctlHint?: number;
   /** 35차 내 집 (방콕 콘도 · 서울 아파트) — 통장처럼 다음 생에도 남는다 */

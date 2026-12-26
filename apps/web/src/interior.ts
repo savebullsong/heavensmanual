@@ -8,7 +8,7 @@ import { TW, TH } from './gfx.ts';
 import { BESK_LOOK, YELLOW_WING_LOOK } from './sprites.ts';
 import { drawShore, drawShoreFurn, BULDA_LOOK, SHORE_THINGS } from './border.ts';
 import { menuFor, itemByKey } from './items.ts';
-import { furnishShowroom, furnishPlaced, getPlace, SHOP_W, SHOP_H } from './home.ts';
+import { furnishShowroom, furnishPlaced, getPlace, getLayout, SHOP_W, SHOP_H, type HomeLayout } from './home.ts';
 import { lang } from './i18n.ts';
 import { captureText, textLayer, hiresWith, TEXT_K, type TextLayer } from './textlayer.ts';
 import { drawFurn120, EXTRA120, drawStyleWalls, NOWIN120 } from './furn120.ts'; // 120차 업종별 가구 · 벽
@@ -321,7 +321,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
   const hAge = kind === 'home' ? (yunaeAge ?? 3) : undefined;
   const dept = kind === 'hdept' ? ((b as { dept?: number }).dept ?? 0) : undefined;
   const apAtt = (b as { att?: string }).att, apBkk = kind === 'airport' && apAtt !== 'seoul' && apAtt !== 'hk' && apAtt !== 'paris' && apAtt !== 'nyc' && apAtt !== 'dubai' && apAtt !== 'baba'; // 311차 바바오요 · 230차 두바이 · 187차 뉴욕 국제공항 // 164차 파리 국제공항 // 87차: 공항은 도시마다 (서울 인천 · 방콕 수완나품 · 113차 홍콩 첵랍콕)
-  const [W, H] = hAge === 0 ? [14, 12] : hAge !== undefined ? [10, 9] : kind === 'myhome' && b.estate === 'seoul' ? [16, 12] : kind === 'myhome' && (b.estate === 'nycroom' || b.estate === 'dubairoom') ? [13, 10] : kind === 'myhome' && b.estate === 'parisroom' ? [11, 9] : dept !== undefined ? DEPT_SIZE[dept] ?? SIZE.hdept : STYLE_SIZE[style ?? ''] ?? SIZE[kind]; // 35차: 강남 아파트는 콘도보다 넓다
+  const [W, H] = hAge === 0 ? [14, 12] : hAge !== undefined ? [10, 9] : kind === 'myhome' && (b.estate === 'nycroom' || b.estate === 'dubairoom') ? [13, 10] : kind === 'myhome' && b.estate === 'parisroom' ? [11, 9] : dept !== undefined ? DEPT_SIZE[dept] ?? SIZE.hdept : STYLE_SIZE[style ?? ''] ?? SIZE[kind]; // 35차: 강남 아파트는 콘도보다 넓다
   const tiles = new Uint8Array(W * H);
   for (let j = 0; j < H; j++)
     for (let i = 0; i < W; i++) tiles[j * W + i] = i === 0 || j === 0 ? TI.block : i === W - 1 || j === H - 1 ? TI.void : TI.walk;
@@ -558,7 +558,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
     case 'sales':
       // 125차 분양 사무소: 뒤 벽 가득 단지 조감도(불 켜진 판) · 가운데 유리 상자 속 단지 모형(깔개 위) · 오른쪽 상담 책상(실장 · 손님 의자 둘) ·
       //   왼쪽 벽 평면도 꽂이 · 오른쪽 벽 기다리는 소파와 유리 탁자 · 양쪽 스탠드 등 · 큰 화분 · 난초
-      F(2, 1, 11, 1, 76, 'renderwall', b.estate === 'baba' ? 1 : 0);
+      F(2, 1, 7, 1, 76, 'renderwall', b.estate === 'baba' ? 1 : 0); F(9, 1, 4, 1, 76, 'centraumwall', 1); // 319차: 집은 모두 CENTRAUM이 판다 — 상담 책상 뒤에 그 이름 판
       F(2, 3, 5, 5, 1, 'rug', 3); F(3, 4, 3, 3, b.estate === 'baba' ? 46 : 78, 'towermodel', b.estate === 'baba' ? 1 : 0); // 311차 바바오요는 탑이 아니라 강가 이층집
       F(9, 3, 3, 1, 22, 'agentdesk'); clerk = { i: 10, j: 2 }; counter = { i: 10, j: 4 };
       F(9, 4, 1, 1, 14, 'chair', 1); F(11, 4, 1, 1, 14, 'chair', 1); seats.push([9, 4], [11, 4]);
@@ -958,7 +958,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
       }
       break;
     }
-    case 'myhome': if (b.estate === 'nycroom' || b.estate === 'dubairoom') studioShell(F); else if (b.estate === 'parisroom') atticShell(F); else { homeShell(W, H, F, b.estate === 'paris' ? 2 : b.estate === 'seoul' || b.estate === 'nyc' || b.estate === 'dubai' ? 1 : 0); furnishPlaced(getPlace(), W, H, F); } break; // 188차 파리: 오스만 아파트(돌 발코니 · 무쇠 난간) · 지붕 밑 방 // 187차 뉴욕 스튜디오는 가구가 딸린 원룸 // 56차: 욕실 · 침실 · 테라스 · 59차: 설치한 가구만
+    case 'myhome': if (b.estate === 'nycroom' || b.estate === 'dubairoom') studioShell(F); else if (b.estate === 'parisroom') atticShell(F); else { homeShell(W, H, F, b.estate === 'paris' ? 2 : b.estate === 'seoul' || b.estate === 'nyc' || b.estate === 'dubai' ? 1 : 0, getLayout()); furnishPlaced(getPlace(), W, H, F); } break; // 188차 파리: 오스만 아파트(돌 발코니 · 무쇠 난간) · 지붕 밑 방 // 187차 뉴욕 스튜디오는 가구가 딸린 원룸 // 56차: 욕실 · 침실 · 테라스 · 59차: 설치한 가구만
     case 'airport': {
       // 47차 공항 출국장 → 87차 넓히고 도시마다 다르게: 뒤 벽 체크인 카운터 줄(칸마다 모니터 · 짐 저울 벨트 · 번호판) · 큰 출발 안내판 ·
       //   왼쪽 벽 무인 발권기 셋 · 줄 가림끈 · 오른쪽 출국 심사대 · 대기 의자 두 줄과 짐 · 짐수레 · 안내 데스크 · 입구의 택시 승강장 표지 ·
@@ -1034,7 +1034,7 @@ export function interiorZone(b: Building, k: number, out: { i: number; j: number
     }
     case 'hhome': { // 47차: 천국에서 산 가구가 놓인다. 침대를 안 샀으면 구름 침대 하나 (여기서 잔다)
       // 59차: 내 집과 같은 뼈대 — 뒤 벽 가운데 욕실(샤워 · 세면대 · 변기) · 오른쪽 뒤 침실 · 오른쪽 앞 구름 테라스. 둥근 하늘 창은 벽에 (drawRoom)
-      homeShell(W, H, F, 1);
+      homeShell(W, H, F, 1, getLayout());
       const placed = getPlace(), taken = furnishPlaced(placed, W, H, F); // 59차: 가구 설치에서 놓은 것만
       void taken; // 251차: 침대를 놓지 않았을 때 저절로 깔리던 구름 침대는 걷었다 — 오두막엔 처음부터 1인용 간이 침대(가구)가 놓이고, 팔거나 철거하면 정말 없다
       break;
@@ -1357,20 +1357,37 @@ function studioShell(F: (i: number, j: number, w: number, d: number, h: number, 
   F(3, 3, 2, 1, 16, 'table', 1); F(3, 4, 1, 1, 12, 'chair', 0); F(4, 4, 1, 1, 12, 'chair', 1);
   F(1, 5, 3, 3, 1, 'rug', 3); F(1, 5, 1, 3, 14, 'homesofa', 1); F(2, 6, 1, 1, 12, 'ctable', 0); F(1, 8, 1, 1, 12, 'plant', 0);
 }
-function homeShell(W: number, H: number, F: (i: number, j: number, w: number, d: number, h: number, kind: string, v?: number) => void, v: number) {
-  // 욕실 (안쪽 i 10..12 × j 1..4)
-  F(10, 1, 3, 4, 1, 'tiles');
-  // 201차: 벽은 방 바깥벽 끝 두께(0.12)의 얇은 칸막이 — 칸 가운데가 아니라 욕실 바닥 경계선 위에 세우고, 모서리 쪽 끝을 두께만큼 늘려 맞닿게 한다
-  // (예전엔 칸 가운데에 굵게 서서 옆벽과 앞벽 사이가 0.4칸 떠 따로 놀았다). 막힌 칸은 그대로 욕실 바깥 — 욕실 안 걷는 자리는 줄지 않는다
-  F(9, 1, 1, 4, 46, 'twall', 2 + 8); F(13, 1, 1, 4, 46, 'twall', 0 + 8);
-  F(10, 5, 1, 1, 46, 'twall', 1 + 4); F(12, 5, 1, 1, 46, 'twall', 1 + 8);
-  F(10, 1, 1, 2, 60, 'shower'); F(11, 1, 1, 1, 60, 'vanity'); F(12, 1, 1, 1, 30, 'toilet');
-  F(12, 3, 1, 1, 26, 'towelrack');
+function homeShell(W: number, H: number, F: (i: number, j: number, w: number, d: number, h: number, kind: string, v?: number) => void, v: number, lay: HomeLayout = 0) {
+  if (lay === 1) { // 319차 거실형: 욕실이 오른쪽 안 구석 (안쪽 i 15..18 × j 1..4 · 오른쪽은 집의 바깥이라 칸막이가 없다)
+    F(15, 1, 4, 4, 1, 'tiles');
+    F(14, 1, 1, 4, 46, 'twall', 2 + 8);
+    F(15, 5, 1, 1, 46, 'twall', 1 + 4); F(17, 5, 1, 1, 46, 'twall', 1); F(18, 5, 1, 1, 46, 'twall', 1);
+    F(15, 1, 1, 2, 60, 'shower'); F(16, 1, 1, 1, 60, 'vanity'); F(17, 1, 1, 1, 30, 'toilet'); F(18, 1, 1, 1, 12, 'plant', 1);
+    F(18, 3, 1, 1, 26, 'towelrack');
+  } else {
+    // 욕실 (안쪽 i 10..12 × j 1..4)
+    F(10, 1, 3, 4, 1, 'tiles');
+    // 201차: 벽은 방 바깥벽 끝 두께(0.12)의 얇은 칸막이 — 칸 가운데가 아니라 욕실 바닥 경계선 위에 세우고, 모서리 쪽 끝을 두께만큼 늘려 맞닿게 한다
+    // (예전엔 칸 가운데에 굵게 서서 옆벽과 앞벽 사이가 0.4칸 떠 따로 놀았다). 막힌 칸은 그대로 욕실 바깥 — 욕실 안 걷는 자리는 줄지 않는다
+    F(9, 1, 1, 4, 46, 'twall', 2 + 8); F(13, 1, 1, 4, 46, 'twall', 0 + 8);
+    F(10, 5, 1, 1, 46, 'twall', 1 + 4); F(12, 5, 1, 1, 46, 'twall', 1 + 8);
+    F(10, 1, 1, 2, 60, 'shower'); F(11, 1, 1, 1, 60, 'vanity'); F(12, 1, 1, 1, 30, 'toilet');
+    F(12, 3, 1, 1, 26, 'towelrack');
+  }
   // 200차: 침실 앞 반쪽 벽은 없앤다 — 거실에서 침실로 바로 걸어 들어간다 (예전엔 테라스 유리문 틈으로만 들어갈 수 있어 막힌 방처럼 보였다)
+  if (lay === 2) return; // 319차 확장형: 테라스 자리까지 방
   // 테라스 (안쪽 i 14..17 × j 8..10) — 유리 미닫이는 가운데 한 칸이 열려 있다
-  F(14, 8, 5, 4, 1, 'deck', v);
-  F(14, 7, 2, 1, 52, 'gdoor', 1); F(17, 7, 2, 1, 52, 'gdoor', 1);
-  F(18, 8, 1, 4, 24, v === 2 ? 'ironrail' : 'rail', 0); F(14, 11, 4, 1, 24, v === 2 ? 'ironrail' : 'rail', 1); // 188차 파리: 오스만식 무쇠 난간
+  const rail = v === 2 ? 'ironrail' : 'rail';
+  if (lay === 3) { // 319차 테라스형: 왼쪽으로 두 칸 더
+    F(12, 8, 7, 4, 1, 'deck', v);
+    F(12, 7, 2, 1, 52, 'gdoor', 1); F(17, 7, 2, 1, 52, 'gdoor', 1);
+    F(18, 8, 1, 4, 24, rail, 0); F(12, 11, 6, 1, 24, rail, 1);
+    F(12, 8, 1, 1, 12, 'plant', 1); F(12, 10, 1, 1, 30, v === 1 ? 'potpalm' : 'plant', 2);
+  } else {
+    F(14, 8, 5, 4, 1, 'deck', v);
+    F(14, 7, 2, 1, 52, 'gdoor', 1); F(17, 7, 2, 1, 52, 'gdoor', 1);
+    F(18, 8, 1, 4, 24, rail, 0); F(14, 11, 4, 1, 24, rail, 1); // 188차 파리: 오스만식 무쇠 난간
+  }
   if (v === 2) { F(14, 8, 1, 1, 12, 'plant', 1); F(16, 9, 1, 1, 18, 'bistro'); F(17, 8, 1, 1, 30, 'plant', 0); F(14, 10, 1, 1, 30, 'plant', 2); } // 188차 파리 돌 발코니: 화분 · 둥근 탁자
   else if (v === 1) { F(14, 9, 1, 2, 16, 'lounger'); F(15, 9, 1, 2, 16, 'lounger', 1); F(17, 8, 1, 1, 12, 'plant', 1); F(17, 10, 1, 1, 30, 'potpalm'); }
   else { F(14, 8, 1, 1, 30, 'potpalm'); F(16, 9, 1, 1, 18, 'bistro'); F(14, 10, 1, 1, 16, 'lounger', 2); F(17, 8, 1, 1, 12, 'plant'); }

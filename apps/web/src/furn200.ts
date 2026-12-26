@@ -67,7 +67,7 @@ export function drawFurn200(kind: string, c: FCtx): boolean {
       const cx = (x0 + x2) / 2;
       { const [a, b] = P(cx, yb + 0.005, z1 - 16); g.save(); g.translate(a, b); g.transform(1, 0.5, 0, 1, 0, 0); g.strokeStyle = '#e8d08a'; g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, 7, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(0, 0, 3.6, 0, Math.PI * 2); g.stroke(); g.fillStyle = '#f2e2a8'; g.beginPath(); g.arc(0, 0, 1.4, 0, Math.PI * 2); g.fill(); g.restore(); }
       textY(yb + 0.006, cx, z1 - 32, 'CENTRAUM', '700 13px "Helvetica Neue", Arial, sans-serif', '#f4efe0', 'center', 3.2);
-      const city = c.info.name?.replace(/^CENTRAUM\s*/i, '') ?? '';
+      const city = c.v === 1 ? 'Residences' : c.info.name?.replace(/^CENTRAUM\s*/i, '') ?? ''; // 319차: 집을 파는 분양사무실엔 RESIDENCES
       if (city) textY(yb + 0.006, cx, z1 - 44, city.toUpperCase(), '600 6px "Helvetica Neue", Arial, sans-serif', '#c9a23e', 'center', 2.4);
       quadY(yb + 0.006, cx - 1.2, cx + 1.2, z1 - 51, z1 - 50.5, '#c9a23e', 0.8);
       textY(yb + 0.006, cx, z1 - 57, 'Every world has a center.', 'italic 500 6px Georgia, "Times New Roman", serif', '#d8d0bc');

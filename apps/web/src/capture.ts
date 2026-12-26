@@ -7,7 +7,7 @@ import { UPDATE_PRIORITY, type Application } from 'pixi.js';
  */
 
 /** Pixi가 이번 프레임을 그린 직후에 한 번 부른다 */
-function afterRender(app: Application, fn: () => void) {
+export function afterRender(app: Application, fn: () => void) {
   const once = () => { app.ticker.remove(once); fn(); };
   app.ticker.add(once, undefined, UPDATE_PRIORITY.UTILITY);
 }
@@ -36,11 +36,33 @@ export function stamp() {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
-export async function savePng(app: Application) {
+/** 지금 화면 한 장을 PNG로 */
+export async function snapPng(app: Application): Promise<Blob | null> {
   const c = await snapCanvas(app);
-  const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
-  if (blob) saveBlob(blob, `heavensmanual-${stamp()}.png`);
-  return !!blob;
+  return new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+}
+
+/** 319차 동영상: 이 브라우저가 담을 수 있는 꼴 (mp4 먼저 · 안 되면 webm · 둘 다 안 되면 null) */
+export function videoType(): { mime: string; ext: string } | null {
+  if (typeof MediaRecorder === 'undefined' || typeof HTMLCanvasElement.prototype.captureStream !== 'function') return null;
+  for (const [mime, ext] of [['video/mp4;codecs=avc1.640028', 'mp4'], ['video/mp4', 'mp4'], ['video/webm;codecs=vp9', 'webm'], ['video/webm', 'webm']]) if (MediaRecorder.isTypeSupported(mime)) return { mime, ext };
+  return null;
+}
+/** 319차 동영상 녹화: 멈추거나 maxSecs가 지나면 끝난다. 게임 화면만 (소리 없이) */
+export function recordVideo(app: Application, maxSecs: number, onTick: (sec: number) => void): { stop: () => void; done: Promise<{ blob: Blob; ext: string } | null> } | null {
+  const ty = videoType(); if (!ty) return null;
+  const st = (app.canvas as HTMLCanvasElement).captureStream(30), parts: Blob[] = [];
+  let rec: MediaRecorder;
+  try { rec = new MediaRecorder(st, { mimeType: ty.mime, videoBitsPerSecond: 8_000_000 }); } catch { return null; }
+  const t0 = performance.now(), iv = window.setInterval(() => { const s = (performance.now() - t0) / 1000; onTick(s); if (s >= maxSecs) stop(); }, 200);
+  const stop = () => { if (rec.state !== 'inactive') rec.stop(); };
+  const done = new Promise<{ blob: Blob; ext: string } | null>((res) => {
+    rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+    rec.onstop = () => { clearInterval(iv); for (const tr of st.getTracks()) tr.stop(); res(parts.length ? { blob: new Blob(parts, { type: ty.mime.split(';')[0] }), ext: ty.ext } : null); };
+    rec.onerror = () => { clearInterval(iv); res(null); };
+  });
+  rec.start(1000);
+  return { stop, done };
 }
 
 /**

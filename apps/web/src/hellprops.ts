@@ -396,6 +396,27 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     p.L(cx - 20, by - 2, cx - 14, by - 26, 1, '#5a5a62'); p.L(cx - 18, by - 2, cx - 13, by - 25, 1, '#4a4a52');
     p.finish([22, 12, 8]);
     out = { canvas: p.c, ax: 0.5, ay: 56 / 70, glow: [22, -10], glowTint: 0xff7a2a };
+  } else if (kind === 'tailorpost') {
+    // 319차 재단사의 등 뒤: 가죽을 펴 말리는 나무 틀 · 망토를 걸친 옷 몸통 · 실패 바구니
+    const p = pen(46, 62);
+    const cx = 46, by = 108;
+    p.E(cx, by + 4, 40, 8, '#0e0806');
+    // 가죽 틀 (왼쪽)
+    const x0 = cx - 38, x1 = cx - 2, y0 = by - 76, y1 = by - 8;
+    p.L(x0 + 2, by + 2, x0 + 2, y0 - 4, 4, '#4a3020'); p.L(x1 - 2, by + 2, x1 - 2, y0 - 4, 4, '#4a3020'); p.L(x0 - 2, y0, x1 + 2, y0, 4, '#5e4028'); p.L(x0, y1, x1, y1, 3, '#3a2618');
+    const hx = (x0 + x1) / 2, hy = (y0 + y1) / 2;
+    p.poly([[hx - 9, y0 + 9], [hx - 3, y0 + 6], [hx + 4, y0 + 7], [hx + 10, y0 + 10], [hx + 13, hy - 6], [hx + 10, hy + 6], [hx + 14, y1 - 12], [hx + 7, y1 - 9], [hx, y1 - 5], [hx - 7, y1 - 9], [hx - 14, y1 - 11], [hx - 10, hy + 5], [hx - 13, hy - 8]], '#8a6240');
+    p.poly([[hx - 6, y0 + 13], [hx + 5, y0 + 12], [hx + 7, hy], [hx + 3, y1 - 14], [hx - 5, y1 - 14], [hx - 8, hy]], '#a67a52');
+    for (const [a, b, c, d] of [[hx - 9, y0 + 9, x0 + 4, y0 + 3], [hx + 10, y0 + 10, x1 - 4, y0 + 3], [hx - 13, hy - 8, x0 + 3, hy - 8], [hx + 13, hy - 6, x1 - 3, hy - 6], [hx - 14, y1 - 11, x0 + 4, y1 - 2], [hx + 14, y1 - 12, x1 - 4, y1 - 2]] as const) p.L(a, b, c, d, 1, '#d8c8a0');
+    // 옷 몸통 (오른쪽)
+    const mx = cx + 22; p.L(mx, by, mx, by - 30, 3, '#3a2618'); p.L(mx - 9, by + 2, mx + 9, by + 2, 3, '#3a2618');
+    p.poly([[mx - 9, by - 66], [mx + 9, by - 66], [mx + 13, by - 58], [mx + 15, by - 22], [mx - 15, by - 22], [mx - 13, by - 58]], '#2e2a38'); // 망토
+    p.poly([[mx - 5, by - 64], [mx + 5, by - 64], [mx + 6, by - 24], [mx - 6, by - 24]], '#7a6a5a'); p.R(mx - 9, by - 67, 18, 3, '#6a2a24'); p.E(mx, by - 70, 5, 5, '#b8a486'); p.R(mx - 1, by - 65, 3, 2, '#d9b44a');
+    p.L(mx - 14, by - 22, mx - 10, by - 56, 1, '#46405a'); p.L(mx + 13, by - 22, mx + 10, by - 56, 1, '#46405a');
+    // 실패 바구니
+    p.E(cx + 2, by - 1, 9, 4, '#5e4028'); p.R(cx - 7, by - 6, 18, 6, '#6e4c30'); for (let k = 0; k < 4; k++) { p.R(cx - 6 + k * 4.4, by - 11, 4, 6, ['#a8322a', '#c9a23e', '#3a5a7a', '#d8d0bc'][k]); p.R(cx - 6 + k * 4.4, by - 12, 4, 1, '#c8b48a'); }
+    p.finish([26, 12, 8]);
+    out = { canvas: p.c, ax: 0.5, ay: 109 / 124 };
   } else if (kind === 'forge') {
     // 33차 대장간 (대장장이 등 뒤): 그을린 벽돌 화덕(벌건 숯 · 위로 솟은 굴뚝 갓) · 가죽 풀무 · 연장 걸이(망치·집게·줄) · 담금질 물통
     const p = pen(60, 96);

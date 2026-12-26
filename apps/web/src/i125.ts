@@ -29,10 +29,10 @@ export const X125: Record<Lang, { lawLines: string[]; strawHwang: string[]; parr
     ],
     parrotDots: '...',
     sales: {
-      office: '{name} 분양 사무소',
-      title: '분양 상담 실장',
+      office: 'CENTRAUM 분양사무실 · {name}',
+      title: 'CENTRAUM 분양 실장',
       hello: [
-        '어서 오세요. {name} 분양 사무소입니다. 오늘 상담을 맡은 실장이에요.',
+        '어서 오세요. CENTRAUM 분양사무실입니다. {name}은 저희가 짓고, 저희가 팔고, 저희가 끝까지 관리해요. 제가 오늘 상담을 맡은 실장이고요.',
         '편하게 앉으세요. 시원한 물 한 잔 드릴까요? 천천히 보시고, 궁금하신 건 무엇이든 물어봐 주세요.',
       ],
       again: '다시 오셨네요. 더 궁금하신 게 있으세요?',
@@ -86,10 +86,10 @@ export const X125: Record<Lang, { lawLines: string[]; strawHwang: string[]; parr
     ],
     parrotDots: '...',
     sales: {
-      office: 'สำนักงานขาย {name}',
-      title: 'ผู้จัดการฝ่ายขาย',
+      office: 'สำนักงานขาย CENTRAUM · {name}',
+      title: 'ผู้จัดการขาย CENTRAUM',
       hello: [
-        'ยินดีต้อนรับสู่สำนักงานขาย {name} ค่ะ ดิฉันเป็นผู้จัดการฝ่ายขายที่จะให้คำปรึกษาคุณในวันนี้ค่ะ',
+        'สำนักงานขาย CENTRAUM ยินดีต้อนรับค่ะ {name} เราเป็นคนสร้าง คนขาย แล้วก็ดูแลให้จนถึงที่สุดค่ะ วันนี้ดิฉันเป็นผู้จัดการที่ดูแลคุณนะคะ',
         'เชิญนั่งตามสบายเลยค่ะ รับน้ำเย็นสักแก้วไหมคะ ดูได้ตามสบาย สงสัยอะไรถามได้ทุกเรื่องเลยค่ะ',
       ],
       again: 'กลับมาอีกแล้วนะคะ มีอะไรอยากรู้เพิ่มไหมคะ',
@@ -143,10 +143,10 @@ export const X125: Record<Lang, { lawLines: string[]; strawHwang: string[]; parr
     ],
     parrotDots: '...',
     sales: {
-      office: '{name} Sales Gallery',
-      title: 'Sales manager',
+      office: 'CENTRAUM Sales Office · {name}',
+      title: 'CENTRAUM sales manager',
       hello: [
-        'Welcome to the {name} sales gallery. I’m the sales manager who’ll be looking after you today.',
+        'Welcome to the CENTRAUM sales office. {name} is ours: we built it, we sell it, and we look after it. I’m the manager taking care of you today.',
         'Please, have a seat. Can I get you a glass of cold water? Take your time, and ask me anything at all.',
       ],
       again: 'Welcome back. Is there anything else you would like to know?',

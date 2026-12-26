@@ -96,7 +96,7 @@ export type HellBuildKind = 'upwell' | 'thatch' | 'prison' | 'bonehouse' | 'carc
 /** fence o: 0 = i 방향, 1 = j 방향, 2 = 모서리 기둥 */
 export interface Prop { i: number; j: number; kind: 'tree' | 'lamp' | 'pillar' | 'cart' | 'fence' | 'pole' | 'spirit' | 'moto' | 'plant' | 'bin' | 'stools' | 'pushcart' | HellDecorKind | 'sunbed' | 'parasol' | 'giraffe' | 'elephant' | 'lion' | 'zebra' | 'flamingo' | 'panda' | 'fountain' | 'balloons' | 'icecream' | 'zoobar' | 'zoogate' | 'hcafe' | 'hcart' | 'swimmer' | 'ktree' | 'klamp' | 'kbusstop' | 'kmetro' | 'kplanter' | 'kbench' | 'kbollard' | 'dwall' | 'xbarrier' | 'xhedge' | 'xhedgek' | 'treefr' | 'lampfr' | 'morris' | 'kiosk' | 'cafetable' | 'carburnt' | 'scootpile' | 'barricade' | 'lampce' | 'benchfr' | 'vauban' | 'policevan' | 'carflip' | 'dumpfire' | 'rubble' | 'sandbag'; o?: number; /** 167차 불붙은 바리케이드 */ fire?: number }
 /** 지옥 소품: 경계 바위·성벽, 뼈, 해골 더미, 꼬챙이, 가마솥, 철창, 마을 불빛, 고문 장면(움직임) */
-export type HellDecorKind = 'wall' | 'crag' | 'bones' | 'skulls' | 'stake' | 'cauldron' | 'pyre' | 'burntree' | 'burncorpse' | 'cage' | 'lantern' | 'bonfire' | 'torture' | 'htree' | 'rock' | 'crack' | 'dicetable' | 'campfire' | 'junk' | 'reeds' | 'mattress' | 'anvil' | 'forge' | 'maskpost' | 'tent' | 'mirrorpost' | 'pgate' | 'bigmirror' | 'streetclock' | 'clocksculpt' | 'sunkoven' | 'crustrock' | 'cartwreck' | 'rollpin' | 'sackheap' | 'waterjar' | 'drip' | 'stele'; // 285차 환생돌파비 · 지옥정벌비 // 206차: 15층 갈쇠의 우물 밑바닥 — 가둔 물 항아리 · 물방울 떨어지는 종유석 // 150차: 14층 재 구덩이 바다의 잔해 // 95차: 9층 시계 조형물 // 46차: 서큐버스의 작은 천막 // 43차: 가면을 줄줄이 건 나무 기둥 (5층)
+export type HellDecorKind = 'wall' | 'crag' | 'bones' | 'skulls' | 'stake' | 'cauldron' | 'pyre' | 'burntree' | 'burncorpse' | 'cage' | 'lantern' | 'bonfire' | 'torture' | 'htree' | 'rock' | 'crack' | 'dicetable' | 'campfire' | 'junk' | 'reeds' | 'mattress' | 'anvil' | 'forge' | 'tailorpost' | 'maskpost' | 'tent' | 'mirrorpost' | 'pgate' | 'bigmirror' | 'streetclock' | 'clocksculpt' | 'sunkoven' | 'crustrock' | 'cartwreck' | 'rollpin' | 'sackheap' | 'waterjar' | 'drip' | 'stele'; // 285차 환생돌파비 · 지옥정벌비 // 206차: 15층 갈쇠의 우물 밑바닥 — 가둔 물 항아리 · 물방울 떨어지는 종유석 // 150차: 14층 재 구덩이 바다의 잔해 // 95차: 9층 시계 조형물 // 46차: 서큐버스의 작은 천막 // 43차: 가면을 줄줄이 건 나무 기둥 (5층)
 /** 차가 달리는 구간: j 행의 i0~i1, dir = +1 이면 +i 방향 */
 export interface Lane { j: number; i0: number; i1: number; dir: 1 | -1 }
 export interface Zone {
@@ -253,7 +253,7 @@ export interface HellInfo {
 }
 
 /** 22차: 지옥 마을 장사꾼 — 고깃간 · 물장수 · 넝마 · 약장수 · 장사꾼 · 무기상 · 지옥호텔 지배인 · 서큐버스 (층마다 한 명씩) */
-export type HellVendor = 'capriest' | 'dumi' | 'parlo' | 'imado' | 'butcher' | 'water' | 'junk' | 'medic' | 'trader' | 'arms' | 'hotel' | 'succubus' | 'smith' | 'puppeteer' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'scribe'; // 60차: 8층 루카 · 9층 템포 · 떠도는 반딧불이 · 59차: 7층 열쇠 노인 클라비스 · 6층 거울 속 인간 // 30차: 대장장이 · 43차: 5층 인형술사 마리
+export type HellVendor = 'tailor' | 'capriest' | 'dumi' | 'parlo' | 'imado' | 'butcher' | 'water' | 'junk' | 'medic' | 'trader' | 'arms' | 'hotel' | 'succubus' | 'smith' | 'puppeteer' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'scribe'; // 60차: 8층 루카 · 9층 템포 · 떠도는 반딧불이 · 59차: 7층 열쇠 노인 클라비스 · 6층 거울 속 인간 // 30차: 대장장이 · 43차: 5층 인형술사 마리
 
 export function tileAt(z: Zone, i: number, j: number): TileType {
   if (i < 0 || j < 0 || i >= z.W || j >= z.H) return 'void';

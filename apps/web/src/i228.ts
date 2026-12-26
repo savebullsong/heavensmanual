@@ -1,4 +1,4 @@
-// 228차 글자: 건물 관리 늘 · 해방 결사(옛 길드) · 해방 결속 · 단속 · 천궁대 · 마귀 · 양궁 '천사 지키기' · 택시 천사 · 더스팅
+// 228차 글자: 건물 관리 늘 · 해방결사(옛 길드) · 해방 결속 · 단속 · 천궁대 · 마귀 · 양궁 '천사 지키기' · 택시 천사 · 더스팅
 import type { Lang } from './i18n.ts';
 
 export interface T228 {
@@ -27,7 +27,7 @@ export interface T228 {
   libTab: string; libDesc: string; libCount: string; libWarn: string; libMe: string; libEmpty: string; libJoin: string; libOff: string; libJoined: string; libLeft: string; libFull: string; libNoSoc: string; libBondOff: string;
   /** 결사원끼리는 일반 결속 불가 */
   bondNoComrade: string;
-  /** 해방 결사 단속: 수배 까닭 · 감찰국 직원 이름표 · 말 */
+  /** 해방결사 단속: 수배 까닭 · 감찰국 직원 이름표 · 말 */
   wantedCell: string; inspTitle: string; raidInsp: string[]; raidLegion: string[]; raidFlee: string[]; raidGone: string;
   htStop: string; htArmy: string; htTown: string; htSanct: string; htFun: string; htSpot: string; htView: string; htFree: string;
 }
@@ -57,17 +57,17 @@ export const X228: Record<Lang, T228> = {
     aheadD: '미리 마셔 두었다 — 다음 끼니 때까지 목마름 칸이 차오르지 않는다.', aheadH: '미리 먹어 두었다 — 다음 끼니 때까지 굶주림 칸이 차오르지 않는다.', aheadFullD: '이미 넉넉히 마셔 두었다. 목이 더 마르지 않는다.', aheadFullH: '이미 넉넉히 먹어 두었다. 배가 더 부르지는 않다.',
     magwiDry: ['화살이 없어요. 가방에 화살 좀 넣어 주세요.', '…시위만 당기고 있어요. 쏠 게 없어요.', '빈 화살통이에요. 이번엔 진짜 제 탓 아니에요.'],
     libTab: '해방 결속',
-    libDesc: '해방 결속을 선택한 해방 결사원들은 결속 계약과 같이 지옥에서 전리품과 위치 등 많은 것을 공유한다. 최대 12명까지 결속할 수 있으며, 12명이 차지 않으면 남은 자리에 권속도 함께한다. 인스턴스 지역에 함께 입장한다. 단, 5인 이상의 결속이 발각되면 불순세력으로 규정되어 감찰국과 군단병에게 해체될 것이다. 해방 결속은 부활 장소를 공유할 수 있으며, 범위는 지정한 장소에서 3층 이내다.',
+    libDesc: '해방 결속을 선택한 해방결사원들은 결속 계약과 같이 지옥에서 전리품과 위치 등 많은 것을 공유한다. 최대 12명까지 결속할 수 있으며, 12명이 차지 않으면 남은 자리에 권속도 함께한다. 인스턴스 지역에 함께 입장한다. 단, 5인 이상의 결속이 발각되면 불순세력으로 규정되어 감찰국과 군단병에게 해체될 것이다. 해방 결속은 부활 장소를 공유할 수 있으며, 범위는 지정한 장소에서 3층 이내다.',
     libCount: '해방 결속 {n}/{m}명', libWarn: '같은 층 들판에 다섯 이상 모이면 불순세력 — 감찰국이 지켜본다', libMe: '나', libEmpty: '아직 해방 결속한 결사원이 없다.',
     libJoin: '결속하기', libOff: '결속해제', libJoined: '해방 결속에 이름을 올렸다.', libLeft: '해방 결속을 풀었다.',
-    libFull: '해방 결속은 열두 명까지다.', libNoSoc: '해방 결사에 들어야 해방 결속을 할 수 있다.', libBondOff: '해방 결속을 맺어 다른 결속 계약이 해지됐다.',
+    libFull: '해방 결속은 열두 명까지다.', libNoSoc: '해방결사에 들어야 해방 결속을 할 수 있다.', libBondOff: '해방 결속을 맺어 다른 결속 계약이 해지됐다.',
     wantedCell: '같은 층 들판에 결사원과 권속이 다섯 이상 모였다 — 불순세력으로 수배됐다. 다음에 죽을 때까지 지옥의 경비병과 군단병이 덮친다.',
     inspTitle: '감찰국 단속반',
     raidInsp: ['불순세력 확인. 넷을 넘겼군.', '감찰국이다. 그 자리에서 흩어져.', '다섯 이상 모이면 계약 위반이야. 몰랐다고는 못 하지.', '이름 적는다. 하나, 둘, 셋, 넷, 다섯…', '해방? 웃기지 마. 장부에 올라갈 뿐이야.', '결사 따위로 지옥이 바뀔 것 같나.', '층 반대편에 있어도 소용없어. 장부에선 같은 줄이야.', '권속도 머릿수다. 세어 봤다.', '군단, 앞으로. 나는 기록만 한다.'],
     raidLegion: ['군단 출동. 무리부터 흩어 놓는다.', '감찰국 명령이다. 모인 놈들을 쳐라!', '넷을 넘긴 놈들이 여기 있다!', '불순세력 해체 작전 개시.', '창병 앞으로! 궁병은 뒤를 막아라!', '정찰병이 찾았다. 이놈이 그 결사다.', '멀리 있다고 빠질 줄 알았나. 하나씩 찾아간다.'],
     raidFlee: ['보고하러 간다. 다들 이름 외워 둬라.', '본청에 올린다! 길 비켜!', '이 장부만 넘기면 끝이야.'],
     raidGone: '감찰국 단속반이 모두 쓰러졌다 — 보고는 올라가지 않았다.',
-    bondNoComrade: '같은 해방 결사원끼리는 결속 계약을 맺을 수 없다 — 해방 결사 창의 해방 결속을 쓴다.',
+    bondNoComrade: '같은 해방결사원끼리는 결속 계약을 맺을 수 없다 — 해방결사 창의 해방 결속을 쓴다.',
     htStop: '정류장', htArmy: '군부대', htTown: '거리', htSanct: '성소', htFun: '놀이공원', htSpot: '명소', htView: '구름섬 전망대', htFree: '무료',
   },
   th: {

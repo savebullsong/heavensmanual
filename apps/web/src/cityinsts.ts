@@ -12,3 +12,6 @@ export const ciKind = (kind: string | undefined): CiDef | undefined => (kind ? B
 export const CI_FLOORS: Record<string, [string, string]> = Object.assign({}, ...CITY_INSTS.map((d) => d.floorsCol));
 export const CI_EXTRA: Record<string, number> = Object.assign({}, ...CITY_INSTS.map((d) => d.extra));
 export const ciDrawFurn = (kind: string, c: Parameters<CiDef['drawFurn']>[1]) => CITY_INSTS.some((d) => d.drawFurn(kind, c));
+import { ISLE_DEF } from './isle319.ts';
+/** 319차 마지막 진주의 섬: 찾는 문이 없는 곳이라 목록(CITY_INSTS)에는 올리지 않는다 — 적 · 말은 같은 틀로 */
+BY_ID.set(ISLE_DEF.id, ISLE_DEF); BY_KIND.set(ISLE_DEF.kind, ISLE_DEF);

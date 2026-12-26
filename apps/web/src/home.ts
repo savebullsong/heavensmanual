@@ -137,9 +137,20 @@ export function bestFurn(owned: string[]): FurnDef[] {
 /** 59차 오두막 크기 — 내 집(콘도 · 아파트)과 같은 뼈대: 욕실 · 침실 · 구름 테라스가 나뉜다 */
 export const HUT_W = 20, HUT_H = 13;
 /** 오두막에서 가구를 둘 수 없는 붙박이 자리 [i, j, w, d, 이름 열쇠] — 부엌 · 욕실(벽 포함) · 침실 반쪽 벽 · 테라스 */
-export function hutFixed(W = HUT_W, H = HUT_H): [number, number, number, number, 'kitchen' | 'bath' | 'wall' | 'terrace'][] {
-  return [[1, 1, 3, 1, 'kitchen'], [9, 1, 5, 5, 'bath'], [14, 7, W - 15, H - 8, 'terrace']];
+export function hutFixed(W = HUT_W, H = HUT_H, lay: HomeLayout = layNow): [number, number, number, number, 'kitchen' | 'bath' | 'wall' | 'terrace'][] {
+  const out: [number, number, number, number, 'kitchen' | 'bath' | 'wall' | 'terrace'][] = [[1, 1, 3, 1, 'kitchen'], [lay === 1 ? 14 : 9, 1, 5, 5, 'bath']];
+  if (lay !== 2) out.push([lay === 3 ? 12 : 14, 7, W - (lay === 3 ? 13 : 15), H - 8, 'terrace']);
+  return out;
 }
+/**
+ * 319차 집 구조 (건물관리의 '구조 변경 요청' — 구름 위 오두막 · 가구를 놓는 현실의 집):
+ *  0 기본형 (욕실 가운데 · 침실 · 테라스) · 1 거실형 (욕실을 오른쪽 안 구석으로 — 거실과 침실이 한 칸으로 트인다) · 2 확장형 (테라스를 방으로) · 3 테라스형 (테라스가 두 칸 더 넓다)
+ */
+export type HomeLayout = 0 | 1 | 2 | 3;
+let layNow: HomeLayout = 0;
+/** 방을 지을 때 쓸 구조 (main이 집마다 넣어 준다 — setPlace와 함께) */
+export function setLayout(l: number | undefined) { layNow = l === 1 || l === 2 || l === 3 ? l : 0; }
+export function getLayout(): HomeLayout { return layNow; }
 /** 옮긴 자리가 벽 밖 · 붙박이 · 문 앞 · 다른 가구와 겹치면 그 가구는 제자리로 (예전 14×11 오두막에서 옮겨 둔 자리도 여기서 걸러진다) */
 export function cleanHutPos(owned: string[], pos: Record<string, [number, number]>, W = HUT_W, H = HUT_H) {
   const fixed = hutFixed(W, H), door: [number, number] = [Math.floor(W / 2), H - 2];
@@ -232,6 +243,8 @@ const NAMES: Record<EstateCity, { home: Nm; furn: Nm; tools: Nm; dojo: Nm }> = {
   dubairoom: { home: { n: 'Marina Walk Studios', nko: '마리나 워크 스튜디오', nth: 'มารีนาวอล์ก สตูดิโอ', nen: 'Marina Walk Studios' }, furn: { n: '', nko: '', nth: '', nen: '' }, tools: { n: '', nko: '', nth: '', nen: '' }, dojo: { n: '', nko: '', nth: '', nen: '' } },
   hk: { home: { n: '銅鑼灣海景閣 Causeway Harbour Court', nko: '코즈웨이 하버 코트', nth: 'คอสเวย์ ฮาร์เบอร์ คอร์ท', nen: 'Causeway Harbour Court' }, furn: { n: '利園傢俬 Lee Garden Living', nko: '리가든 리빙 가구', nth: 'ลีการ์เดน ลิฟวิ่ง', nen: 'Lee Garden Living' }, tools: { n: '永發五金 Wing Fat Hardware', nko: '윙팟 철물점', nth: 'ร้านฮาร์ดแวร์วิงฟัต', nen: 'Wing Fat Hardware' }, dojo: { n: '詠春拳館 Wing Chun Kwoon', nko: '영춘권 도장', nth: 'สำนักหมัดหย่งชุน', nen: 'Wing Chun Kwoon' } },
 };
+/** 319차: 단지 이름 (그 말로) */
+export function homeNm(c: EstateCity, l: 'ko' | 'th' | 'en'): string { const n = NAMES[c].home; return (l === 'ko' ? n.nko : l === 'th' ? n.nth : n.nen) || n.n || c; }
 /** 건물 앞(간판 면)에 걸어 설 수 있는 칸이 있으면 그 면 */
 function openFace(z: Zone, b: Building): 'left' | 'right' | null {
   const okL = walkable(z, b.i0 + Math.floor(b.w / 2), b.j0 + b.d) || walkable(z, b.i0 + Math.floor(b.w / 2), b.j0 + b.d + 1);

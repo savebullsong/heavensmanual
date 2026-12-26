@@ -66,12 +66,12 @@ const ko: DxStrings = {
     '해변 가실 거면 선크림부터 사세요. 여기 해는 사람을 봐주지 않아요.',
   ],
   names: {
-    goldsmith: '금 장신구 상인', perfumer: '향수 상인', broker: '분양업자', valet: '슈퍼카 주차요원', influencer: '인플루언서', acman: '에어컨 수리공', worker: '이주 노동자', boatman: '수상택시 선장',
+    goldsmith: '금 장신구 상인', perfumer: '향수 상인', broker: 'CENTRAUM 분양 사원', valet: '슈퍼카 주차요원', influencer: '인플루언서', acman: '에어컨 수리공', worker: '이주 노동자', boatman: '수상택시 선장',
     heir: '재벌 2세', guard: '사설 경호원', scammer: '투자사기꾼', yachtthug: '요트 클럽 깡패', goldthief: '귀금속 절도범', broke: '파산한 부자',
     budaryah: '부 다르야', altantal: '알 탄탈',
   },
   sub: {
-    goldsmith: '22K · 24K 금 · 그날 시세대로', perfumer: '우드 · 아따르 · 바쿠르', broker: '마리나 분양 상담', valet: '호텔 앞 발레 파킹',
+    goldsmith: '22K · 24K 금 · 그날 시세대로', perfumer: '우드 · 아따르 · 바쿠르', broker: 'CENTRAUM · 마리나 분양 상담', valet: '호텔 앞 발레 파킹',
     influencer: '팔로워 210만', acman: '실외기 수리 · 냉매 충전', worker: '현장 근로자 · 고향에 돈을 부친다', boatman: '마리나 수상택시',
   },
   look: {
@@ -310,12 +310,12 @@ const th: DxStrings = {
     'จะไปทะเลซื้อครีมกันแดดก่อนเลย แดดที่นี่ไม่ปรานีใคร',
   ],
   names: {
-    goldsmith: 'พ่อค้าทอง', perfumer: 'พ่อค้าน้ำหอม', broker: 'นายหน้าขายคอนโด', valet: 'พนักงานรับจอดซูเปอร์คาร์', influencer: 'อินฟลูเอนเซอร์', acman: 'ช่างแอร์', worker: 'แรงงานต่างชาติ', boatman: 'กัปตันแท็กซี่น้ำ',
+    goldsmith: 'พ่อค้าทอง', perfumer: 'พ่อค้าน้ำหอม', broker: 'พนักงานขาย CENTRAUM', valet: 'พนักงานรับจอดซูเปอร์คาร์', influencer: 'อินฟลูเอนเซอร์', acman: 'ช่างแอร์', worker: 'แรงงานต่างชาติ', boatman: 'กัปตันแท็กซี่น้ำ',
     heir: 'ลูกเศรษฐีรุ่นสอง', guard: 'บอดี้การ์ดส่วนตัว', scammer: 'นักต้มตุ๋นการลงทุน', yachtthug: 'นักเลงยอชต์คลับ', goldthief: 'โจรขโมยเครื่องประดับ', broke: 'เศรษฐีล้มละลาย',
     budaryah: 'บู ดาร์ยา', altantal: 'อัล ตันตัล',
   },
   sub: {
-    goldsmith: 'ทอง 22K · 24K · ตามราคาวันนี้', perfumer: 'อู๊ด · อัตตาร์ · บาคูร์', broker: 'ให้คำปรึกษาเรื่องซื้อคอนโดในมารีนา', valet: 'รับจอดรถหน้าโรงแรม',
+    goldsmith: 'ทอง 22K · 24K · ตามราคาวันนี้', perfumer: 'อู๊ด · อัตตาร์ · บาคูร์', broker: 'CENTRAUM · ปรึกษาซื้อคอนโดมารีนา', valet: 'รับจอดรถหน้าโรงแรม',
     influencer: 'ผู้ติดตาม 2.1 ล้าน', acman: 'ซ่อมคอมแอร์ · เติมน้ำยา', worker: 'คนงานก่อสร้าง · ส่งเงินกลับบ้าน', boatman: 'แท็กซี่น้ำมารีนา',
   },
   look: {
@@ -554,12 +554,12 @@ const en: DxStrings = {
     'If you\'re going to the beach, buy sunscreen first. The sun here shows no mercy.',
   ],
   names: {
-    goldsmith: 'Gold jeweller', perfumer: 'Perfume seller', broker: 'Property broker', valet: 'Supercar valet', influencer: 'Influencer', acman: 'AC repairman', worker: 'Migrant worker', boatman: 'Water taxi captain',
+    goldsmith: 'Gold jeweller', perfumer: 'Perfume seller', broker: 'CENTRAUM sales agent', valet: 'Supercar valet', influencer: 'Influencer', acman: 'AC repairman', worker: 'Migrant worker', boatman: 'Water taxi captain',
     heir: 'Rich kid', guard: 'Private bodyguard', scammer: 'Investment scammer', yachtthug: 'Yacht club thug', goldthief: 'Jewel thief', broke: 'Bankrupt tycoon',
     budaryah: 'Bu Daryah', altantal: 'Al Tantal',
   },
   sub: {
-    goldsmith: '22K · 24K gold · at today\'s rate', perfumer: 'Oud · attar · bakhoor', broker: 'Marina property sales', valet: 'Hotel valet parking',
+    goldsmith: '22K · 24K gold · at today\'s rate', perfumer: 'Oud · attar · bakhoor', broker: 'CENTRAUM · Marina home sales', valet: 'Hotel valet parking',
     influencer: '2.1M followers', acman: 'Outdoor units · refrigerant top-ups', worker: 'Site worker · sends money home', boatman: 'Marina water taxi',
   },
   look: {

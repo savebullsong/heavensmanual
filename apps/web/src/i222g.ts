@@ -34,7 +34,7 @@ export interface T222G {
 
 export const X222G: Record<Lang, T222G> = {
   ko: {
-    btn: '결사',
+    btn: '해방결사',
     tabChat: '대화',
     chatPh: '결사원에게 할 말',
     chatSend: '보내기',

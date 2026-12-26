@@ -1,5 +1,6 @@
 // 우주새 상품: 소비품 · 무기 · 방어구 (브랜드 실명 없음, 가격은 바트)
 import { Q308T } from './quest308.ts'; // 308차 할 일의 물건 한마디
+import { X319Q } from './i319q.ts';
 import { weaponArt } from './weaponart.ts';
 import { t, type Lang } from './i18n.ts';
 import { X297, WAI_ATK } from './muay297.ts'; // 297차 무에타이 장비
@@ -34,7 +35,7 @@ export interface ItemDef {
    *  279차: 가방은 여럿 지녀도 가장 큰 하나만 · 수레(cart)는 가방과 따로 하나 */
   carry?: number; slow?: number; cart?: boolean;
   name: Record<Lang, string>;
-  store?: 'jewel' | 'nation' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'drop' | 'hwater' | 'chansaem' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler' | 'gift' | 'smuggler' | 'dxgold' | 'dxperfume' | 'pgbag' | 'mafbag'; // 279차 pgbag: 경호 회사 테메나크의 전투 가방 · mafbag: 마피아 사무실의 가방 // 214차 gift: 어디서도 팔지 않고 사건으로만 받는다 (서큐버스의 레오타드) // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
+  store?: 'jewel' | 'nation' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'htailor' | 'drop' | 'hwater' | 'chansaem' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler' | 'gift' | 'smuggler' | 'dxgold' | 'dxperfume' | 'pgbag' | 'mafbag'; // 279차 pgbag: 경호 회사 테메나크의 전투 가방 · mafbag: 마피아 사무실의 가방 // 214차 gift: 어디서도 팔지 않고 사건으로만 받는다 (서큐버스의 레오타드) // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
   now?: boolean; // 가게에서 바로 먹는다 (가방에 넣지 않음)
   hell?: boolean; // 지옥의 우주새(황혼)에서만, 노전으로 판다
   /** 45차 천국의 물건: 천국(과 노을과의 지옥 정벌)에서만 쓴다 · 현실·지옥에서 팔리지 않는다 · 환생하면 사라진다 */
@@ -487,6 +488,9 @@ export const ITEMS: ItemDef[] = [
   { key: 'qdica', cat: 'goods', price: 0, kg: 0.2, keep: true, quest: true, store: 'drop', icon: 'qdica', name: { ko: '디카 토마토소스 통조림', th: 'ปลาดิกาในซอสมะเขือเทศกระป๋อง', en: 'Canned dica in tomato sauce' } }, // 311차 성실한 어부
   { key: 'qbusenv', cat: 'goods', price: 0, kg: 0, keep: true, quest: true, store: 'drop', icon: 'qbusenv', name: { ko: '차장의 봉투', th: 'ซองของกระเป๋ารถ', en: 'Conductor\'s envelope' } }, // 312차 차장의 부탁
   { key: 'qtsack', cat: 'goods', price: 0, kg: 0.5, keep: true, quest: true, store: 'drop', icon: 'qtsack', name: { ko: '젖은 공구 자루', th: 'กระสอบเครื่องมือเปียก', en: 'Wet tool sack' } }, // 312차 떠내려간 자루
+  { key: 'qshoe', cat: 'goods', price: 0, kg: 0.8, keep: true, quest: true, store: 'drop', icon: 'qshoe', name: { ko: X319Q.ko.item.qshoe, th: X319Q.th.item.qshoe, en: X319Q.en.item.qshoe } }, // 319차 두바이의 할 일
+  { key: 'qpair', cat: 'goods', price: 0, kg: 0.8, keep: true, quest: true, store: 'drop', icon: 'qpair', name: { ko: X319Q.ko.item.qpair, th: X319Q.th.item.qpair, en: X319Q.en.item.qpair } }, // 319차 두바이의 할 일
+  { key: 'qjar', cat: 'goods', price: 0, kg: 1.2, keep: true, quest: true, store: 'drop', icon: 'qjar', name: { ko: X319Q.ko.item.qjar, th: X319Q.th.item.qjar, en: X319Q.en.item.qjar } }, // 319차 두바이의 할 일
   { key: 'qcandy', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qcandy', name: { ko: '사탕봉지', th: 'ถุงลูกอม', en: 'Bag of candy' } },
   { key: 'qhalf', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qhalf', name: { ko: '반쪽 빵', th: 'ขนมปังครึ่งก้อน', en: 'Half a loaf' } },
   { key: 'qsack', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qsack', name: { ko: '노전 100억 자루', th: 'ถุงหนึ่งหมื่นล้านโอบอล', en: 'Sack of ten billion obols' } },
@@ -575,9 +579,9 @@ export const ITEMS: ItemDef[] = [
   { key: 'camelcoat', cat: 'armor', price: 129_000, def: 2, wear: 'back', store: 'dept', icon: 'trench', tint: '#b8864a', cape: { quiet: 0.1 }, name: { ko: '카멜 캐시미어 롱코트', th: 'โค้ตแคชเมียร์ยาวสีคาเมล', en: 'Camel cashmere long coat' } },
   { key: 'poncho', cat: 'armor', price: 6500, def: 1, wear: 'back', store: 'tools', icon: 'cape', tint: '#3c6a8a', cape: { swift: 0.05 }, name: { ko: '비옷 판초', th: 'เสื้อปอนโช่กันฝน', en: 'Rain poncho' } },
   { key: 'wrapcoat', cat: 'armor', price: 42000, def: 2, wear: 'back', store: 'dept', icon: 'cape', tint: '#2a2c34', cape: { quiet: 0.2 }, name: { ko: '어깨에 걸친 외투', th: 'เสื้อคลุมพาดไหล่', en: 'Shoulder-draped overcoat' } },
-  { key: 'hshroud', cat: 'armor', price: 6000, def: 1, wear: 'back', hell: true, store: 'hjunk', icon: 'cape', tint: '#6a645c', cape: { hazard: 0.5 }, name: { ko: '재 묻은 수의', th: 'ผ้าห่อศพเปื้อนเถ้า', en: 'Ash-stained shroud' } },
-  { key: 'hpelt', cat: 'armor', price: 18000, def: 2, wear: 'back', hell: true, store: 'hjunk', icon: 'blanket', tint: '#4a3a26', cape: { regen: 0.35 }, name: { ko: '늪짐승 가죽 담요', th: 'ผ้าห่มหนังสัตว์บึง', en: 'Bog-beast hide blanket' } },
-  { key: 'hfeather', cat: 'armor', price: 52000, def: 3, wear: 'back', hell: true, store: 'hjunk', sale: [3, 4, 5], icon: 'cape', tint: '#16141a', cape: { swift: 0.07, quiet: 0.15 }, name: { ko: '검은 깃 망토', th: 'เสื้อคลุมขนนกดำ', en: 'Black-feather cloak' } },
+  { key: 'hshroud', cat: 'armor', price: 6000, def: 1, wear: 'back', hell: true, store: 'htailor', icon: 'cape', tint: '#6a645c', cape: { hazard: 0.5 }, name: { ko: '재 묻은 수의', th: 'ผ้าห่อศพเปื้อนเถ้า', en: 'Ash-stained shroud' } },
+  { key: 'hpelt', cat: 'armor', price: 18000, def: 2, wear: 'back', hell: true, store: 'htailor', icon: 'blanket', tint: '#4a3a26', cape: { regen: 0.35 }, name: { ko: '늪짐승 가죽 담요', th: 'ผ้าห่มหนังสัตว์บึง', en: 'Bog-beast hide blanket' } },
+  { key: 'hfeather', cat: 'armor', price: 52000, def: 3, wear: 'back', hell: true, store: 'htailor', sale: [3, 4, 5], icon: 'cape', tint: '#16141a', cape: { swift: 0.07, quiet: 0.15 }, name: { ko: '검은 깃 망토', th: 'เสื้อคลุมขนนกดำ', en: 'Black-feather cloak' } },
   { key: 'hvshawl', cat: 'armor', price: 6000, def: 1, wear: 'back', heaven: true, store: 'yw', icon: 'cape', tint: '#efe6cc', cape: { regen: 0.3 }, name: { ko: '흰 양털 숄', th: 'ผ้าคลุมไหล่ขนแกะขาว', en: 'White fleece shawl' } },
   { key: 'hvgloves', cat: 'armor', price: 300, def: 1, heaven: true, store: 'yw', sprite: 'gloves', icon: 'gloves', tint: '#f8f4ea', name: { ko: '비단 장갑', th: 'ถุงมือไหม', en: 'Silk gloves' } },
   { key: 'hvsandals', cat: 'armor', price: 400, def: 1, heaven: true, store: 'yw', sprite: 'boots', icon: 'boots', tint: '#e8c870', name: { ko: '금실 샌들', th: 'รองเท้าสานด้ายทอง', en: 'Gold-thread sandals' } },
@@ -1674,6 +1678,23 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
     case 'qbusenv': { // 312차 차장의 봉투: 손때 묻은 누런 봉투 · 연필로 적은 번호 셋 · 삐져나온 지폐
       R(5, 27, 23, 2, 'rgba(0,0,0,0.25)'); P([[9, 9], [21, 6], [22, 12], [10, 14]], '#8fae7c'); P([[10, 10], [20, 7.5], [20.6, 10], [10.6, 12]], '#c8dab0'); R(4, 11, 24, 16, '#a8823e'); R(4, 11, 24, 15, '#dcb86c'); P([[4, 11], [16, 20], [28, 11]], '#c89e50'); P([[5, 11], [16, 18.6], [27, 11]], '#ecd08c');
       R(7, 21, 4, 1, '#4a3a26'); R(14, 23, 4, 1, '#4a3a26'); R(21, 21, 4, 1, '#4a3a26'); R(6, 23, 3, 1, '#8a6a3a'); R(22, 24, 3, 1, '#8a6a3a'); E(24, 15, 2.2, 1.6, 'rgba(120,80,40,0.35)');
+      break;
+    }
+    case 'qshoe': case 'qpair': { // 319차: 낡은 안전화 한 켤레 (시멘트 가루 · 벌어진 밑창) / 새 검은 가죽 구두
+      const old = key === 'qshoe'; E(16, 27.4, 13, 2.4, 'rgba(20,16,12,0.32)');
+      for (const [dx, dy] of [[6, -5], [0, 0]] as const) {
+        P([[4 + dx, 14 + dy], [11 + dx, 13 + dy], [12.6 + dx, 18 + dy], [20 + dx, 20.4 + dy], [22.4 + dx, 23.4 + dy], [22 + dx, 26 + dy], [4 + dx, 26 + dy]], old ? '#4a3626' : '#14120f');
+        P([[5 + dx, 15 + dy], [10.4 + dx, 14 + dy], [12 + dx, 19 + dy], [19 + dx, 21.2 + dy], [21 + dx, 23.6 + dy], [5 + dx, 23.6 + dy]], old ? '#7a5a3c' : '#2a2622');
+        R(4 + dx, 25 + dy, 18.4, 2.2, old ? '#c8b48c' : '#0a0908'); E(7.6 + dx, 14 + dy, 3.4, 1.2, old ? '#2a1c12' : '#5a4a3a');
+        if (old) { for (const q of [0, 1, 2]) Ln(11 + dx + q * 1.6, 17.4 + dy + q * 1.1, 13.6 + dx + q * 1.6, 16 + dy + q * 1.1, 0.9, '#e8dcc0'); for (const [a, b] of [[7, 21], [12, 22.4], [17, 23], [9, 18.6], [15, 24]] as const) R(a + dx, b + dy, 1.4, 1, '#c9ccc8'); Ln(17 + dx, 25 + dy, 22 + dx, 26.4 + dy, 1, '#1a120c'); }
+        else { Ln(7 + dx, 17 + dy, 9.6 + dx, 21 + dy, 1, '#8a8278'); Ln(15 + dx, 21.4 + dy, 19 + dx, 22.6 + dy, 1.1, '#a49c90'); }
+      }
+      break;
+    }
+    case 'qjar': { // 319차 입구가 넓은 유리병: 밀랍으로 막은 뚜껑 · 겹겹의 바랜 사진
+      E(16, 29, 9, 1.8, 'rgba(20,30,40,0.3)'); P([[8, 11], [24, 11], [25.4, 15], [25.4, 26], [23, 29], [9, 29], [6.6, 26], [6.6, 15]], 'rgba(176,214,220,0.62)');
+      for (const [x, y, w, h, c] of [[9, 17, 8, 10, '#e8dcc0'], [14, 15, 8.4, 11, '#f4ead2'], [11, 19, 9, 8.6, '#dccaa4']] as const) { R(x, y, w, h, c); R(x + 1, y + 1, w - 2, h - 3.4, '#8a745a'); E(x + w / 2, y + 3.4, 1.7, 1.9, '#e2c4a2'); R(x + w / 2 - 2.4, y + 5, 4.8, h - 7.6, '#5a7480'); }
+      Ln(8.4, 14, 8.4, 26, 1.3, 'rgba(255,255,255,0.75)'); Ln(23.6, 15, 23.6, 25, 0.8, 'rgba(255,255,255,0.4)'); R(7.4, 5.6, 17.2, 5.4, '#8a5a2c'); R(7.4, 5.6, 17.2, 1.8, '#b8803e'); P([[7, 10.4], [25, 10.4], [24.2, 12.6], [21, 11.8], [19, 14], [16, 11.8], [12, 13.2], [9, 11.8]], '#c8902e');
       break;
     }
     case 'qtsack': { // 312차 젖은 공구 자루: 물이 떨어지는 마대 · 두 번 감은 노끈 · 삐져나온 톱자루
@@ -2934,6 +2955,16 @@ export function armorMat(it: ItemDef | undefined): ArmorMat | null {
   if (/trench|skirt|feathercap|mongkol|prajioud/.test(sp)) return 'cloth';
   if (it.clothes) return 'cloth';
   return 'leather';
+}
+/** 319차: 딱딱한 보호구 (재질 셈은 '가죽'이지만 바늘로는 못 꿰매는 것) — 대장장이 · 철물점의 몫 */
+const HARD_GEAR = new Set(['kevlar', 'vest', 'vest3a', 'helmet', 'tachelmet', 'shinguard', 'hshin', 'shield', 'ashmask', 'boghornhelm', 'porcelainmask', 'sealmask', 'h9watch', 'ashshell']);
+export type Mend = 'metal' | 'soft' | 'bow';
+/** 319차 누가 고치나: 쇠(무기 · 판금 · 사슬 · 장신구 · 딱딱한 보호구) · 무른 것(망토 · 천 · 가죽 옷) · 지옥의 활 */
+export function mendOf(it: ItemDef): Mend {
+  if (it.cat === 'weapon') return it.ranged && !it.gun && it.hell ? 'bow' : 'metal';
+  const m = armorMat(it);
+  if (it.wear === 'back' || m === 'cloth' || it.key === 'starveil' || (it.clothes && m !== 'chain' && m !== 'plate')) return 'soft'; // 속에 입어도 사슬은 쇠붙이다
+  return m === 'leather' && !HARD_GEAR.has(it.key) ? 'soft' : 'metal';
 }
 export function isGurmaFood(k: string): boolean {
   if (HELL_FOOD.includes(k)) return true;
