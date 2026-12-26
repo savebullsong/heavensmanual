@@ -21589,8 +21589,7 @@ export class WorldScene {
     this.lvMotes = Array.from({ length: 26 }, () => ({ a: Math.random() * Math.PI * 2, r: 4 + Math.random() * 14, y: Math.random() * 10, v: 30 + Math.random() * 50 }));
     if (!this.lvG.parent) { this.lvG.blendMode = 'add'; this.lvG.eventMode = 'none'; this.objects.addChild(this.lvG); }
     const p = this.player;
-    p.hp = p.maxHp;
-    this.hooks.hp(p.hp, p.maxHp);
+    if (!this.dead) { p.hp = p.maxHp; this.hooks.hp(p.hp, p.maxHp); } // 314차: 쓰러진 뒤 권속이 잡아 영격이 올라도 몸은 그대로 쓰러져 있다
     this.shakeT = Math.max(this.shakeT, 0.25); this.shakeA = Math.max(this.shakeA, 2.5);
   }
   private drawRankUp(dt: number) {
@@ -22045,6 +22044,7 @@ export class WorldScene {
     }
   }
   heal(n: number, luck = 1) {
+    if (this.dead) return; // 314차: 쓰러진 몸은 무엇으로도 차지 않는다 (체력만 있고 쓰러져 있던 것)
     const p = this.player, before = p.hp;
     p.hp = Math.min(this.hpCap(), p.hp + n * this.healMul()); // 254차 덧붙인 진단서
     // 213차: '회복' 글자 대신 실제로 찬 수치 (권속처럼 +N) — 212차의 잘 · 덜 들었을 때는 글 대신 빛깔로 (밝은 연두 · 흐린 회록)
@@ -25108,7 +25108,7 @@ export class WorldScene {
       if (afx === 'pierce' && (to.mdef?.boss || to.fb || to.gdef)) dmg = Math.round(dmg * 1.3);
       else if (afx === 'fire') { to.burnT = 3; if (to.mirror) { to.burnVis = true; srvFx = 'b'; } else to.burnDps = Math.max(2, dmg * 0.3); this.emberBurst(to); }
       else if (afx === 'slow') { to.slowT = Math.max(to.slowT ?? 0, 2.5); if (to.mirror) srvFx = 's'; }
-      else if (afx === 'drain') { const g = Math.max(1, Math.round(dmg * 0.2)); from.hp = Math.min(from.maxHp, from.hp + g); if (from.isPlayer) this.hooks.hp(from.hp, from.maxHp); this.float(from, `+${g}`, '#8ae07a'); }
+      else if (afx === 'drain' && !(from.isPlayer && this.dead)) { const g = Math.max(1, Math.round(dmg * 0.2)); from.hp = Math.min(from.maxHp, from.hp + g); if (from.isPlayer) this.hooks.hp(from.hp, from.maxHp); this.float(from, `+${g}`, '#8ae07a'); }
     }
     // 88차 불붙은 냄비: 근접으로 맞힌 상대에게 불이 옮겨 붙는다 (3초 · 0.5초마다 · 내 몫)
     if (from.isPlayer && to !== from && this.gear.burn && !this.gear.ranged && dmg > 0 && !to.mirror && to.kind !== 'remote') {

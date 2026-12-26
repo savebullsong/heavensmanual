@@ -502,6 +502,8 @@ export interface Save {
   /** 31차: 염소대왕을 만난 횟수 (영혼) · 마지막으로 머문 때 · 이 기기에서 한 시간(초) */
   gk?: number;
   /** 31차: 142층 염소대왕의 방에서 상담을 기다리는 중 (창을 닫았다 열어도 그 방에서) */
+  /** 314차: 지옥에서 쓰러져 죽음 창이 떠 있다 — 깨어날 층 · 길 (리스폰하거나 부활하면 지운다) */
+  fallen?: { f: number; how: 'drop' | 'wash' | 'resume' };
   gkWait?: { reason: 'death' | 'chose' | 'returned'; want: number; done?: boolean };
   seen?: number;
   played?: number;

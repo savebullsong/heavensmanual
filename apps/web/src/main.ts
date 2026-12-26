@@ -1351,7 +1351,7 @@ async function boot() {
   if (awayDay && pos?.work && realm() === 'real' && !state.serve?.on) workAwaySettle(); // 238차: 하루 넘게 비워도 하던 일은 마저 하고 (쉬다가 두 시간 뒤 자리를 떴다)
   if (ghosted) fallToGoat('returned');
   else if (awayDay && !noUjusae(state.region)) { enterShop(false); setTimeout(() => { if (scene === 'shop' && !busy && !dlg.isOpen) void talkToHwang(); }, 1200); } // 113차: 홍콩엔 우주새가 없다 — 하루 넘게 비워도 거리의 그 자리에서
-  else if (realm() === 'hell') { if (state.serve?.on) { serveAwaySettle(); if (state.serve) state.serve.on = false; save(state); } enterHell(hellState().floor, 'resume'); } // 234차: 회당 봉사는 비운 사이만큼 셈하고 (지옥은 방 안으로 다시 들이지 않는다)
+  else if (realm() === 'hell') { if (state.serve?.on) { serveAwaySettle(); if (state.serve) state.serve.on = false; save(state); } if (state.fallen) void wakeFallen(state.fallen); else enterHell(hellState().floor, 'resume'); } // 234차: 회당 봉사는 비운 사이만큼 셈하고 (지옥은 방 안으로 다시 들이지 않는다)
   else if (realm() === 'border') enterBorder('resume');
   else if (pos && (state.look || realm() !== 'real')) { // 228차 후속: 가게 안에서 일하다 껐으면 그사이도 일했다 — 다 채웠거나 지쳤으면 그 가게 안에서 꾸벅 졸며 쉬고 있다
     const wr = pos.work && realm() === 'real' ? (state.serve?.on ? serveAwaySettle() : workAwaySettle()) : null; // 234차 봉사도
@@ -1635,7 +1635,8 @@ async function boot() {
 /** 지금 서 있는 곳을 적어 둔다 (방 안이면 그 건물과, 일하는 중인지) */
 function snapPos() {
   if (realm() === 'border') { delete state.pos; return; }
-  if (scene !== 'world' || !world || world.isDead) { if (scene === 'shop') delete state.pos; return; }
+  if (scene !== 'world' || !world || world.isDead) { if (scene === 'shop') { delete state.pos; delete state.fallen; } return; }
+  delete state.fallen; // 314차: 살아서 걷고 있다
   const inside = world.zone.interior;
   const base = inside && street ? street : world;
   const p = inside ? { x: inside.from.out.i + 0.5, y: inside.from.out.j + 0.5 } : base.netPos();
@@ -16640,7 +16641,7 @@ async function miracleOn(c: CorpseRef | null) {
   toast(X.mirUsed.replace('{n}', String(r.miracle)), 'good');
 }
 /** 죽음 창을 넘겼다 (기적은 더 받지 않는다 · 묻던 것은 거절로) */
-function deathEnd(answer?: 'no') { deathMiracle = null; deathWinEl = null; rvInClose(answer); }
+function deathEnd(answer?: 'no') { delete state.fallen; deathMiracle = null; deathWinEl = null; rvInClose(answer); }
 // 사람끼리: A(쓰는 사람) ask → B(쓰러진 사람) yes/no → A가 장부에서 뗀 뒤 go (실패면 fail)
 let rvOut: { to: string; id: string; name: string; timer: number } | null = null;
 let rvIn: { from: string; id: string; name: string; el: HTMLElement; timer: number; waiting: boolean } | null = null;
@@ -22899,6 +22900,7 @@ function showHellDeath(suicide: boolean | 'oremet' = false, why?: DeathWhy) {
   body216Clear(); delete state.inj; // 216차: 지옥에서 쓰러지면 부상 · 열병 · 중독은 털고 일어난다
   const fineLine = wantedDeathFine(); // 220차: 수배 중에 쓰러졌다 — 감찰국의 벌금 (은행 압류 · 남은 것은 빚)
   state.hp = hpTop();
+  state.fallen = { f: deeper || rise || h.floor, how: deeper ? 'drop' : rise ? 'wash' : 'resume' }; delete state.pos; // 314차: 죽음 창에서 껐다 켜도 쓰러진 자리에서 일어나지 않는다 (리스폰한 것과 같게)
   save(state);
   const el = document.createElement('div');
   el.className = 'death hell';
@@ -22956,6 +22958,17 @@ function showHellDeath(suicide: boolean | 'oremet' = false, why?: DeathWhy) {
   requestAnimationFrame(() => el.classList.add('show'));
 }
 
+/** 314차: 죽음 창을 띄운 채 껐다 — 다시 열면 '리스폰하기'를 누른 것과 같은 곳에서 (가라앉거나 씻긴 층 · 결속의 부활 장소 · 속죄의 회당) */
+async function wakeFallen(fl: NonNullable<typeof state.fallen>) {
+  delete state.fallen; delete state.pos; state.hp = hpTop(); save(state);
+  if (fl.how !== 'resume') { await enterHell(fl.f, fl.how); return; }
+  await enterHell(fl.f, 'resume');
+  const rs = rsTarget(); // 세계가 선 뒤라야 결속의 부활 장소를 읽는다
+  if (rs && rs.f !== fl.f) await enterHell(rs.f, 'bond');
+  if (!world || !inHell()) return;
+  if (!(rs && reviveAtRs(rs)) && !reviveAtAtone()) { const v = world.nearestVillage(); world.placeNear(v.i, v.j, maxHp()); }
+  renderHud();
+}
 /** 148차 시험: 부활 캡슐 — 죽은 자리에서 직선거리로 캡슐이 가장 가까운 속죄의 회당(없으면 마을)보다 가까우면 */
 function reviveAtCapsule(): boolean {
   const w = world;
@@ -24734,7 +24747,7 @@ function updateHud() {
     : `<span class="lbl">${t().wallet}</span> ${moneyText(Math.floor(state.wallet ?? 0))}`;
   // 33차: 들고 다니는 돈이 많으면 은행 단추가 깜빡인다 (죽으면 길에 흩어진다)
   hud.querySelector('.to-bank')?.classList.toggle('urge', (state.wallet ?? 0) >= 1000);
-  updateHpBar(state.hp ?? maxHp(), maxHp());
+  updateHpBar(scene === 'world' && world?.isDead ? 0 : state.hp ?? maxHp(), maxHp()); // 314차: 쓰러져 있는 동안은 0 (다시 열었을 때를 위해 미리 채워 적어 둔 체력이 죽음 창 뒤로 비치던 것)
   paintOver(); // 118차: 정보 줄을 다시 그려도 덤 체력 표시가 남게
 }
 
