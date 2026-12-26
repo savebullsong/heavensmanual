@@ -90,6 +90,9 @@ button.primary:hover { background: #e0b437; }
 .doll-slot .dura.broken::after { background: #d04a3a; width: 100%; opacity: 0.6; }
 .confirm-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
 .confirm-row button { padding: 8px 14px; }
+/* 311차: 묻는 창의 글과 단추가 테두리에 붙던 것 (가게 · 문 앞 · 순간이동 모두 같은 창) */
+.qty-panel > .qty-ask:first-child { padding: 16px 16px 0; }
+.qty-panel > .confirm-row { padding: 0 12px 12px; margin-top: 14px; }
 .cage-note { margin: 4px 2px 8px; color: #c9a86a; font-size: 13px; }
 /* 32차: 우리에서 여러 개 골라 꺼내기 */
 .cage-panel .menu-item.picked { outline: 2px solid #e0b437; outline-offset: -2px; background: rgba(224, 180, 55, 0.14); }

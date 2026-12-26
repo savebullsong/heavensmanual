@@ -11,9 +11,9 @@
  */
 import type { Lang } from './i18n.ts';
 
-export type City = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
+export type City = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba';
 /** 177차: 게임에 있는 도시 — 처음 태어날 곳 · 환생할 곳의 후보가 모두 여기서 나온다. 새 도시를 만들면 여기에 넣는다 (이름은 i18n regions) */
-export const CITIES: City[] = ['bkk', 'seoul', 'hk', 'paris', 'nyc', 'dubai']; // 187차 뉴욕 · 230차 두바이
+export const CITIES: City[] = ['bkk', 'seoul', 'hk', 'paris', 'nyc', 'dubai', 'baba']; // 311차 바바오요 · // 187차 뉴욕 · 230차 두바이
 export interface Nation { id: string; home?: City; name: Record<Lang, string> }
 
 export const NATIONS: Nation[] = [
@@ -37,6 +37,7 @@ export const NATIONS: Nation[] = [
   { id: 'ru', name: { ko: '러시아', th: 'รัสเซีย', en: 'Russia' } },
   { id: 'au', name: { ko: '호주', th: 'ออสเตรเลีย', en: 'Australia' } },
   { id: 'ae', home: 'dubai', name: { ko: '아랍에미리트', th: 'สหรัฐอาหรับเอมิเรตส์', en: 'United Arab Emirates' } }, // 230차 모국 = 두바이
+  { id: 'ec', home: 'baba', name: { ko: '에콰도르', th: 'เอกวาดอร์', en: 'Ecuador' } }, // 311차 모국 = 바바오요
 ];
 
 /** 외국인 일당 = 일당 × 0.9 (취업 허가 수수료 10%) */
@@ -46,7 +47,7 @@ export const FOREIGN_INTEREST = 0.5;
 /** 외국인 입국 수수료 (바트 셈 — 서울이면 원으로 보인다) */
 export const VISA_FEE = 500;
 /** 떠날 때 돌려받는 부가세 (그 도시에서 산 물건 값의 몫) — 113차 홍콩은 부가세가 없다 (돌려받을 것도 없다) */
-export const VAT_RATE: Record<City, number> = { bkk: 0.07, seoul: 0.1, hk: 0, paris: 0.2, nyc: 0, dubai: 0.05 };
+export const VAT_RATE: Record<City, number> = { bkk: 0.07, seoul: 0.1, hk: 0, paris: 0.2, nyc: 0, dubai: 0.05, baba: 0.15 };
 /** 230차: 돌려받는 몫 — 아랍에미리트는 낸 부가세의 87% (환급 대행 수수료 13%) */
 export const REFUND_SHARE: Partial<Record<City, number>> = { dubai: 0.87 }; // 164차 파리 20% · 187차 뉴욕은 판매세를 돌려주지 않는다
 

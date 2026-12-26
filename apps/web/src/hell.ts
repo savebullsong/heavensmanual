@@ -2100,7 +2100,7 @@ export function hellZone(floor: number, site?: number): Zone {
 
 /**
  * 206차 15층 갈라진 우물터: 마을은 게임 하루(현실 2시간)마다 네 우물 가운데 한 곳으로 옮겨 간다 — 모두에게 같은 자리 (게임 · 서버가 같은 셈).
- * 게임 하루 = (현실 ms − UTC 14:00) × 12 ÷ 하루 (clock.ts gameClock과 같다). 64일 묶음마다 처음 자리를 뽑고, 그 뒤로는 날마다 '다른' 세 곳 가운데 하나로 (어제와 같은 곳에 서지 않는다)
+ * 게임 하루 = 현실 2시간. 311차: 자정이 아니라 윤회력 정오에 옮긴다 (UTC 13:00 기준) — 방콕 · 서울 시계로 짝수 시 정각(2 · 4 · 6 …시). 예전엔 홀수 시라 '4시 정각'에 기다리면 볼 수 없었다. 64일 묶음마다 처음 자리를 뽑고, 그 뒤로는 날마다 '다른' 세 곳 가운데 하나로 (어제와 같은 곳에 서지 않는다)
  */
 export const WELL_N = 4;
 /** 네 우물 터 (지도 넓이에 대한 비율): 북서 · 북동 · 남동 · 남서 — 조금씩 어긋나게 */
@@ -2108,7 +2108,8 @@ export const WELL_AT: [number, number][] = [[0.245, 0.3], [0.76, 0.275], [0.75, 
 /** 시험용: 0~3 으로 강제 (null = 시계대로) */
 export let wellForce: number | null = null;
 export const setWellForce = (v: number | null) => { wellForce = v; };
-export function wellDay(ms = Date.now()) { return Math.floor(((ms - 14 * 3600e3) * 12) / 864e5); }
+const WELL_T0 = 13 * 3600e3; // 311차 (예전 14시)
+export function wellDay(ms = Date.now()) { return Math.floor(((ms - WELL_T0) * 12) / 864e5); }
 export function wellSite(ms = Date.now()): number {
   if (wellForce !== null) return ((wellForce % WELL_N) + WELL_N) % WELL_N;
   const d = wellDay(ms), a = Math.floor(d / 64) * 64;
@@ -2117,7 +2118,7 @@ export function wellSite(ms = Date.now()): number {
   return s;
 }
 /** 다음 마을 옮김까지 현실 밀리초 */
-export function wellMoveIn(ms = Date.now()) { const g = (ms - 14 * 3600e3) * 12, inDay = g - Math.floor(g / 864e5) * 864e5; return (864e5 - inDay) / 12; }
+export function wellMoveIn(ms = Date.now()) { const g = (ms - WELL_T0) * 12, inDay = g - Math.floor(g / 864e5) * 864e5; return (864e5 - inDay) / 12; }
 
 /** 50차 물(용암 · 늪 · 재 구덩이)의 깊이: 뭍(막히지 않은 칸)에서 몇 칸째인지 — 1 물가 · 2부터 죽음 (150차: 14층 둑길을 놓은 뒤 다시 셈하려고 함수로) */
 function deepOf(z: Zone, prison: boolean): Uint8Array {

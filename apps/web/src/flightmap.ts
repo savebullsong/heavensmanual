@@ -3,8 +3,8 @@
  * 땅은 손으로 줄인 대륙 윤곽(경도 · 위도)을 작은 판(160×90)에 칠해 도트로 키운다. 항로 · 비행기 · 글은 그 위에 또렷하게.
  * 보이는 곳은 항로에 맞춘다 (항로 가운데가 화면 가운데 · 항로가 다 들어오게) — 서울→뉴욕처럼 날짜변경선을 넘어도 이어진다.
  */
-export type FlightCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
-export const CITY_LL: Record<FlightCity, [number, number]> = { seoul: [37.57, 126.98], bkk: [13.75, 100.5], hk: [22.28, 114.18], paris: [48.86, 2.35], nyc: [40.71, -74.0], dubai: [25.08, 55.14] };
+export type FlightCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba';
+export const CITY_LL: Record<FlightCity, [number, number]> = { seoul: [37.57, 126.98], bkk: [13.75, 100.5], hk: [22.28, 114.18], paris: [48.86, 2.35], nyc: [40.71, -74.0], dubai: [25.08, 55.14], baba: [-1.8, -79.53] };
 
 /** 대륙 · 큰 섬 윤곽 [경도, 위도] — 화면에서 알아볼 만큼만 */
 const LAND: [number, number][][] = [

@@ -52,7 +52,7 @@ export function planMonitors(z: Zone, skip?: Building | null): Map<Building, Mon
   type Cand = { b: Building; spec: MonSpec; cx: number; cy: number; h: number };
   const cands: Cand[] = [];
   for (const b of z.buildings) {
-    if (b === skip || !SHOP_CATS.has(b.cat) || b.hut || b.vend || (b as { lmk?: unknown }).lmk || (b as { yunae?: unknown }).yunae || (paris && b.glass)) continue;
+    if (b === skip || (b as { inst?: string }).inst || !SHOP_CATS.has(b.cat) || b.hut || b.vend || (b as { lmk?: unknown }).lmk || (b as { yunae?: unknown }).yunae || (paris && b.glass)) continue;
     const i1 = b.i0 + b.w, j1 = b.j0 + b.d;
     const faces: { face: 'L' | 'R'; n: number; s: { road: number; open: number } }[] = [];
     if (b.w >= MON_LEN + 1) faces.push({ face: 'L', n: b.w, s: faceRoad((r) => Array.from({ length: b.w }, (_, n) => [b.i0 + n, j1 + r] as [number, number])) });

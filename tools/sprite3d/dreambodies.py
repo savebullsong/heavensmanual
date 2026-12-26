@@ -898,3 +898,5 @@ from bodies228 import NEW228   # 228차: 천궁대 궁수 천사 마귀 (상아 
 NEW.update(NEW228)
 from bodies230 import NEW230   # 230차: 두바이 필드 보스 부 다르야(반인반어) · 알 탄탈(그림자 거인)
 NEW.update(NEW230)
+from bodies311 import NEW311   # 311차: 바바오요 — 카차리의 여인 · 장의사 로메로
+NEW.update(NEW311)

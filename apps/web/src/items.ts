@@ -98,7 +98,7 @@ export interface ItemDef {
   /** 79차: 무게를 따로 정한 물건 */
   kg?: number;
   /** 127차: 이 도시의 우주새만 판다 (앵무새 먹이) */
-  city?: 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
+  city?: 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba';
   /** 146차: 지니면(장비하면) 치명타 확률이 이만큼 (퍼센트 포인트 — 1 = +1%) */
   crit?: number;
   /** 218차 총: 지옥에서 쏘는 유황 낙인 탄의 갈래(p 권총 · r 소총 · s 산탄) · 이 총이 받는 가장 높은 탄 단계 · 한 발 배수 · f 불(신호탄총) */
@@ -177,6 +177,16 @@ export const ITEMS: ItemDef[] = [
   { key: 'pfeed_dates', cat: 'goods', price: 111, heal: 111, use: 'birdfeed', city: 'dubai', kg: 0.25, name: { ko: '대추야자 한 봉지', th: 'อินทผลัมหนึ่งถุง', en: 'Bag of dates' } },
   { key: 'luqaimat', cat: 'goods', price: 139, heal: 139, city: 'dubai', kg: 0.15, name: { ko: '루까이맛', th: 'ลูไกมัต', en: 'Luqaimat' } },
   // 230차 두바이 음식점 · 카페 (그 자리에서 먹는다 — 값은 DX_MENUS가 디르함으로)
+  // 311차 바바오요: 강 도시의 끼니 (바나나 칩 · 엠파나다는 들고 다닌다 · 나머지는 그 자리에서)
+  { key: 'pfeed_chifles', cat: 'goods', price: 88, heal: 88, use: 'birdfeed', city: 'baba', kg: 0.08, name: { ko: '치플레스(바나나 칩)', th: 'ชิเฟลส กล้วยฉาบ', en: 'Chifles (plantain chips)' } },
+  { key: 'empverde', cat: 'goods', price: 95, heal: 95, city: 'baba', kg: 0.12, name: { ko: '초록 플랜틴 엠파나다', th: 'เอมปานาดากล้วยดิบ', en: 'Green plantain empanada' } },
+  { key: 'encebollado', cat: 'goods', price: 105, heal: 210, store: 'food', now: true, name: { ko: '엔세보야도', th: 'เอนเซโบยาโด', en: 'Encebollado' } },
+  { key: 'caldobagre', cat: 'goods', price: 90, heal: 190, store: 'food', now: true, name: { ko: '바그레 생선국', th: 'ซุปปลาบาเกร', en: 'Bagre fish soup' } },
+  { key: 'bocachico', cat: 'goods', price: 140, heal: 240, store: 'food', now: true, name: { ko: '보카치코 숯불구이', th: 'ปลาโบกาชิโกย่างถ่าน', en: 'Char-grilled bocachico' } },
+  { key: 'dicafrita', cat: 'goods', price: 88, heal: 140, store: 'food', now: true, name: { ko: '디카 튀김', th: 'ปลาดิกาทอด', en: 'Fried dica' } },
+  { key: 'bolon', cat: 'goods', price: 70, heal: 150, store: 'food', now: true, name: { ko: '볼론 데 베르데', th: 'โบลอน เด แบร์เด', en: 'Bolón de verde' } },
+  { key: 'salchipapa', cat: 'goods', price: 70, heal: 150, store: 'food', now: true, name: { ko: '살치파파', th: 'ซัลชีปาปา', en: 'Salchipapa' } },
+  { key: 'aguacoco', cat: 'goods', price: 35, heal: 70, store: 'food', now: true, name: { ko: '코코넛 물', th: 'น้ำมะพร้าว', en: 'Coconut water' } },
   { key: 'shawarma', cat: 'goods', price: 75, heal: 160, store: 'food', now: true, name: { ko: '치킨 샤와르마', th: 'ชวาร์มาไก่', en: 'Chicken shawarma' } },
   { key: 'mandi', cat: 'goods', price: 230, heal: 260, store: 'food', now: true, name: { ko: '치킨 만디', th: 'ข้าวมันดีไก่', en: 'Chicken mandi' } },
   { key: 'machboos', cat: 'goods', price: 260, heal: 270, store: 'food', now: true, name: { ko: '생선 마치부스', th: 'ข้าวมัจบูสปลา', en: 'Fish machboos' } },
@@ -472,6 +482,9 @@ export const ITEMS: ItemDef[] = [
   { key: 'qlift1', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qlift1', name: { ko: '지옥엘리베이터 1층 이동권', th: 'ตั๋วลิฟต์นรกไปชั้น 1', en: 'Hell elevator pass: floor 1' } },
   { key: 'qkey', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qkey', name: { ko: '맞지 않는 열쇠', th: 'กุญแจที่ไม่เข้ากับอะไร', en: 'The key that fits nothing' } },
   { key: 'qchoco', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qchoco', name: { ko: '초코파이', th: 'ช็อกโกพาย', en: 'Choco pie' } },
+  { key: 'qbulg', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qbulg', name: { ko: '금빛 총알', th: 'กระสุนสีทอง', en: 'Golden bullet' } }, // 311차 카차리의 여인 — 천국의 노을 · 황색날개에게 선물할 수 있다
+  { key: 'qbuls', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qbuls', name: { ko: '은빛 총알', th: 'กระสุนสีเงิน', en: 'Silver bullet' } },
+  { key: 'qdica', cat: 'goods', price: 0, kg: 0.2, keep: true, quest: true, store: 'drop', icon: 'qdica', name: { ko: '디카 토마토소스 통조림', th: 'ปลาดิกาในซอสมะเขือเทศกระป๋อง', en: 'Canned dica in tomato sauce' } }, // 311차 성실한 어부
   { key: 'qcandy', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qcandy', name: { ko: '사탕봉지', th: 'ถุงลูกอม', en: 'Bag of candy' } },
   { key: 'qhalf', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qhalf', name: { ko: '반쪽 빵', th: 'ขนมปังครึ่งก้อน', en: 'Half a loaf' } },
   { key: 'qsack', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qsack', name: { ko: '노전 100억 자루', th: 'ถุงหนึ่งหมื่นล้านโอบอล', en: 'Sack of ten billion obols' } },
@@ -498,6 +511,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'hwando', cat: 'weapon', price: 12_000, atk: 8, store: 'nation', city: 'seoul', sprite: 'katana', icon: 'katana', wtint: '#d8dde3#2a1a14', name: { ko: '환도 복각품', th: 'ดาบฮวันโดจำลอง', en: 'Hwando replica' } },
   { key: 'liuyedao', cat: 'weapon', price: 12_000, atk: 8, store: 'nation', city: 'hk', sprite: 'saber', icon: 'saber', wtint: '#e2e6ea#a82424', name: { ko: '류엽도 복각품', th: 'ดาบใบหลิวจำลอง', en: 'Willow-leaf saber replica' } },
   { key: 'bowie', cat: 'weapon', price: 12_000, atk: 8, store: 'nation', city: 'nyc', sprite: 'dagger', icon: 'dagger', wtint: '#e2e6ea#5c3a22', name: { ko: '보위 나이프 복각품', th: 'มีดโบวีจำลอง', en: 'Bowie knife replica' } }, // 187차 뉴욕 철물점 (개척 시대의 큰 사냥칼)
+  { key: 'montuvio', cat: 'weapon', price: 6_300, atk: 8, store: 'nation', city: 'baba', sprite: 'machete', icon: 'machete', wtint: '#dfe4e8#7a4a24', name: { ko: '몬투비오 마체테 복각품', th: 'มีดพร้ามอนตูเบียจำลอง', en: 'Montuvio machete replica' } }, // 311차 바바오요 철물점 (목동의 검술에 쓰던 긴 마체테)
   { key: 'khanjar', cat: 'weapon', price: 11_100, atk: 8, store: 'nation', city: 'dubai', sprite: 'dagger', icon: 'dagger', tint: '#e8dcc0', wtint: '#e8e4da#c8a040', name: { ko: '칸자르 복각품', th: 'มีดคันจาร์จำลอง', en: 'Khanjar replica' } }, // 230차 두바이 금 장신구 상인 (굽은 날 · 은줄 감은 칼집 — 장식용 복각)
   // 230차 두바이 금 장신구 상인: 그날 금 시세(22K 그램당 AED 413 언저리) + 세공비 — 무게대로
   { key: 'dxgoldchain', cat: 'armor', price: 86_000, def: 1, wear: 'neck', store: 'dxgold', icon: 'amulet', tint: '#f0b828', name: { ko: '22K 금 사슬 목걸이 (20g)', th: 'สร้อยคอทอง 22K (20 กรัม)', en: '22K gold chain (20 g)' } },
@@ -915,6 +929,36 @@ function dubaiMenu(kind: string, cuisine: string | undefined, seed: string): { k
   }
   return withNation(dubaiPrice(STORES[kind as keyof typeof STORES] ?? STORES.mart), kind, 'dubai');
 }
+/** 311차 바바오요 가게 메뉴 (달러 그대로 — 동네 값: 엔세보야도 한 그릇 $3 · 볼론 $2 · 물 50센트) */
+const BABA_MENUS: Record<string, { key: string; price: number }[]> = {
+  soup: M(['caldobagre', U$(2.5)], ['encebollado', U$(3)], ['empverde', U$(1)], ['pfeed_chifles', U$(0.5)], ['cola', U$(0.75)], ['water', U$(0.5)]),
+  fish: M(['bocachico', U$(4)], ['dicafrita', U$(2.5)], ['caldobagre', U$(2.5)], ['water', U$(0.5)]),
+  enceb: M(['encebollado', U$(3)], ['caldobagre', U$(2.75)], ['pfeed_chifles', U$(0.5)], ['cola', U$(0.75)], ['water', U$(0.5)]),
+  bolon: M(['bolon', U$(2)], ['empverde', U$(1)], ['coffee', U$(0.75)], ['aguacoco', U$(1)], ['water', U$(0.5)]),
+  salchi: M(['salchipapa', U$(2)], ['fries', U$(1.5)], ['burger', U$(3)], ['cola', U$(0.75)], ['water', U$(0.5)]),
+  comedor: M(['bocachico', U$(4.5)], ['caldobagre', U$(2.5)], ['dicafrita', U$(2.75)], ['aguacoco', U$(1)], ['cola', U$(1)], ['water', U$(0.5)]),
+  asadero: M(['steak', U$(7)], ['bocachico', U$(4.5)], ['fries', U$(1.5)], ['cola', U$(1)], ['water', U$(0.5)]),
+  marisco: M(['grilledfish', U$(8)], ['encebollado', U$(3.5)], ['dicafrita', U$(3)], ['cola', U$(1)], ['water', U$(0.5)]),
+  cafe: M(['coffee', U$(1)], ['latte', U$(2)], ['bolon', U$(2.25)], ['cake', U$(2)], ['aguacoco', U$(1)], ['water', U$(0.5)]),
+  bakery: M(['empverde', U$(0.75)], ['croissant', U$(0.75)], ['cake', U$(1.75)], ['coffee', U$(0.75)]),
+  mart: M(['water', U$(0.5)], ['cola', U$(0.75)], ['energydrink', U$(1.5)], ['pfeed_chifles', U$(0.5)], ['chips', U$(0.75)], ['choco', U$(1)], ['noodle', U$(0.75)], ['plaster', U$(1.5)], ['umbrella', U$(5)]),
+  pharmacy: M(['painkiller', U$(3)], ['bandage', U$(2.5)], ['saline', U$(1.25)], ['stimpill', U$(4)], ['firstaid', U$(12)], ['water', U$(0.5)]),
+};
+/** 그 밖의 가게는 방콕 값을 이 도시 물가로 (×0.9 · 25센트 단위 · $20 넘으면 1달러 단위) */
+const babaPrice = (menu: { key: string; price: number }[], mul = 0.9) => menu.map((m) => { const e = m.price * USD_RATE * mul, r = e >= 20 ? Math.round(e) : Math.max(1, Math.round(e * 4)) / 4; return { key: m.key, price: r / USD_RATE }; });
+function babaMenu(kind: string, cuisine: string | undefined, seed: string): { key: string; price: number }[] {
+  const nm = seed.toLowerCase();
+  if (kind === 'mart' || kind === 'pharmacy') return BABA_MENUS[kind];
+  if (kind === 'cafe') return cuisine === 'bakery' || /panader|bakery/.test(nm) ? BABA_MENUS.bakery : BABA_MENUS.cafe;
+  if (kind === 'food') {
+    if (cuisine === 'bbsoup') return BABA_MENUS.soup; if (cuisine === 'bbfish') return BABA_MENUS.fish;
+    if (/encebollad/.test(nm)) return BABA_MENUS.enceb; if (/bol[oó]n|empanad/.test(nm)) return BABA_MENUS.bolon; if (/salchipap/.test(nm)) return BABA_MENUS.salchi;
+    if (/asader/.test(nm)) return BABA_MENUS.asadero; if (/marisquer/.test(nm)) return BABA_MENUS.marisco;
+    let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return BABA_MENUS[['comedor', 'enceb', 'comedor', 'bolon'][h % 4]];
+  }
+  return withNation(babaPrice(STORES[kind as keyof typeof STORES] ?? STORES.mart), kind, 'baba');
+}
 /**
  * 188차: 우주새의 소비품(물 · 콜라 · 과자 · 밧줄 · 일기장 · 붕대)도 그 도시 물가로 — 뉴욕 · 파리 · 홍콩 · 189차 서울.
  * 그 도시 편의점 · 약국에 같은 물건이 있으면 그 값, 없으면 방콕 값을 그 도시 물가로 (그 도시 가게 셈과 같게). 그 도시만의 물건(사과 · 베이글 …)은 처음 값 그대로.
@@ -924,6 +968,7 @@ export function ujuPrice(it: { key: string; cat: string; price: number; city?: s
   if (it.cat !== 'goods' || it.city || it.hell || it.heaven || it.price <= 0) return it.price;
   const local = (menus: { key: string; price: number }[][]) => { for (const m of menus) { const f = m.find((x) => x.key === it.key); if (f) return f.price; } return undefined; };
   if (city === 'nyc') return local([NY_MENUS.mart, NY_MENUS.pharmacy]) ?? nycPrice([it])[0].price;
+  if (city === 'baba') return local([BABA_MENUS.mart, BABA_MENUS.pharmacy]) ?? babaPrice([it])[0].price; // 311차
   if (city === 'dubai') return local([DX_MENUS.mart, DX_MENUS.pharmacy]) ?? dubaiPrice([it])[0].price; // 230차
   if (city === 'paris') return local([PARIS_MENUS.mart, PARIS_MENUS.pharmacy]) ?? parisPrice([it])[0].price;
   if (city === 'hk') return local([HK_MENUS.mart, HK_MENUS.pharmacy]) ?? hkPrice([it])[0].price;
@@ -931,18 +976,18 @@ export function ujuPrice(it: { key: string; cat: string; price: number; city?: s
   return it.price;
 }
 /** 172차 나라마다 하나: 어느 도시의 어느 가게에서 파나 · 값(그 도시 돈으로 딱 떨어지게) */
-const NATION_SHOP: Record<'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai', { kind: string; price: (base: number) => number }> = {
+const NATION_SHOP: Record<'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba', { kind: string; price: (base: number) => number }> = {
   bkk: { kind: 'antique', price: () => 12_000 }, // ฿12,000
   seoul: { kind: 'antique', price: () => 480_000 / WON_RATE }, // ₩480,000
   hk: { kind: 'hawker', price: () => H$(2_600) }, // HK$2,600
   paris: { kind: 'clothes', price: () => E$(390) }, // €390
   nyc: { kind: 'tools', price: () => U$(450) }, // 187차 $450 (철물점)
-  dubai: { kind: 'dxgold', price: () => A$(1_200) }, // 230차 AED 1,200 (금 장신구 상인 — 은줄 감은 장식 칼)
+  dubai: { kind: 'dxgold', price: () => A$(1_200) }, baba: { kind: 'tools', price: () => U$(180) }, // 230차 AED 1,200 (금 장신구 상인 — 은줄 감은 장식 칼)
 };
-function nationGear(city: 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai') { return ITEMS.filter((x) => x.store === 'nation' && x.city === city).map((x) => ({ key: x.key, price: NATION_SHOP[city].price(x.price) })); }
+function nationGear(city: 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba') { return ITEMS.filter((x) => x.store === 'nation' && x.city === city).map((x) => ({ key: x.key, price: NATION_SHOP[city].price(x.price) })); }
 /** 그 도시의 그 가게가 나라 장비를 파나 (menuFor 끝에 덧붙인다) */
 function withNation(menu: { key: string; price: number }[], kind: string, city: boolean | string) {
-  const c = city === true || city === 'seoul' ? 'seoul' : city === 'hk' ? 'hk' : city === 'paris' ? 'paris' : city === 'nyc' ? 'nyc' : city === 'dubai' ? 'dubai' : 'bkk';
+  const c = city === true || city === 'seoul' ? 'seoul' : city === 'hk' ? 'hk' : city === 'paris' ? 'paris' : city === 'nyc' ? 'nyc' : city === 'dubai' ? 'dubai' : city === 'baba' ? 'baba' : 'bkk';
   return NATION_SHOP[c].kind === kind ? [...menu, ...nationGear(c)] : menu;
 }
 /** 홍콩 식당: 지도의 업종이 나라 음식(일식 · 한식 · 인도 …)이면 그 메뉴, 중식 · 국수 · 모름이면 가게 이름으로 국숫집 · 바비큐 · 딤섬 · 차찬텡 */
@@ -963,6 +1008,7 @@ export function menuFor(kind: 'mart' | 'pharmacy' | 'food' | 'cafe' | 'tools' | 
   if (kind === 'hkstreet') return HK_MENUS.street;
   if (city === 'paris') return parisMenu(kind, cuisine, seed); // 164차
   if (city === 'nyc') return nycMenu(kind, cuisine, seed); // 187차
+  if (city === 'baba') return babaMenu(kind, cuisine, seed); // 311차
   if (city === 'dubai' || kind === 'dxgold' || kind === 'dxperfume') return dubaiMenu(kind, cuisine, seed); // 230차
   if (city === 'hk') {
     if (kind === 'mart' || kind === 'pharmacy') return HK_MENUS[kind];
@@ -1104,7 +1150,7 @@ export function cashText(n: number, city: boolean | string | undefined): string 
   if (city === true || city === 'seoul') return `₩${Math.round(n * WON_RATE).toLocaleString('en-US')}`;
   if (city === 'hk') return hkd(n);
   if (city === 'paris') return eur(n);
-  if (city === 'nyc') { const d = n * USD_RATE; return d >= 100 ? `$${Math.round(d).toLocaleString('en-US')}` : `$${d.toFixed(2)}`; } // 187차
+  if (city === 'nyc' || city === 'baba') { const d = n * USD_RATE; return d >= 100 ? `$${Math.round(d).toLocaleString('en-US')}` : `$${d.toFixed(2)}`; } // 187차
   if (city === 'dubai') return aed(n); // 230차
   return `฿${Math.round(n).toLocaleString('en-US')}`;
 }
@@ -1576,6 +1622,53 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       E(9, 9, 6.4, 6.4, '#4c6a5e'); E(9, 9, 5, 5, '#7a9a84'); g.globalCompositeOperation = 'destination-out'; E(9, 9, 2.6, 2.6, '#000'); g.globalCompositeOperation = 'source-over';
       Ln(13, 13, 27, 27, 3, '#4c6a5e'); Ln(13, 13, 26, 26, 1, '#9cbaa2'); Ln(22, 23, 18, 27, 2, '#4c6a5e'); Ln(25, 26, 22, 30, 2, '#4c6a5e'); R(19, 25, 1, 1, '#c07a3a'); R(6, 5, 2, 1, '#c4dcc4');
       break;
+    case 'pfeed_chifles': { // 311차 바나나 칩: 투명 봉지 속 얇고 길쭉한 노란 칩 · 붉은 종이 묶음
+      P([[8, 7], [24, 7], [27, 28], [5, 28]], 'rgba(244,240,224,0.5)'); R(8, 5, 16, 4, '#c4402e'); R(8, 5, 16, 1, '#e8705a');
+      for (const [x, y, a] of [[10, 14, 0], [16, 12, 1], [21, 15, 0], [12, 19, 1], [19, 20, 0], [9, 24, 1], [15, 25, 0], [22, 24, 1]] as const) { if (a) { E(x, y, 4, 1.8, '#c89a2a'); E(x, y - 0.6, 3.4, 1.2, '#f2d45e'); } else { E(x, y, 1.9, 3.8, '#c89a2a'); E(x - 0.4, y, 1.2, 3.2, '#f2d45e'); } }
+      break;
+    }
+    case 'empverde': { // 311차 초록 플랜틴 엠파나다: 반달 꼴 · 꼬집어 붙인 테 · 새어 나온 치즈
+      E(16, 20, 13, 9, '#7a5a1c'); E(16, 19, 12.4, 8.6, '#c8983a'); E(15, 17, 9, 5, '#e2bc62'); R(3, 20, 26, 9, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-out'; R(2, 21, 28, 10, '#000'); g.globalCompositeOperation = 'source-over'; R(4, 20, 24, 2, '#8a6420'); for (let k = 0; k < 8; k++) E(5 + k * 3.2, 20.4, 1.7, 1.7, '#d8ac4c'); R(20, 21, 4, 3, '#fff2c8'); R(21, 24, 2, 2, '#fff2c8');
+      break;
+    }
+    case 'encebollado': case 'caldobagre': { // 311차 생선국: 우묵한 그릇 · 붉은(맑은) 국물 · 생선 토막 · 절인 보라 양파 · 고수
+      const br = key === 'encebollado' ? ['#b85a24', '#d8823a'] : ['#c8a850', '#e8d088'];
+      E(16, 23, 13, 6, '#8a8278'); E(16, 21, 13.4, 7, '#f4f2ea'); E(16, 18, 12.4, 5, '#d8d2c4'); E(16, 18, 11.2, 4.2, br[0]); E(15, 17.4, 9, 3, br[1]);
+      P([[9, 17], [14, 14], [17, 17], [12, 20]], '#f2e6d0'); P([[17, 18], [22, 15], [24, 18], [19, 20]], '#e8d8bc'); R(12, 16, 3, 1, '#d8c4a0');
+      for (const [x, y] of [[13, 13], [17, 13], [20, 16]] as const) { E(x, y, 3, 1.4, '#a84a8a'); E(x, y, 1.8, 0.7, br[1]); } for (const [x, y] of [[11, 19], [16, 16], [22, 19], [18, 20]] as const) R(x, y, 2, 1, '#4a9a3a');
+      break;
+    }
+    case 'bocachico': case 'dicafrita': { // 311차 강 생선: 접시 위 통째 — 숯불 줄(구이) · 잔칼집(튀김) · 라임
+      const fr = key === 'dicafrita'; E(16, 21, 14, 7, '#c8c2b4'); E(16, 20, 14, 7, '#f4f2ea'); E(16, 20, 11, 5, '#e2dccc');
+      E(14, 18, 10, 4.6, fr ? '#9a5a1c' : '#7a5a38'); E(13, 17, 8.6, 3.4, fr ? '#d89438' : '#b08a58'); P([[22, 18], [29, 13], [27, 18], [29, 23]], fr ? '#c07a28' : '#8a6a44'); R(6, 16, 2, 2, '#f4f2ea'); R(6, 16, 1, 1, '#1a1a1a');
+      for (let k = 0; k < (fr ? 6 : 3); k++) Ln(9 + k * (fr ? 2 : 4), 15, 11 + k * (fr ? 2 : 4), 21, 1, fr ? '#7a3e10' : '#3a2412'); E(25, 24, 3, 2.4, '#4a9a3a'); E(25, 24, 2, 1.5, '#c8e88a');
+      break;
+    }
+    case 'bolon': { // 311차 볼론: 으깬 플랜틴 덩이 · 박힌 치즈와 돼지고기 · 달걀 프라이
+      E(16, 24, 14, 5, '#d8d2c4'); E(16, 23, 13.6, 4.6, '#f4f2ea'); E(13, 16, 9, 8.6, '#8a6420'); E(12.4, 15, 8.2, 7.6, '#c89a3c'); E(10.6, 12.6, 4.6, 3.6, '#e8c468');
+      for (const [x, y, c2] of [[9, 17, '#fff2c8'], [14, 12, '#a84a2a'], [16, 18, '#fff2c8'], [12, 20, '#a84a2a'], [7, 13, '#fff2c8']] as const) R(x, y, 2, 2, c2); E(24, 21, 5.4, 3.6, '#ffffff'); E(24, 20, 2.4, 2, '#f2a82a'); R(23, 19, 1, 1, '#ffe08a');
+      break;
+    }
+    case 'salchipapa': { // 311차 살치파파: 종이 그릇 · 감자튀김 · 소시지 · 두 가지 소스
+      for (const [x, y, h] of [[8, 8, 12], [11, 5, 14], [14, 7, 12], [18, 5, 14], [21, 8, 12], [24, 7, 12]] as const) { R(x, y, 3, h, '#c88a1e'); R(x, y, 2, h, '#f2c84a'); } for (const [x, y] of [[10, 13], [17, 11], [22, 14]] as const) { E(x, y, 3.4, 2.4, '#8a2a1c'); E(x - 0.4, y - 0.6, 2.6, 1.6, '#c4503a'); }
+      P([[4, 16], [28, 16], [24, 29], [8, 29]], '#c4402e'); P([[4, 16], [28, 16], [27, 19], [5, 19]], '#f4f2ea'); for (let k = 0; k < 3; k++) R(9 + k * 5, 20, 2, 8, '#e8705a'); Ln(8, 14, 24, 10, 1, '#e8433a'); Ln(9, 11, 23, 15, 1, '#fff2c8');
+      break;
+    }
+    case 'aguacoco': { // 311차 코코넛 물: 윗동을 친 초록 코코넛 · 빨대
+      E(16, 19, 11.4, 10.6, '#2f6a2a'); E(15, 18, 10.6, 9.6, '#4f9a3c'); E(11, 15, 3.6, 4.6, '#8ac868'); E(16, 10.6, 6.6, 2.8, '#c8b88a'); E(16, 10.4, 5.4, 2, '#f8f4e6'); E(16, 10.6, 3.4, 1.2, '#d8e4ea'); Ln(17, 10, 23, 1, 2, '#e8433a'); Ln(17, 10, 23, 1, 1, '#ffffff');
+      break;
+    }
+    case 'qbulg': case 'qbuls': { // 311차 금빛 · 은빛 총알: 세운 탄 한 발 — 탄피 · 탄두 · 밑동 · 번쩍임
+      const c4 = key === 'qbulg' ? ['#7a5410', '#c8922a', '#f2cc58', '#fff2b8'] : ['#5a646e', '#9aa6b0', '#d4dde4', '#ffffff'];
+      E(16, 29, 8, 2, 'rgba(0,0,0,0.25)'); P([[11, 13], [16, 2], [21, 13]], c4[1]); E(16, 9, 4.4, 6.4, c4[1]); E(14.6, 8.4, 2, 5, c4[2]); R(10, 13, 12, 14, c4[1]); R(10, 13, 4, 14, c4[2]); R(11, 13, 1, 14, c4[3]); R(19, 13, 3, 14, c4[0]); R(10, 13, 12, 1, c4[0]); R(9, 25, 14, 3, c4[0]); R(9, 25, 14, 1, c4[2]);
+      R(24, 5, 1, 5, c4[3]); R(22, 7, 5, 1, c4[3]); R(6, 17, 1, 3, c4[3]); R(5, 18, 3, 1, c4[3]);
+      break;
+    }
+    case 'qdica': { // 311차 디카 통조림: 납작한 깡통 · 손글씨 이름표 · 물고기 그림 · 따개 고리
+      E(16, 25, 13, 4.6, '#5a6066'); R(3, 13, 26, 12, '#b8c0c6'); R(3, 13, 4, 12, '#e2e8ec'); R(25, 13, 4, 12, '#8a9298'); E(16, 12.6, 13, 4.6, '#8a9298'); E(16, 12, 12.6, 4.2, '#dfe5e9'); E(16, 12, 10, 3, '#c4ccd2');
+      R(3, 15, 26, 9, '#c4402e'); R(3, 15, 26, 1, '#f2ead8'); R(3, 23, 26, 1, '#f2ead8'); R(6, 16, 20, 7, '#f6f0e0'); E(12, 19.4, 4, 2, '#5a7a86'); P([[15, 19], [18, 17], [18, 22]], '#5a7a86'); R(9, 19, 1, 1, '#ffffff'); R(20, 18, 4, 1, '#3a2a1e'); R(20, 20, 3, 1, '#3a2a1e'); E(19, 11.6, 3.2, 1.3, '#7a828a'); E(19, 11.6, 1.8, 0.6, '#dfe5e9');
+      break;
+    }
     case 'qchoco': // 초코파이: 둥근 초콜릿 과자 · 한입 자리의 마시멜로
       E(16, 21, 12, 6, '#2e1810'); E(16, 17, 12, 7, '#4a2818'); E(15, 15, 9, 4.4, '#6a3c26'); E(12, 13.6, 3, 1.4, '#94603e'); g.globalCompositeOperation = 'destination-out'; E(27, 14, 4.6, 5, '#000'); g.globalCompositeOperation = 'source-over';
       R(21, 18, 5, 2, '#f8f0e0'); R(22, 17, 3, 1, '#d8a860'); R(22, 20, 4, 1, '#d8a860'); R(6, 26, 1, 1, '#4a2818'); R(27, 26, 2, 1, '#4a2818');

@@ -4,11 +4,12 @@
  *   이름은 도시마다 그 땅에 흔한 이름에서, 성별에 맞게, 건물마다 늘 같은 사람으로 (실존 인물 · 실제 가게 이름 아님)
  */
 import type { Lang } from './i18n.ts';
+import { BB_NAMES } from './i311.ts'; // 311차 바바오요
 import type { DojoStyle } from './body259.ts';
 
 /** 단련장 갈래 — 헬스장 · 복싱클럽 · 도장(도시마다 무술이 다르다) */
 export type TrainerKind = 'gym' | 'boxing' | DojoStyle;
-type NameCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
+type NameCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba';
 
 export interface Tx260 {
   /** 호칭 붙이기 — {n} 자리에 이름 (한국어: '박 사범' · 태국어: 'ซาบอมพัค' · 영어: 'Master Park') */
@@ -93,7 +94,7 @@ export const X260: Record<Lang, Tx260> = {
       hk: { m: ['웡', '람', '찬', '렁', '호', '쳉'], f: ['웡', '람', '찬', '렁', '호', '쳉'] },
       paris: { m: ['레오', '마르크', '앙투안', '니콜라', '위고'], f: ['클레르', '소피', '카미유', '엘로디', '마농'] },
       nyc: { m: ['마이크', '리코', '샘', '제이', '마커스'], f: ['타샤', '데이나', '니키', '로즈', '케이'] },
-      dubai: { m: ['오마르', '카림', '유수프', '라미', '파리스'], f: ['레일라', '사라', '누르', '하나', '야스민'] },
+      dubai: { m: ['오마르', '카림', '유수프', '라미', '파리스'], f: ['레일라', '사라', '누르', '하나', '야스민'] }, baba: BB_NAMES.ko,
     },
   },
   th: {
@@ -167,7 +168,7 @@ export const X260: Record<Lang, Tx260> = {
       hk: { m: ['หว่อง', 'หลำ', 'ชาน', 'เหลียง', 'โฮ', 'เจิ้ง'], f: ['หว่อง', 'หลำ', 'ชาน', 'เหลียง', 'โฮ', 'เจิ้ง'] },
       paris: { m: ['เลโอ', 'มาร์ก', 'อองตวน', 'นิโกลา', 'อูโก'], f: ['แคลร์', 'โซฟี', 'กามีย์', 'เอโลดี', 'มานง'] },
       nyc: { m: ['ไมค์', 'ริโก', 'แซม', 'เจย์', 'มาร์คัส'], f: ['ทาชา', 'เดนา', 'นิกกี้', 'โรส', 'เคย์'] },
-      dubai: { m: ['โอมาร์', 'คาริม', 'ยูซุฟ', 'รามี', 'ฟาริส'], f: ['ไลลา', 'ซารา', 'นูร์', 'ฮานา', 'ยัสมิน'] },
+      dubai: { m: ['โอมาร์', 'คาริม', 'ยูซุฟ', 'รามี', 'ฟาริส'], f: ['ไลลา', 'ซารา', 'นูร์', 'ฮานา', 'ยัสมิน'] }, baba: BB_NAMES.th,
     },
   },
   en: {
@@ -241,7 +242,7 @@ export const X260: Record<Lang, Tx260> = {
       hk: { m: ['Wong', 'Lam', 'Chan', 'Leung', 'Ho', 'Cheng'], f: ['Wong', 'Lam', 'Chan', 'Leung', 'Ho', 'Cheng'] },
       paris: { m: ['Léo', 'Marc', 'Antoine', 'Nicolas', 'Hugo'], f: ['Claire', 'Sophie', 'Camille', 'Élodie', 'Manon'] },
       nyc: { m: ['Mike', 'Rico', 'Sam', 'Jay', 'Marcus'], f: ['Tasha', 'Dana', 'Nikki', 'Rose', 'Kay'] },
-      dubai: { m: ['Omar', 'Karim', 'Yusuf', 'Rami', 'Faris'], f: ['Layla', 'Sara', 'Noor', 'Hana', 'Yasmin'] },
+      dubai: { m: ['Omar', 'Karim', 'Yusuf', 'Rami', 'Faris'], f: ['Layla', 'Sara', 'Noor', 'Hana', 'Yasmin'] }, baba: BB_NAMES.en,
     },
   },
 };

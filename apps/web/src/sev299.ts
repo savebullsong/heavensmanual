@@ -22,6 +22,7 @@ export const SEV_LAW: Record<string, SevLaw> = {
   hk: { min: 730, days: (t) => 20 * yr(t), p: 0.5, law: true },
   paris: { min: 243, days: (t) => 7.5 * Math.min(10, yr(t)) + 10 * Math.max(0, yr(t) - 10), p: 0.5, law: true },
   dubai: { min: 365, days: (t) => Math.min(730, 21 * Math.min(5, yr(t)) + 30 * Math.max(0, yr(t) - 5)), p: 0.5, law: true },
+  baba: { min: 365, days: (t) => 7.5 * yr(t), p: 0.5, law: true }, // 311차 에콰도르 노동법의 해약 보상: 근속 1년마다 월급의 25%
   nyc: { min: 365, days: (t) => 7 * yr(t), p: 0.2, law: false },
 };
 export const sevLaw = (city: string) => SEV_LAW[city] ?? SEV_LAW.bkk;

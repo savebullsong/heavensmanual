@@ -1,5 +1,6 @@
 // 223차 글자: 판매가판 · 권속에게 판매 맡기기 · 상가 판매 의뢰 · 미스 황의 도시 안내 · 택시의 계약된 상가
 import type { Lang } from './i18n.ts';
+import { X311 } from './i311.ts'; // 311차 바바오요
 import type { MercKind } from './feather173.ts';
 
 export interface T223 {
@@ -28,7 +29,7 @@ export interface T223 {
   guideAsk: string; guideTitle: string; secNear: string; secMajor: string; secRent: string; guideGo: string; guideTaxi: string; guideHere: string; guideNone: string; guideSet: string; guideFar: string;
   // ── 택시 ──
   cabRent: string;
-  cities: Record<'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai', string>;
+  cities: Record<'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba', string>;
 }
 
 export const X223: Record<Lang, T223> = {
@@ -62,7 +63,7 @@ export const X223: Record<Lang, T223> = {
     guideAsk: '이 도시를 안내받는다', guideTitle: '{city} — 미스 황의 안내', secNear: '이 근처 (걸어서)', secMajor: '주요 시설', secRent: '계약된 상가', guideGo: '길 안내', guideTaxi: '택시로', guideHere: '우주새', guideNone: '알려 줄 곳이 아직 없다.', guideSet: '{name} 쪽으로 화살표를 띄워 둘게요. 나가면 보여요.', guideFar: '다른 동네라 택시가 빨라요',
     cabRent: '상가',
     oneItem: '한 품목만 맡길 수 있다 — 수량은 여러 개.', consTab: '대리 판매', heldTitle: '내 상가에 진열 중인 맡은 상품', giveBack: '돌려준다', gaveBack: '맡긴 사람에게 돌려줬다 — 남은 것은 그 사람의 보관 우리로 간다.', mineLeft: '진열 중 · 남은 {n}개', pullMail: '{from}님이 {shop}에 맡겼던 {item} ×{q}을(를) 거둬 갔다. 진열에서 내렸다.', consEmpty: '맡긴 것도, 맡은 것도 아직 없다. 현실 상가 직원에게 말을 걸면 판매를 의뢰할 수 있다.', toBag: '소지품으로', toVault: '보관 우리로', srcBag: '소지품', srcVaultReal: '현실 보관 우리', srcVaultHell: '지옥 보관 우리', noteHint: '지옥 물건 — 노전으로 팔고, 받은 돈은 지옥 은행으로.', cashHint: '현실 물건 — 이 도시 돈으로 팔고, 받은 돈은 현실 은행으로.', mercDownNote: '{name}은(는) 게임 여섯 시간 뒤 스스로 일어선다.', feeShort: '수수료 {fee}%',
-    cities: { bkk: '방콕', seoul: '서울', hk: '홍콩', paris: '파리', nyc: '뉴욕', dubai: '두바이' },
+    cities: { bkk: '방콕', seoul: '서울', hk: '홍콩', paris: '파리', nyc: '뉴욕', dubai: '두바이', baba: X311.ko.cityShort },
   },
   th: {
     profStall: 'แผงขายของ', profStallMake: 'ตั้งแผงขายของ (จากกระเป๋า)', profStallTake: 'เก็บแผง',
@@ -94,7 +95,7 @@ export const X223: Record<Lang, T223> = {
     guideAsk: 'ขอให้แนะนำเมืองนี้', guideTitle: '{city} — คำแนะนำของมิสฮวัง', secNear: 'ใกล้ๆ (เดินไป)', secMajor: 'สถานที่สำคัญ', secRent: 'ร้านที่เช่าแล้ว', guideGo: 'นำทาง', guideTaxi: 'นั่งแท็กซี่', guideHere: 'นกจักรวาล', guideNone: 'ยังไม่มีที่จะแนะนำ', guideSet: 'จะขึ้นลูกศรชี้ไปทาง {name} ให้ ออกไปจะเห็น', guideFar: 'อยู่คนละย่าน นั่งแท็กซี่เร็วกว่า',
     cabRent: 'ร้านเช่า',
     oneItem: 'ฝากได้แค่สินค้าเดียว — หลายชิ้นได้', consTab: 'ฝากขาย', heldTitle: 'สินค้าฝากขายที่วางในร้านฉัน', giveBack: 'คืนให้', gaveBack: 'คืนให้ผู้ฝากแล้ว — ของที่เหลือจะกลับเข้ากรงเก็บของของผู้ฝาก', mineLeft: 'วางขาย · เหลือ {n} ชิ้น', pullMail: '{from} เก็บ {item} ×{q} ที่ฝากไว้ที่ {shop} คืนแล้ว เอาลงจากชั้นแล้ว', consEmpty: 'ยังไม่มีของที่ฝากหรือรับฝาก คุยกับพนักงานร้านในโลกจริงเพื่อฝากขายได้', toBag: 'เข้ากระเป๋า', toVault: 'เข้ากรงเก็บของ', srcBag: 'กระเป๋า', srcVaultReal: 'กรงเก็บของโลกจริง', srcVaultHell: 'กรงเก็บของนรก', noteHint: 'ของจากนรก — ขายเป็นโอบอล เงินเข้าบัญชีธนาคารนรก', cashHint: 'ของจากโลกจริง — ขายเป็นสกุลเงินของเมืองนี้ เงินเข้าบัญชีธนาคารในโลกจริง', mercDownNote: '{name} จะลุกขึ้นเองหลังผ่านไปหกชั่วโมงในเกม', feeShort: 'ค่าธรรมเนียม {fee}%',
-    cities: { bkk: 'กรุงเทพฯ', seoul: 'โซล', hk: 'ฮ่องกง', paris: 'ปารีส', nyc: 'นิวยอร์ก', dubai: 'ดูไบ' },
+    cities: { bkk: 'กรุงเทพฯ', seoul: 'โซล', hk: 'ฮ่องกง', paris: 'ปารีส', nyc: 'นิวยอร์ก', dubai: 'ดูไบ', baba: X311.th.cityShort },
   },
   en: {
     profStall: 'Sale board', profStallMake: 'Put up a sale board (from your bag)', profStallTake: 'Take down',
@@ -126,6 +127,6 @@ export const X223: Record<Lang, T223> = {
     guideAsk: 'Ask her to show you the city', guideTitle: "{city} — Miss Hwang's guide", secNear: 'Nearby (on foot)', secMajor: 'Major places', secRent: 'Leased shops', guideGo: 'Guide me', guideTaxi: 'By taxi', guideHere: 'Cosmic Bird', guideNone: 'Nothing to show yet.', guideSet: 'I will put an arrow toward {name}. You will see it outside.', guideFar: 'Another district — a taxi is faster',
     cabRent: 'Shop',
     oneItem: 'One item only — any quantity.', consTab: 'Consignment', heldTitle: 'Consigned goods on my shelves', giveBack: 'Give back', gaveBack: 'Returned to the consignor — any remaining items go back to their storage cage.', mineLeft: 'On display · {n} left', pullMail: '{from} took back the {item} ×{q} left at {shop}. Removed from your shelves.', consEmpty: 'Nothing consigned either way yet. Talk to a real-world shop\'s staff to ask them to sell for you.', toBag: 'into your bag', toVault: 'into your storage cage', srcBag: 'Bag', srcVaultReal: 'Real-world storage cage', srcVaultHell: 'Hell storage cage', noteHint: 'Item from Hell — sold for obols. Proceeds go to your bank account in Hell.', cashHint: 'Real-world item — sold in the local currency. Proceeds go to your bank account in the living world.', mercDownNote: '{name} will rise on their own after six game hours.', feeShort: 'commission {fee}%',
-    cities: { bkk: 'Bangkok', seoul: 'Seoul', hk: 'Hong Kong', paris: 'Paris', nyc: 'New York', dubai: 'Dubai' },
+    cities: { bkk: 'Bangkok', seoul: 'Seoul', hk: 'Hong Kong', paris: 'Paris', nyc: 'New York', dubai: 'Dubai', baba: X311.en.cityShort },
   },
 };

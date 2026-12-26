@@ -15,12 +15,13 @@
  * 실존 인물 · 실제 조직 · 상표는 쓰지 않는다.
  */
 import type { Lang } from './i18n.ts';
+import { X311 } from './i311.ts'; // 311차 바바오요
 import type { DeedKey } from '../../../packages/shared/src/rules.ts';
 import { XMI, MI_PAY } from './mafinst.ts'; // 287차 인스턴스 의뢰 셋
 
 export type BlKind = 'hit' | 'steal' | 'raid' | 'collect' | 'courier' | 'abroad' | 'rival' | 'casino' | 'loan'; // 287차 인스턴스 의뢰: 경쟁 사무실 습격 · 도박장 인수 · 사채 사무실 털이
 export const BL_KINDS: BlKind[] = ['hit', 'steal', 'raid', 'collect', 'courier', 'abroad'];
-export type BlCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
+export type BlCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba';
 
 export interface BlOrder {
   id: string; kind: BlKind;
@@ -89,7 +90,7 @@ export const BL_PAY: Record<BlKind, number> = { hit: 7_500, steal: 6_000, raid: 
 /** 303차 장부회 · 테메나크 보수가 넘지 않는 폭 (방콕 바트 — 도시 배수를 곱하기 전) */
 export const BL_PAY_RANGE: [number, number] = [5_000, 20_000], TM_PAY_RANGE: [number, number] = [2_000, 15_000];
 /** 303차 의뢰 값의 도시 배수 (방콕 1): 그 도시의 하루 품삯과 물가 사이 — 면죄부 값(DONATE_LOCAL · 뉴욕 7배)을 그대로 쓰면 비싼 도시의 의뢰만 도는 게 낫다 */
-export const JOB_CITY: Record<BlCity, number> = { bkk: 1, seoul: 2, hk: 2, paris: 3, nyc: 3.5, dubai: 1.5 };
+export const JOB_CITY: Record<BlCity, number> = { bkk: 1, seoul: 2, hk: 2, paris: 3, nyc: 3.5, dubai: 1.5, baba: 1.6 };
 export const jobCityMul = (city?: string) => JOB_CITY[city as BlCity] ?? 1;
 /** 303차 회비를 셈하는 바탕 (수금 보수를 올려도 회비는 그대로) */
 export const BL_DUES_BASE = 2_500;
@@ -164,7 +165,7 @@ export const XBL: Record<Lang, TBL> = {
   ko: {
     society: '검은 장부회',
     ranks: ['조직원', '행동대장', '언더보스', '보스', '이사', '회장'],
-    city: { bkk: '방콕', seoul: '서울', hk: '홍콩', paris: '파리', nyc: '뉴욕', dubai: '두바이' },
+    city: { bkk: '방콕', seoul: '서울', hk: '홍콩', paris: '파리', nyc: '뉴욕', dubai: '두바이', baba: X311.ko.cityShort },
     bossFrom: '{city}의 보스',
     kind: { ...XMI.ko.kind, hit: '표적 습격', steal: '가게 털기', raid: '가게 습격', collect: '상납금 수금', courier: '가방 운반', abroad: '해외 배송' },
     optAsk: '검은 장부회에 대해 묻는다', optJoin: '장부에 이름을 올리고 싶다', optOrder: '지령을 다시 듣는다', optDeliver: '{item} 넘기기', optPick: '서류 가방을 받는다', optLeave: '장부에서 이름을 지운다',
@@ -300,7 +301,7 @@ export const XBL: Record<Lang, TBL> = {
   th: {
     society: 'สมาคมบัญชีดำ',
     ranks: ['สมาชิก', 'หัวหน้าหน่วย', 'อันเดอร์บอส', 'บอส', 'กรรมการ', 'ประธาน'],
-    city: { bkk: 'กรุงเทพฯ', seoul: 'โซล', hk: 'ฮ่องกง', paris: 'ปารีส', nyc: 'นิวยอร์ก', dubai: 'ดูไบ' },
+    city: { bkk: 'กรุงเทพฯ', seoul: 'โซล', hk: 'ฮ่องกง', paris: 'ปารีส', nyc: 'นิวยอร์ก', dubai: 'ดูไบ', baba: X311.th.cityShort },
     bossFrom: 'บอสแห่ง{city}',
     kind: { ...XMI.th.kind, hit: 'จัดการเป้าหมาย', steal: 'ขโมยของจากร้าน', raid: 'บุกร้าน', collect: 'เก็บค่าคุ้มครอง', courier: 'ส่งกระเป๋า', abroad: 'ส่งของข้ามประเทศ' },
     optAsk: 'ถามเรื่องสมาคมบัญชีดำ', optJoin: 'อยากให้จดชื่อลงบัญชี', optOrder: 'ฟังคำสั่งอีกครั้ง', optDeliver: 'ส่ง{item}', optPick: 'รับกระเป๋าเอกสาร', optLeave: 'ลบชื่อออกจากบัญชี',
@@ -392,7 +393,7 @@ export const XBL: Record<Lang, TBL> = {
   en: {
     society: 'the Black Ledger',
     ranks: ['Member', 'Field Captain', 'Underboss', 'Boss', 'Director', 'Chairman'],
-    city: { bkk: 'Bangkok', seoul: 'Seoul', hk: 'Hong Kong', paris: 'Paris', nyc: 'New York', dubai: 'Dubai' },
+    city: { bkk: 'Bangkok', seoul: 'Seoul', hk: 'Hong Kong', paris: 'Paris', nyc: 'New York', dubai: 'Dubai', baba: X311.en.cityShort },
     bossFrom: 'The {city} Boss',
     kind: { ...XMI.en.kind, hit: 'Hit', steal: 'Shoplifting', raid: 'Shop raid', collect: 'Collect protection money', courier: 'Case run', abroad: 'Overseas delivery' },
     optAsk: 'Ask about the Black Ledger', optJoin: 'Ask to have your name written in the ledger', optOrder: 'Hear the order again', optDeliver: 'Hand over {item}', optPick: 'Take the document case', optLeave: 'Strike your name from the ledger',

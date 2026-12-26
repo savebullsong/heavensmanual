@@ -20,7 +20,7 @@ export const LODGE_FEE: Record<City, [number, number, number]> = {
   hk: [2600 / HKD_RATE, 950 / HKD_RATE, 380 / HKD_RATE],
   paris: [720 / EUR_RATE, 210 / EUR_RATE, 95 / EUR_RATE],
   nyc: [650 / USD_RATE, 260 / USD_RATE, 140 / USD_RATE],
-  dubai: [1400 / AED_RATE, 520 / AED_RATE, 290 / AED_RATE], // 230차 마리나 · 팜의 해변 리조트 · 마리나 4성 · 호텔 아파트 (관광 디르함 포함)
+  dubai: [1400 / AED_RATE, 520 / AED_RATE, 290 / AED_RATE], baba: [85 / USD_RATE, 38 / USD_RATE, 15 / USD_RATE], // 230차 마리나 · 팜의 해변 리조트 · 마리나 4성 · 호텔 아파트 (관광 디르함 포함)
 };
 /** 고급 호텔에서 자고 나면 피로가 절반만 쌓이는 시간 (현실 분) */
 export const LUX_REST_MIN = 45;

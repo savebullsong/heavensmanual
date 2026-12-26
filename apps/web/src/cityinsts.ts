@@ -2,8 +2,9 @@
 import type { CiDef } from './cityinst.ts';
 import { OSS } from './oss295.ts';
 import { JAIL } from './jail296.ts';
+import { FUN } from './funeral311.ts';
 
-export const CITY_INSTS: CiDef[] = [OSS, JAIL];
+export const CITY_INSTS: CiDef[] = [OSS, JAIL, FUN];
 const BY_ID = new Map(CITY_INSTS.map((d) => [d.id, d]));
 const BY_KIND = new Map(CITY_INSTS.map((d) => [d.kind, d]));
 export const ciOf = (id: string | undefined): CiDef | undefined => (id ? BY_ID.get(id) : undefined);

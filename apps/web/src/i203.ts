@@ -1,8 +1,9 @@
 // 203차 글 (한국어 · 태국어 · 영어): 이민 패스트 트랙(깃털 상품 · 가방에서 쓰기) · 공항 택시 기사 이야기 · 비행 지도
 import type { Lang } from './i18n.ts';
+import { X311 } from './i311.ts'; // 311차 바바오요
 import { X230 } from './i230.ts'; // 230차 두바이 공항 택시 이야기
 
-type City = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
+type City = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba';
 interface T203 {
   /** 이민 패스트 트랙 창 (가방에서 쓸 때) */
   im: {
@@ -82,7 +83,7 @@ export const X203: Record<Lang, T203> = {
         '이 도시는 걸으면서 커피 마시는 곳이에요. 앉아서 마시면 관광객이죠.',
         '강바람이 불면 확 추워져요. 겉옷 하나 꺼내 두세요.',
       ],
-      dubai: X230.ko.cabAirport,
+      dubai: X230.ko.cabAirport, baba: X311.ko.cabAirport,
     },
     cabAirportAny: [
       '비행이 길었죠? 눈 좀 붙이세요. 도착하면 깨워 드릴게요.',
@@ -90,7 +91,7 @@ export const X203: Record<Lang, T203> = {
       '어디서 오셨어요? 아, 거기도 요즘 덥다던데요.',
     ],
     map: { title: '{a} → {b}', left: '남은 비행 {t}', dist: '{km} km', arrive: '곧 착륙합니다', hm: '{h}시간 {m}분' },
-    cityName: { bkk: '방콕', seoul: '서울', hk: '홍콩', paris: '파리', nyc: '뉴욕', dubai: '두바이' },
+    cityName: { bkk: '방콕', seoul: '서울', hk: '홍콩', paris: '파리', nyc: '뉴욕', dubai: '두바이', baba: X311.ko.cityShort },
   },
   th: {
     im: {
@@ -153,7 +154,7 @@ export const X203: Record<Lang, T203> = {
         'เมืองนี้คนดื่มกาแฟไปเดินไป นั่งดื่มก็คือนักท่องเที่ยว',
         'ลมจากแม่น้ำพัดมาเมื่อไหร่หนาวทันที หยิบเสื้อคลุมออกมาไว้ตัวหนึ่งนะครับ',
       ],
-      dubai: X230.th.cabAirport,
+      dubai: X230.th.cabAirport, baba: X311.th.cabAirport,
     },
     cabAirportAny: [
       'บินมานานเหนื่อยไหมครับ งีบได้เลย ถึงแล้วจะปลุก',
@@ -161,7 +162,7 @@ export const X203: Record<Lang, T203> = {
       'มาจากไหนครับ อ๋อ ได้ยินว่าที่นั่นช่วงนี้ร้อนเหมือนกัน',
     ],
     map: { title: '{a} → {b}', left: 'เหลือเวลาบิน {t}', dist: '{km} กม.', arrive: 'กำลังจะลงจอด', hm: '{h} ชม. {m} นาที' },
-    cityName: { bkk: 'กรุงเทพฯ', seoul: 'โซล', hk: 'ฮ่องกง', paris: 'ปารีส', nyc: 'นิวยอร์ก', dubai: 'ดูไบ' },
+    cityName: { bkk: 'กรุงเทพฯ', seoul: 'โซล', hk: 'ฮ่องกง', paris: 'ปารีส', nyc: 'นิวยอร์ก', dubai: 'ดูไบ', baba: X311.th.cityShort },
   },
   en: {
     im: {
@@ -224,7 +225,7 @@ export const X203: Record<Lang, T203> = {
         'This is a city where you drink your coffee walking. Sit down with it and you’re a tourist.',
         'When the wind comes off the river it gets cold fast. Keep a jacket handy.',
       ],
-      dubai: X230.en.cabAirport,
+      dubai: X230.en.cabAirport, baba: X311.en.cabAirport,
     },
     cabAirportAny: [
       'Long flight? Get some sleep. I’ll wake you when we’re there.',
@@ -232,6 +233,6 @@ export const X203: Record<Lang, T203> = {
       'Where are you coming from? Oh, I hear it’s been hot there too.',
     ],
     map: { title: '{a} → {b}', left: '{t} to go', dist: '{km} km', arrive: 'Landing soon', hm: '{h}h {m}m' },
-    cityName: { bkk: 'Bangkok', seoul: 'Seoul', hk: 'Hong Kong', paris: 'Paris', nyc: 'New York', dubai: 'Dubai' },
+    cityName: { bkk: 'Bangkok', seoul: 'Seoul', hk: 'Hong Kong', paris: 'Paris', nyc: 'New York', dubai: 'Dubai', baba: X311.en.cityShort },
   },
 };

@@ -445,9 +445,11 @@ export function pickRate(city: string | undefined, soi: boolean): number {
  *            경찰 집계 지하철 소매치기 큰 절도 2025년 122건으로 줄어듦 → 방콕보다 조금 드물게 (약 50분). 유니언스퀘어 지하철 입구 언저리
  *   · 두바이 (230차) — 두바이 경찰: 절도 인구 10만 명당 22건 → 12.6건(2017) · 구시가 나이프(소매치기가 가장 잦던 곳) 57건(2018) → 7건 ·
  *            JBR을 포함한 두바이 해변 절도 2020년부터 0건(항만 경찰서) → 서울보다도 드물게 (약 240분)
+ *   · 바바오요 (311차) — 에콰도르 검찰 2025년 접수: 강도 85,619건 · 절도(hurto, 소매치기 포함) 14,420건(인구 1,810만 → 10만 명당 약 80건) — 몰래 빼 가기보다 대놓고 뺏는 나라.
+ *            뺏는 쪽은 거리의 네 무리가 맡으므로 소매치기는 방콕 · 뉴욕보다 드물게 (약 60분)
  * 169차 PICK_RATE의 차이(서울 0.5% : 홍콩 1% : 방콕 2.5~3%)를 그대로 지키고, 파리는 방콕보다 여섯 배쯤 잦게.
  */
-export const PICK_EVENT_MIN = { paris: 7, parisNight: 11, bkk: 40, bkkSoi: 34, hk: 100, seoul: 200, nyc: 50, dubai: 240 } as const;
+export const PICK_EVENT_MIN = { paris: 7, parisNight: 11, bkk: 40, bkkSoi: 34, hk: 100, seoul: 200, nyc: 50, dubai: 240, baba: 60 } as const;
 /** 그 구역에서 소매치기 이벤트가 한 번 일어나기까지 평균 몇 분 (city 없음 = 방콕 · soi = 사이 구역) */
 export function pickEventMin(city: string | undefined, soi: boolean, night: boolean): number {
   if (city === 'paris') return night ? PICK_EVENT_MIN.parisNight : PICK_EVENT_MIN.paris;
@@ -455,6 +457,7 @@ export function pickEventMin(city: string | undefined, soi: boolean, night: bool
   if (city === 'hk') return PICK_EVENT_MIN.hk;
   if (city === 'nyc') return PICK_EVENT_MIN.nyc; // 187차
   if (city === 'dubai') return PICK_EVENT_MIN.dubai; // 230차
+  if (city === 'baba') return PICK_EVENT_MIN.baba; // 311차
   return soi ? PICK_EVENT_MIN.bkkSoi : PICK_EVENT_MIN.bkk;
 }
 /** 다음 이벤트까지 걸릴 초 — 평균이 위 분인 지수 분포, 너무 잇달아 일어나지 않게 평균의 1/4 아래로는 내려가지 않는다 */
@@ -516,8 +519,27 @@ export function addBodyExp(lv: number, exp: number, gained: number) {
  */
 export const GANG_T2: ReadonlySet<string> = new Set(['mafia', 'enforcer']);
 export const GANG_T1: ReadonlySet<string> = new Set(['robber', 'collector', 'boxer', 'wuxia', 'apache', 'goldthief', 'agitator', 'zealot', 'psycho', 'vigil', 'crew', 'guard', 'yachtthug', 'singsi']);
-export const GANG_MUL: readonly { hp: number; dmg: number }[] = [{ hp: 1, dmg: 1 }, { hp: 1.3, dmg: 1.25 }, { hp: 2, dmg: 1.7 }];
-export function gangTier(gang: string | undefined | null, weak?: unknown): 0 | 1 | 2 { return weak || !gang ? 0 : GANG_T2.has(gang) ? 2 : GANG_T1.has(gang) ? 1 : 0; }
+export const GANG_MUL: readonly { hp: number; dmg: number }[] = [{ hp: 1, dmg: 1 }, { hp: 1.3, dmg: 1.25 }, { hp: 2, dmg: 1.7 }, { hp: 2.4, dmg: 1.85 }];
+/**
+ * 311차 바바오요의 네 갱 — 지금까지의 도시 중 가장 세다 (3등급: 체력 2.4배 · 한 대 1.85배). 게임 world.ts 와 서버 StreetSim 이 같은 표를 쓴다.
+ *   마체테 = 빠르고 아프다 · 수금원 = 권총 · 창고지기 = 산탄총(느리지만 한 발이 크다) · 지부장 = 기관단총(한 발은 작고 쉴 새 없다 — 둘레의 패거리를 부른다)
+ */
+export interface BabaFoe { hp: number; dmg: readonly [number, number]; rate: number; speed: number; cash: readonly [number, number]; weapon: string; gun: boolean; share: number }
+export const BABA_FOES: Readonly<Record<string, BabaFoe>> = {
+  machetero: { hp: 450, dmg: [15, 24], rate: 0.75, speed: 2, cash: [14, 30], weapon: 'machete', gun: false, share: 0.42 },
+  cobrador: { hp: 420, dmg: [15, 23], rate: 1.3, speed: 1.8, cash: [26, 60], weapon: 'pistol', gun: true, share: 0.7 },
+  bodega: { hp: 510, dmg: [30, 44], rate: 2.1, speed: 1.65, cash: [20, 44], weapon: 'rifle', gun: true, share: 0.9 },
+  jefe: { hp: 620, dmg: [9, 14], rate: 0.42, speed: 1.75, cash: [60, 140], weapon: 'smg', gun: true, share: 1 },
+};
+/** 고르기: 누적 몫 · 지부장은 둘까지 */
+export function rollBabaGang(r: number, jefes: number): string { const k = r < BABA_FOES.machetero.share ? 'machetero' : r < BABA_FOES.cobrador.share ? 'cobrador' : r < BABA_FOES.bodega.share ? 'bodega' : 'jefe'; return k === 'jefe' && jefes >= 2 ? 'machetero' : k; }
+/** 바바오요 거리의 적 수 (낮 · 밤) · 조용한 곳: 우주새 문 둘레 14칸(밤 10칸) · 낮의 대성당 광장 */
+export const BABA_HOSTILES = 14, BABA_CALM_DAY = 14, BABA_CALM_NIGHT = 10;
+export function babaCalm(x: number, y: number, door: { i: number; j: number }, plaza: { i0: number; i1: number; j0: number; j1: number } | undefined, night: boolean): boolean {
+  if (Math.hypot(x - door.i, y - door.j) <= (night ? BABA_CALM_NIGHT : BABA_CALM_DAY)) return true;
+  return !night && !!plaza && x >= plaza.i0 && x <= plaza.i1 + 1 && y >= plaza.j0 && y <= plaza.j1 + 1;
+}
+export function gangTier(gang: string | undefined | null, weak?: unknown): 0 | 1 | 2 | 3 { return weak || !gang ? 0 : gang in BABA_FOES ? 3 : GANG_T2.has(gang) ? 2 : GANG_T1.has(gang) ? 1 : 0; }
 export function gangMul(gang: string | undefined | null, weak?: unknown): { hp: number; dmg: number } { return GANG_MUL[gangTier(gang, weak)]; }
 /** 291차 인스턴스의 적: 층마다 1 + 0.25층 (1층 = 0 · 2층 1.25 · 3층 1.5) — 고층일수록 강하다 (지금까지 맞춘 1층은 그대로) */
 export const INST_BASE = { hp: 1, dmg: 1 };

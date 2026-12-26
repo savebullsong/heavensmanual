@@ -29,7 +29,7 @@ export interface Tx259 {
   /** 이름 없는 점원의 감사 (값을 치른 뒤 · 업종마다) */
   thanks: Record<'mart' | 'pharmacy' | 'food' | 'cafe' | 'bar' | 'hardware' | 'retail' | 'salon' | 'massage' | 'laundry' | 'clinic' | 'cinema' | 'gym' | 'dojo' | 'lodge' | 'guard' | 'mafia', string[]>;
   /** 팁 */
-  tipBtn: string; tipTitle: string; tipSub: Record<'bkk' | 'nyc' | 'dubai' | 'hk', string>; tipNoCash: string; /** {p} */ tipToast: string; tipThanks: string[]; tipThanksEsc: string[];
+  tipBtn: string; tipTitle: string; tipSub: Record<'bkk' | 'nyc' | 'dubai' | 'baba' | 'hk', string>; tipNoCash: string; /** {p} */ tipToast: string; tipThanks: string[]; tipThanksEsc: string[];
   /** 경호원 · 조직원과 함께 비행기 — {n} 사람 수 · {p} 합계 · {e} 한 사람 */
   escFlyPgName: string; escFlyMafName: string; escFlyPgAsk: string[]; escFlyMafAsk: string[];
   /** {p} */ escFlyYes: string; escFlyNo: string; escFlyWait: string; escFlyCashOnly: string; escFlyPoor: string;
@@ -98,7 +98,7 @@ export const X259: Record<Lang, Tx259> = {
     },
     tipBtn: '팁 주기',
     tipTitle: '팁 — 고마운 마음만큼',
-    tipSub: { bkk: '방콕은 잔돈 팁이 흔하다 — 서비스가 좋았다면', nyc: '뉴욕은 팁이 일당의 큰 몫이다', dubai: '두바이는 봉사료가 없으면 10~15%쯤', hk: '홍콩은 미용실 · 스파에서만 팁을 건넨다' },
+    tipSub: { bkk: '방콕은 잔돈 팁이 흔하다 — 서비스가 좋았다면', nyc: '뉴욕은 팁이 일당의 큰 몫이다', dubai: '두바이는 봉사료가 없으면 10~15%쯤', baba: '바바오요는 팁을 잘 안 준다 — 잔돈을 두고 오면 뛰어나와 고맙다고 한다', hk: '홍콩은 미용실 · 스파에서만 팁을 건넨다' },
     tipNoCash: '지갑에 그만한 현금이 없다.',
     tipToast: '팁 {p} — 작은 베풂이 기부로 쌓였다',
     tipThanks: ['어머, 이렇게까지! 감사합니다!', '(두 손으로 받으며) 정말 고맙습니다.', '오늘 첫 팁이에요. 복 받으실 거예요!', '덕분에 오늘 저녁은 따뜻하게 먹겠어요.', '이러시면 다음에 더 잘해 드려야죠. 고마워요!', '(지폐를 앞치마 주머니에 넣고 활짝 웃는다) 고맙습니다!', '와, 감사해요. 기억할게요.'],
@@ -195,7 +195,7 @@ export const X259: Record<Lang, Tx259> = {
     },
     tipBtn: 'ให้ทิป',
     tipTitle: 'ทิป — ตามน้ำใจ',
-    tipSub: { bkk: 'กรุงเทพฯ ให้ทิปเศษเหรียญกันทั่วไป — ถ้าบริการดี', nyc: 'ที่นิวยอร์ก ทิปเป็นรายได้ส่วนใหญ่ในแต่ละวัน', dubai: 'ดูไบ ถ้าไม่มีค่าบริการ ให้ราว 10–15%', hk: 'ฮ่องกง ให้ทิปแค่ร้านทำผมกับสปา' },
+    tipSub: { bkk: 'กรุงเทพฯ ให้ทิปเศษเหรียญกันทั่วไป — ถ้าบริการดี', nyc: 'ที่นิวยอร์ก ทิปเป็นรายได้ส่วนใหญ่ในแต่ละวัน', dubai: 'ดูไบ ถ้าไม่มีค่าบริการ ให้ราว 10–15%', baba: 'บาบาโฮโยไม่ค่อยให้ทิป ถ้าทิ้งเศษเหรียญไว้ เขาจะวิ่งตามออกมาขอบคุณ', hk: 'ฮ่องกง ให้ทิปแค่ร้านทำผมกับสปา' },
     tipNoCash: 'ในกระเป๋าไม่มีเงินสดพอ',
     tipToast: 'ให้ทิป {p} — น้ำใจเล็ก ๆ นับเป็นการบริจาค',
     tipThanks: ['ตายแล้ว ใจดีจัง ขอบคุณค่ะ!', '(รับด้วยสองมือ) ขอบคุณจริง ๆ ค่ะ', 'ทิปแรกของวันเลย ขอให้โชคดีนะคะ!', 'คืนนี้ฉันได้กินข้าวอุ่น ๆ ก็เพราะคุณเลยค่ะ', 'แบบนี้คราวหน้าต้องดูแลให้ดีกว่าเดิมแล้ว ขอบคุณค่ะ!', '(เก็บแบงก์ใส่กระเป๋าผ้ากันเปื้อนแล้วยิ้มกว้าง) ขอบคุณค่ะ!', 'ว้าว ขอบคุณค่ะ จะจำไว้นะคะ'],
@@ -292,7 +292,7 @@ export const X259: Record<Lang, Tx259> = {
     },
     tipBtn: 'Tip',
     tipTitle: 'Tip — whatever feels right',
-    tipSub: { bkk: 'Small tips are common in Bangkok — if the service was good', nyc: 'In New York, tips are a big part of a worker’s pay', dubai: 'In Dubai, about 10–15% when no service charge is added', hk: 'In Hong Kong, tips go to salons and spas only' },
+    tipSub: { bkk: 'Small tips are common in Bangkok — if the service was good', nyc: 'In New York, tips are a big part of a worker’s pay', dubai: 'In Dubai, about 10–15% when no service charge is added', baba: 'Tipping is rare in Babahoyo. Leave your change and they\'ll run out to thank you', hk: 'In Hong Kong, tips go to salons and spas only' },
     tipNoCash: 'You don’t have that much cash in your wallet.',
     tipToast: 'Tipped {p} — a small kindness, counted as a donation',
     tipThanks: ['Oh, you didn’t have to! Thank you!', '(Takes it with both hands) Thank you, truly.', 'My first tip today. Bless you!', 'Thanks to you, I’ll eat something warm tonight.', 'Now I’ll have to do even better next time. Thanks!', '(Tucks the note into the apron pocket with a big smile) Thank you!', 'Wow, thank you. I’ll remember you.'],

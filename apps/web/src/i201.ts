@@ -157,7 +157,7 @@ export function localLines(lines: readonly string[] | undefined, city: string | 
   return lines.filter((x) => !BKK_RE.test(x));
 }
 /** 201차: 방콕 거리 이름(수쿰빗)을 그 도시의 거리 이름으로 바꿔 읽는다 — 거를 수 없는 혼잣말(잠들 때의 속엣말)에 */
-const STREET: Record<string, [string, string, string]> = { seoul: ['강남', 'คังนัม', 'Gangnam'], hk: ['코즈웨이베이', 'คอสเวย์เบย์', 'Causeway Bay'], paris: ['샹젤리제', 'ช็องเซลีเซ', 'the Champs-Élysées'], nyc: ['맨해튼', 'แมนแฮตตัน', 'Manhattan'] , dubai: ['마리나', 'มารีนา', 'the Marina'] };
+const STREET: Record<string, [string, string, string]> = { seoul: ['강남', 'คังนัม', 'Gangnam'], hk: ['코즈웨이베이', 'คอสเวย์เบย์', 'Causeway Bay'], paris: ['샹젤리제', 'ช็องเซลีเซ', 'the Champs-Élysées'], nyc: ['맨해튼', 'แมนแฮตตัน', 'Manhattan'] , dubai: ['마리나', 'มารีนา', 'the Marina'], baba: ['바바오요', 'บาบาโฮโย', 'Babahoyo'] };
 export function localStreet(line: string, city: string | undefined): string {
   const s = city && city !== 'bkk' ? STREET[city] : null;
   return s ? line.replace(/수쿰빗/g, s[0]).replace(/สุขุมวิท/g, s[1]).replace(/on Sukhumvit/g, `in ${s[2]}`).replace(/Sukhumvit/g, s[2]) : line;

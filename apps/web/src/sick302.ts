@@ -21,7 +21,7 @@ export const sickNotes = (usd: number) => Math.min(SICK_CAP, Math.max(0, Math.ro
 export const SICK_SKIP = new Set(['home', 'hhome', 'thome', 'myhome', 'condo', 'suite', 'mafia', 'loan', 'rebirth', 'terrace', 'goatroom', 'cloudisle', 'shore', 'citytop', 'airport', 'voidroom', 'ghost', 'scrawl', 'pit', 'yacht', 'walled', 'rental']);
 
 export function sickLook(who: SickWho, city?: string): Look {
-  const skin = city === 'seoul' || city === 'hk' ? 0 : city === 'bkk' || !city ? 1 : city === 'dubai' ? 2 : 0;
+  const skin = city === 'seoul' || city === 'hk' ? 0 : city === 'bkk' || !city ? 1 : city === 'dubai' || city === 'baba' ? 2 : 0;
   const L = [
     { sex: 'm', build: 0, hair: 1, cols: { 2: '#2a221c', 3: '#6f6a5c', 4: '#3c3832', 5: '#2c2620' } },
     { sex: 'f', build: 0, hair: 3, cols: { 2: '#2e241e', 3: '#7a6066', 4: '#46424a', 5: '#3a302c' } },

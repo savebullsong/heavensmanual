@@ -18,6 +18,7 @@ export interface FCtx {
 export const EXTRA120: Record<string, number> = {
   pawnfront: 24, pawnwall: 6, // 123차 지옥 로비 반납 창구 (전당포 세 금빛 공 · 지붕)
   grilltable: 92, pizzaoven: 40, watchbench: 36, dressform: 8, grandclock: 14, wallcase: 6, phonewall: 6, fabricwall: 6, wineshelf: 8, sakeshelf: 10,
+  raftmodel: 14, machrack: 8, canepost: 26, // 311차 마체테 검술장
   towermodel: 30, renderwall: 4, // 125차 분양 사무소
   nycmodel: 40, // 187차 뉴욕 공항 빌딩 숲 모형
   dxmodel: 34, // 230차 두바이 공항 야자 잎 섬 모형
@@ -411,6 +412,31 @@ export function drawFurn120(kind: string, c: FCtx): boolean {
       break;
     }
     // ═════════ 125차 분양 사무소 ═════════
+    case 'raftmodel': {
+      // 311차 과야킬 공항: 갈색 강 위의 물집 모형 — 짙은 받침 · 강물 판(물결) · 통나무 뗏목 · 널벽 집과 함석지붕 · 빨랫줄 · 노란 배 · 부레옥잠
+      box(i, j + 0.05, i1, j1 - 0.05, 0, 10, '#3a2e24', '#2c221a', '#221a14'); quadY(j1 - 0.045, i + 0.2, i1 - 0.2, 3, 6, '#c9a23e'); top(i + 0.08, j + 0.13, i1 - 0.08, j1 - 0.13, 10.3, '#857c52'); let sd2 = 11; const q2 = () => ((sd2 = (sd2 * 16807) % 2147483647) / 2147483647);
+      for (let q = 0; q < 22; q++) { const x = i + 0.2 + q2() * 2.4, y = j + 0.25 + q2() * 1.4; line(P(x, y, 10.6), P(x + 0.22, y, 10.6), q % 3 ? '#a39a6c' : '#6b6442', 1); }
+      for (let q = 0; q < 7; q++) { const y = j + 0.42 + q * 0.17; box(i + 0.45, y, i + 2.2, y + 0.14, 10.5, 14.5, q % 2 ? '#c0a070' : '#b4925e', '#8a6c44', '#7a5e3a'); } for (const x of [i + 0.62, i + 1.32, i + 2.02]) line(P(x, j + 0.42, 15), P(x, j + 1.58, 15), '#5a4630', 2);
+      box(i + 0.7, j + 0.5, i + 1.75, j + 1.2, 15, 38, '#d8b070', '#c49a5c', '#a67e46'); for (let q = 1; q < 6; q++) quadY(j + 1.203, i + 0.7, i + 1.75, 15 + q * 3.8, 15.4 + q * 3.8, '#a07c48'); quadY(j + 1.206, i + 1.36, i + 1.6, 15, 31, '#2f6a7a'); quadY(j + 1.206, i + 0.86, i + 1.16, 22, 31, night ? '#ffe6a0' : '#4a6478'); quadX(i + 1.753, j + 0.7, j + 1.0, 22, 31, night ? '#f2d890' : '#3e5668');
+      poly([P(i + 0.58, j + 0.38, 47), P(i + 1.9, j + 0.38, 47), P(i + 1.9, j + 1.4, 36), P(i + 0.58, j + 1.4, 36)], '#aab3b1'); for (let q = 1; q < 11; q++) line(P(i + 0.58 + q * 0.12, j + 0.38, 47), P(i + 0.58 + q * 0.12, j + 1.4, 36), '#808a88', 1); poly([P(i + 1.0, j + 0.8, 42.6), P(i + 1.24, j + 0.8, 42.6), P(i + 1.24, j + 1.1, 39.4), P(i + 1.0, j + 1.1, 39.4)], '#a5674a'); poly([P(i + 1.753, j + 0.5, 38), P(i + 1.753, j + 1.2, 38), P(i + 1.753, j + 0.5, 45)], '#a67e46');
+      line(P(i + 1.8, j + 1.48, 15), P(i + 1.8, j + 1.48, 34), '#5a4630', 1.5); line(P(i + 2.14, j + 0.5, 15), P(i + 2.14, j + 0.5, 34), '#5a4630', 1.5); line(P(i + 1.8, j + 1.48, 33), P(i + 2.14, j + 0.5, 33), '#e8e4d8', 1); for (let q = 0; q < 3; q++) { const u = 0.25 + q * 0.24, [a, b] = P(i + 1.8 + 0.34 * u, j + 1.48 - 0.98 * u, 33); g.fillStyle = ['#f4f1e8', '#c8302a', '#e8c23a'][q]; g.fillRect(Math.round(a) - 2, Math.round(b), 5, 7); }
+      { const pts = [[2.32, 1.62], [2.5, 1.5], [2.86, 0.62], [2.8, 0.44], [2.6, 0.6], [2.26, 1.44]] as const; poly(pts.map(([a, b]) => P(i + a, j + b, 14)), '#e8b52c'); poly(pts.map(([a, b]) => P(i + 2.56 + (a - 2.56) * 0.7, j + 1.03 + (b - 1.03) * 0.78, 14.4)), '#7a5a30'); } for (const [a, b] of [[0.24, 1.6], [0.3, 0.4], [2.3, 0.34]] as const) { const [x, y] = P(i + a, j + b, 11); for (let q = 0; q < 5; q++) { g.fillStyle = '#4e8a3e'; g.beginPath(); g.ellipse(x + (q - 2) * 3, y + (q % 2) * 2, 3, 1.6, 0, 0, Math.PI * 2); g.fill(); } g.fillStyle = '#b08ad8'; g.fillRect(Math.round(x), Math.round(y) - 4, 2, 3); }
+      break;
+    }
+    case 'machrack': {
+      // 311차 마체테 걸이: 벽 판자에 가로대 둘 · 날 여섯(손잡이마다 다른 천) · 아래 숫돌과 물통
+      box(i, j + 0.05, i1, j + 0.3, 0, h, '#7a5636', '#65452a', '#543820'); for (const z of [22, 42]) quadY(j + 0.31, i + 0.1, i1 - 0.1, z, z + 3, '#4a301c');
+      for (let q = 0; q < 6; q++) { const x = i + 0.4 + q * 0.62, a = P(x, j + 0.34, 50), b = P(x + 0.16, j + 0.34, 20); g.strokeStyle = '#c4ccd0'; g.lineWidth = 4; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.strokeStyle = '#f4f8fa'; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0] - 1.5, a[1]); g.lineTo(b[0] - 1.5, b[1]); g.stroke(); const e = P(x - 0.03, j + 0.34, 57); g.strokeStyle = ['#c8302a', '#2a6a9a', '#e8b82a', '#2f8a4a', '#1a1a1e', '#8a5a34'][q]; g.lineWidth = 4; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(e[0], e[1]); g.stroke(); }
+      box(i + 0.3, j + 0.35, i + 1.1, j1 - 0.15, 0, 9, '#8a8e90', '#74787a', '#626668'); box(i1 - 0.9, j + 0.4, i1 - 0.4, j1 - 0.15, 0, 11, '#3a7ab8', '#2e6296', '#265280');
+      break;
+    }
+    case 'canepost': {
+      // 311차 베기 연습: 나무 밑동에 세워 묶은 사탕수수 다발 (하나는 허리가 잘렸다)
+      const cx = (i + i1) / 2, cy = (j + j1) / 2; box(cx - 0.3, cy - 0.3, cx + 0.3, cy + 0.3, 0, 8, '#8a6238', '#6e4c2a', '#5a3c20'); const cut = (c.v ?? 0) % 3 === 1, H = cut ? h * 0.55 : h;
+      for (let q = 0; q < 7; q++) { const x = cx - 0.18 + (q % 4) * 0.12, y = cy - 0.1 + Math.floor(q / 4) * 0.16, a = P(x, y, 8), b = P(x + (q - 3) * 0.015, y, H + (cut ? 0 : (q * 5) % 9)); g.strokeStyle = q % 2 ? '#8aa64a' : '#a4b85a'; g.lineWidth = 3; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); for (let z = 16; z < H - 2; z += 9) { const [n0, n1] = P(x, y, z); g.fillStyle = '#6a7a34'; g.fillRect(Math.round(n0) - 2, Math.round(n1), 4, 1); } if (!cut) { g.strokeStyle = '#5a8a3a'; g.lineWidth = 1.5; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(b[0], b[1]); g.quadraticCurveTo(b[0] + d * 6, b[1] - 12, b[0] + d * 12, b[1] - 4); g.stroke(); } } }
+      for (const z of [20, cut ? 26 : 36]) { const [a, b] = P(cx, cy + 0.12, z); g.fillStyle = '#c8b48a'; g.fillRect(Math.round(a) - 9, Math.round(b) - 1, 18, 3); } if (cut) { const [a, b] = P(cx + 0.1, j1 - 0.1, 0); g.strokeStyle = '#a4b85a'; g.lineWidth = 3; for (let q = 0; q < 3; q++) { g.beginPath(); g.moveTo(a - 10 + q * 3, b - 1 - q * 2); g.lineTo(a + 9 + q * 2, b - 5 + q * 3); g.stroke(); } }
+      break;
+    }
     case 'towermodel': {
       // 단지 모형: 흰 받침 · 유리 상자 · 안에 작은 고층 건물(층마다 창 줄 · 밤이면 불) · 옥상 수영장 · 둘레 나무 · 위 조명
       const x0 = i + 0.1, x2 = i1 - 0.1, y0 = j + 0.1, y2 = j1 - 0.1, base = 12;
@@ -422,6 +448,13 @@ export function drawFurn120(kind: string, c: FCtx): boolean {
       for (const [tx, ty] of [[x0 + 0.35, y0 + 0.35], [x2 - 0.35, y0 + 0.35], [x0 + 0.35, y2 - 0.8], [x2 - 0.35, y2 - 0.8], [x0 + 0.35, (y0 + y2) / 2]]) { const [a, b] = P(tx, ty, base); g.fillStyle = '#5a3a22'; g.fillRect(Math.round(a), Math.round(b) - 4, 1, 4); g.fillStyle = '#3a7a3a'; g.beginPath(); g.arc(a + 0.5, b - 6, 3, 0, Math.PI * 2); g.fill(); g.fillStyle = '#5aa04a'; g.beginPath(); g.arc(a - 0.5, b - 7, 1.6, 0, Math.PI * 2); g.fill(); }
       // 탑
       const cx = (x0 + x2) / 2, cy = (y0 + y2) / 2 - 0.1, hw = Math.min(0.36, (x2 - x0) * 0.14), hd = Math.min(0.32, (y2 - y0) * 0.12), zt = h - 6; // 가늘고 높은 탑
+      if (c.v === 1) { // 311차 바바오요 '레시덴시알 라 리베라': 1층은 비운 기둥 회랑 · 2층 파스텔 벽과 발코니 · 함석지붕 · 곁의 갈색 강과 배 한 척
+        top(x0 + 0.12, y2 - 0.75, x2 - 0.12, y2 - 0.12, base + 0.35, '#8a8258'); { const [a, b] = P(x0 + 0.9, y2 - 0.42, base + 1); g.fillStyle = '#e8b52c'; g.beginPath(); g.ellipse(a, b, 9, 3, 0.45, 0, Math.PI * 2); g.fill(); }
+        for (const [px, wall] of [[cx - 0.62, '#f2d8a8'], [cx + 0.1, '#a8d4c8']] as const) { const p1 = px + 0.55, q0 = cy - 0.55, q1 = cy + 0.25;
+          for (const [a, b] of [[px + 0.04, q1 - 0.06], [px + 0.27, q1 - 0.06], [p1 - 0.08, q1 - 0.06], [p1 - 0.08, q0 + 0.3]] as const) box(a, b, a + 0.05, b + 0.05, base, base + 9, '#f4f1e8', '#d8d2c4', '#c4beb0'); box(px + 0.05, q0, p1 - 0.05, q0 + 0.35, base, base + 9, '#c8bca4', '#b4a890', '#a0947c');
+          box(px, q0, p1, q1, base + 9, base + 21, wall, mix(wall, '#000000', 0.1), mix(wall, '#000000', 0.24)); for (let q = 0; q < 2; q++) quadY(q1 + 0.003, px + 0.08 + q * 0.25, px + 0.22 + q * 0.25, base + 11, base + 18, night ? '#ffe6a0' : '#4a6478'); quadY(q1 + 0.05, px + 0.02, p1 - 0.02, base + 10, base + 13, '#ffffff', 0.85);
+          poly([P(px - 0.05, q0 - 0.05, base + 27), P(p1 + 0.05, q0 - 0.05, base + 27), P(p1 + 0.05, q1 + 0.09, base + 21), P(px - 0.05, q1 + 0.09, base + 21)], '#a9b2b0'); for (let q = 1; q < 6; q++) line(P(px - 0.05 + q * 0.108, q0 - 0.05, base + 27), P(px - 0.05 + q * 0.108, q1 + 0.09, base + 21), '#7e8886', 1); }
+      } else {
       box(cx - hw, cy - hd, cx + hw, cy + hd, base, zt, '#e8ecf0', '#c8d0da', '#aeb8c4');
       for (let z = base + 3, n = 0; z < zt - 3; z += 3.2, n++) {
         quadY(cy + hd + 0.002, cx - hw + 0.05, cx + hw - 0.05, z, z + 1.6, night && (n * 7) % 3 ? '#ffe6a0' : '#5a7a9a');
@@ -429,6 +462,7 @@ export function drawFurn120(kind: string, c: FCtx): boolean {
       }
       box(cx - hw - 0.04, cy - hd - 0.04, cx + hw + 0.04, cy + hd + 0.04, zt, zt + 1.2, '#f2f2ee', '#d8d8d4', '#c4c4c0');
       top(cx - hw + 0.12, cy - hd + 0.12, cx + hw - 0.3, cy + hd - 0.25, zt + 1.3, '#5ac8e8'); // 옥상 수영장
+      }
       // 유리 상자 (모서리 · 비침)
       const zg = h + 2;
       quadY(y2, x0, x2, base, zg, '#dff0f6', 0.16); quadX(x2, y0, y2, base, zg, '#dff0f6', 0.12);
@@ -520,12 +554,19 @@ export function drawFurn120(kind: string, c: FCtx): boolean {
       // 먼 도시 (낮은 건물 실루엣)
       let seed = (i * 13 + j * 7) | 0; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
       for (let x = x0; x < x2 - 0.05; ) { const ww = 0.25 + rnd() * 0.4, hh = 6 + rnd() * 14; quadY(yb + 0.006, x, Math.min(x2, x + ww), z0 + 8, z0 + 8 + hh, night ? '#141a2a' : '#5a6a84'); if (night) for (let q = 0; q < 3; q++) dot(x + 0.06 + rnd() * (ww - 0.12), yb + 0.007, z0 + 10 + rnd() * (hh - 4), '#ffd88a'); x += ww + 0.02; }
+      const cx = (x0 + x2) / 2;
+      if (c.v === 1) { // 311차: 강을 따라 늘어선 파스텔 이층집 · 야자수 · 물에 비친 노을
+        quadY(yb + 0.0065, x0, x2, z0 + 8, z0 + 17, night ? '#1a1e1a' : '#8a7f58'); for (let q = 0; q < 26; q++) { const x = x0 + rnd() * (x2 - x0 - 0.5); quadY(yb + 0.007, x, x + 0.2 + rnd() * 0.3, z0 + 9 + rnd() * 7, z0 + 9.8 + rnd() * 7, night ? '#ffd88a' : '#f2c89a', 0.5); }
+        for (let q = 0, x = x0 + 0.5; x < x2 - 1.1; x += 1.06, q++) { const w0 = ['#f2d8a8', '#a8d4c8', '#f0b8a8', '#c8d0ee', '#f4efe2'][q % 5], wall = night ? mix(w0, '#10142a', 0.55) : w0; quadY(yb + 0.008, x, x + 0.94, z0 + 17, z0 + 23, night ? '#181410' : '#6a5a48'); for (const k of [0.04, 0.44, 0.84]) quadY(yb + 0.009, x + k, x + k + 0.06, z0 + 17, z0 + 23, '#f4f1e8'); quadY(yb + 0.009, x, x + 0.94, z0 + 23, z0 + 35, wall); for (const k of [0.14, 0.56]) quadY(yb + 0.01, x + k, x + k + 0.24, z0 + 25, z0 + 33, night ? '#ffe6a0' : '#4a6478'); quadY(yb + 0.01, x - 0.04, x + 0.98, z0 + 35, z0 + 38, night ? '#4a5254' : '#b0b8b6'); }
+        for (const x of [x0 + 0.36, (x0 + x2) / 2 - 0.1, x2 - 0.5]) { const [a, b] = P(x, yb + 0.012, z0 + 17); g.fillStyle = '#5a4a34'; g.fillRect(Math.round(a), Math.round(b) - 34, 2, 34); g.strokeStyle = night ? '#1e3a26' : '#3e8a46'; g.lineWidth = 2; for (let k = 0; k < 7; k++) { const t = Math.PI * (k / 6); g.beginPath(); g.moveTo(a + 1, b - 34); g.quadraticCurveTo(a + 1 + Math.cos(t) * 8, b - 42, a + 1 + Math.cos(t) * 13, b - 32 - Math.sin(t) * 5); g.stroke(); } }
+      } else {
       // 그 단지: 가운데 높이 솟은 유리 탑
-      const cx = (x0 + x2) / 2, tw = 0.55;
+      const tw = 0.55;
       quadY(yb + 0.008, cx - tw, cx + tw, z0 + 8, z1 - 3, night ? '#2a3a54' : '#8aa8c8');
       quadY(yb + 0.009, cx - tw, cx - tw + 0.12, z0 + 8, z1 - 3, night ? '#3a4e6e' : '#b8d0e6');
       for (let z = z0 + 11, n = 0; z < z1 - 6; z += 2.6, n++) quadY(yb + 0.01, cx - tw + 0.08, cx + tw - 0.08, z, z + 1, night ? ((n % 3) ? '#ffe6a0' : '#5a6a84') : '#d8e8f4');
       quadY(yb + 0.011, cx - tw - 0.05, cx + tw + 0.05, z1 - 3, z1 - 2, '#f2f2ee');
+      }
       // 아래 금빛 띠 (판 아래 받침)
       quadY(yb + 0.004, x0, x2, z0, z0 + 8, '#1e1e22'); quadY(yb + 0.005, x0 + 0.3, x2 - 0.3, z0 + 3, z0 + 5, c.info.trim);
       B3(i, j, i1, yb + 0.3, 0, z0 - 2, '#f2f0ea'); // 아래 낮은 장

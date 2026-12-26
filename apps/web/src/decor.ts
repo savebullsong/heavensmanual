@@ -32,6 +32,7 @@ export function decorOf(z: Zone): Decor {
   // 160차 파리: 전선은 땅 밑 · 산프라품 · 오토바이 · 노점 · 플라스틱 의자 없음 (가로등 · 가로수 · 카페 탁자는 지도 소품)
   if (z.city === 'paris') { const d0 = { props, wires: [] }; made.set(z, d0); return d0; }
   if (z.city === 'dubai') { dubaiStreet(z, put); const d0 = { props, wires: [] }; made.set(z, d0); return d0; } // 230차 두바이: 전선은 땅 밑 — 보도의 가로등만 (야자 · 파라솔 · 선착장은 지도 소품)
+  if (z.city === 'baba') return babaStreet(z, put, props); // 311차 바바오요: 전봇대와 엉킨 전선 · 오토바이 · 화분 (방콕 산프라품 · 수레 없이)
   if (z.city === 'nyc') { nycStreet(z, put); const d0 = { props, wires: [] }; made.set(z, d0); return d0; } // 187차 뉴욕: 전선은 땅 밑 — 소화전 · 철망 쓰레기통 · 신문함 · 노점 손수레 · 지하철 입구 // 길목 막기 담장도 없이 (광장 · 정원을 가로지르는 줄이 생겼다) — 걷는 범위만 지킨다
   const seoul = z.city === 'seoul', hk = z.city === 'hk'; // 113차 홍콩: 전선은 땅 밑 · 산프라품 · 오토바이 · 손수레 없음 (자딘스 크레센트 노점은 world가 따로)
   if (seoul) seoulStreet(z, put, taken);
@@ -218,4 +219,32 @@ function nycStreet(z: Zone, put: (i: number, j: number, kind: Prop['kind'], o?: 
     else if (h < 0.034) put(i, j, 'nybin' as Prop['kind'], 0, 3);
     else if (h < 0.044) put(i, j, 'nynews' as Prop['kind'], 0, 2);
   }
+}
+
+// ───────────────────────── 311차 바바오요 거리: 전봇대마다 엉킨 전선 · 가게 앞 오토바이 · 화분 · 쓰레기통 ─────────────────────────
+function babaStreet(z: Zone, put: (i: number, j: number, kind: Prop['kind'], o?: number, gap?: number) => boolean, props: Prop[]) {
+  const T = (i: number, j: number) => tileAt(z, i, j), poles: [number, number][] = [];
+  const doors = new Set<number>(); for (const b of z.buildings) { const f = buildingFront(z, b); if (f && (b.sign || mainPoi(b))) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) doors.add((f[1] + dj) * z.W + f[0] + di); }
+  for (let j = 1; j < z.H - 1; j++) for (let i = 1; i < z.W - 1; i++) {
+    if (T(i, j) !== 'walk' || h01(i, j, 1) > 0.2 || doors.has(j * z.W + i)) continue;
+    const byRoad = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const t = T(i + a, j + b); return t === 'road' || t === 'soi'; });
+    if (!byRoad || poles.some(([a, b]) => Math.abs(a - i) + Math.abs(b - j) < 8)) continue;
+    if (put(i, j, 'pole', 0, 0)) poles.push([i, j]);
+  }
+  const wires: [number, number, number, number][] = [];
+  for (const [a, b] of poles) {
+    const near = poles.filter(([c, d]) => c + d > a + b && Math.hypot(c - a, d - b) >= 5 && Math.hypot(c - a, d - b) <= 14).sort((p, q) => Math.hypot(p[0] - a, p[1] - b) - Math.hypot(q[0] - a, q[1] - b)).slice(0, 2);
+    for (const [c, d] of near) wires.push([a, b, c, d]);
+  }
+  z.buildings.forEach((b, k) => {
+    const f = buildingFront(z, b); if (!f || b.cat === 'ujusae' || !mainPoi(b) || (b as { lmk?: string }).lmk || (b as { inst?: string }).inst) return;
+    const left = b.sign !== 'right', r2 = h01(b.j0, b.i0, 9), r3 = h01(k, b.i0, 11);
+    if (r2 < 0.42) for (let m = 0; m < 1 + Math.floor(r3 * 3); m++) { const i = left ? f[0] + 2 + m : f[0] + 1, j = left ? f[1] + 1 : f[1] + 2 + m; if (!doors.has(j * z.W + i) && T(i, j) !== 'road') put(i, j, 'moto', left ? 1 : 0, 0); }
+    if (r3 < 0.3) { const i = left ? f[0] - 2 : f[0], j = left ? f[1] : f[1] - 2; if (!doors.has(j * z.W + i)) put(i, j, 'plant', 0, 0); }
+  });
+  for (let j = 1; j < z.H - 1; j++) for (let i = 1; i < z.W - 1; i++) if (T(i, j) === 'walk' && h01(i, j, 3) < 0.009 && !doors.has(j * z.W + i)) put(i, j, 'bin', 0, 2);
+  props.push(...barrierProps(z));
+  const d = { props, wires };
+  made.set(z, d);
+  return d;
 }

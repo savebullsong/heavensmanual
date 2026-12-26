@@ -35,7 +35,7 @@ export interface CiTx {
   bossDown: string; resetNote: string; floorClear: string; floorLeft: string;
 }
 export interface CiDef {
-  id: string; kind: string; zone: string; city: 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
+  id: string; kind: string; zone: string; city: 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba';
   floors: number; boss: string; poi: string;
   /** 빈 건물이 하나도 없는 구역(파리)에서 문을 닫아도 되는 흔한 가게 갈래 — 간판을 떼어 낸다 */ take?: string[];
   plan(floor: number): CiPlan;

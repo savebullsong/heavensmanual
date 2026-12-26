@@ -52,4 +52,4 @@ export const X172: Record<Lang, T172> = {
 };
 
 /** 호스텔 다인실 침대 하룻밤 값 (바트로 적고 도시 돈으로 바꿔 보인다 — 도시 돈으로 딱 떨어지게): 방콕 ฿350 · 서울 ₩26,000 · 홍콩 HK$210 · 파리 €34 (호텔은 어디서나 ฿1,500) */
-export const HOSTEL_FEE: Record<'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai', number> = { bkk: 350, seoul: 26000 / WON_RATE, hk: 210 / HKD_RATE, paris: 34 / EUR_RATE, nyc: 68 / USD_RATE, dubai: 110 / AED_RATE }; // 230차 마리나 다인실 AED 95 안팎 + 관광세 AED 15 // 187차 뉴욕 다인실 $68
+export const HOSTEL_FEE: Record<'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba', number> = { bkk: 350, seoul: 26000 / WON_RATE, hk: 210 / HKD_RATE, paris: 34 / EUR_RATE, nyc: 68 / USD_RATE, dubai: 110 / AED_RATE, baba: 12 / USD_RATE }; // 230차 마리나 다인실 AED 95 안팎 + 관광세 AED 15 // 187차 뉴욕 다인실 $68

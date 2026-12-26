@@ -409,7 +409,7 @@ export interface Save {
   /** 36차: 바뀐 조작 안내를 보였다 */
   ctlHint?: number;
   /** 35차 내 집 (방콕 콘도 · 서울 아파트) — 통장처럼 다음 생에도 남는다 */
-  homes?: { bkk?: boolean; seoul?: boolean; hk?: boolean; /** 187차 뉴욕 콘도 · 14번가 스튜디오(룸) */ nyc?: boolean; nycroom?: boolean; /** 230차 두바이 마리나 탑 · JBR 스튜디오(룸) */ dubai?: boolean; dubairoom?: boolean; /** 188차 파리 오스만 아파트 · 지붕 밑 방 */ paris?: boolean; parisroom?: boolean };
+  homes?: { bkk?: boolean; seoul?: boolean; hk?: boolean; /** 187차 뉴욕 콘도 · 14번가 스튜디오(룸) */ nyc?: boolean; nycroom?: boolean; /** 230차 두바이 마리나 탑 · JBR 스튜디오(룸) */ dubai?: boolean; dubairoom?: boolean; /** 311차 바바오요 */ baba?: boolean; /** 188차 파리 오스만 아파트 · 지붕 밑 방 */ paris?: boolean; parisroom?: boolean };
   /** 116차 일자리: 일터(구역 · 건물 자리) · 시급(바트 셈) · 하루 몫의 체력 소모 · 피로 · 받을 돈 · 오늘 일한 초 · 연달아 일하기 */
   /** 308차 평생의 셈: 사람(과 그 영혼)을 쓰러뜨린 수 · 조장 · 죽은 수 · 마지막 일곱 번의 까닭 (군단병은 dex · 기사는 records.fb · 대장은 records.fl) */
   tally?: { hum: number; el: number; die: number; last: { at: number; k: 'death'; why?: string; who?: string; pk?: 1; at2?: string; aw?: 1 }[] };
@@ -468,7 +468,7 @@ export interface Save {
   /** 200차 CENTRAUM 문자로 계약 만료를 알린 날 (상가 열쇠 → 남은 날) */
   rentWarn?: Record<string, number>;
   /** 47차: 산 비행기 표 (가는 도시) */
-  ticket?: 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
+  ticket?: 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba';
   /** 246차 입국 거부: 도시마다 입국 금지가 풀리는 시각 (윤회력 12일 = 현실 24시간) */
   entryBan?: Record<string, number>;
   /** 247차 경호원 · 빌린 조직원 (그 도시 안에서만 따라다닌다) · hp는 남은 몫 0~1 */
@@ -511,9 +511,9 @@ export type Slot = 'weapon' | 'offhand' | 'head' | 'top' | 'body' | 'hands' | 'l
 // v2: 작은 캐릭터와 '처음 모습' 시나리오로 바뀌어 예전 저장은 새로 시작한다
 const KEY = 'heavensmanual.save.v2';
 /** 156차(3): 은행이 있는 나라 (도시) */
-export type BankCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai'; // 230차 두바이(디르함) 은행 // 190차 파리(유로) · 뉴욕(달러) 은행
+export type BankCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba'; // 230차 두바이(디르함) 은행 // 190차 파리(유로) · 뉴욕(달러) 은행
 /** 190차: 사는 도시의 은행 — 서울 · 홍콩 · 파리 · 뉴욕은 그 도시, 그 밖(방콕 · 지옥 · 천국에서 돌아온 직후 등)은 방콕 (at 은 예전 호출과 맞추려 남겨 둔다) */
-export const bankCityOf = (region: string | undefined, _at?: BankCity): BankCity => (region === 'seoul' || region === 'hk' || region === 'paris' || region === 'nyc' || region === 'dubai' ? region : 'bkk');
+export const bankCityOf = (region: string | undefined, _at?: BankCity): BankCity => (region === 'seoul' || region === 'hk' || region === 'paris' || region === 'nyc' || region === 'dubai' || region === 'baba' ? region : 'bkk');
 /** 156차(3): 사는 나라(region)가 바뀌었으면 통장을 바꿔 든다 — bank 는 늘 지금 나라 은행의 통장 (예전 저장은 지금 나라의 통장이 된다) */
 export function syncBank(s: Save) {
   // 190차: 파리 · 뉴욕에 은행이 생겼다 — 업데이트 뒤 처음 한 번(부팅 때), 파리 · 뉴욕에 머물며 들고 온 통장을 쓰던 영혼은

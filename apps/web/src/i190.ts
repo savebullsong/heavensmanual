@@ -3,7 +3,7 @@ import type { Lang } from './i18n.ts';
 
 export interface T190 {
   /** 은행 금리 줄의 나라 ('{c} 기준금리') */
-  rateC: { fr: string; us: string; ae: string };
+  rateC: { fr: string; us: string; ae: string; ec: string };
   /** 업데이트 뒤 처음 한 번: 들고 온 통장을 이 도시 은행으로 옮겼다 ({from} 옛 은행 · {bal} 잔고 · {r} 연 금리) */
   migSms: { paris: string[]; nyc: string[] };
   /** 이관 문자 끝에 늘 붙는 상속세 안내 (다시 태어날 때의 그 나라 상속세) */
@@ -14,7 +14,7 @@ export interface T190 {
   rm: {
     tab: string; from: string; to: string; here: string; web: string; amt: string; norm: string; fast: string;
     sendFee: string; foreignFee: string; fastFee: string; margin: string; debit: string; recv: string; rate: string;
-    cap: { seoul: string; bkk: string; hk: string; paris: string; nyc: string; dubai: string };
+    cap: { seoul: string; bkk: string; hk: string; paris: string; nyc: string; dubai: string; baba: string };
     go: string; pending: string; none: string; eta: string; etaNow: string; note: string;
     same: string; short: string; tiny: string; capPer: string; capDay: string; capYear: string; done: string;
     arrive: string[];
@@ -28,7 +28,7 @@ export interface T190 {
 }
 
 const ko: T190 = {
-  rateC: { fr: '유로존', us: '미국', ae: '아랍에미리트' },
+  rateC: { fr: '유로존', us: '미국', ae: '아랍에미리트', ec: '에콰도르' },
   migSms: {
     paris: [
       '[무에트 은행] 샹젤리제 지점이 문을 열었습니다. 들고 다니시던 {from} 통장은 오늘부로 이곳 계좌로 옮겨 드렸습니다 — 잔고 {bal}. 이자는 유로존 기준금리(연 {r}%)로, 세금은 프랑스 법을 따릅니다. 창구에서 커피 한 잔 대접하겠습니다.',
@@ -69,7 +69,7 @@ const ko: T190 = {
   rm: {
     tab: '송금', from: '보내는 통장', to: '받는 통장', here: '이 창구', web: '인터넷뱅킹', amt: '보낼 금액', norm: '일반 · 영업일 4일', fast: '급송 · 2시간',
     sendFee: '송금 수수료', foreignFee: '해외 은행 수수료 (중계 · 수취)', fastFee: '급송 수수료', margin: '환전 마진 {p}%', debit: '통장에서 빠질 돈', recv: '받는 통장에 들어갈 돈', rate: '적용 환율',
-    cap: { seoul: '한국 외환 규정: 증빙 없이 건당 $5,000 · 해마다 $50,000까지', bkk: '태국: 하루 ฿2,000,000까지', hk: '홍콩: 하루 HK$1,500,000까지', paris: '', nyc: '', dubai: '' },
+    cap: { seoul: '한국 외환 규정: 증빙 없이 건당 $5,000 · 해마다 $50,000까지', bkk: '태국: 하루 ฿2,000,000까지', hk: '홍콩: 하루 HK$1,500,000까지', paris: '', nyc: '', dubai: '', baba: '' },
     go: '보내기', pending: '보내는 중', none: '보내는 중인 돈이 없습니다.', eta: '{t} 도착 예정', etaNow: '곧 도착',
     note: '전신송금(SWIFT) — 수수료는 보내는 쪽이 모두 냅니다(OUR). 일반 송금은 은행 영업일로 4일 걸립니다 (예배일에는 은행도 쉽니다). 받은 돈은 그 나라 은행에서만 찾을 수 있고, 다른 나라 통장은 인터넷뱅킹으로 보낼 수 있습니다.',
     same: '보내는 통장과 받는 통장이 같습니다.', short: '통장 잔고가 모자랍니다 — 수수료까지 {n} 필요합니다.', tiny: '수수료를 빼면 보낼 돈이 남지 않습니다.',
@@ -101,7 +101,7 @@ const ko: T190 = {
 };
 
 const th: T190 = {
-  rateC: { fr: 'ยูโรโซน', us: 'สหรัฐฯ', ae: 'สหรัฐอาหรับเอมิเรตส์' },
+  rateC: { fr: 'ยูโรโซน', us: 'สหรัฐฯ', ae: 'สหรัฐอาหรับเอมิเรตส์', ec: 'เอกวาดอร์' },
   migSms: {
     paris: [
       '[ธนาคารมูแอ็ต] สาขาฌ็องเซลีเซเปิดแล้ว บัญชี{from}ที่คุณถือมาได้ย้ายมาเป็นบัญชีที่นี่ตั้งแต่วันนี้ — ยอดคงเหลือ {bal} ดอกเบี้ยตามอัตรานโยบายยูโรโซน (ปีละ {r}%) ภาษีเป็นไปตามกฎหมายฝรั่งเศส แวะมาดื่มกาแฟที่เคาน์เตอร์ได้นะคะ',
@@ -142,7 +142,7 @@ const th: T190 = {
   rm: {
     tab: 'โอนเงิน', from: 'บัญชีต้นทาง', to: 'บัญชีปลายทาง', here: 'เคาน์เตอร์นี้', web: 'อินเทอร์เน็ตแบงก์กิ้ง', amt: 'จำนวนที่จะโอน', norm: 'ปกติ · 4 วันทำการ', fast: 'ด่วน · 2 ชั่วโมง',
     sendFee: 'ค่าธรรมเนียมโอน', foreignFee: 'ค่าธรรมเนียมธนาคารต่างประเทศ (ตัวกลาง · ผู้รับ)', fastFee: 'ค่าบริการด่วน', margin: 'ส่วนต่างอัตราแลกเปลี่ยน {p}%', debit: 'เงินที่จะหักจากบัญชี', recv: 'เงินที่เข้าบัญชีปลายทาง', rate: 'อัตราที่ใช้',
-    cap: { seoul: 'กฎการแลกเปลี่ยนเงินตราต่างประเทศของเกาหลี: ไม่มีเอกสารประกอบ ครั้งละไม่เกิน $5,000 · ปีละ $50,000', bkk: 'ไทย: วันละไม่เกิน ฿2,000,000', hk: 'ฮ่องกง: วันละไม่เกิน HK$1,500,000', paris: '', nyc: '', dubai: '' },
+    cap: { seoul: 'กฎการแลกเปลี่ยนเงินตราต่างประเทศของเกาหลี: ไม่มีเอกสารประกอบ ครั้งละไม่เกิน $5,000 · ปีละ $50,000', bkk: 'ไทย: วันละไม่เกิน ฿2,000,000', hk: 'ฮ่องกง: วันละไม่เกิน HK$1,500,000', paris: '', nyc: '', dubai: '', baba: '' },
     go: 'โอน', pending: 'กำลังโอน', none: 'ไม่มีเงินที่กำลังโอน', eta: 'ถึงประมาณ {t}', etaNow: 'ใกล้ถึงแล้ว',
     note: 'โอนแบบ SWIFT — ผู้โอนจ่ายค่าธรรมเนียมทั้งหมด (OUR) การโอนปกติใช้เวลา 4 วันทำการ (วันนมัสการธนาคารก็หยุด) เงินที่ได้รับถอนได้ที่ธนาคารของประเทศนั้นเท่านั้น บัญชีต่างประเทศโอนผ่านอินเทอร์เน็ตแบงก์กิ้งได้',
     same: 'บัญชีต้นทางกับปลายทางเป็นบัญชีเดียวกัน', short: 'ยอดในบัญชีไม่พอ — รวมค่าธรรมเนียมต้องใช้ {n}', tiny: 'หักค่าธรรมเนียมแล้วไม่เหลือเงินโอน',
@@ -174,7 +174,7 @@ const th: T190 = {
 };
 
 const en: T190 = {
-  rateC: { fr: 'Eurozone', us: 'US', ae: 'UAE' },
+  rateC: { fr: 'Eurozone', us: 'US', ae: 'UAE', ec: 'Ecuador' },
   migSms: {
     paris: [
       '[Banque de la Mouette] Our Champs-Élysées branch is open. As of today the {from} account you carried here has been moved to an account with us — balance {bal}. Interest follows the Eurozone policy rate ({r}% a year); taxes follow French law. Coffee is on us at the counter.',
@@ -215,7 +215,7 @@ const en: T190 = {
   rm: {
     tab: 'Wire', from: 'From account', to: 'To account', here: 'this counter', web: 'online banking', amt: 'Amount to send', norm: 'Standard · 4 business days', fast: 'Urgent · 2 hours',
     sendFee: 'Wire fee', foreignFee: 'Foreign bank charges (intermediary · receiving)', fastFee: 'Urgent fee', margin: 'FX margin {p}%', debit: 'Debited from the account', recv: 'Credited to the other account', rate: 'Rate applied',
-    cap: { seoul: 'Korean FX rules: without documents, $5,000 per transfer · $50,000 a year', bkk: 'Thailand: up to ฿2,000,000 a day', hk: 'Hong Kong: up to HK$1,500,000 a day', paris: '', nyc: '', dubai: '' },
+    cap: { seoul: 'Korean FX rules: without documents, $5,000 per transfer · $50,000 a year', bkk: 'Thailand: up to ฿2,000,000 a day', hk: 'Hong Kong: up to HK$1,500,000 a day', paris: '', nyc: '', dubai: '', baba: '' },
     go: 'Send', pending: 'In transit', none: 'Nothing in transit.', eta: 'arrives {t}', etaNow: 'arriving shortly',
     note: 'SWIFT wire — the sender pays all charges (OUR). A standard wire takes 4 business days (banks close on worship day too). Money received can be withdrawn only at a bank in the destination country. You can send money from overseas accounts using online banking.',
     same: 'The sending and receiving accounts are the same.', short: 'Not enough in the account — {n} needed including fees.', tiny: 'Nothing is left to send after fees.',

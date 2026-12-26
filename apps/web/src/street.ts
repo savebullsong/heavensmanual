@@ -1,4 +1,5 @@
 import { artUrl } from './art.ts';
+import { dressEc, dressInb } from './baba311.ts'; // 311차 바바오요
 import { paintSand } from './dubai230.ts'; // 230차 두바이 모래
 import { captureText, textLayer, TEXT_K } from './textlayer.ts';
 // 미리 구운 거리 조각: 건물 면(1층·위층·난간), 지붕 타일, 바닥 타일, 차, 소품 (tools/sprite3d/street.py)
@@ -108,7 +109,7 @@ const TOWER = new Set(['office', 'mall', 'department_store', 'coworking_space', 
 /** 층수: 변환기 높이(px = 16 + 층 × 15) → 위층 개수 */
 export function upperFloors(b: Building) {
   if (b.fr) return b.w * b.d <= 2 ? 0 : 5; // 160차 파리: 오스만 건물은 모두 같은 높이 (처마 높이를 맞춘 거리)
-  if (b.cat === 'ujusae') return 1;
+  if (b.cat === 'ujusae' && !b.inb) return 1; // 311차: 바바오요는 빌딩 1층에 든 가게
   if (b.w * b.d <= 2) return 0; // 118차: 한두 칸짜리 조각 건물은 단층 (지도 자료의 쪼가리가 굴뚝처럼 높이 솟던 것 — 소이 카우보이 입구 등)
   const lv = Math.max(1, Math.round((b.h - 16) / 15));
   // 57차: 강남 빌딩(사무·주거·호텔)은 테헤란로처럼 높게 (방콕은 여덟 층까지)
@@ -135,6 +136,7 @@ function groundKind0(b: Building, face: Face, k: number, n: number, onSign: bool
   // 222차 간판 없는 철문(범죄조직 사무실): 가게 차양 · 유리 가게 없이 콘크리트 벽 · 옆면엔 내린 셔터만 — 맞붙은 앞 건물이 흐려지면
   // 옆면에 그려져 있던 줄무늬 차양(그릴 때마다 주사위로 바뀌던 것)이 철문 오른쪽에 파라솔처럼 깨져 비쳤다
   if (b.mafia) return face === 'L' ? 'wall' : k % 3 === 1 ? 'closed' : 'wall';
+  if (b.cat === 'ujusae' && b.inb) return onSign ? 'wall' : face === 'R' && k % 3 === 1 ? 'closed' : 'wall'; // 311차
   if (b.cat === 'ujusae') return onSign && k === Math.floor(n / 2) ? 'wooddoor' : 'wood';
   const kd = kindOf(b);
   if (b.old) {
@@ -151,6 +153,13 @@ function groundKind0(b: Building, face: Face, k: number, n: number, onSign: bool
     if (onSign && (LOBBY.has(kd) || b.cat === 'condo' || b.cat === 'hotel' || b.cat === 'office')) return k % 4 === 1 || k % 4 === 2 ? 'lobby' : 'glass';
     if (onSign) return 'glass';
     return r() < 0.85 ? 'glass' : 'wall';
+  }
+  if (b.ec) {
+    // 311차 바바오요: 간판 면은 회랑 안쪽의 유리 가게 · 로비, 가끔 반쯤 내린 셔터. 옆면은 셔터와 벽 (줄무늬 차양은 없다 — 처마가 그늘을 만든다)
+    if (onSign && LOBBY.has(kd)) return k % 4 === 1 || k % 4 === 2 ? 'lobby' : 'glass';
+    if (onSign) return SHOP_GLASS.has(kd) || k === Math.floor((n - 1) / 2) ? 'glass' : r() < 0.62 ? 'glass' : 'closed';
+    const x = r();
+    return x < 0.5 ? 'closed' : x < 0.58 ? 'glass' : 'wall';
   }
   if (b.ny) {
     // 187차 뉴욕: 간판 면은 차양 단 가게(가운데 칸) · 통유리 · 로비, 옆면은 벽돌 벽에 가끔 셔터 내린 가게 (방콕처럼 셔터가 줄지어 있지 않게)
@@ -197,6 +206,7 @@ function upperKind(b: Building, k: number, f: number, colRand: number): string {
   }
   if (b.cat === 'condo') return colRand < 0.55 ? 'balcony' : colRand < 0.8 ? 'plain' : 'ac';
   if (b.cat === 'hotel') return colRand < 0.6 ? 'plain' : 'ac';
+  if (b.ec || b.inb) { const q = (hash(k * 7 + 3, f * 13 + 1) % 100) / 100; return colRand < 0.1 ? 'wall' : colRand < 0.32 ? 'balcony' : q < 0.22 ? 'grille' : q < 0.4 ? 'ac' : 'plain'; } // 311차 바바오요: 줄마다 발코니 · 쇠창살 · 실외기
   if (b.cat === 'ujusae') return 'plain';
   const h = (hash(k * 7 + 3, f * 13 + 1) % 100) / 100;
   if (colRand < 0.12) return 'wall';
@@ -245,8 +255,8 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   const D = img.data;
   const P = (x: number, y: number, z: number): [number, number] => [Math.round((x - y) * (TW / 2) - minX), Math.round((x + y) * (TH / 2) - topY - z)];
   // 건물 색
-  const wall = b.cat === 'ujusae' ? '#4a3527' : kindOf(b) === 'place_of_worship' || b.cat === 'worship' ? '#efe9dc' : b.old ? OLD_WALLS[hash(i0 * 3 + 1, j0 * 5 + 2) % OLD_WALLS.length] : b.kr && !b.forest ? KR_WALLS[hash(i0 * 3 + 1, j0 * 5 + 2) % KR_WALLS.length] : b.color;
-  const trim = b.cat === 'office' && !b.old ? '#9aa6b2' : b.cat === 'ujusae' ? '#2e2018' : mix(wall, '#f2efe6', 0.45);
+  const wall = b.cat === 'ujusae' && !b.inb ? '#4a3527' : kindOf(b) === 'place_of_worship' || b.cat === 'worship' ? '#efe9dc' : b.old ? OLD_WALLS[hash(i0 * 3 + 1, j0 * 5 + 2) % OLD_WALLS.length] : b.kr && !b.forest ? KR_WALLS[hash(i0 * 3 + 1, j0 * 5 + 2) % KR_WALLS.length] : b.color;
+  const trim = b.cat === 'office' && !b.old ? '#9aa6b2' : b.cat === 'ujusae' && !b.inb ? '#2e2018' : mix(wall, '#f2efe6', 0.45);
   const signCol = signColor(kd);
   const awn = signCol ? mix(signCol, '#000000', 0.05) : AWNINGS[hash(i0, j0) % AWNINGS.length];
   const glass = b.cat === 'office' || TOWER.has(kd) ? (b.kr ? ['#4e7a86', '#3e5e74', '#5a7c8e', '#46566a'][hash(j0, i0) % 4] : '#4e7a86') : b.kr ? '#4e6a7e' : '#4a6070';
@@ -308,8 +318,9 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   for (const [f, k, gk] of doorBays) if (gk !== 'shop' && gk !== 'wooddoor') doorMark(g, P, b, f, k, night, !!b.doorsX?.some(([ff, q]) => ff === f && q === k)); // 204차 현관 · 통로 문
   if (b.ny && nU >= 3 && b.cat !== 'office' && !TOWER.has(kd) && !opt.cut) nyFireEscapes(g, P, b, nU); // 187차 뉴욕 비상계단
   if (kd === 'bank' || hasBank(b)) bankFacade(g, P, b, night); // 49차 은행 겉모습
+  if ((b.ec || b.inb) && !temple && !opt.cut) { dressEc(g, P, b, nU, night, wall); if (b.inb) dressInb(g, P, b, night, signText || 'Pájaro Cósmico'); } // 311차 바바오요: 회랑 기둥 · 함석지붕 · 빨래
   // 옥상 설비 (색 그대로)
-  if (b.cat !== 'ujusae' && !temple && w >= 2 && d >= 2 && !opt.cut) {
+  if (b.cat !== 'ujusae' && !b.ec && !temple && w >= 2 && d >= 2 && !opt.cut) {
     const items: [string, number, number][] = [];
     if (b.cat === 'office' || nU >= 6) items.push(['stair-0', i0 + Math.max(1, w * 0.35), j0 + Math.max(1, d * 0.4)]);
     if (b.cat !== 'office' && !b.kr && !b.zh && !b.ny && !b.dx) items.push(['tank-0', i0 + 0.8 + r() * (w - 1.6), j0 + 0.8 + r() * Math.max(0.1, d * 0.4)]); // 57차: 강남 옥상엔 파란 물탱크가 없다
@@ -1231,6 +1242,17 @@ function paintDecal(g: CanvasRenderingContext2D, t: string, gi: number, gj: numb
 
 // 19차: 계단처럼 꺾이는 경계(풀밭·물·공터·보도·골목)는 모서리 반쪽을 이웃 땅 그림으로 덮어 비스듬한 선으로 · 연못 위 보도는 나무 다리
 const SOFT: Record<string, number> = { water: 0, lot: 1, block: 1, park: 2, walk: 3, soi: 3, road: 4, median: 5 }; // 38차: 비스듬한 대로의 가장자리도 (강남대로 · 아속 몬뜨리)
+/** 311차 바바오요의 강물: 바닥 조각의 물 네 장을 누런 풀빛으로 물들인 것 (한 번만) */
+let riverA: Atlas | null = null;
+function riverAtlas(src: Atlas): Atlas {
+  if (riverA) return riverA;
+  const ms = [0, 1, 2, 3].map((k) => src.meta[`water-${k}`]).filter(Boolean), c = document.createElement('canvas');
+  c.width = Math.max(1, ms.reduce((a, m) => a + m[2] + 2, 0)); c.height = Math.max(1, ...ms.map((m) => m[3]));
+  const g = c.getContext('2d')!, meta: Atlas['meta'] = {} as Atlas['meta']; let x = 0;
+  ms.forEach((m, k) => { g.drawImage(src.img, m[0], m[1], m[2], m[3], x, 0, m[2], m[3]); meta[`water-${k}`] = [x, 0, m[2], m[3], m[4], m[5]] as Atlas['meta'][string]; x += m[2] + 2; });
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(122,108,62,0.66)'; g.fillRect(0, 0, c.width, c.height);
+  return (riverA = { ...src, img: c as unknown as Atlas['img'], meta });
+}
 export function isBridge(z: Zone, i: number, j: number) { return groundAt(z, i, j) === 'walk' && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => groundAt(z, i + a, j + b) === 'water').length >= 2; }
 /** 87차: 이 칸에서 이웃 땅 그림이 덮는 모서리 반쪽들 (땅 그림과 눈 덮개가 같은 비스듬한 선을 쓰게 따로 뺐다) — tri는 칸 좌표 세 점 */
 export function softCorners(z: Zone, i: number, j: number): { X: string; tri: [number, number][]; from: [number, number] }[] {
@@ -1269,7 +1291,8 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
   // 161차 파리: 보도는 밝은 화강석 판 · 찻길(건널목 · 골목)은 작은 돌을 깐 파베 · 가운데 띠는 돌 (구운 파리 바닥 조각)
   const paris = z.city === 'paris' && !!frg;
   const FR_G: Record<string, string> = { walk: 'frwalk', road: 'frroad', cross: 'frroad', soi: 'frroad', median: 'frmedian' };
-  const gTile = (t: string): [Atlas, string] => (paris && FR_G[t] ? [frg!, FR_G[t]] : [ground, GROUND_KEY[t] ?? 'lot']);
+  const brown = z.city === 'baba' ? riverAtlas(ground) : null; // 311차 바바오요: 흙을 실어 나르는 강 — 누런 풀빛
+  const gTile = (t: string): [Atlas, string] => (brown && t === 'water' ? [brown, 'water'] : paris && FR_G[t] ? [frg!, FR_G[t]] : [ground, GROUND_KEY[t] ?? 'lot']);
   for (let j = j0; j < j1; j++)
     for (let i = i0; i < i1; i++) {
       const t = groundAt(z, i, j);

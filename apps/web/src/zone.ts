@@ -45,10 +45,11 @@ export interface Building {
   color: string;
   hut?: boolean; // (예전) 지옥 마을의 오두막
   hk?: HellBuildKind; // 지옥의 집·덩어리 종류
-  estate?: 'bkk' | 'seoul' | 'hk' | 'nyc' | 'nycroom' | 'paris' | 'parisroom' | 'dubai' | 'dubairoom'; // 230차 두바이 // 188차 파리 오스만 아파트 · 지붕 밑 방 // 187차 뉴욕 콘도 · 스튜디오(룸) // 35차: 사는 집 매물의 도시 · 116차 홍콩
+  estate?: 'bkk' | 'seoul' | 'hk' | 'nyc' | 'nycroom' | 'paris' | 'parisroom' | 'dubai' | 'baba' | 'dubairoom'; // 230차 두바이 // 188차 파리 오스만 아파트 · 지붕 밑 방 // 187차 뉴욕 콘도 · 스튜디오(룸) // 35차: 사는 집 매물의 도시 · 116차 홍콩
   yunae?: boolean; // 40차: 서울 달동네의 '유내 미용실' (지금은 다른 사람이 한다)
   /** 187차 뉴욕 건물 (붉은 벽돌 · 브라운스톤 · 비상계단 · 옥상 나무 물탱크 · 영어 차양 간판) · 헌책방 */
   ny?: 1; nybooks?: 1; /** 210차 가게 이름이 없던 뉴욕 가게에 지어 단 간판 */ nySign?: string;
+  /** 311차 바바오요 건물 (파스텔 · 회랑 기둥 · 함석지붕) */ ec?: 1; /** 우주새가 독립 건물이 아니라 보통 빌딩 1층에 든 도시 (바바오요) */ inb?: 1;
   kr?: 1; // 57차: 서울 건물 (줄무늬 차양·쇠창살 없이 유리·석재 · 빌딩은 더 높게)
   /** 113차: 홍콩 건물 (번체 간판 · 높은 집 · 파란 물탱크 없음) */
   zh?: 1;
@@ -66,7 +67,7 @@ export interface Building {
   /** 90차: 이 건물에 거는 광고 화면 (천국 · 지옥 등 손으로 정한 자리) — face L(+j) · R(+i), a 면을 따라 시작 칸, len 폭, z0 아래 높이(px) */
   mon?: { face: 'L' | 'R'; a: number; len: number; z0?: number; beam?: number };
   /** 158차: 도시마다 하나 — 옥상 전망대 (위에서 도심을 내려다본다 · 난간 앞 망원경은 추락 위험) */
-  citytop?: 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris' | 'dubai';
+  citytop?: 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris' | 'dubai' | 'baba';
   /** 160차 파리: 오스만 양식 건물 (크림색 석회석 · 쇠 발코니 · 아연 망사르드 지붕 · 프랑스어 간판) */
   fr?: 1;
   /** 164차 파리: 길모퉁이 앞 모서리를 둥글게 깎은 건물 (돔 얹은 둥근 모서리) */
@@ -122,10 +123,11 @@ export interface Zone {
   /** 전체 지도에서 이 구역 (0,0)의 자리 (구역 사이 좌표를 맞춘다) */
   origin?: { i: number; j: number };
   /** 24차: 도시 (서울이면 간판·차·시계·화폐가 서울식) · 내 집으로 가는 골목 들머리 · 내 집 문 앞 */
-  city?: 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai';
+  city?: 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba';
   /** 230차 두바이: 해변 모래 칸 (바닥은 빈터 · 그림만 모래) · 수상택시 승강장 · 해변 망루 · 주차요원 자리 */
   sand?: Set<number>;
   dubai?: DubaiInfo;
+  /** 311차 바바오요 */ baba?: BabaInfo;
   /** 187차 뉴욕 유니언스퀘어: 공원 테두리 · 남쪽 광장(시위) · 북쪽 광장 · 기마상 받침 · 헌책방 */
   ny?: NyInfo;
   /** 160차 파리 (시험 구역): 에투알 광장(가운데 · 보행 광장 반지름 · 찻길 반지름) · 개선문 발자리 · 그랑 팔레 자리 · 폭동 흔적 · 샹젤리제 찻길 줄 */
@@ -194,7 +196,7 @@ export interface InteriorInfo {
   haus?: true;
   /** 188차 파리 지붕 밑 방 (기운 천장 · 둥근 창 · 지붕 창) */
   attic?: true;
-  roof?: 'seoul' | 'bkk' | 'hk'; /** 187차: 전망대의 도시 (말 · 간판) — 꾸밈(roof)과 다를 수 있다 (뉴욕 = 루프톱 바 꾸밈) */ roofCity?: 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris' | 'dubai'; below?: { z: Zone; ci: number; cj: number; bi0: number; bj0: number; bi1: number; bj1: number };
+  roof?: 'seoul' | 'bkk' | 'hk'; /** 187차: 전망대의 도시 (말 · 간판) — 꾸밈(roof)과 다를 수 있다 (뉴욕 = 루프톱 바 꾸밈) */ roofCity?: 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris' | 'dubai' | 'baba'; below?: { z: Zone; ci: number; cj: number; bi0: number; bj0: number; bi1: number; bj1: number };
   booth?: { i: number; j: number; front: { i: number; j: number } }; // 123차 지옥 로비 입구 반납 창구: 여직원이 서는 곳(철창 안) · 반납 구멍 앞 칸
 }
 /** 94차 층 끝 지형: 위층으로 오르는 산(up) · 아래층으로 내려가는 낭떠러지(down) — 시야 끝까지 이어 보이지만 걸어 들어갈 수 없다.
@@ -427,6 +429,8 @@ function oldTown(tiles: Uint8Array, W: number, H: number, bs: Building[]) {
 /** 230차 두바이 구역의 표시 — 승강장(i, j: 표지 · wi, wj: 배가 대는 물 칸 · si, sj: 기다리는 칸) */
 export interface DubaiDock { id: string; i: number; j: number; wi: number; wj: number; si: number; sj: number }
 export interface DubaiInfo { docks: DubaiDock[]; beach?: { lifeguard: [number, number][]; shade: number }; valet?: { i: number; j: number; b: [number, number] } | null; trees?: number; frond?: number }
+/** 311차 바바오요: 강가 어부 자리 · 버스 정류장 · 국밥/생선 파라솔 · 나루 · 목수 · 광장 */
+export interface BabaInfo { fishers: [number, number][]; bus: [number, number][]; soup: [number, number, number][]; fish: [number, number, number][]; ferry: [number, number][]; carp: [number, number][]; plaza?: { i0: number; i1: number; j0: number; j1: number }; funeral?: number[]; mafia?: number[]; boats?: number; homes?: number }
 export interface HarbourInfo { piers: { i: number; j: number }[]; light: { i: number; j: number }; breakwater: { i0: number; i1: number }; gun: { i: number; j: number }; island: { i: number; j: number }; plaza: { i: number; j: number } }
 /** 변환기가 만든 JSON(v2)을 읽는다 */
 /**
@@ -471,10 +475,11 @@ const RENT_N: Record<string, number> = {
   'seoul-seocho': 3, 'seoul-gangnam': 3, 'seoul-yeoksam': 3, 'seoul-renaissance': 3,
   'hk-causeway': 3, 'paris-champs': 4, 'nyc-union': 3, 'nyc-flatiron': 3, 'nyc-madison': 2,
   'dubai-marina': 3, 'dubai-jbr': 3, 'dubai-palm': 2, // 230차
+  'baba-centro': 3, // 311차
 };
 /** 200차 CENTRAUM 사무실이 있는 구역 → 도시 이름 */
-const CENTRAUM_AT: Record<string, string> = { 'bkk-asok': 'BANGKOK', 'seoul-gangnam': 'SEOUL', 'hk-causeway': 'HONG KONG', 'paris-champs': 'PARIS', 'nyc-union': 'NEW YORK', 'dubai-marina': 'DUBAI' };
-const RENT_SIGN: Record<string, string> = { bkk: 'ให้เช่า', seoul: '임대 매물', hk: '吉舖招租', paris: 'À LOUER', nyc: 'FOR LEASE', dubai: 'للإيجار' };
+const CENTRAUM_AT: Record<string, string> = { 'bkk-asok': 'BANGKOK', 'seoul-gangnam': 'SEOUL', 'hk-causeway': 'HONG KONG', 'paris-champs': 'PARIS', 'nyc-union': 'NEW YORK', 'dubai-marina': 'DUBAI', 'baba-centro': 'BABAHOYO' };
+const RENT_SIGN: Record<string, string> = { bkk: 'ให้เช่า', seoul: '임대 매물', hk: '吉舖招租', paris: 'À LOUER', nyc: 'FOR LEASE', dubai: 'للإيجار', baba: 'SE ALQUILA' };
 /** 흔한 업종(같은 구역에 셋 넘게) 가게 중에서 고른다 — 문 앞에 걸어 닿을 수 있고 · 서로 12칸 넘게 떨어지게 */
 const RENT_KEEP = new Set(['lawyer', 'dojo', 'hairdresser', 'bar', 'nightclub', 'bank', 'pharmacy', 'chemist', 'clinic', 'hospital', 'doctors', 'dentist', 'hardware', 'post_office', 'place_of_worship', 'mall', 'department_store', 'furniture', 'hotel', 'motel', 'guest_house', 'hostel', 'apartment_hotel', 'cinema', 'theatre', 'police', 'school', 'ownedhome', 'residence', 'rental', 'centraum', 'convenience', 'supermarket']);
 /** nMax: 시험 — 이 구역에 최대 몇 곳까지 둘 수 있나 (기본은 RENT_N) */
@@ -603,7 +608,7 @@ export function decodeZone(json: {
   id: string; W: number; H: number; codes: string; types: string[]; tiles: string;
   buildings: Building[]; props: Prop[]; lanes: Lane[]; door: { i: number; j: number }; spawn: { i: number; j: number }; attribution?: string;
   shop?: boolean; edges?: Zone['edges']; origin?: Zone['origin']; city?: Zone['city']; homeAlley?: Zone['homeAlley']; home?: Zone['home']; stations?: Zone['stations']; hk?: HkInfo; harbour?: HarbourInfo; paris?: Zone['paris']; ny?: Zone['ny'];
-  sand?: [number, number, number][]; dubai?: DubaiInfo;
+  sand?: [number, number, number][]; dubai?: DubaiInfo; baba?: BabaInfo;
 }): Zone {
   const map = new Uint8Array(128);
   for (let k = 0; k < json.codes.length; k++) map[json.codes.charCodeAt(k)] = TI[json.types[k] as TileType] ?? 0;
@@ -619,6 +624,7 @@ export function decodeZone(json: {
   if (json.city === 'paris') { for (const b of json.buildings) if (!(b as { lmk?: string }).lmk) b.fr = 1; parisCorners(json.buildings, json.W, json.H); } // 160차 오스만 양식 · 164차 둥근 모서리 · 유리 건물
   const fz = finalize({ id: json.id, W: json.W, H: json.H, tiles, buildings: json.buildings, props: json.props, lanes, door: json.door, spawn: json.spawn, attribution: json.attribution, shop: json.shop ?? true, edges: json.edges, origin: json.origin, city: json.city, homeAlley: json.homeAlley, home: json.home, stations: json.stations, hk: json.hk, harbour: json.harbour, paris: json.paris, ny: json.ny });
   if (json.dubai) { fz.dubai = json.dubai; const sd = new Set<number>(); for (const [j, a, b] of json.sand ?? []) for (let i = a; i <= b; i++) sd.add(j * json.W + i); fz.sand = sd; } // 230차 두바이
+  if (json.baba) { fz.baba = json.baba; for (const [l, o] of [[json.baba.soup, 4], [json.baba.fish, 5]] as [[number, number, number][], number][]) for (const [i, j] of l) { const p = fz.props.find((q) => q.i === i && q.j === j && (q.kind as string) === 'ecumb'); if (p) p.o = o; } for (const b of fz.buildings) if (!(b as { lmk?: string }).lmk && b.cat !== 'ujusae' && !b.hut) b.ec = 1; } // 311차 바바오요: 파스텔 벽 · 1층 회랑 기둥 · 함석지붕
   addTrainHalls(fz); // 259차: 도시마다 단련장 (헬스장 · 복싱클럽 · 그 나라의 무술 도장)
   gymSigns(fz); // 228차: 간판 없던 헬스장 · 도장에 간판
   addLodges(fz); // 198차: 도시에 없던 숙소 등급을 연다 (홍콩 중급 · 저렴 · 파리 고급 · 중급)
@@ -651,6 +657,7 @@ const TRAIN_ADD: Record<string, HallAdd[]> = {
     { hall: 'dojo', n: 'Savate Club des Lilas', nko: '릴라 사바트 클럽', nth: 'สโมสรซาวัตเดลิลา', min: 20, max: 300, swap: true },
   ],
   'dubai-marina': [{ hall: 'boxing', n: 'Dune Boxing Club', nko: '듄 복싱클럽', nth: 'ดูน บ็อกซิ่งคลับ', min: 20, max: 300 }],
+  'baba-centro': [{ hall: 'gym', n: 'Gimnasio Brazo de Río', nko: '브라소 데 리오 헬스장', nth: 'ยิมบราโซ เด ริโอ', nen: 'Brazo de Río Gym', min: 16, max: 200 }, { hall: 'boxing', n: 'Club de Boxeo La Balsa', nko: '라 발사 복싱클럽', nth: 'ลา บัลซา บ็อกซิ่งคลับ', nen: 'La Balsa Boxing Club', min: 16, max: 200 }], // 311차
 };
 const HALL_POI: Record<HallAdd['hall'], string> = { gym: 'fitness_centre', boxing: 'fitness_centre', dojo: 'martial_arts' };
 export function addTrainHalls(z: Zone) {
@@ -1147,7 +1154,7 @@ export function buildingFront(z: Zone, b: Building): [number, number] | null {
 
 /** 100차 도시마다 간판 없는 범죄조직 사무실 하나 (방콕 나나 북쪽 풀밭 뒷골목 · 서울 강남 우주새 뒷골목) — 바닥 사각형으로 찾는다. 성소 · 우체국 지정(designateWorship · designatePost)이 고르지 않는 건물 */
 // 219차: 홍콩 코즈웨이베이 뒷골목 셔터 가게 · 뉴욕 레이디스 마일 회색 창고 · 파리(모든 건물에 간판이 있다 — 남쪽 뒷길의 작은 향수 가게 간판을 뗀다: 다섯째 1)
-const MAFIA_OFFICES: Record<string, [number, number, number, number, number?]> = { 'bkk-nana': [111, 26, 4, 5], 'seoul-gangnam': [215, 247, 7, 7], 'hk-causeway': [31, 70, 3, 6], 'nyc-flatiron': [40, 31, 8, 3], 'paris-champs': [106, 97, 5, 5, 1], 'dubai-marina': [217, 14, 6, 6] }; // 231차: 두바이 마리나 북쪽 뒷길의 낮은 창고 (검은 장부회 — 모든 도시에 사무실)
+const MAFIA_OFFICES: Record<string, [number, number, number, number, number?]> = { 'bkk-nana': [111, 26, 4, 5], 'seoul-gangnam': [215, 247, 7, 7], 'hk-causeway': [31, 70, 3, 6], 'nyc-flatiron': [40, 31, 8, 3], 'paris-champs': [106, 97, 5, 5, 1], 'dubai-marina': [217, 14, 6, 6], 'baba-centro': [191, 61, 5, 3] }; // 231차: 두바이 마리나 북쪽 뒷길의 낮은 창고 (검은 장부회 — 모든 도시에 사무실)
 /** 219차: 철문이 있는 구역 (관리자 순간이동 창) */
 export const MAFIA_ZONES = Object.keys(MAFIA_OFFICES);
 export function designateMafia(z: { id: string; buildings: Building[] }) {

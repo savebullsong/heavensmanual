@@ -1,6 +1,7 @@
 // 21차: 수쿰빗의 이정표 — 소이 번호 간판, BTS 역사(나나·아속·프롬퐁), 구역 명소(나나 플라자·소이 카우보이·터미널 21·엠쿼티어 헬릭스·엠포리움·벤짜시리 공원)
 // 좌표는 전체 지도(bkk-sukhumvit-full) 기준 칸. 구역마다 origin 만큼 빼서 쓴다.
 // 소이 번호는 지도 자료(OSM)의 골목 입구와 실제 순서(북쪽 홀수 · 남쪽 짝수, 서→동)를 맞춰 붙였다. 몇 곳은 한 골목씩 어긋날 수 있다.
+import { bbCathedral } from './baba311.ts'; // 311차
 import { captureText, textLayer, TEXT_K, type TextLayer } from './textlayer.ts';
 import { TW, TH } from './gfx.ts';
 import { parisBig } from './street.ts';
@@ -278,7 +279,7 @@ export function parkSignCanvas(text: string, sub: string): Pic {
 // ───────────────────────── 47차 명소 리모델링: 건물 자체를 명소답게 ─────────────────────────
 // 터미널 21(공항 터미널 콘셉트 — 유리 커튼월 · 출발 안내판 띠 · 비행기 · 'DEPARTURE' 차양) · 엠포리움(크림색 석재 · 금빛 세로 지느러미 · 유리 아트리움)
 // · 엠쿼티어(유리 상자 · 나선형 녹색 테라스 '헬릭스'). 건물 칸(i0, j0, w, d)과 높이(h)는 지도 그대로 쓰고 겉만 바꾼다
-export type LandmarkBuild = 't21' | 'emporium' | 'emquartier' | 'emqtower' | 'arc' | 'grandpalais' | 'nywedge' | 'hkstation'; // 203차 홍콩 완차이 물가의 컨테이너 바 // 195차 매디슨스퀘어 쐐기 빌딩 (삼각형 바닥)
+export type LandmarkBuild = 't21' | 'emporium' | 'emquartier' | 'emqtower' | 'arc' | 'grandpalais' | 'nywedge' | 'hkstation' | 'bbcathedral'; // 311차 바바오요 대성당 · // 203차 홍콩 완차이 물가의 컨테이너 바 // 195차 매디슨스퀘어 쐐기 빌딩 (삼각형 바닥)
 const bakedCv = new Map<string, HTMLCanvasElement>();
 /** 160차 파리: 구운 명소 그림 (개선문 · 그랑 팔레) — 블렌더 원점 = 발자리 뒤 모서리(i0, j0) 바닥. 구운 발자리가 칸보다 조금 작으면 가운데로 */
 function bakedLandmark(b: { i0: number; j0: number; w: number; d: number }, key: string, night: boolean, ni: number, nj: number) {
@@ -295,6 +296,7 @@ function bakedLandmark(b: { i0: number; j0: number; w: number; d: number }, key:
   return { canvas: c, x: Math.round((oi - oj) * (TW / 2) - art.ax), y: Math.round((oi + oj) * (TH / 2) - art.ay) };
 }
 export function landmarkBuildingCanvas(b: { i0: number; j0: number; w: number; d: number; h: number; foot?: [number, number][] }, key: LandmarkBuild, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number; txt?: TextLayer | null } {
+  if (key === 'bbcathedral') return bbCathedral(b, night); // 311차
   if (key === 'nywedge') return wedgeTower(b, night);
   if (key === 'hkstation') return hkStation(b, night);
   if (key === 'arc') return bakedLandmark(b, 'arc', night, 9.53, 19.5);
@@ -351,6 +353,7 @@ export function landmarkTop(h: number, key: LandmarkBuild) {
   if (key === 'arc') return 850;
   if (key === 'grandpalais') return Math.max(h, 300);
   if (key === 'hkstation') return 150;
+  if (key === 'bbcathedral') return 230; // 311차 (뒤 모서리에서 잰 높이 — 탑은 앞쪽에 선다)
   return key === 't21' ? Math.max(h, 190) : key === 'emporium' ? 118 : key === 'emquartier' ? 124 : key === 'emqtower' ? 176 : Math.max(h, 120);
 }
 

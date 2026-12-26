@@ -27,9 +27,9 @@ def _crescent(P, grip, d, up, side, metal, n=18):
 MELEE = ['pipe', 'hammer', 'knife', 'shovel', 'bat', 'hatchet', 'dagger', 'sword', 'needle', 'arming', 'umbrella', 'sickle', 'crowbar', 'wrench', 'machete', 'metalbat', 'saber', 'rapier', 'katana', 'whip', 'chainwhip', 'twinmoon', 'peel', 'picket', 'flagpole']   # 150차 반달 쌍검(두 손에 한 자루씩) · 반치의 밀판   # 80차 쇠사슬 채찍 · 35차 채찍 · 20차: arming = 한손검 · 26차 현실 무기
 TWO = ['sledge', 'fireaxe', 'greatsword', 'maul', 'boltcutter', 'spear']   # 35차 장창   # 16차 양손 무기 (heavy 동작) · 26차 볼트 커터
 rigid297 = lambda bone: (lambda co: {bone: 1.0})   # 297차 뼈 하나에 단단히
-ARMOR = ['helmet', 'cap', 'visor', 'ngob', 'ghutra', 'shayla', 'greathelm', 'hornhelm', 'skullhelm', 'maskhelm', 'crown', 'feathercap', 'jeonrip', 'mongkol', 'prajioud', 'skirt', 'jacket', 'vest', 'gloves', 'workpants', 'shinguard', 'boots', 'shield', 'mask', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat', 'cheollik']   # 236차 서울 수문장 철릭 · 전립   # 40차: 긴 겉옷(무릎까지 덮는 큰 갑옷)   # 25차: 검은 마스크 (헬멧 자리)   # 20차: 왼팔의 둥근 방패
+ARMOR = ['helmet', 'cap', 'visor', 'ngob', 'paja', 'ghutra', 'shayla', 'greathelm', 'hornhelm', 'skullhelm', 'maskhelm', 'crown', 'feathercap', 'jeonrip', 'mongkol', 'prajioud', 'skirt', 'jacket', 'vest', 'gloves', 'workpants', 'shinguard', 'boots', 'shield', 'mask', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat', 'cheollik']   # 236차 서울 수문장 철릭 · 전립   # 40차: 긴 겉옷(무릎까지 덮는 큰 갑옷)   # 25차: 검은 마스크 (헬멧 자리)   # 20차: 왼팔의 둥근 방패
 WEAPONS = MELEE + ['pistol']
-RANGED_G = ['pistol', 'shotgun', 'bow', 'flamer', 'rifle']   # 25차: 화염방사기   # 쏘는 자세(g)로 드는 것
+RANGED_G = ['pistol', 'shotgun', 'bow', 'flamer', 'rifle', 'smg']   # 25차: 화염방사기   # 쏘는 자세(g)로 드는 것
 
 def id_color(rid):
     v = (rid * 16 + 8) / 255
@@ -214,14 +214,16 @@ BODY = {'x': dict(h=1.28, shoulder=.22, hipw=.105, arm=1.4, leg=1.12),   # 변�
         'wk': dict(h=.96, shoulder=.17, hipw=.085, arm=1.0, leg=.8),                                 # 207차 우물 해골 (걷는 해골과 같은 뼈대)
         'ds': dict(h=1.0, shoulder=.175, hipw=.085, arm=1.05, leg=1.0, stance=.05, legmass=.82),     # 207차 물 찾는 망자
         'wd': dict(h=1.12, shoulder=.24, hipw=.11, arm=1.25, leg=1.15, stance=.07, legmass=1.15),    # 207차 15층 경비병 두레지기
+        'cd': dict(h=.99, shoulder=.162, hipw=.096, arm=1.0, leg=.98, stance=.04, legmass=1.0),       # 311차 카차리의 여인
+        'rz': dict(h=1.1, shoulder=.182, hipw=.086, arm=1.1, leg=1.06, stance=.05, legmass=.86),      # 311차 장의사 로메로 (마르고 큰 노인)
         'id': dict(h=1.0, shoulder=.185, hipw=.09, arm=1.02, leg=1.0, stance=.05, legmass=.95),      # 216차 15층 밀수꾼 이마도 (마른 사내)
         'bq': dict(h=1.16, shoulder=.25, hipw=.12, arm=1.2, leg=1.0, stance=.05, legmass=1.2),      # 230차 부 다르야 (반인반어 · 넓은 어깨)
         'tl': dict(h=1.34, shoulder=.2, hipw=.09, arm=1.55, leg=1.3, stance=.05, legmass=.8),       # 230차 알 탄탈 (그림자 거인 · 무릎까지 늘어진 팔)
         'ma': dict(h=.97, shoulder=.168, hipw=.09, arm=.98, leg=.97, stance=.035, legmass=1.12)}   # 228차 천궁대 궁수 천사 마귀 (늘씬한 여자)      # 216차 15층 밀수꾼 이마도 (마른 사내)
 MONSTER_BW = {'bq': 1.2, 'tl': .78, 'ma': .9, 'qr': .9, 'x': None, 'a': .8, 'p': .68, 'y': 1.32, 's': .42, 'k': 1.7, 'b': 1.0, 'g': .42, 'o': 1.08, 'w': .95, 't': .5, 'r': 1.0,
-              'h': 1.45, 'u': .62, 'n': .8, 'l': 1.05, 'e': 1.3, 'v': .85, 'd': .42, 'z': 1.25, 'q': .9, 'j': .9, 'i': 1.0, 'hw': .95, 'an': 1.05, 'af': .95, 'pd': .82, 'jr': .95, 'y1': .86, 'y2': .92, 'y3': 1.0, 'ps': .88, 'lu': .9, 'gp': .85, 'bd': 1.18, 'yw': .95, 'mg': .82, 'kd': 1.5, 'ob': .9, 'no': .95, 'mr': .78, 'gm': .82, 'ws': .8, 'ip': 1.0, 'mc': 1.3, 'mn': 1.45, 'w4': 1.35, 'w5': .82, 'rk': 1.7, 'gn': 1.8, 'mq': 1.6, 'fr': 1.6, 'gw': 1.15, 'mb': 1.4, 'be': 1.45, 'om': 1.22, 'gr': .95, 'mm': .78, 'sk': 1.3, 'lm': 1.0, 'ir': 1.0, 'cf': .78, 'dw': 1.35, 'jl': 1.1, 'dk': 1.6, 'cv': .9, 'ff': 0.8, 'lk': 1.0, 'tp': 0.85, 'hh': 0.9, 'hl': 1.2, 'fz': 1.0, 'lw': 0.9, 'ck': 1.2, 'cr': 0.85, 'bs': 0.85, 'fk': 1.15, 'mo': 1.15, 'ml': 1.35, 'dv': 0.9, 'pw': 0.9, 'bf': 0.95, 'me': 0.95, 'en': 1.0, 'nm': 0.85, 'im': 1.0, 'dm': 1.0, 'pg': 1.45, 'tn': 1.15, 'rg': 0.85, 'vd': 1.5, 'fl': 1.15, 'sc': 0.8, 'mt': 1.06, 'mw': .95, 'st': .96, 'hp': .86, 'pr': .95, 'pf': .92, 'vp': .9, 'md': 1.35, 'kw': .93, 'is': .95, 'pl': 1.08, 'lt': 1.18, 'sg': 1.1, 'wp': .92, 'hd': .95, 'sv': .85, 'dh': 1.15, 'ra': 1.0, 'bn': 1.35, 'hb': 1.7, 'ov': 1.38, 'gs': 1.42, 'bm': 1.66, 'cn': .82, 'mi': .78, 'gq': 1.05, 'wb': .9, 'sx': 1.4, 'wk': 1.0, 'ds': .8, 'wd': 1.15, 'id': .95}
+              'h': 1.45, 'u': .62, 'n': .8, 'l': 1.05, 'e': 1.3, 'v': .85, 'd': .42, 'z': 1.25, 'q': .9, 'j': .9, 'i': 1.0, 'hw': .95, 'cd': 1.04, 'rz': .9, 'an': 1.05, 'af': .95, 'pd': .82, 'jr': .95, 'y1': .86, 'y2': .92, 'y3': 1.0, 'ps': .88, 'lu': .9, 'gp': .85, 'bd': 1.18, 'yw': .95, 'mg': .82, 'kd': 1.5, 'ob': .9, 'no': .95, 'mr': .78, 'gm': .82, 'ws': .8, 'ip': 1.0, 'mc': 1.3, 'mn': 1.45, 'w4': 1.35, 'w5': .82, 'rk': 1.7, 'gn': 1.8, 'mq': 1.6, 'fr': 1.6, 'gw': 1.15, 'mb': 1.4, 'be': 1.45, 'om': 1.22, 'gr': .95, 'mm': .78, 'sk': 1.3, 'lm': 1.0, 'ir': 1.0, 'cf': .78, 'dw': 1.35, 'jl': 1.1, 'dk': 1.6, 'cv': .9, 'ff': 0.8, 'lk': 1.0, 'tp': 0.85, 'hh': 0.9, 'hl': 1.2, 'fz': 1.0, 'lw': 0.9, 'ck': 1.2, 'cr': 0.85, 'bs': 0.85, 'fk': 1.15, 'mo': 1.15, 'ml': 1.35, 'dv': 0.9, 'pw': 0.9, 'bf': 0.95, 'me': 0.95, 'en': 1.0, 'nm': 0.85, 'im': 1.0, 'dm': 1.0, 'pg': 1.45, 'tn': 1.15, 'rg': 0.85, 'vd': 1.5, 'fl': 1.15, 'sc': 0.8, 'mt': 1.06, 'mw': .95, 'st': .96, 'hp': .86, 'pr': .95, 'pf': .92, 'vp': .9, 'md': 1.35, 'kw': .93, 'is': .95, 'pl': 1.08, 'lt': 1.18, 'sg': 1.1, 'wp': .92, 'hd': .95, 'sv': .85, 'dh': 1.15, 'ra': 1.0, 'bn': 1.35, 'hb': 1.7, 'ov': 1.38, 'gs': 1.42, 'bm': 1.66, 'cn': .82, 'mi': .78, 'gq': 1.05, 'wb': .9, 'sx': 1.4, 'wk': 1.0, 'ds': .8, 'wd': 1.15, 'id': .95}
 MONSTER_HK = {'bq': 1.1, 'tl': 1.0, 'ma': 1.12, 'qr': 1.12, 'x': 1.0, 'a': 1.05, 'p': .86, 'y': 1.12, 's': 1.0, 'k': 1.2, 'b': 1.0, 'g': 1.0, 'o': .9, 'w': 1.0, 't': 1.0, 'r': 1.0,
-              'h': 1.2, 'u': .9, 'n': 1.05, 'l': 1.0, 'e': 1.0, 'v': 1.0, 'd': 1.0, 'z': 1.1, 'q': 1.12, 'j': 1.12, 'i': 1.12, 'hw': 1.12, 'an': 1.1, 'af': 1.12, 'pd': 1.06, 'jr': 1.08, 'y1': 1.08, 'y2': 1.05, 'y3': 1.05, 'ps': 1.08, 'lu': 1.1, 'gp': 1.1, 'bd': 1.08, 'yw': 1.12, 'mg': 1.22, 'kd': .95, 'ob': 1.18, 'no': 1.12, 'mr': 1.08, 'gm': 1.0, 'ws': 1.0, 'ip': 1.05, 'mc': 1.05, 'mn': 1.1, 'w4': 1.0, 'w5': 1.0, 'rk': 1.15, 'gn': 1.0, 'mq': 1.0, 'fr': 1.05, 'gw': 1.15, 'mb': 1.05, 'be': 1.1, 'om': 1.08, 'gr': 1.12, 'mm': 1.0, 'sk': 1.05, 'lm': 1.05, 'ir': 1.0, 'cf': 1.05, 'dw': 1.05, 'jl': 1.05, 'dk': 1.0, 'cv': 1.12, 'ff': 1.0, 'lk': 1.05, 'tp': 1.18, 'hh': 1.0, 'hl': 1.0, 'fz': 1.05, 'lw': 1.1, 'ck': 1.05, 'cr': 1.0, 'bs': 1.0, 'fk': 1.05, 'mo': 1.05, 'ml': 1.0, 'dv': 1.1, 'pw': 1.1, 'bf': 1.0, 'me': 1.05, 'en': 1.0, 'nm': 1.1, 'im': 1.05, 'dm': 1.0, 'pg': 1.0, 'tn': 1.0, 'rg': 1.15, 'vd': 1.0, 'fl': 1.0, 'sc': 1.2, 'mt': 1.08, 'mw': 1.1, 'st': 1.1, 'hp': 1.1, 'pr': 1.1, 'pf': 1.1, 'vp': 1.08, 'md': 1.2, 'kw': 1.06, 'is': 1.0, 'pl': 1.07, 'lt': 1.0, 'sg': 1.0, 'wp': 1.08, 'hd': 1.04, 'sv': .95, 'dh': 1.0, 'ra': 1.05, 'bn': 1.0, 'hb': 1.0, 'ov': 1.04, 'gs': 1.02, 'bm': 1.0, 'cn': 1.1, 'mi': 1.0, 'gq': .95, 'wb': 1.05, 'sx': 1.0, 'wk': 1.0, 'ds': 1.0, 'wd': 1.05, 'id': 1.08}
+              'h': 1.2, 'u': .9, 'n': 1.05, 'l': 1.0, 'e': 1.0, 'v': 1.0, 'd': 1.0, 'z': 1.1, 'q': 1.12, 'j': 1.12, 'i': 1.12, 'hw': 1.12, 'cd': 1.1, 'rz': 1.04, 'an': 1.1, 'af': 1.12, 'pd': 1.06, 'jr': 1.08, 'y1': 1.08, 'y2': 1.05, 'y3': 1.05, 'ps': 1.08, 'lu': 1.1, 'gp': 1.1, 'bd': 1.08, 'yw': 1.12, 'mg': 1.22, 'kd': .95, 'ob': 1.18, 'no': 1.12, 'mr': 1.08, 'gm': 1.0, 'ws': 1.0, 'ip': 1.05, 'mc': 1.05, 'mn': 1.1, 'w4': 1.0, 'w5': 1.0, 'rk': 1.15, 'gn': 1.0, 'mq': 1.0, 'fr': 1.05, 'gw': 1.15, 'mb': 1.05, 'be': 1.1, 'om': 1.08, 'gr': 1.12, 'mm': 1.0, 'sk': 1.05, 'lm': 1.05, 'ir': 1.0, 'cf': 1.05, 'dw': 1.05, 'jl': 1.05, 'dk': 1.0, 'cv': 1.12, 'ff': 1.0, 'lk': 1.05, 'tp': 1.18, 'hh': 1.0, 'hl': 1.0, 'fz': 1.05, 'lw': 1.1, 'ck': 1.05, 'cr': 1.0, 'bs': 1.0, 'fk': 1.05, 'mo': 1.05, 'ml': 1.0, 'dv': 1.1, 'pw': 1.1, 'bf': 1.0, 'me': 1.05, 'en': 1.0, 'nm': 1.1, 'im': 1.05, 'dm': 1.0, 'pg': 1.0, 'tn': 1.0, 'rg': 1.15, 'vd': 1.0, 'fl': 1.0, 'sc': 1.2, 'mt': 1.08, 'mw': 1.1, 'st': 1.1, 'hp': 1.1, 'pr': 1.1, 'pf': 1.1, 'vp': 1.08, 'md': 1.2, 'kw': 1.06, 'is': 1.0, 'pl': 1.07, 'lt': 1.0, 'sg': 1.0, 'wp': 1.08, 'hd': 1.04, 'sv': .95, 'dh': 1.0, 'ra': 1.05, 'bn': 1.0, 'hb': 1.0, 'ov': 1.04, 'gs': 1.02, 'bm': 1.0, 'cn': 1.1, 'mi': 1.0, 'gq': .95, 'wb': 1.05, 'sx': 1.0, 'wk': 1.0, 'ds': 1.0, 'wd': 1.05, 'id': 1.08}
 BUILD = [.9, 1.0, 1.14]   # 마름 · 보통 · 건장 (뼈 위치는 같고 굵기만 다르다 → 머리·무기 층을 함께 쓴다)
 
 class Doll:
@@ -1575,6 +1577,16 @@ class Doll:
                 loft(P, [(c + Vector((0, 0, -.012 * s)), Vector((0, -1, 0)), Vector((1, 0, 0)), .1 * s, .11 * s), (c, Vector((0, -1, 0)), Vector((1, 0, 0)), .1 * s, .11 * s)], dark, None, segs=16, caps=(False, False))
             ob = finish(P); self.scale_head(ob); bind(ob, self.arm, lambda co: {'head': 1.0}, subsurf=0); self.add(g, ob)
             return
+        if piece == 'paja':   # 311차 바바오요: 강가 사람의 밀짚모자 — 넓은 챙(양옆이 조금 들린) · 앞이 눌린 모정 · 짙은 띠
+            P = Part(g)
+            c = V(0, -.005, 1.615) + Vector((0, 0, .062 * s))
+            Y, X = Vector((0, -1, 0)), Vector((1, 0, 0))
+            loft(P, [(c + Vector((0, 0, .004 * s)), Y, X, .2 * s, .186 * s), (c + Vector((0, 0, .012 * s)), Y, X, .198 * s, .184 * s), (c + Vector((0, 0, .02 * s)), Y, X, .118 * s, .112 * s)], main, None, segs=24, caps=(True, False))
+            loft(P, [(c + Vector((0, 0, .014 * s)), Y, X, .116 * s, .108 * s), (c + Vector((0, .004 * s, .055 * s)), Y, X, .112 * s, .104 * s), (c + Vector((0, .008 * s, .1 * s)), Y, X, .1 * s, .088 * s), (c + Vector((0, .014 * s, .122 * s)), Y, X, .072 * s, .056 * s), (c + Vector((0, .016 * s, .112 * s)), Y, X, .03 * s, .02 * s)], main, None, segs=20, caps=(False, True))
+            loft(P, [(c + Vector((0, 0, .02 * s)), Y, X, .119 * s, .111 * s), (c + Vector((0, .002 * s, .042 * s)), Y, X, .1165 * s, .1085 * s)], dark, None, segs=20, caps=(False, False))
+            for sx in (-1, 1): blob(P, c + Vector((sx * .165 * s, 0, .022 * s)), (.028 * s, .1 * s, .012 * s), main, None, segs=10, rings=6)
+            ob = finish(P); self.scale_head(ob); bind(ob, self.arm, lambda co: {'head': 1.0}, subsurf=0); self.add(g, ob)
+            return
         if piece in ('ghutra', 'shayla'):   # 230차 두바이: 구트라(흰 머릿수건 · 검은 아갈 두 줄) · 샤일라(검은 머릿수건 — 목과 턱까지 감싸고 어깨로 늘어진다)
             P = Part(g)
             hc = V(0, -.005, 1.615)
@@ -2166,6 +2178,14 @@ class Doll:
             limb(P, grip + G(0, -.16, .065), grip + G(0, -.16, .065) + fwd * .5, [(0, .011, .011), (1, .009, .009)], dark, None, segs=6)   # 총열
             limb(P, grip + G(0, -.02, .11), grip + G(0, -.2, .11), [(0, .02, .02), (.15, .016, .016), (.85, .016, .016), (1, .022, .022)], dark, None, segs=8)   # 조준경
             limb(P, grip + G(0, -.1, .06), grip + G(0, -.12, -.01), [(0, .01, .016), (1, .01, .016)], dark, None, segs=5)   # 탄창
+        elif name == 'smg':   # 311차 기관단총: 짧고 네모난 몸통 · 손잡이 앞의 긴 탄창 · 짧은 총열 · 접은 철사 개머리
+            fwd = G(0, -1, 0)
+            limb(P, grip + G(0, .015, .04), grip + G(0, .0, -.06), [(0, .017, .026), (1, .018, .028)], dark, None, segs=6)
+            limb(P, grip + G(0, .09, .075), grip + G(0, .09, .075) + fwd * .3, [(0, .024, .034), (1, .024, .034)], dark, None, segs=4)   # 몸통
+            limb(P, grip + G(0, -.1, .06), grip + G(0, -.115, -.12), [(0, .014, .02), (1, .014, .02)], metal, None, segs=4)   # 긴 탄창
+            limb(P, grip + G(0, -.2, .08), grip + G(0, -.2, .08) + fwd * .1, [(0, .013, .013), (1, .013, .013)], metal, None, segs=7)   # 총열
+            for q in (-.016, .016): limb(P, grip + G(q, .08, .1), grip + G(q, .25, .08), [(0, .005, .005), (1, .005, .005)], metal, None, segs=4)
+            limb(P, grip + G(-.016, .25, .08), grip + G(.016, .25, .02), [(0, .008, .008), (1, .008, .012)], metal, None, segs=4)
         # ── 35차: 멀리서부터 때리는 근접 무기 ──
         elif name == 'whip':   # 가죽 채찍: 짧은 손잡이, 앞으로 뻗었다 아래로 늘어지며 가늘어지는 끈
             leather = rmat('wood', .82, .05)

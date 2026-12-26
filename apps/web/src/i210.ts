@@ -1,5 +1,6 @@
 // 210차 글자: 도시마다 다른 행인의 말 · 혼잣말 · 살펴보기 (그 나라 말 말풍선이 섞인다) · 뉴욕 무장 갱단원 · 15층 낭떠러지
 import type { City } from './nation.ts';
+import { BB_NATIVE, BB_STREET } from './i311.ts'; // 311차 바바오요
 
 type Lang = 'ko' | 'th' | 'en';
 /** 행인 · 시민(회사원 · 학생 …)을 살펴볼 때의 한 줄 — 도시마다 차림이 다르다 */
@@ -26,7 +27,7 @@ export const NATIVE: Record<City, string[]> = {
   seoul: ['아 진짜 배고파', '오늘 회식 각이다', '막차 몇 시였지', '헐, 대박', '아이고 허리야', '커피 한 잔 해야겠다', '월요일 너무 싫다', '택시 왜 이렇게 안 잡혀', '오늘도 수고했다, 나', '아 맞다, 택배'],
   hk: ['好熱呀', '食咗飯未呀', '唔該借借', '今日好忙呀', '又落雨喇', '幾多錢呀？', '早晨', '搞掂未呀', '好攰呀', '飲茶先啦'],
   paris: ['Oh là là…', 'Encore une grève ?', 'Il fait beau aujourd’hui', 'Pardon, pardon', 'Bon, j’y vais', 'C’est pas possible…', 'Un petit café ?', 'Le métro est bondé', 'Bof.', 'Allez, courage'],
-  dubai: ['الجو حار وايد اليوم', 'شلونك؟', 'يلا نروح', 'إن شاء الله', 'ما عليه', 'زحمة وايد', 'وين السيارة؟', 'خلاص، يلا', 'الحمد لله', 'كم السعر؟'], // 230차 걸프 아랍어
+  dubai: ['الجو حار وايد اليوم', 'شلونك؟', 'يلا نروح', 'إن شاء الله', 'ما عليه', 'زحمة وايد', 'وين السيارة؟', 'خلاص، يلا', 'الحمد لله', 'كم السعر؟'], baba: BB_NATIVE, // 230차 걸프 아랍어
   nyc: ['Excuse me, coming through.', 'Is the train even running?', 'Rent is insane.', 'Nice day, huh?', 'Grab a slice?', 'Watch it, buddy.', 'Can’t find a cab anywhere.', 'This city never sleeps.', 'Ugh, Mondays.', 'Have a good one.'],
 };
 
@@ -133,7 +134,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
         rider: '배달 오토바이 뒤 상자에 얼음 봉지가 비친다. 헬멧 속이 사우나다.',
         vendor: '카락 차이를 나르는 쟁반. 작은 종이컵 열두 개가 한 번도 흔들리지 않는다.',
       },
-    },
+    }, baba: BB_STREET.ko,
   },
   th: {
     bkk: {
@@ -237,7 +238,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
         rider: 'กล่องท้ายมอเตอร์ไซค์ส่งของเห็นถุงน้ำแข็งอยู่ข้างใน ในหมวกกันน็อกเป็นซาวน่า',
         vendor: 'ถาดชาการัค แก้วกระดาษใบเล็กสิบสองใบไม่เคยกระเพื่อม',
       },
-    },
+    }, baba: BB_STREET.th,
   },
   en: {
     bkk: {
@@ -341,7 +342,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
         rider: 'A bag of ice shows through the box on the back of the delivery bike. Inside the helmet is a sauna.',
         vendor: 'A tray of karak chai. Twelve little paper cups and not one ever wobbles.',
       },
-    },
+    }, baba: BB_STREET.en,
   },
 };
 

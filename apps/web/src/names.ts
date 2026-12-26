@@ -119,7 +119,7 @@ export function interactive(b: Building) {
 }
 /** 간판·이름표에 쓰는 이름 (누를 수 없는 건물은 빈칸) */
 // 203차 hkstation: 홍콩 물가 컨테이너 바 (지어낸 이름)
-const LMK164: Record<string, Record<Lang, string>> = { hkstation: { ko: '시프런트 덱', th: 'ซีฟรอนต์ เด็ค', en: 'Seafront Deck' }, arc: { ko: '개선문', th: 'ประตูชัยฝรั่งเศส', en: 'Arc de Triomphe' }, grandpalais: { ko: '그랑 팔레', th: 'กรองด์ปาเล', en: 'Grand Palais' }, nywedge: { ko: '쐐기 빌딩', th: 'ตึกรูปลิ่ม', en: 'The Wedge Building' } }; // 195차 매디슨스퀘어 쐐기 빌딩 (실제 이름 대신)
+const LMK164: Record<string, Record<Lang, string>> = { bbcathedral: { ko: '세 강의 대성당', th: 'มหาวิหารสามสายน้ำ', en: 'Cathedral of the Three Rivers' }, hkstation: { ko: '시프런트 덱', th: 'ซีฟรอนต์ เด็ค', en: 'Seafront Deck' }, arc: { ko: '개선문', th: 'ประตูชัยฝรั่งเศส', en: 'Arc de Triomphe' }, grandpalais: { ko: '그랑 팔레', th: 'กรองด์ปาเล', en: 'Grand Palais' }, nywedge: { ko: '쐐기 빌딩', th: 'ตึกรูปลิ่ม', en: 'The Wedge Building' } }; // 195차 매디슨스퀘어 쐐기 빌딩 (실제 이름 대신)
 export function buildingName(b: Building, l: Lang): string {
   if (b.citytop) return X158[l].roofName[b.citytop]; // 158차 옥상 전망대
   const lm = (b as { lmk?: string }).lmk; // 164차 파리 명소 (택시 행선지)
@@ -203,6 +203,7 @@ export function designatePost(z: { id: string; city?: string; buildings: Buildin
   if (z.city === 'hk') nm = ['코즈웨이베이 우체국', 'ไปรษณีย์คอสเวย์เบย์', 'Causeway Bay Post Office']; // 113차 (방콕 이름이 붙지 않게)
   if (z.city === 'nyc') nm = ['유니언스퀘어 우체국', 'ไปรษณีย์ยูเนียนสแควร์', 'Union Square Post Office']; // 187차
   if (z.city === 'dubai') { if (z.id !== 'dubai-marina') return; nm = ['마리나 우체국', 'ไปรษณีย์มารีนา', 'Marina Post Office']; } // 230차 (마리나에 하나)
+  if (z.city === 'baba') nm = ['바바오요 우체국', 'ไปรษณีย์บาบาโฮโย', 'Babahoyo Post Office']; // 311차
   // 128차 맵 전수조사: 지도 자료의 우체국이 구역 끝(걸을 수 없는 띠)에 갇혀 둘레에 설 칸이 하나도 없으면 (선릉) — 그 건물의 우체국 표시는 지우고 가까운 건물로 옮긴다
   const reach = (x: B) => {
     for (let i = x.i0 - 1; i <= x.i0 + x.w; i++) if (walk(i, x.j0 - 1) || walk(i, x.j0 + x.d)) return true;
@@ -211,11 +212,11 @@ export function designatePost(z: { id: string; city?: string; buildings: Buildin
   };
   let moved = false;
   if (b && !reach(b)) { b.pois = (b.pois ?? []).filter((p) => p.t !== 'post_office'); if (b.cat === 'post') b.cat = 'generic'; b = undefined; moved = true; }
-  if (!b && (z.id === 'seoul-gangnam' || z.city === 'nyc' || z.city === 'dubai' || moved)) { // 187차 뉴욕: 지도 자료의 우체국은 구역 밖
+  if (!b && (z.id === 'seoul-gangnam' || z.city === 'nyc' || z.city === 'dubai' || z.city === 'baba' || moved)) { // 187차 뉴욕: 지도 자료의 우체국은 구역 밖
     const cands = bs.filter((x) => x.sign && ['generic', 'office', 'shop'].includes(x.cat) && x.w >= 4 && x.d >= 4 && x.w <= 12 && x.d <= 12 && !(x as { landmark?: unknown }).landmark && (!moved || reach(x)))
       .sort((a, c) => Math.hypot(a.i0 - z.door.i, a.j0 - z.door.j) - Math.hypot(c.i0 - z.door.i, c.j0 - z.door.j));
     b = moved ? cands[1] ?? cands[0] : cands[2] ?? cands[0];
-    if (!moved && z.city !== 'nyc' && z.city !== 'dubai') nm = ['강남 우체국', 'ไปรษณีย์คังนัม', 'Gangnam Post Office'];
+    if (!moved && z.city !== 'nyc' && z.city !== 'dubai' && z.city !== 'baba') nm = ['강남 우체국', 'ไปรษณีย์คังนัม', 'Gangnam Post Office'];
   }
   if (!b) return;
   b.cat = 'post';
@@ -246,6 +247,7 @@ const LAW: Record<string, [string, string, string]> = {
   'hk-causeway': ['코즈웨이베이 법률사무소', 'สำนักงานกฎหมายคอสเวย์เบย์', 'Causeway Bay Law Office'],
   'nyc-union': ['유니언스퀘어 법률사무소', 'สำนักงานกฎหมายยูเนียนสแควร์', 'Union Square Law Office'], // 187차
   'dubai-marina': ['마리나 법률사무소', 'สำนักงานกฎหมายมารีนา', 'Marina Law Office'], // 230차
+  'baba-centro': ['트레스 리오스 법률사무소', 'สำนักงานกฎหมายเตรส ริโอส', 'Tres Ríos Law Office'], // 311차
 };
 export function designateLaw(z: { id: string; buildings: Building[]; door: { i: number; j: number } }, walk: (i: number, j: number) => boolean) {
   const nm = LAW[z.id];
@@ -267,7 +269,7 @@ export function designateLaw(z: { id: string; buildings: Building[]; door: { i: 
  * 248차 경호 회사 테메나크(TEMENARK · 248차 이름은 테메나크): 도시마다 한 곳 — 법률사무소처럼 가게가 없는 알맞은 크기의 건물을 큰길 쪽에서 고른다.
  * 요원 계약(하루 단위 · 무기한)은 이 사무실의 접수 창구에서만. 이름은 지어낸 회사 (실제 경비 회사 이름은 쓰지 않는다)
  */
-const PGUARD = new Set(['bkk-asok', 'seoul-gangnam', 'hk-causeway', 'nyc-union', 'paris-champs', 'dubai-marina']);
+const PGUARD = new Set(['bkk-asok', 'seoul-gangnam', 'hk-causeway', 'nyc-union', 'paris-champs', 'dubai-marina', 'baba-centro']);
 export function designateGuardCo(z: { id: string; buildings: Building[]; door: { i: number; j: number } }, walk: (i: number, j: number) => boolean) {
   if (!PGUARD.has(z.id)) return;
   const bs = z.buildings as B[];
@@ -288,7 +290,7 @@ export function designateGuardCo(z: { id: string; buildings: Building[]; door: {
  * 158차 도시마다 하나의 옥상 전망대 (서울 강남 · 방콕 아속 · 홍콩 코즈웨이베이): 가게가 없는 넓은 건물 중 문 · 처음 서는 곳에서 가까운 것.
  * 고른 건물은 주변보다 우뚝하게 (서울 · 방콕 · 홍콩 모두 열아홉 층) — 높은 곳이어야 내려다볼 수 있고, 떨어질 수도 있다
  */
-const CITYTOP: Record<string, 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris' | 'dubai'> = { 'seoul-gangnam': 'seoul', 'bkk-asok': 'bkk', 'hk-causeway': 'hk', 'nyc-union': 'nyc', 'paris-champs': 'paris', 'dubai-marina': 'dubai' }; // 230차 두바이 마리나 스카이 라운지 // 188차 파리 지붕 테라스 // 187차 뉴욕 옥상 바
+const CITYTOP: Record<string, 'seoul' | 'bkk' | 'hk' | 'nyc' | 'paris' | 'dubai' | 'baba'> = { 'seoul-gangnam': 'seoul', 'bkk-asok': 'bkk', 'hk-causeway': 'hk', 'nyc-union': 'nyc', 'paris-champs': 'paris', 'dubai-marina': 'dubai', 'baba-centro': 'baba' }; // 230차 두바이 마리나 스카이 라운지 // 188차 파리 지붕 테라스 // 187차 뉴욕 옥상 바
 export function designateCityTop(z: { id: string; buildings: Building[]; door: { i: number; j: number }; spawn: { i: number; j: number } }, walk: (i: number, j: number) => boolean) {
   const c = CITYTOP[z.id];
   if (!c || z.buildings.some((x) => x.citytop)) return;
@@ -318,9 +320,10 @@ export function designateCityTop(z: { id: string; buildings: Building[]; door: {
   if (!pick) return;
   const b = pick.x;
   b.citytop = c;
-  if (b.cat === 'generic' || paris) b.cat = c === 'bkk' ? 'condo' : 'office';
+  if (b.cat === 'generic' || paris) b.cat = c === 'bkk' || c === 'baba' ? 'condo' : 'office';
   if (paris) { b.pois = []; b.h = Math.max(b.h, 16 + 15 * 7); } // 188차 파리: 오스만 지붕선(7층)을 넘지 않는다 — 탑으로 솟지 않게
   else if (c === 'dubai') b.h = Math.max(b.h, 16 + 15 * 47); // 230차 두바이: 마리나의 마천루들보다 한 뼘 높게 (마흔여덟 층)
+  else if (c === 'baba') b.h = Math.max(b.h, 16 + 15 * 9); // 311차 바바오요: 열 층이면 이 도시에서 가장 높다
   else b.h = Math.max(b.h, 16 + 15 * 19);
   b.sign = pick.s.side;
 }

@@ -635,7 +635,7 @@ function adminDrops() {
     type XC = { cashPerObol?: number; cashFeeRate?: number; cashFeeBase?: number; bahtPerObol?: number; obolFeeRate?: number; obolFeeBase?: number };
     type XW = Partial<Record<keyof typeof XCHW_DEFAULT, number>>;
     type CD = { rare?: number; rareBig?: number; weapon?: number; gun?: number; cashMul?: number; items?: Record<string, number> }; // 122차 현실 도시
-    let drops: { floors?: Record<string, FD>; cities?: Record<string, CD>; fbShard?: number; ujuFeather?: number } = {}, bank: { th?: number; kr?: number; fr?: number; us?: number; ae?: number; livret?: number; livretFrom?: string; month?: string; xch?: XC; xchW?: XW } = {};
+    let drops: { floors?: Record<string, FD>; cities?: Record<string, CD>; fbShard?: number; ujuFeather?: number } = {}, bank: { th?: number; kr?: number; fr?: number; us?: number; ec?: number; ae?: number; livret?: number; livretFrom?: string; month?: string; xch?: XC; xchW?: XW } = {};
     try { [drops, bank] = await Promise.all([get('drops'), get('bank')]); } catch { stat.textContent = '불러오지 못했습니다.'; return; }
     stat.remove();
     const readers: (() => void)[] = [];
@@ -658,7 +658,7 @@ function adminDrops() {
       all.onclick = () => { if (!confirm('현실 도시와 지옥 모든 층의 드랍 설정을 기본값으로 되돌릴까요? (저장을 눌러야 적용됩니다)')) return; for (const r of resets) r(); iFbReset(); dirty.textContent = '모든 드랍 설정을 기본값으로 바꿨습니다 — "드랍 저장"을 눌러야 적용됩니다'; };
       card.append(all); }
     card.append(h('h3', '', '현실 — 도시마다'));
-    for (const [ck, cname] of [['bkk', '방콕 (수쿰빗)'], ['seoul', '서울 (강남)'], ['hk', '홍콩 (코즈웨이베이)'], ['paris', '파리 (샹젤리제)'], ['nyc', '뉴욕 (유니언스퀘어)'], ['dubai', '두바이 (마리나)']] as const) { // 164차 파리도 도시 · 187차 뉴욕 · 230차 두바이
+    for (const [ck, cname] of [['bkk', '방콕 (수쿰빗)'], ['seoul', '서울 (강남)'], ['hk', '홍콩 (코즈웨이베이)'], ['paris', '파리 (샹젤리제)'], ['nyc', '뉴욕 (유니언스퀘어)'], ['dubai', '두바이 (마리나)'], ['baba', '바바오요 (구도심)']] as const) { // 164차 파리도 도시 · 187차 뉴욕 · 230차 두바이
       const cd: CD = drops.cities?.[ck] ?? {}, D = REAL_DROP_DEFAULT;
       const det = h('details', 'floor');
       det.append(h('summary', '', `현실 · ${cname}`));
@@ -817,10 +817,11 @@ function adminDrops() {
     const bg = h('div', 'drop-grid');
     const iTh = numIn(bank.th, String(BANK_DEFAULT.th), '0.05'), iKr = numIn(bank.kr, String(BANK_DEFAULT.kr), '0.05');
     const iFr = numIn(bank.fr, String(BANK_DEFAULT.fr), '0.05'), iUs = numIn(bank.us, String(BANK_DEFAULT.us), '0.05'); // 190차
+    const iEc = numIn(bank.ec, String(BANK_DEFAULT.ec), '0.05'); // 311차 에콰도르(바바오요)
     const iAe = numIn(bank.ae, String(BANK_DEFAULT.ae), '0.05'); // 230차 아랍에미리트(두바이)
     const iLv = numIn(bank.livret, String(LIVRET_SCHED.filter(([f]) => f <= new Date().toISOString().slice(0, 10)).pop()?.[1] ?? BANK_DEFAULT.livret), '0.05'); // 191차 리브레 A (2월 1일 · 8월 1일) · 192차 비워 두면 일정대로
     const iLvFrom = document.createElement('input'); iLvFrom.type = 'date'; iLvFrom.value = bank.livretFrom ?? ''; // 192차: 그 금리를 적용할 날 (비우면 저장한 날)
-    for (const [lab, el] of [['태국 연 금리 %', iTh], ['한국 연 금리 %', iKr], ['유로존(파리) 연 금리 %', iFr], ['미국(뉴욕) 연 금리 %', iUs], ['아랍에미리트(두바이) 연 금리 %', iAe], ['파리 리브레 A 연 금리 % (비과세 · 비우면 일정대로)', iLv], ['리브레 A 적용일', iLvFrom]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); bg.append(l); }
+    for (const [lab, el] of [['태국 연 금리 %', iTh], ['한국 연 금리 %', iKr], ['유로존(파리) 연 금리 %', iFr], ['미국(뉴욕) 연 금리 %', iUs], ['아랍에미리트(두바이) 연 금리 %', iAe], ['에콰도르(바바오요) 연 금리 %', iEc], ['파리 리브레 A 연 금리 % (비과세 · 비우면 일정대로)', iLv], ['리브레 A 적용일', iLvFrom]] as [string, HTMLElement][]) { const l = h('label', ''); l.append(h('span', '', lab), el); bg.append(l); }
     card.append(h('h4', '', `현실 은행 금리 (지금 적용: ${bank.month ?? '기본값'})`), bg);
     const saveB = h('button', 'primary', '금리 저장'); const st2 = h('span', 'muted', '');
     saveB.onclick = async () => {
@@ -830,6 +831,7 @@ function adminDrops() {
       if (iKr.value.trim() !== '') data.kr = Math.max(0, Number(iKr.value) || 0);
       if (iFr.value.trim() !== '') data.fr = Math.max(0, Number(iFr.value) || 0);
       if (iUs.value.trim() !== '') data.us = Math.max(0, Number(iUs.value) || 0);
+      if (iEc.value.trim() !== '') data.ec = Math.max(0, Number(iEc.value) || 0); // 311차
       if (iAe.value.trim() !== '') data.ae = Math.max(0, Number(iAe.value) || 0); // 230차
       if (iLv.value.trim() !== '') { data.livret = Math.max(0, Number(iLv.value) || 0); data.livretFrom = iLvFrom.value || `${month}-${String(d.getDate()).padStart(2, '0')}`; }
       if (bank.xch) data.xch = bank.xch; // 98차: 같은 'bank' 설정에 있는 환전 비율은 그대로 둔다
@@ -1033,12 +1035,12 @@ function adminNet() {
     // 166차 4-5a: 현실 거리의 적 — 서버가 움직임 · 170차: 도시마다 따로 켠다 (파리부터 시험)
     const stBox = h('div', 'srv-mobs');
     stBox.append(h('h4', '', '거리의 적 — 서버가 움직임 (도시별)'));
-    const CITY: [string, string][] = [['bkk', '방콕'], ['seoul', '서울'], ['hk', '홍콩'], ['paris', '파리'], ['nyc', '뉴욕'], ['dubai', '두바이']]; // 230차 두바이 (마리나 · JBR · 팜) // 195차 뉴욕 (유니언스퀘어 · 매디슨스퀘어)
+    const CITY: [string, string][] = [['bkk', '방콕'], ['seoul', '서울'], ['hk', '홍콩'], ['paris', '파리'], ['nyc', '뉴욕'], ['dubai', '두바이'], ['baba', '바바오요']]; // 311차 바바오요 · 230차 두바이 (마리나 · JBR · 팜) // 195차 뉴욕 (유니언스퀘어 · 매디슨스퀘어)
     const curSt = cur.srvmobs?.street;
     const stRow = h('div', 'st-cities');
     const stBoxes = CITY.map(([c, name]) => {
       const l = h('label', 'hg-on'); const i = h('input') as HTMLInputElement; i.type = 'checkbox'; i.value = c;
-      i.checked = curSt === true ? c !== 'nyc' && c !== 'dubai' : Array.isArray(curSt) && curSt.includes(c); // 195차: 예전 '모든 도시'(true)는 뉴욕 앞의 네 도시
+      i.checked = curSt === true ? c !== 'nyc' && c !== 'dubai' && c !== 'baba' : Array.isArray(curSt) && curSt.includes(c); // 195차: 예전 '모든 도시'(true)는 뉴욕 앞의 네 도시
       l.append(i, h('span', '', ` ${name}`)); stRow.append(l);
       return i;
     });

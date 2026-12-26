@@ -10,7 +10,7 @@
  */
 import type { Lang } from './i18n.ts';
 
-export type JusCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'dubai';
+export type JusCity = 'bkk' | 'seoul' | 'hk' | 'paris' | 'dubai'; // 311차 바바오요엔 거리의 영웅이 없다 (사용자 설정)
 /** 해외 배송 화물 — 무엇이 들었는지는 모른다. 겉모습 · 무게 · 소리 · 냄새만 (값이 조금씩 다르다) */
 export const BL_CARGO_MUL = [1, 0.92, 1.18, 1.3, 1.12, 1.08, 1.05, 1.1, 1.15] as const;
 /** 해외 배송을 받는 이: 거래처 가게(간판만 가게) · 길에 선 조직원 */
