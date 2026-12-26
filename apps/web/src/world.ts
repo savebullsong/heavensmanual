@@ -21948,6 +21948,16 @@ export class WorldScene {
     if (r.died) { this.awayFoe(r.cause); this.die('beaten'); }
     return r;
   }
+  /** 315차: 이미 죽은 몸을 그 자리에 눕힌다 (죽음의 셈 · 소리 없이) — 죽음 창을 다시 띄울 때 · 건물 안에서 죽어 문 앞으로 옮겨질 때 */
+  layDead(at?: { i: number; j: number }) {
+    const p = this.player;
+    if (at) { p.x = at.i + 0.5; p.y = at.j + 0.5; }
+    this.dead = true;
+    p.hp = 0; p.path = []; p.target = null; p.pend = null; p.act = { anim: 'fall', t: 99 };
+    this.stopWork();
+    for (const w of this.walkers) if (w.target === p) w.target = null;
+    this.hooks.hp(0, p.maxHp);
+  }
   /** 249차: 끊긴 동안 서버에서 쓰러진 몸 — 돌아와서 그 자리에서 쓰러진다 (지옥의 죽음 규칙 그대로: 노전 · 운 나쁜 장비 하나를 떨군다) */
   awayFall(cause?: { k: 'pk' | 'mob' | 'hz'; n?: string }, when?: number) {
     const p = this.player;

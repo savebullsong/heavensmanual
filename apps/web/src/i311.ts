@@ -157,10 +157,10 @@ const ko: BbStrings = {
     lines: ['저쪽이 산파블로, 이쪽이 카타라마. 합쳐지면 바바오요예요. 이름을 먼저 잃는 쪽이 어디인지는 아무도 안 물어요.', '난간이 낮아요. 1982년 기준이라서요. 그때 사람들은 키가 작았거나 겁이 없었겠죠.', '밤엔 불빛을 세어 보세요. 불 꺼진 집이 이사 간 집이에요. 돌아온 집은 아직 없고요.', '비가 오는 게 보이죠? 저 논 끝에 회색 커튼이요. 십오 분 뒤면 여기예요.', '오토바이 소리가 끊기면 난간에서 떨어지세요. 아래를 보는 사람은 아래에서도 보이거든요.'],
   },
   bank: {
-    name: '반코 라 코렌타다', natTax: '에콰도르 상속세', natNone: '에콰도르 상속세 면제($78,527 이하)', taxSender: '에콰도르 국세청',
+    name: '반코 라 코렌타다', natTax: '에콰도르 상속세', natNone: '에콰도르 상속세 면제(${ex} 이하)', taxSender: '에콰도르 국세청',
     int: '이자 원천징수세', inc: '소득세', hlt: '건강보험료', pen: '연금', ss: '사회보장 분담금', mpf: '퇴직적립금',
     teller: ['번호표 뽑으시고, 헬멧은 벗어 주세요. 규칙이에요.', '달러를 쓰니까 환전은 필요 없어요. 25년째 남의 돈으로 살죠.', '큰돈 찾으시면 문 앞까지는 저희가 봐 드려요. 문 앞까지만요.'],
-    heir: '에콰도르는 상속 재산 78,527달러까지 세금이 없고, 그 위로 5%에서 35%까지 올라갑니다.',
+    heir: '에콰도르는 상속 재산 {ex}달러까지 세금이 없고, 그 위로 5%에서 35%까지 올라갑니다.',
   },
   dama: {
     ask: '금 권총, 은 권총, 나 중에 무엇을 갖고 싶나요.', opts: ['금 권총', '은 권총', '당신'],
@@ -324,10 +324,10 @@ const en: BbStrings = {
     lines: ['That one is the San Pablo, this one the Catarama. Together they\'re the Babahoyo. Nobody asks which one lost its name first.', 'The railing is low. It meets the 1982 code. People were shorter then, or braver.', 'At night, count the lights. The dark houses are the ones who left. None have come back yet.', 'See the rain coming? That grey curtain past the paddies. It\'ll be here in fifteen minutes.', 'When the motorbikes go quiet, step back from the railing. Whoever looks down can be seen from below.'],
   },
   bank: {
-    name: 'Banco La Correntada', natTax: 'Ecuador inheritance tax', natNone: 'Ecuador inheritance tax exempt (up to $78,527)', taxSender: 'Ecuador Tax Service',
+    name: 'Banco La Correntada', natTax: 'Ecuador inheritance tax', natNone: 'Ecuador inheritance tax exempt (up to ${ex})', taxSender: 'Ecuador Tax Service',
     int: 'Withholding tax on interest', inc: 'Income tax', hlt: 'Health insurance premium', pen: 'Pension', ss: 'Social security contribution', mpf: 'Retirement savings',
     teller: ['Take a number and take off your helmet, please. House rules.', 'We use dollars, so there\'s nothing to exchange. Twenty-five years living on someone else\'s money.', 'For large withdrawals we watch over you as far as the door. Only as far as the door.'],
-    heir: 'Ecuador charges nothing on inheritances up to $78,527. Above that, the rate climbs from 5% to 35%.',
+    heir: 'Ecuador charges nothing on inheritances up to ${ex}. Above that, the rate climbs from 5% to 35%.',
   },
   dama: {
     ask: 'A golden pistol, a silver pistol, or me. Which would you like to have?', opts: ['The golden pistol', 'The silver pistol', 'You'],
@@ -491,10 +491,10 @@ const th: BbStrings = {
     lines: ['ฝั่งโน้นซานปาโบล ฝั่งนี้กาตารามา รวมกันแล้วเรียกบาบาโฮโย ไม่มีใครถามว่าสายไหนเสียชื่อก่อน', 'ราวกั้นเตี้ยนะ ทำตามมาตรฐานปี 1982 คนสมัยนั้นคงตัวเตี้ย หรือไม่ก็ใจกล้า', 'กลางคืนลองนับไฟดู บ้านที่มืดคือบ้านที่ย้ายออก ที่กลับมายังไม่มี', 'เห็นฝนไหม ม่านเทา ๆ ปลายนานั่น อีกสิบห้านาทีก็ถึงนี่', 'ถ้าเสียงมอเตอร์ไซค์เงียบ ให้ถอยจากราว คนที่มองลงไป คนข้างล่างก็มองเห็นเหมือนกัน'],
   },
   bank: {
-    name: 'บังโก ลา กอร์เรนตาดา', natTax: 'ภาษีมรดกเอกวาดอร์', natNone: 'ยกเว้นภาษีมรดกเอกวาดอร์ (ไม่เกิน $78,527)', taxSender: 'กรมสรรพากรเอกวาดอร์',
+    name: 'บังโก ลา กอร์เรนตาดา', natTax: 'ภาษีมรดกเอกวาดอร์', natNone: 'ยกเว้นภาษีมรดกเอกวาดอร์ (ไม่เกิน ${ex})', taxSender: 'กรมสรรพากรเอกวาดอร์',
     int: 'ภาษีหัก ณ ที่จ่ายของดอกเบี้ย', inc: 'ภาษีเงินได้', hlt: 'เบี้ยประกันสุขภาพ', pen: 'บำนาญ', ss: 'เงินสมทบประกันสังคม', mpf: 'เงินออมเกษียณ',
     teller: ['กดบัตรคิวแล้วถอดหมวกกันน็อกด้วยนะคะ เป็นกฎค่ะ', 'เราใช้ดอลลาร์ ไม่ต้องแลกเงินค่ะ ใช้เงินคนอื่นมายี่สิบห้าปีแล้ว', 'ถอนก้อนใหญ่เราดูแลให้ถึงหน้าประตูค่ะ แค่ถึงหน้าประตูนะคะ'],
-    heir: 'เอกวาดอร์ไม่เก็บภาษีมรดกจนถึง 78,527 ดอลลาร์ เกินกว่านั้นไต่จาก 5% ถึง 35%',
+    heir: 'เอกวาดอร์ไม่เก็บภาษีมรดกจนถึง {ex} ดอลลาร์ เกินกว่านั้นไต่จาก 5% ถึง 35%',
   },
   dama: {
     ask: 'ปืนทอง ปืนเงิน หรือฉัน คุณอยากได้อะไร', opts: ['ปืนทอง', 'ปืนเงิน', 'คุณ'],

@@ -211,6 +211,7 @@ import { playArcade } from './arcade.ts';
 import * as sfx from './sfx.ts';
 import { bgmMode, setBgmMode, setIndoor, bgmVolume, setBgmVolume, type BgmMode } from './bgm.ts';
 import * as bgm from './bgm.ts';
+import { ecEx, ecHourly, ecInherit, ecYear } from './ec315.ts'; // 315차
 import { floorTrack, makeMusicPicker, type MusicSpot } from './bgmtracks.ts'; // 313차
 import { startHymn, stopHymn } from './hymn.ts';
 import { glog, wearTick, glogPending, glogFlush, wearFlush } from './gearlog272.ts';
@@ -400,6 +401,7 @@ function setRealm(to: RealmName) {
   if (from === 'real' || from === 'heaven') w[from] = state.wallet ?? 0;
   if (to === 'real' || to === 'heaven') { state.wallet = w[to] ?? 0; delete w[to]; }
   state.realm = to;
+  delete state.dead315; // 315차: 저승에 닿았다 (또는 다시 태어났다)
 }
 /** 181차 지옥에 떨어진 횟수 (예전 저장은 지옥에 다녀왔으면 한 번으로 친다) */
 function hellTrips(): number { return state.hellTrip ?? (state.hell ? 1 : 0); }
@@ -1349,15 +1351,17 @@ async function boot() {
   state.seen = Date.now();
   if (awayDay) { state.comeback = (state.comeback ?? 0) + 1; save(state); comebackGreet = true; }
   if (awayDay && pos?.work && realm() === 'real' && !state.serve?.on) workAwaySettle(); // 238차: 하루 넘게 비워도 하던 일은 마저 하고 (쉬다가 두 시간 뒤 자리를 떴다)
-  if (ghosted) fallToGoat('returned');
+  const fell = (state.hp ?? 1) <= 0 && (r0 === 'real' || r0 === 'hell') && !!state.look && !state.dead315 && !state.fallen; // 315차: 쓰러지는 순간(죽음 창이 뜨기 전) 꺼졌다
+  if (r0 === 'real' && state.dead315) void reDeath(pos);
+  else if (ghosted) fallToGoat('returned');
   else if (awayDay && !noUjusae(state.region)) { enterShop(false); setTimeout(() => { if (scene === 'shop' && !busy && !dlg.isOpen) void talkToHwang(); }, 1200); } // 113차: 홍콩엔 우주새가 없다 — 하루 넘게 비워도 거리의 그 자리에서
-  else if (realm() === 'hell') { if (state.serve?.on) { serveAwaySettle(); if (state.serve) state.serve.on = false; save(state); } if (state.fallen) void wakeFallen(state.fallen); else enterHell(hellState().floor, 'resume'); } // 234차: 회당 봉사는 비운 사이만큼 셈하고 (지옥은 방 안으로 다시 들이지 않는다)
+  else if (realm() === 'hell') { if (state.serve?.on) { serveAwaySettle(); if (state.serve) state.serve.on = false; save(state); } if (state.fallen) void wakeFallen(state.fallen); else void enterHell(hellState().floor, 'resume').then(() => { if (fell) world?.awayFall(); }); } // 234차: 회당 봉사는 비운 사이만큼 셈하고 (지옥은 방 안으로 다시 들이지 않는다)
   else if (realm() === 'border') enterBorder('resume');
   else if (pos && (state.look || realm() !== 'real')) { // 228차 후속: 가게 안에서 일하다 껐으면 그사이도 일했다 — 다 채웠거나 지쳤으면 그 가게 안에서 꾸벅 졸며 쉬고 있다
     const wr = pos.work && realm() === 'real' ? (state.serve?.on ? serveAwaySettle() : workAwaySettle()) : null; // 234차 봉사도
     if (state.job?.away && !pos.work) { delete state.job.away; delete state.job.awaySec; }
     if (state.serve?.away && !pos.work) { delete state.serve.away; delete state.serve.awaySec; state.serve.on = false; }
-    if (wr && wr.r !== 'go') { resumeAt({ ...pos, work: undefined }); restWhenInside(); } else resumeAt(pos);
+    if (wr && wr.r !== 'go') { resumeAt({ ...pos, work: undefined }); restWhenInside(); } else void resumeAt(pos).then(() => { if (fell) world?.awayFall(); });
   }
   else if (realm() === 'ghost' || realm() === 'heaven') enterWorld(realm() === 'heaven' ? 'door' : undefined);
   else if ((firstTime && !state.openingSeen) || params.has('opening')) void runOpening(); // 62차: 처음 온 사람은 오프닝 (?opening 이면 언제든 다시)
@@ -1597,6 +1601,10 @@ async function boot() {
     camp: () => world?.campStart(0x6a5a8a, false) ?? null, camping: () => !!world?.camping, hurt: (k: 'heat' | 'cold') => world?.envHurt(5, k) ?? 0,
     doze: () => { const w = world as unknown as { idleT: number; dozeSat: boolean } | null; if (w) w.idleT = 400; },
     act: () => world?.activity() ?? null,
+  }, k315: { // 315차 시험용: 현실 죽음 창 · 에콰도르 값
+    miracle: () => { const f = deathMiracle; f?.(); return !!f; }, dead: () => state.dead315 ?? null,
+    ec: (ms: number) => ({ ...ecYear(ms), hourly: ecHourly(ms), inh100k: ecInherit(100_000, ms), inh1m: ecInherit(1_000_000, ms) }),
+    now: () => ({ rate: rateOf('baba'), int: TAX.baba.int, free: TAX.baba.exemptLocal, wage: babaWage(), txt: ecEx(X156b[lang()].natNone.baba), sev: [364, 365, 729, 730, 1095].map((d) => Math.round(sevPay('baba', 2 / USD_RATE, d, 999) * USD_RATE)) }),
   }, k313: { spot: () => musicSpot(), state: () => bgm.musicState(), mode: (m: BgmMode) => setBgmMode(m), shop: () => enterShop(true), duck: (on: boolean) => bgm.duckBgm(on) }, k312: { baht: (n: number) => usdToBaht(n), tile: (x: number, y: number) => { const z = world!.zone; return TYPES[z.tiles[Math.floor(y) * z.W + Math.floor(x)]]; } }, k308: { use: (k: string) => qUse(k), futZone: () => futureSpot(Q_FUT_ZONES), need: () => [bodyNeed(bodyLv()), soulExpToNext(soulRank())], lines: (k: string) => (qT() as unknown as Record<string, string[]>)[k], gearNow: () => { const w = world!; w.setGear(gear()); const n = (w as unknown as { atkNet(): number[] | undefined }).atkNet(); renderSoul(); const el = document.querySelector('.soul-panel .spd-row em'); const shown = parseFloat(el?.textContent ?? '0'); document.querySelector('.soul-panel')?.remove(); return { shown, fight: n ? Math.round((ATK_INTERVAL * 1000 / n[3]) * 1000) / 1000 : 0 }; }, dreamW: () => dreamW, post: (k: number) => openJobPost(k), posts: () => { const z = world?.zone; return z ? z.buildings.map((b, k) => { const p = jobTarget(k); return p ? [k, p.name('ko'), p.po.kind, p.po.role.name.ko, p.po.role.need ?? '', Math.round(p.po.lo), Math.round(p.po.hi)] : null; }).filter(Boolean) : []; }, isle: () => flyHome(), palace: () => { const w = world; if (!w) return; const k = w.zone.buildings.findIndex((b) => b.cat === 'palace'); const f = buildingFront(w.zone, w.zone.buildings[k]); if (f) adminTpEnter(f[0], f[1]); }, hen: () => qHenTap(), dream: () => qPill(), don: (n: number) => qDonated(n), tick: () => qTick(), pashar: () => talkToPashar(), dusk: () => duskTalk(), twins: () => qTwins(), zero: () => qZeroTalk(), page: () => recordPage(), phone: (w: PhoneWho) => phoneCallOut(w), staff: () => staffGuardTalk('test'), news: () => phoneNews(), spd: () => { const g = gear(); return { spd: g.spd, haste: g.haste, fHaste: g.fHaste }; }, turn: qtyTurn }, k307: { hands: (ms: number) => { handAt = Date.now() - ms; }, clog: () => openCombatLog(), deaths: () => (state.clog ?? []).filter((e) => e.k === 'death'), red: () => ({ red: redOf(), name: isRedName(), fill: myNameFill() }), deeds: (good: number, evil: number) => { state.deeds = { good, evil }; renderHud(); }
   }, k275: { // 275차 시험용: 휴대전화 메모
     meet: (slot: string, name: string) => memoMeet(slot, name), note: (id: string, title: string, body: string) => memoNote(id, title, body),
@@ -1636,11 +1644,20 @@ async function boot() {
 function snapPos() {
   if (realm() === 'border') { delete state.pos; return; }
   if (scene !== 'world' || !world || world.isDead) { if (scene === 'shop') { delete state.pos; delete state.fallen; } return; }
-  delete state.fallen; // 314차: 살아서 걷고 있다
+  if (state.fallen?.how === 'resume') delete state.fallen; // 314차: 살아서 걷고 있다
   const inside = world.zone.interior;
   const base = inside && street ? street : world;
   const p = inside ? { x: inside.from.out.i + 0.5, y: inside.from.out.j + 0.5 } : base.netPos();
   state.pos = { w: realm(), z: base.zone.id, i: Math.floor(p.x), j: Math.floor(p.y), f: inHell() ? hellState().floor : undefined, k: inside ? inside.from.b : undefined, work: inside ? world.isWorkingInside || undefined : undefined };
+}
+/** 315차: 현실의 죽음 창을 띄운 채 껐다 — 쓰러진 자리에 그대로 누워 창부터 다시 (돈 · 가방 · 기록은 죽을 때 이미 셈했다) */
+async function reDeath(pos: typeof state.pos | null) {
+  const dw = state.dead315!;
+  if (pos) await enterWorld([pos.i, pos.j], pos.z); else await enterWorld('door');
+  if (!world || state.dead315 !== dw) return;
+  world.layDead();
+  state.hp = 0; save(state); renderHud();
+  deathWindow(dw);
 }
 /** 적어 둔 자리로 돌아간다 */
 async function resumeAt(pos: NonNullable<typeof state.pos>) {
@@ -2102,7 +2119,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   setRealm('hell');
   if ((h.floor === 13 && f !== 13) || how === 'naveOut') stopHymn(how === 'naveOut' && insitorPassOk()); // 103차: 13층을 떠나면 찬송도 멎는다 · 145차 대회당을 나서도
   if (how !== 'nave') { naveOwner = ''; clearTimeout(naveOutT); }
-  h.floor = f;
+  h.floor = f; delete state.fallen; // 314차: 가라앉거나 씻긴 층에 닿았다
   rec217(f, how, wasHell217); // 217차 환생 돌파 · 지옥 정벌 기록 (285차: 영격 창에서는 걷었다 — 비석이 대신 센다)
   rec285(f, prevF285, how, wasHell217); // 285차 환생돌파비 · 지옥정벌비
   // 238차: '이번 주 얇은 가죽' 알림은 걷었다
@@ -9564,7 +9581,7 @@ async function rebornIntro() {
   if (!note) return;
   const cur = (n: number, c: BankCity) => cashText(n, c);
   const side = note.side ?? 'heaven', sender = side === 'hell' ? X.senderHell : X.senderHeaven, pct = note.free ? '0' : String(Math.round(REBIRTH_LEVY[side] * 100));
-  const body = [X.taxHead, ...note.rows.map((r) => (r.nat > 0 ? X.taxRow : X.taxRowNoNat).replace('{p}', pct).replace('{bank}', X.bankName[r.city]).replace('{gross}', cur(r.gross, r.city)).replace('{r}', cur(r.levy, r.city)).replace('{nat}', (r.nat > 0 ? X.natTax : X.natNone)[r.city]).replace('{t}', cur(r.nat, r.city)).replace('{net}', cur(r.net, r.city))), X.taxTail].join('\n');
+  const body = [X.taxHead, ...note.rows.map((r) => (r.nat > 0 ? X.taxRow : X.taxRowNoNat).replace('{p}', pct).replace('{bank}', X.bankName[r.city]).replace('{gross}', cur(r.gross, r.city)).replace('{r}', cur(r.levy, r.city)).replace('{nat}', ecEx((r.nat > 0 ? X.natTax : X.natNone)[r.city])).replace('{t}', cur(r.nat, r.city)).replace('{net}', cur(r.net, r.city))), X.taxTail].join('\n');
   setTimeout(() => { const ph = (state.phone ??= {}); (ph.texts ??= []).push({ from: sender, body, at: Date.now() }); save(state); toast(`📱 ${sender} · ${X.taxHead}`); renderHud(); }, 1800); // 문자는 휴대전화에 (알림은 첫 줄만)
 }
 /** 257차: 다음 생의 계획을 새 몸에 — 천국에서 빚은 몸(스탯 6 이상 · 타고난 체력 950 이상) · 처음 신앙 · 환생 쇼핑 (그 생 번호에 묶는다) */
@@ -10634,8 +10651,8 @@ const HK_WAGE = 43.1 / HKD_RATE / WAGE_PER_HOUR;
 const NYC_WAGE = 17 / USD_RATE / WAGE_PER_HOUR; // 187차 뉴욕시 최저임금 $17.00 (2026)
 /** 230차 두바이: 아랍에미리트는 외국인에게 최저임금이 없다 (2026년 1월부터 민간 부문 자국민만 월 AED 6,000) — 마리나 가게 · 식당의 처음 일자리 월 AED 2,500 언저리 ≈ 시급 AED 12 */
 const DUBAI_WAGE = 12 / AED_RATE / WAGE_PER_HOUR;
-const BABA_WAGE = 2 / USD_RATE / WAGE_PER_HOUR; // 311차 에콰도르 통합 기본임금 월 $482 (2026) ÷ 240시간 ≈ 시간당 $2.00
-const jobMul = (city?: string) => (city === 'baba' ? BABA_WAGE : city === 'paris' ? PARIS_WAGE : city === 'nyc' ? NYC_WAGE : city === 'dubai' ? DUBAI_WAGE : city === 'hk' ? HK_WAGE : city === 'seoul' ? SEOUL_WAGE : 1); // 164차 파리 · 홍콩도 서울 쪽이던 것 → 170차: 그 나라 최저임금
+const babaWage = () => ecHourly() / USD_RATE / WAGE_PER_HOUR; // 311차 에콰도르 통합 기본임금 ÷ 240시간 — 315차: 해마다 (2026년 월 $482 → 2027년 $500)
+const jobMul = (city?: string) => (city === 'baba' ? babaWage() : city === 'paris' ? PARIS_WAGE : city === 'nyc' ? NYC_WAGE : city === 'dubai' ? DUBAI_WAGE : city === 'hk' ? HK_WAGE : city === 'seoul' ? SEOUL_WAGE : 1); // 164차 파리 · 홍콩도 서울 쪽이던 것 → 170차: 그 나라 최저임금
 /** 지금 서 있는 거리 (건물 안이면 바깥 거리) */
 function outerZone(): Zone | null { return world?.zone.interior ? street?.zone ?? null : world?.zone ?? null; }
 function isMyJob(z: Zone, b: Building) {
@@ -16641,7 +16658,7 @@ async function miracleOn(c: CorpseRef | null) {
   toast(X.mirUsed.replace('{n}', String(r.miracle)), 'good');
 }
 /** 죽음 창을 넘겼다 (기적은 더 받지 않는다 · 묻던 것은 거절로) */
-function deathEnd(answer?: 'no') { delete state.fallen; deathMiracle = null; deathWinEl = null; rvInClose(answer); }
+function deathEnd(answer?: 'no') { if (state.fallen?.how === 'resume') delete state.fallen; deathMiracle = null; deathWinEl = null; rvInClose(answer); }
 // 사람끼리: A(쓰는 사람) ask → B(쓰러진 사람) yes/no → A가 장부에서 뗀 뒤 go (실패면 fail)
 let rvOut: { to: string; id: string; name: string; timer: number } | null = null;
 let rvIn: { from: string; id: string; name: string; el: HTMLElement; timer: number; waiting: boolean } | null = null;
@@ -18549,29 +18566,34 @@ function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'st
   if (state.crusade && inHell()) { void crusadeFall(); return; } // 45차: 정벌 중엔 한 번 쓰러지면 끝 — 노을과 천국으로
   if (cause === 'hell' || cause === 'suicide' || cause === 'oremet' || inHell()) { showHellDeath(cause === 'suicide' ? true : cause === 'oremet' ? 'oremet' : false, why); return; }
   if (cause === 'beaten') addRecord('d', 'r'); // 60차 3단계: 싸우다 죽은 기록 (이승)
-  const L = t();
+  const undo = fOnline() ? JSON.stringify({ bag: state.bag ?? {}, equip: state.equip ?? {}, vault: state.vault ?? null, wallet: state.wallet ?? 0, ammo: state.ammo ?? 0, arrows: state.arrows ?? 0, rifle: state.rifle ?? 0, quiver: state.quiver ?? null, estate: !!state.estateDue }) : ''; // 173차: 부활의 기적으로 일어서면 봉인 · 흩어진 돈을 되돌린다 (저승에 가지 않았다)
+  ecoLog('spend', 'death', Math.floor(state.wallet ?? 0));
+  state.estateDue = true; // 156차(3): 현실에서 죽었다 — 다시 태어날 때 은행 예금에서 윤회 상속세를 뗀다
+  // 들고 있던 돈은 길에 흩어지고, 가방은 우주새에 봉인된다 (다음 생에 되찾는다)
+  seal('real');
+  state.wallet = 0; // 169차: 죽음 창에서는 돈 · 봉인 이야기를 하지 않는다 (잃은 돈은 길에 흩어지고 가방은 우주새에 봉인되는 것은 그대로)
+  const inside = world?.zone.interior;
+  if (inside && street) state.pos = { w: 'real', z: street.zone.id, i: inside.from.out.i, j: inside.from.out.j };
+  dropInterior(); // 방에서 죽었으면 방은 버리고 거리로 돌아간다
+  if (inside) world?.layDead({ i: inside.from.out.i, j: inside.from.out.j }); // 315차: 문 앞 거리에 쓰러진 채로 (거리의 몸은 멀쩡히 서서 체력이 차오르고 있었다)
+  state.hp = 0;
+  state.dead315 = { cause, ...(why ? { why } : {}), ...(undo ? { undo } : {}) }; // 315차: 저승으로 건너가거나 누가 일으킬 때까지 — 껐다 켜도 이 창부터
+  save(state);
+  deathWindow(state.dead315);
+}
+/** 현실의 죽음 창 (315차: 죽음의 셈은 showDeath 에서 한 번만 — 껐다 켜면 창만 다시 띄운다) */
+function deathWindow(dw: NonNullable<typeof state.dead315>) {
+  const L = t(), { cause, undo } = dw, why = dw.why as DeathWhy | undefined;
   closeMenus();
   document.querySelector('.bag-panel')?.remove();
   document.querySelector('.store-panel')?.remove();
+  document.querySelector('.death')?.remove();
   const d = state.deeds ?? { good: 0, evil: 0 };
   const j = judgeMe(d);
-  const verdict = j.world === 'heaven' ? L.judgeHeaven : j.world === 'hell' ? L.judgeHell : L.judgeBorder; // 42차: 몇 층인지는 염소대왕이 말한다
   const el = document.createElement('div');
   el.className = 'death';
   // 169차: 짧게 — 죽음 사유 · 이번 생의 선업 · 악업(높은 쪽을 크게) · 어디로 가는지 · 사후세계로 가기 (돈 · 봉인 이야기는 다음 생에)
   el.innerHTML = `<div class="death-box"><h1></h1><div class="life-deeds"><div class="ld good"><b></b><span></span></div><div class="ld evil"><b></b><span></span></div></div><p class="verdict"></p><button class="primary"></button></div>`;
-  const undo = fOnline() ? JSON.stringify({ bag: state.bag ?? {}, equip: state.equip ?? {}, vault: state.vault ?? null, wallet: state.wallet ?? 0, ammo: state.ammo ?? 0, arrows: state.arrows ?? 0, rifle: state.rifle ?? 0, quiver: state.quiver ?? null, estate: !!state.estateDue }) : ''; // 173차: 부활의 기적으로 일어서면 봉인 · 흩어진 돈을 되돌린다 (저승에 가지 않았다)
-  const lost = Math.floor(state.wallet ?? 0), kept = Math.floor(bankTotal());
-  ecoLog('spend', 'death', lost);
-  state.estateDue = true; // 156차(3): 현실에서 죽었다 — 다시 태어날 때 은행 예금에서 윤회 상속세를 뗀다
-  // 들고 있던 돈은 길에 흩어지고, 가방은 우주새에 봉인된다 (다음 생에 되찾는다)
-  const sealed = seal('real');
-  state.wallet = 0;
-  const inside = world?.zone.interior;
-  const here = inside ? { x: inside.from.out.i + 0.5, y: inside.from.out.j + 0.5 } : world?.netPos();
-  dropInterior(); // 방에서 죽었으면 방은 버리고 거리로 돌아간다
-  save(state);
-  void kept; void sealed; // 169차: 죽음 창에서는 돈 · 봉인 이야기를 하지 않는다 (잃은 돈은 길에 흩어지고 가방은 우주새에 봉인되는 것은 그대로)
   const XD = X169d[lang()];
   el.querySelector('h1')!.textContent = why ? whyText(why) : cause === 'car' ? L.deathCar : cause === 'starve' ? L.deathStarve : cause === 'beaten' ? L.deathBeaten : L.deathTitle; // 죽음 사유
   if (why) el.classList.add('why');
@@ -18580,7 +18602,6 @@ function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'st
   le.querySelector('b')!.textContent = fmtKarma(d.evil); le.querySelector('span')!.textContent = XD.evil;
   if (d.good > d.evil) lg.classList.add('top'); else if (d.evil > d.good) le.classList.add('top'); // 선과 악 중 높은 쪽을 크게
   el.querySelector('.verdict')!.textContent = j.world === 'heaven' ? XD.toHeaven : j.world === 'hell' ? XD.toHell : XD.toBorder;
-  void verdict;
   const btn = el.querySelector('button')!;
   btn.textContent = XD.go; // 169차: 어느 쪽이든 '사후세계로 가기'
   if (j.world === 'hell') {
@@ -18603,7 +18624,6 @@ function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'st
       const pass = borderPassage(app);
       void pass.covered.then(async () => { world?.revive(bodyLook()); await enterBorder('zero', true); world?.wakeUp(2.4); void pass.done(); });
     };
-    void here;
   } else {
     // 3단계: 천국이 열렸다. 쌓은 선업은 환생할 때 영혼 경험치로 돌려받는다 (환생관에게)
     // 42차: 몸 위로 빛기둥, 넋이 떠오른다 → 천국의 문이 활짝 열리고 → 하얗게 바랜다(글 한 줄) → 황색날개가 곁에 와 있다
@@ -18636,6 +18656,7 @@ function showDeath(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'st
       state.bag = u.bag; state.equip = u.equip; if (u.vault) state.vault = u.vault; else delete state.vault;
       state.wallet = u.wallet; state.ammo = u.ammo; state.arrows = u.arrows; state.rifle = u.rifle; if (u.quiver) state.quiver = u.quiver; else delete state.quiver;
       if (u.estate) state.estateDue = true; else delete state.estateDue;
+      delete state.dead315;
       deathEnd();
       el.remove(); hud.hidden = false;
       wearRefresh(); world?.setGear(gear());
@@ -25559,7 +25580,7 @@ function settleBank(): string[] {
     if (paid > 0) {
       if (cg) ecoLog('spend', 'tax', cg);
       if (levy + nat) ecoLog('spend', 'estate', levy + nat);
-      const parts = [...(cg ? [X7.invCg.replace('{n}', cur(cg))] : []), ...(v.est ? [X7.invEst.replace('{p}', String(Math.round(REBIRTH_LEVY[v.est] * 100))).replace('{l}', cur(levy)).replace('{nat}', (nat > 0 ? X6.natTax : X6.natNone)[rg]).replace('{m}', nat > 0 ? cur(nat) : '')] : [])];
+      const parts = [...(cg ? [X7.invCg.replace('{n}', cur(cg))] : []), ...(v.est ? [X7.invEst.replace('{p}', String(Math.round(REBIRTH_LEVY[v.est] * 100))).replace('{l}', cur(levy)).replace('{nat}', ecEx((nat > 0 ? X6.natTax : X6.natNone)[rg])).replace('{m}', nat > 0 ? cur(nat) : '')] : [])];
       out.push(X7.invTaxLine.replace('{t}', cur(paid)).replace('{n}', cur(net)).replace('{list}', parts.join(' · ').replace(/\s+$/, '')));
       (state.taxLog ??= []).push({ ym: monthKey(), city: rg, total: paid, items: [...(cg ? [['cg', cg] as [string, number]] : []), ...(levy + nat ? [['est', levy + nat] as [string, number]] : [])], inv: 1 });
       if (state.taxLog.length > 36) state.taxLog = state.taxLog.slice(-36);

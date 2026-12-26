@@ -4,6 +4,7 @@
 //   천국에서 → 하계국(환생국과 함께, 5%) · 지옥에서 → 대외국(명부국과 함께, 10%)이 현실 재산을 정산한다
 import type { Lang } from './i18n.ts';
 import { X311 } from './i311.ts'; // 311차 바바오요
+import { ecInherit, ecYear } from './ec315.ts'; // 315차
 import { EUR_RATE, USD_RATE } from './items.ts';
 /** 190차: 은행이 있는 도시 (파리 · 뉴욕 추가) */
 type BC = 'seoul' | 'bkk' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba'; // 230차 두바이
@@ -346,11 +347,7 @@ function nyEstate(usd: number) {
 }
 export function nationalTax(city: BC, baht: number, wonRate: number): number {
   if (baht <= 0) return 0;
-  if (city === 'baba') { // 311차 에콰도르 상속세 (2026년 표 · 달러): $78,527까지 없음 → 5 · 10 · 15 · 20 · 25 · 30 · 35%
-    const T: [number, number, number][] = [[78_527, 0, 0.05], [157_053, 3_926, 0.1], [314_108, 19_632, 0.15], [471_193, 43_195, 0.2], [628_268, 74_609, 0.25], [785_321, 113_873, 0.3], [942_353, 160_983, 0.35]];
-    const usd = baht * USD_RATE; let tax = 0; for (const [from, base, r] of T) if (usd > from) tax = base + (usd - from) * r;
-    return tax / USD_RATE;
-  }
+  if (city === 'baba') return ecInherit(baht * USD_RATE) / USD_RATE; // 311차 에콰도르 상속세 — 315차: 해마다 바뀌는 표는 ec315.ts
   if (city === 'hk' || city === 'dubai') return 0; // 230차 아랍에미리트도 상속세가 없다
   if (city === 'bkk') return Math.max(0, baht - 100_000_000) * 0.1;
   if (city === 'paris') return (Math.max(0, baht * EUR_RATE - FR_ABATT) * 0.6) / EUR_RATE;
@@ -366,6 +363,7 @@ export const REBIRTH_LEVY = { heaven: 0.05, hell: 0.1 } as const;
 /** 156차(4) 매달 세금 (나라마다 · 통장 잔고에서 한 번에)
  *  이자 세금은 실제 세율: 한국 15.4%(소득세 14% + 지방소득세) · 태국 개인 15% 원천징수 · 홍콩 개인 이자 비과세
  *  · 190차 프랑스 단일세(PFU) 31.4%(2026년부터 — 소득세 12.8% + 사회보장세 18.6%)
+ *  · 315차 에콰도르 이자 원천징수 3% (2026년 3월 1일부터 2%에서 오름 · 180일 넘게 묶어 둔 예금만 면제)
  *  · 190차 미국은 원천징수 없이 종합과세 — 연방 22% 구간 + 뉴욕주 5.4%(2026년 0.1%p 인하) + 뉴욕시 3.876% ≈ 31%
  *  잔고에 붙는 매달 세금은 게임 값 — 실제 조세 부담(OECD 2025 세수/GDP: 프랑스 44.2% > 한국 > 미국 26.2% > 태국 > 홍콩)에 비례한다. 면제 한도 아래는 0 */
 export type TaxKey = 'int' | 'inc' | 'hlt' | 'pen' | 'ss' | 'mpf';
@@ -375,5 +373,5 @@ export const TAX: Record<BC, { int: number; exemptLocal: number; life: [TaxKey, 
   hk: { int: 0, exemptLocal: 5_000, life: [['inc', 0.0012], ['mpf', 0.0008]] },
   paris: { int: 0.314, exemptLocal: 550, life: [['inc', 0.0024], ['ss', 0.004], ['pen', 0.0015]] },
   nyc: { int: 0.31, exemptLocal: 650, life: [['inc', 0.003], ['ss', 0.0012], ['hlt', 0.0005]] },
-  dubai: { int: 0, exemptLocal: 10_000, life: [['hlt', 0.0004]] }, baba: { int: 0.02, exemptLocal: 482, life: [['inc', 0.0009], ['ss', 0.0025]] }, // 230차 아랍에미리트: 개인소득세 · 이자 세금 · 상속세 모두 없다 (연방 세수/GDP 1% 남짓 — 부가세 · 법인세뿐) — 건강보험료만 아주 조금 (AED 10,000 아래는 0)
+  dubai: { int: 0, exemptLocal: 10_000, life: [['hlt', 0.0004]] }, baba: { int: 0.03, get exemptLocal() { return ecYear().sbu; }, life: [['inc', 0.0009], ['ss', 0.0025]] }, // 230차 아랍에미리트: 개인소득세 · 이자 세금 · 상속세 모두 없다 (연방 세수/GDP 1% 남짓 — 부가세 · 법인세뿐) — 건강보험료만 아주 조금 (AED 10,000 아래는 0)
 };
