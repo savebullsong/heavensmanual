@@ -1,0 +1,275 @@
+{
+ "game": "Heaven's Manual",
+ "round": 316,
+ "made": "2026-12-26T14:59:19.853Z",
+ "counts": {
+  "added": 17,
+  "changed": 4,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i18n16.ts:more16.bareIntro[0]",
+   "kind": "changed",
+   "ko": "층주의 문은 열렸습니다. 남은 것은 당신의 얼굴입니다.",
+   "th": "ประตูของเจ้าชั้นเปิดแล้ว เหลือแต่ใบหน้าของคุณ",
+   "en": "The floor lord's gate is open. What remains is your face.",
+   "old": {
+    "ko": "이 위로는 얼굴 하나로만 지나갑니다.",
+    "th": "ข้างบนนี้ ผ่านได้ด้วยหน้าเดียวเท่านั้น",
+    "en": "Beyond this point you pass with one face only."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.bareIntro[1]",
+   "kind": "changed",
+   "ko": "이 위로는 얼굴 하나로만 지나갑니다. 한 번 보이면, 다시는 묻지 않습니다.",
+   "th": "ข้างบนนี้ ผ่านได้ด้วยหน้าเดียวเท่านั้น ให้เห็นหน้าสักครั้ง แล้วจะไม่ถามอีก",
+   "en": "Beyond this point you pass with one face only. Show it once, and I will never ask again.",
+   "old": {
+    "ko": "쓰고 온 것을 벗고, 당신이 누구인지 말하십시오.",
+    "th": "ถอดสิ่งที่สวมมา แล้วบอกมาว่าคุณเป็นใคร",
+    "en": "Take off what you came wearing, and tell me who you are."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.bareTake",
+   "kind": "added",
+   "ko": "{item}을(를) 벗는다",
+   "th": "ถอด{item}",
+   "en": "Take off {item}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.bareWear",
+   "kind": "added",
+   "ko": "{item}을(를) 다시 썼다",
+   "th": "สวม{item}กลับแล้ว",
+   "en": "You put {item} back on",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.bareLie",
+   "kind": "changed",
+   "ko": "벽의 가면들이 한꺼번에 웃음을 터뜨린다.",
+   "th": "หน้ากากบนผนังระเบิดเสียงหัวเราะพร้อมกัน",
+   "en": "Every mask on the wall bursts out laughing at once.",
+   "old": {
+    "ko": "벽의 가면들이 한꺼번에 웃음을 터뜨린다. 문이 닫힌다.",
+    "th": "หน้ากากบนผนังระเบิดเสียงหัวเราะพร้อมกัน ประตูปิดลง",
+    "en": "Every mask on the wall bursts out laughing at once. The door shuts."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.bareTruth[1]",
+   "kind": "changed",
+   "ko": "당신 손에 묻은 것은 그 말보다 짙습니다. 다시 말해 보십시오.",
+   "th": "สิ่งที่เปื้อนมือคุณเข้มกว่าคำพูดนั้น ลองตอบใหม่",
+   "en": "What's on your hands is darker than those words. Try again.",
+   "old": {
+    "ko": "당신 손에 묻은 것은 그 말보다 짙습니다. 다시 오십시오.",
+    "th": "สิ่งที่เปื้อนมือคุณเข้มกว่าคำพูดนั้น กลับมาใหม่",
+    "en": "What's on your hands is darker than those words. Come back."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.attack",
+   "kind": "added",
+   "ko": "뭐라는 거야? 짜증나게? 공격한다.",
+   "th": "พูดอะไรของแก น่ารำคาญ โจมตีเลย",
+   "en": "What are you on about? You're annoying me. I attack.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.answer",
+   "kind": "added",
+   "ko": "지금 그 얼굴이 제일 솔직하군요. 그럼 창으로 답하겠습니다.",
+   "th": "หน้าตอนนี้แหละจริงใจที่สุด งั้นขอตอบด้วยหอก",
+   "en": "That is the most honest face you have shown. Then I will answer with a spear.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.rule",
+   "kind": "added",
+   "ko": "문지기 둘을 모두 쓰러뜨리면 올라간다. 지면 {t}까지 적으로 남는다.",
+   "th": "ล้มผู้เฝ้าประตูทั้งสองคน แล้วจะขึ้นไปได้ ถ้าแพ้ พวกเขาจะเป็นศัตรูจนถึง {t}",
+   "en": "Bring down both gatekeepers and you go up. Lose, and they stay hostile until {t}.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.foe",
+   "kind": "added",
+   "ko": "문지기들이 창을 거두지 않는다. 둘 다 쓰러뜨려야 지나간다. ({t}까지)",
+   "th": "ผู้เฝ้าประตูไม่ยอมลดหอก ต้องล้มทั้งสองคนถึงจะผ่านได้ (จนถึง {t})",
+   "en": "The gatekeepers will not lower their spears. Bring down both to pass. (until {t})",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.win",
+   "kind": "added",
+   "ko": "문지기 둘이 쓰러졌다. 길이 비었다.",
+   "th": "ผู้เฝ้าประตูทั้งสองล้มแล้ว ทางโล่ง",
+   "en": "Both gatekeepers are down. The way is clear.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.calm",
+   "kind": "added",
+   "ko": "새 층주가 섰다. 문지기들이 창을 거두었다.",
+   "th": "เจ้าชั้นคนใหม่มาแล้ว ผู้เฝ้าประตูลดหอกลง",
+   "en": "A new floor lord stands. The gatekeepers lower their spears.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.start[0]",
+   "kind": "added",
+   "ko": "그 말, 창끝에 대고 다시 해 봐라.",
+   "th": "พูดคำนั้นอีกทีสิ ต่อหน้าปลายหอกนี่",
+   "en": "Say that again, to the tip of this spear.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.start[1]",
+   "kind": "added",
+   "ko": "얼굴은 봤다. 이제 등을 볼 차례다.",
+   "th": "หน้าเห็นแล้ว ต่อไปจะได้เห็นหลัง",
+   "en": "I've seen your face. Now I'll see your back.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.start[2]",
+   "kind": "added",
+   "ko": "우린 둘이다. 억울해하지 마라.",
+   "th": "เรามีสองคน อย่ามาบ่นว่าไม่ยุติธรรม",
+   "en": "There are two of us. Don't call it unfair.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.start[3]",
+   "kind": "added",
+   "ko": "짜증은 우리도 난다. 하루 종일 서 있거든.",
+   "th": "พวกเราก็รำคาญเหมือนกัน ยืนมาทั้งวันแล้ว",
+   "en": "We're annoyed too. We've been standing here all day.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.see[0]",
+   "kind": "added",
+   "ko": "아까 그 얼굴이다.",
+   "th": "หน้าเมื่อกี้นี่",
+   "en": "That's the face from before.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.see[1]",
+   "kind": "added",
+   "ko": "또 왔군. 끈기 하나는 맨얼굴이야.",
+   "th": "มาอีกแล้ว เรื่องความอึดนี่ไม่ต้องใส่หน้ากากเลย",
+   "en": "Back again. Your stubbornness wears no mask.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.see[2]",
+   "kind": "added",
+   "ko": "짜증난다던 그자다!",
+   "th": "คนที่บอกว่ารำคาญไง!",
+   "en": "It's the one who got annoyed!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.see[3]",
+   "kind": "added",
+   "ko": "창 내려놓을 틈을 안 주네.",
+   "th": "ไม่ให้วางหอกพักเลยนะ",
+   "en": "Not even time to put the spear down.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i316.ts:X316.see[4]",
+   "kind": "added",
+   "ko": "오늘은 못 올라간다.",
+   "th": "วันนี้ขึ้นไม่ได้",
+   "en": "You're not going up today.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

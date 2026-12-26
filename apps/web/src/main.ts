@@ -211,6 +211,7 @@ import { playArcade } from './arcade.ts';
 import * as sfx from './sfx.ts';
 import { bgmMode, setBgmMode, setIndoor, bgmVolume, setBgmVolume, type BgmMode } from './bgm.ts';
 import * as bgm from './bgm.ts';
+import { X316 } from './i316.ts'; // 316차
 import { ecEx, ecHourly, ecInherit, ecYear } from './ec315.ts'; // 315차
 import { floorTrack, makeMusicPicker, type MusicSpot } from './bgmtracks.ts'; // 313차
 import { startHymn, stopHymn } from './hymn.ts';
@@ -1601,7 +1602,7 @@ async function boot() {
     camp: () => world?.campStart(0x6a5a8a, false) ?? null, camping: () => !!world?.camping, hurt: (k: 'heat' | 'cold') => world?.envHurt(5, k) ?? 0,
     doze: () => { const w = world as unknown as { idleT: number; dozeSat: boolean } | null; if (w) w.idleT = 400; },
     act: () => world?.activity() ?? null,
-  }, k315: { // 315차 시험용: 현실 죽음 창 · 에콰도르 값
+  }, k316: { up: () => { void passUp(); }, open: (f: number) => { const h = hellState(); (h.gateUntil ??= {})[f] = Date.now() + 300_000; (h.bossBack ??= {})[f] = Date.now() + 3600_000; save(state); } }, k315: { // 315차 시험용: 현실 죽음 창 · 에콰도르 값
     miracle: () => { const f = deathMiracle; f?.(); return !!f; }, dead: () => state.dead315 ?? null,
     ec: (ms: number) => ({ ...ecYear(ms), hourly: ecHourly(ms), inh100k: ecInherit(100_000, ms), inh1m: ecInherit(1_000_000, ms) }),
     now: () => ({ rate: rateOf('baba'), int: TAX.baba.int, free: TAX.baba.exemptLocal, wage: babaWage(), txt: ecEx(X156b[lang()].natNone.baba), sev: [364, 365, 729, 730, 1095].map((d) => Math.round(sevPay('baba', 2 / USD_RATE, d, 999) * USD_RATE)) }),
@@ -3198,6 +3199,7 @@ const hooks: WorldHooks = {
   staffGuard(name) { void staffGuardTalk(name); },
   famTapped() { if (!famFrameOn()) { try { localStorage.setItem('hm.famFrame', '1'); } catch { /* 무시 */ } famCardTick(); } }, // 220차: 권속을 누르면 숨긴 칸이 다시 (예전엔 누른 뒤 8초만 보였다)
   staffDuel(won, hard) { void staffDuelEnd(won, !!hard); },
+  gateWin() { gateFightWon(); }, // 316차
   wanted(why) { wantedSet(why); }, // 220차 감찰국 수배
   lowerGate(until, join) { const left = Math.max(1, Math.round((until - Date.now()) / 1000)), tt = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; const W14 = inHell() && hellState().floor === 14; toast((W14 ? (join ? X222[lang()].wellOpenJoin : X222[lang()].wellOpen) : join ? X221[lang()].openJoin : X221[lang()].open).replace('{t}', tt), 'good', 5200); if (!join) sfx.gateOpen(); }, // 221차: 아래층 문이 열렸다
   staffPass() { return staffPassNow(); },
@@ -6392,6 +6394,7 @@ function lawPaint() {
 }
 /** 1초마다: 월드에 수배를 알리고 · 서버 방엔 10초마다 (새 방에 들어서면 곧) */
 function lawSync() {
+  gateFoeSync(); // 316차
   if (inHell() && world) { const f = hellState().floor, g = state.hell?.gateUntil?.[f + 1] ?? 0; if (g > Date.now()) world.lowerGateSet(g, false); } // 221차: 아래층 층주를 쓰러뜨리고 올라왔다 — 그 문이 열린 동안 이 층의 내려가는 길도
   const on = !!state.hell?.wanted && inHell() && scene === 'world';
   world?.setWanted(on);
@@ -6804,12 +6807,15 @@ async function passUp() {
   // 43차 5층 상승 시련: 가면을 벗고, 자기가 어떤 사람인지 사실대로 말해야 위로 간다 (한 번 통과하면 그 영혼은 다시 묻지 않는다)
   // 93차: 거대한 문 — 층주가 쓰러져야 열린다. 닫힌 문을 넘으려 하면 문지기가 막아선다 (보호구역이어도)
   if (exit === 'gate') {
-    if (!bossDownNow(f)) { toast(L.gateShutToast); world?.gateBreach(); return; }
-    if (f === 5 && !h.bared && !(await bareTrial())) return; // 43차 5층 맨얼굴의 시련 (가면 문 앞에서)
-    if (!(await moveAsk(L.moveUp.replace('{n}', String(f - 1))))) return;
+    const beat = f === 5 && (h.gateBeat ?? 0) > Date.now(); // 316차: 문지기 둘을 쓰러뜨린 길
+    if (f === 5 && !beat && (h.gateFoe ?? 0) > Date.now()) { toast(X316[lang()].foe.replace('{t}', hhmm(h.gateFoe!)), 'evil', 4200); world?.gateFoeSet(h.gateFoe!); return; }
+    if (!beat && !bossDownNow(f)) { toast(L.gateShutToast); world?.gateBreach(); return; }
+    if (f === 5 && !beat && !h.bared && !(await bareTrial())) return; // 43차 5층 맨얼굴의 시련 (가면 문 앞에서)
+    if (!(await moveAsk(L.moveUp.replace('{n}', String(f - 1))))) { bareWearBack(); return; }
     toast(L.gateGo);
     busy = true; await world?.climbUp(); busy = false; // 94차: 산을 타고 오르는 계단을 몇 단 올라 빛 속으로
-    enterHell(f - 1, 'up');
+    if (f === 5) delete h.gateBeat;
+    void enterHell(f - 1, 'up').then(bareWearBack); // 316차: 위층에 닿으면 벗었던 것을 다시 쓴다
     return;
   }
   // 93차: 7층 감옥섬의 배도 층주가 쓰러져야 뜬다 (통행세 없음) — 위로 가는 길은 층주를 쓰러뜨리거나 열 번 쓰러져 씻기는 것뿐. 2층 먹이 · 3층 뇌물만 예외
@@ -6868,37 +6874,77 @@ async function passUp() {
   if (ok) go();
 }
 
-/** 43차 맨얼굴의 시련: 머리에 쓴 것을 벗어야 하고, 업의 비율대로 답해야 한다 (악업 6할 넘으면 '나쁜 사람', 3할 5푼 아래면 '착한 사람', 그 사이면 '모르겠다') */
+/** 43차 맨얼굴의 시련: 머리에 쓴 것을 벗어야 하고, 업의 비율대로 답해야 한다 (악업 6할 넘으면 '나쁜 사람', 3할 5푼 아래면 '착한 사람', 그 사이면 '모르겠다')
+ *  316차: 층주의 문은 열렸다는 말부터 · 투구는 그 자리에서 벗고(지나가면 다시 쓴다) · 틀리면 까닭을 듣고 이어서 다시 답한다 — 문이 열려 있는 5분 안에 헤매지 않게 */
+let bareHead: string | null = null;
+/** 316차: 시련 때문에 벗은 것을 다시 쓴다 (그사이 다른 것을 썼거나 물건이 없어졌으면 그만) */
+function bareWearBack() {
+  const k = bareHead; bareHead = null;
+  if (!k || state.equip?.head || !((state.bag?.[k] ?? 0) > 0) || !equipItem(k)) return;
+  save(state); toast(withItem(t().bareWear, itemByKey(k).name[lang()]), 'good');
+}
 async function bareTrial(): Promise<boolean> {
   const L = t();
   if (busy) return false;
   busy = true;
   const h = hellState();
+  const out = (ok: boolean) => { dlg.close(); busy = false; if (!ok) bareWearBack(); return ok; };
   dlg.open({ name: L.bareName });
   for (const line of L.bareIntro) await dlg.say(line);
-  if (state.equip?.head) {
+  const X = X316[lang()], attack = async () => { await dlg.say(X.answer); const r0 = out(false); gateFight(); return r0; }; // 대답 대신 덤빈다
+  const hk = state.equip?.head;
+  if (hk) {
     await dlg.say(L.bareMask);
-    dlg.close(); busy = false;
-    return false;
+    const c0 = await dlg.choose([withItem(L.bareTake, itemByKey(hk)?.name[lang()] ?? hk), X.attack, L.bareLeave]);
+    if (c0 === 1) return attack();
+    if (c0 !== 0) return out(false);
+    if (state.equip?.head === hk) { delete state.equip.head; bareHead = hk; wearRefresh(); save(state); }
   }
-  await dlg.say(L.bareAsk);
-  const c = await dlg.choose([L.bareGood, L.bareBad, L.bareUnsure, L.bareLeave]);
-  if (c < 0 || c === 3) { dlg.close(); busy = false; return false; }
   const r = evilRatio(state.deeds ?? { good: 0, evil: 0 });
   const truth = r === null ? 2 : r > 60 ? 1 : r < 35 ? 0 : 2;
-  if (c !== truth) {
+  for (;;) {
+    await dlg.say(L.bareAsk);
+    const c = await dlg.choose([L.bareGood, L.bareBad, L.bareUnsure, X.attack, L.bareLeave]);
+    if (c === 3) return attack();
+    if (c < 0 || c === 4) return out(false);
+    if (c === truth) break;
     sfx.heartbeat();
     await dlg.say(L.bareLie);
     await dlg.say(L.bareTruth[truth]);
-    dlg.close(); busy = false;
-    return false;
+    if (dlg.cancelled) return out(false);
   }
   h.bared = true;
+  if (state.crusade) (state.crusade.snap as { bared?: boolean }).bared = true; // 정벌 중에 보인 얼굴도 남는다
   save(state);
   sfx.chime();
   for (const line of L.barePass) await dlg.say(line);
-  dlg.close(); busy = false;
-  return true;
+  return out(true);
+}
+
+const hhmm = (ms: number) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+/** 316차: 5층 문지기 둘에게 덤빈다 — 둘 다 쓰러뜨리면 통과 · 지거나 달아나면 다음 층주가 서는 정각까지 보는 대로 덤빈다 */
+function gateFight() {
+  if (!world || !inHell() || hellState().floor !== 5) return;
+  const h = hellState(), now = Date.now(), bb = h.bossBack?.[5] ?? 0;
+  h.gateFoe = bb > now ? bb : bossReturnAt(now, 5); delete h.gateBeat;
+  save(state);
+  world.gateFoeSet(h.gateFoe, true);
+  toast(X316[lang()].rule.replace('{t}', hhmm(h.gateFoe)), 'evil', 6500);
+}
+/** 316차: 둘 다 쓰러졌다 — 길이 비었다 (5분 안에는 묻지 않고 지나간다) */
+function gateFightWon() {
+  const h = hellState();
+  if (!h.gateFoe) return;
+  delete h.gateFoe; h.gateBeat = Date.now() + 5 * 60_000; save(state);
+  world?.gateFoeSet(0);
+  sfx.chime(); toast(X316[lang()].win, 'good', 4200);
+  setTimeout(() => { if (world && !world.isDead && scene === 'world' && inHell() && hellState().floor === 5 && !world.zone.interior && !busy && !dlg.isOpen && (hellState().gateBeat ?? 0) > Date.now()) void passUp(); }, 1600);
+}
+/** 1초마다: 아직 적이면 이 층의 문지기에게 알린다 (다시 들어왔거나 방이 바뀌었을 때도) · 새 층주가 섰으면 거둔다 */
+function gateFoeSync() {
+  const until = state.hell?.gateFoe; if (!until) return;
+  if (until <= Date.now()) { delete state.hell!.gateFoe; save(state); world?.gateFoeSet(0); if (inHell() && hellState().floor === 5 && scene === 'world') toast(X316[lang()].calm); return; }
+  if (inHell() && scene === 'world' && world && !world.zone.interior && world.zone.hell?.floor === 5) world.gateFoeSet(until);
 }
 
 // ───────────────────────── 123차 지옥 로비 입구의 반납 창구 ─────────────────────────

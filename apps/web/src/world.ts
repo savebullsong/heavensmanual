@@ -1,5 +1,6 @@
 // 현실 세계 장면 (PixiJS): 실제 지도, 화면 근처만 불러오기, 클릭 이동, 행인·불량배, 차량, 방콕 실시간 낮밤
 // 1단계-B: 대상 메뉴(말 걸기·살펴보기·공격·강제 공격), 싸움과 체력, 쓰러짐과 돈 줍기, 가게 노동, 차 사고
+import { X316 } from './i316.ts'; // 316차
 import { Hound } from './hound.ts';
 import { podCanvas, cubeCanvas } from './ufogfx.ts';
 import { packFor, PACK_FOOT } from './maskgear.ts';
@@ -725,7 +726,7 @@ interface Walker {
   staffGuard?: boolean; // 93차: 아래층 계단 대기소 경비병 (직원 전용 통로)
   /** 220차: 도우러 온 다른 층의 층주(그 층 — 이 층의 층주로 치지 않는다) · 군단병 · 층주가 근무 중일 때 붙은 직원의 한 대 폭 · 덧붙은 둘째 직원 */
   /** 228차 천궁대: 양궁장의 마귀 · 훈련하는 궁수 천사 (k 번째 · 다음에 쏠 때) */ magwi?: boolean; skyArcher?: { k: number; t: number };
-  helperOf?: number; legion?: boolean; /** 228차 해방 결사 단속에 나온 감찰국 직원 (잡으면 수배를 피한다) */ insp?: boolean; hardDmg?: [number, number]; staffExtra?: boolean;
+  helperOf?: number; legion?: boolean; /** 228차 해방 결사 단속에 나온 감찰국 직원 (잡으면 수배를 피한다) */ insp?: boolean; hardDmg?: [number, number]; staffExtra?: boolean; /** 316차: 나와 끝까지 싸우는 문지기 (봐주지 않는다) */ gateHard?: boolean;
   /** 220차: 지금 폭약에 맞는 중 (이 한 대로 쓰러지면 전리품도 함께 터진다 — 이 기기의 악마) */
   boomHit?: boolean;
   /** 221차: 남이 덮고 쉬는 담요 더미 (그 사람이 알린 cp) */
@@ -1375,6 +1376,8 @@ export interface WorldHooks {
   gateOpen?(): boolean;
   /** 93차: 내려가려고 경비병과 붙은 싸움이 끝났다 (이겼나) */
   staffDuel?(won: boolean, hard?: boolean): void;
+  /** 316차: 덤빈 문지기 둘이 모두 쓰러졌다 */
+  gateWin?(): void;
   /** 220차 밀수품: 수배됐다(왜) · 수배 중인가 · 소란도 · 곁의 파티원 아이디 · 폭발로 전리품이 탔다 */
   wanted?(why: string): void;
   /** 221차: 아래층 문이 열렸다 (이 층의 내려가는 길 — 그 문이 닫히는 때) · 직원 문을 눌렀다 (치운 뒤면 main이 내려보낸다 → true) */
@@ -9267,6 +9270,7 @@ export class WorldScene {
     if (this.srvFrom(host) && ev.e === 'om') { this.srvOremet(ev); return; } // 307차 오르멧
     if (this.srvFrom(host) && ev.e === 'sg') { if (ev.to === this.myNetId && this.zone.hell && !this.dead) { const X = X307[lang()], l = ev.k === 'lull' ? X.lull : ev.b ? X.big : X.come; this.hooks.notice(l[Math.floor(Math.random() * l.length)]); if (ev.k !== 'lull') sfx.thud(this.spotOf(this.player)); } return; } // 307차 떼 · 이상한 고요
     if (this.srvFrom(host) && ev.e === 'cg') { if (ev.to === this.myNetId) this.hooks.notice(X228[lang()].raidGone); return; } // 228차: 감찰국 단속반이 모두 쓰러졌다 (보고 없음)
+    if (this.srvFrom(host) && ev.e === 'gfw') { if (this.player.target?.gdef) this.player.target = null; this.hooks.gateWin?.(); return; } // 316차 덤빈 문지기 둘이 모두 쓰러졌다
     if (this.srvFrom(host) && ev.e === 'wtd') { if (ev.to === this.myNetId && this.zone.hell) this.hooks.wanted?.(String(ev.why ?? 'guard').slice(0, 8)); return; } // 220차 감찰국 수배
     if (this.srvFrom(host) && ev.e === 'bml') { const x = Number(ev.x) / 100, y = Number(ev.y) / 100; if (Number.isFinite(x) && Number.isFinite(y) && Math.hypot(this.player.x - x, this.player.y - y) < 16) { this.burst(x, y, 0x8a7a6a, 18); this.float({ x, y } as Walker, X220[lang()].boomLoot, '#d8b894'); } return; } // 220차 폭발한 전리품
     if (this.srvFrom(host) && (ev.e === 'gs' || ev.e === 'gw' || ev.e === 'mask' || ev.e === 'mpull' || ev.e === 'jw' || ev.e === 'jdn' || ev.e === 'tqs' || ev.e === 'sgw' || ev.e === 'insd' || ev.e === 'insu')) { this.srvBossEv(m, ev); return; }
@@ -19144,6 +19148,44 @@ export class WorldScene {
       if (w.gdef) { w.maxHp = w.gdef.hp; w.hp = Math.min(w.hp > 0 ? w.hp : w.maxHp, w.maxHp); }
     }
   }
+  // ───────── 316차 5층 문지기 둘에게 덤볐다 ─────────
+  // 서버 몹 방: 서버가 굴린다 ('sv' gfo — 남은 ms · st = 막 덤볐다). 서버가 없는 방: 이 기기가 같은 규칙으로.
+  // 층주의 절반 세기씩 둘 · 보호구역에서도 · 봐주지 않는다 (쓰러지면 죽는다) · 문에서 멀어지면 자리로 돌아가지만 다시 보이면 또 덤빈다
+  private gateFoeUntil = 0; private gateFoeSent = -99; private gateIdle = 0; private gateFresh = 0;
+  gateFoeSet(until: number, start = false) {
+    const ch = until !== this.gateFoeUntil;
+    this.gateFoeUntil = until; if (start) this.gateFresh = this.time + 6;
+    if (!this.srvMobs) return;
+    if (!ch && !start && this.time - this.gateFoeSent < 5) return;
+    this.gateFoeSent = this.time;
+    this.mobOut?.srv?.('sv', { a: 'gfo', ms: Math.max(0, until - Date.now()), ...(start ? { st: 1 } : {}) });
+  }
+  /** 위층 문 앞의 문지기 둘 (내 기기의 것) */
+  private gatePair() { return this.walkers.filter((w) => w.gdef && !w.staffGuard && !w.mirror && w.reinf === undefined && !w.tempUntil && !w.insp && (w.post ?? 0) >= 2 && Math.hypot(w.x - (this.zone.hell?.up.i ?? 0), w.y - (this.zone.hell?.up.j ?? 0)) < 26); }
+  private gateTick(dt: number) {
+    const h = this.zone.hell; if (!h || this.srvMobs || this.zone.interior) return;
+    const on = this.gateFoeUntil > Date.now(), p = this.player;
+    if (!on && !this.gateIdle) return;
+    const gs = this.gatePair(), md = MONSTERS[floorDef(h.floor).boss as string], f = h.floor;
+    if (on && !this.dead && gs.length && Math.hypot(p.x - h.up.i, p.y - h.up.j) < (gs.some((g) => g.gateHard) ? 20 : 14)) {
+      this.gateIdle = 0.001;
+      for (const g of gs) {
+        if (g.down > 0) { if (!g.gateHard) g.down = Math.min(g.down, 0.5); continue; } // 넘어져 있던 문지기도 털고 일어난다
+        if (!g.gateHard) {
+          const k = BOSS_HIT * (1 + 0.15 * (f - 1)) * floorCurve(f).dmg * 0.5;
+          g.gateHard = true; g.hardDmg = [md.dmg[0] * k, md.dmg[1] * k]; g.maxHp = g.hp = Math.max(g.gdef!.hp, Math.round(md.hp * floorCurve(f).hp * 0.5)); g.speed = g.gdef!.speed * 1.8;
+          const pool = this.time < this.gateFresh ? X316[lang()].start : X316[lang()].see; this.bubble(g, pool[Math.floor(Math.random() * pool.length)]);
+        }
+        g.warnT = 0; g.warnGate = true; if (g.target !== p) { g.target = p; g.repathT = 0; }
+      }
+      this.guardHostAt = this.time;
+      return;
+    }
+    this.gateIdle += dt;
+    if (this.gateIdle < 4) return;
+    this.gateIdle = 0;
+    for (const g of gs) { if (!g.gateHard && g.down < 1000) continue; g.gateHard = false; g.hardDmg = undefined; g.warnGate = false; g.target = null; g.path = []; g.maxHp = g.gdef!.hp; g.hp = g.maxHp; g.speed = g.gdef!.speed; if (g.down > 1000) g.down = 3; }
+  }
   /** 닫힌 문으로 층주를 지나쳐 가려 했다 — 문지기들이 막아선다 (보호구역이어도) */
   gateBreach() {
     const h = this.zone.hell, p = this.player; if (!h) return;
@@ -20390,6 +20432,13 @@ export class WorldScene {
       this.bubble(w, line);
       return;
     }
+    if (k === 'x316') { // 316차 덤빈 문지기
+      if (!w || w.sprite.destroyed || w.down > 0) return;
+      const pool = ev.s === 'start' ? X316[lang()].start : X316[lang()].see, line = pool[Math.floor(Math.random() * pool.length)];
+      if (!w.cs || !w.sprite.visible) { w.pendSay = { text: line, until: this.time + 2.5 }; return; }
+      this.bubble(w, line);
+      return;
+    }
     if (k === 'x220') { // 220차 밀수품 단속: 층주의 지원 요청 · 도우러 온 층주 · 군단병 · 경비병 · 검문조 · 층주 근무 중의 직원
       if (!w || w.sprite.destroyed) return;
       const s = String(ev.s ?? ''), X = X220[lang()], f = Math.max(1, Math.min(15, Math.round(Number(ev.f) || this.zone.hell?.floor || 1)));
@@ -20606,6 +20655,7 @@ export class WorldScene {
         old.gang = d.g; old.weak = d.wk; old.tour = d.t; old.civ = d.c && d.c in CIV ? d.c : undefined; old.fb = d.fb; old.size = d.s; old.maxHp = d.hp; old.monster = !!d.mo;
         old.mdef = d.m ? MONSTERS[d.m] : undefined;
         if (srv && (old.judge || old.insitor)) old.untilHit = !!d.uh; // 2-2b: 서버의 법관이 거니는지 · 덤비는지 · 인시토르가 아직 내려다보는지
+        if (srv && old.gdef && !old.staffGuard) { const gf = !!(d as { gf?: number }).gf; if (gf || old.gateHard) { old.gateHard = gf; old.target = gf && !this.dead ? this.player : null; } } // 316차: 덤빈 문지기는 내 적
         if (srv && old.staffGuard) { old.duel = !!d.du; old.target = old.duel && !this.dead ? this.player : null; } // 붙는 동안은 내 적 (칠 수 있게)
         continue;
       }
@@ -20615,6 +20665,7 @@ export class WorldScene {
       if (srv) { w.srv = true; w.elite = !!(d as { el?: number }).el; if ((d as { ld?: number }).ld) w.leader = true; if (w.judge) { w.untilHit = !!(d as { uh?: number }).uh; w.judgeArea = this.judgeCourt() ?? undefined; } } // 4-2: 우두머리면 발밑 고리 // 144차: 사나움은 서버가 정한 대로 (나온 자리 기준 — 지금 자리로 다시 셈하면 어긋난다)
       if (srv && md && (d.w ?? null) !== (w.weapon ?? null)) this.dress(w, d.l, d.w ?? null, d.ar ?? []); // 서버가 준 무기 (고문 악마의 몽둥이 · 무형귀의 몸)
       if (srv && d.ins && md) this.insitorBody(w, !!d.uh); // 나만의 인시토르
+      if (srv && (d as { gf?: number }).gf) { w.gateHard = true; w.target = this.dead ? null : this.player; } // 316차
       if (srv && d.sg) { w.staffGuard = true; w.title = this.sgTitle(); w.duel = !!d.du; if (w.duel) w.target = this.player; } // 나만의 직원 문 경비병
       this.walkers.push(w);
       this.mirrors.set(d.i, w);
@@ -20697,10 +20748,11 @@ export class WorldScene {
     if ((this.netRole !== 'guest' && !this.srvFrom(host ?? '')) || this.hooks.shielded?.()) return; // 71차: 로고 동안 무적 · 144차: 서버 몹은 역할과 상관없이
     const p = this.player;
     const [k0, flag] = kind.split(':');
-    if (this.dead || (flag !== 'g' && this.safeAt(p.x, p.y))) return; // 134차: 경비병은 마을 안에서도 제압한다 (내 기기의 경비병처럼)
+    if (this.dead || (flag !== 'g' && flag !== 'k' && this.safeAt(p.x, p.y))) return; /* 316차 'k' = 덤빈 문지기 (보호구역에서도 · 봐주지 않는다) */ // 134차: 경비병은 마을 안에서도 제압한다 (내 기기의 경비병처럼)
     const k = (['fist', 'blunt', 'blade', 'gun'].includes(k0) ? k0 : 'fist') as sfx.HitKind;
     const m = this.mirrors.get(id);
     dmg = this.drIn(dmg, false, m ? this.elOf(m) : k === 'gun' ? 'gun' : 'phys'); // 217차 영격의 피해 감소 · 장비 · 254차 피해의 갈래 (불길을 뿜는 악마는 불 · 천사는 빛)
+    if (m?.gdef) m.gateHard = flag === 'k'; // 316차
     if (m) m.hitMeT = this.time; // 145차: 나를 친 서버 경비병 · 영혼 · 몹은 잠시 적으로 (칼 표시 · 대상 · 자동 반격)
     if (m && m.down <= 0) { this.hit(m, p, dmg, crit, k); return; }
     if (flag === 'g') dmg = Math.min(dmg, Math.max(0, p.hp - 1)); // 134차: 경비병은 죽이지 않는다 (거울이 없어도)
@@ -25157,7 +25209,7 @@ export class WorldScene {
     if (from.isPlayer && from !== to && this.gear.weapon) this.hooks.wear('weapon');
     if (to.isPlayer && from !== to && dmg > 0) this.hooks.wear('armor');
     // 경비병을 치면 그 경비병이 바로 · 114차: 다른 영혼을 먼저 치면 (마을 밖이어도) 그걸 본 경비병만 나선다 — 맞받아치는 것(나를 먼저 친 이 · 붉은 표시)은 싸움을 건 게 아니다
-    if (this.zone.hell && to.gdef && !to.insp && (from.isPlayer || (from.kind === 'remote' && this.netRole === 'host'))) this.guardAlarm(to, 20, from); // 134차: 손님이 친 것도 방장 기기의 경비병이 본다
+    if (this.zone.hell && to.gdef && !to.insp && !to.gateHard && (from.isPlayer || (from.kind === 'remote' && this.netRole === 'host'))) this.guardAlarm(to, 20, from); // 134차: 손님이 친 것도 방장 기기의 경비병이 본다
     else if (from.isPlayer && this.zone.hell && to.kind === 'remote' && !to.rpos?.c && !this.recentAttacker(to.rid) && !this.hooks.bondMate?.(to.rid ?? '')) this.guardAlarm(null, GUARD_SIGHT); // 225차: 결속끼리 치는 것은 경비병이 보지 않는다
     if (from.isPlayer && this.zone.hell && !this.zone.interior && !to.mdef && !to.gdef && !to.fb && !to.provoked && (to.kind === 'vendor' || to.kind === 'soul' || to.kind === 'fighter' || to.kind === 'passer' || NAMED_PK.has(to.kind)) && this.nearRest(to.x, to.y, 6)) this.villageCrime(); // 80차 · 81차: 이름 있는 이를 쳐도
     if (kind) { // 91차: 남의 싸움(경비병 · 싸우는 영혼 · 다른 사람)은 작게 · 멀면 안 들린다 · 치명타의 울림은 내 싸움에서만 (싸우지 않는데 '쩡' 하고 울리던 것)
@@ -25230,7 +25282,7 @@ export class WorldScene {
     }
     if (from.gdef) {
       this.guardSpecial(from, to);
-      if (to.isPlayer) dmg = Math.min(dmg, Math.max(0, to.hp - 1)); // 경비병은 죽이지 않는다: 체력 1까지 제압
+      if (to.isPlayer && !from.gateHard) dmg = Math.min(dmg, Math.max(0, to.hp - 1)); // 경비병은 죽이지 않는다: 체력 1까지 제압 (316차: 덤빈 문지기만 빼고)
     }
     if (from.hguard && to.isPlayer) dmg = Math.min(dmg, Math.max(0, to.hp - 1)); // 81차: 치안 천사도 죽이지 않는다 — 체력 1까지 제압해 데려간다
     if (from.isPlayer && !to.pkHurt && (NAMED_PK.has(to.kind) || to.kind === 'clerk')) { to.pkHurt = true; const want = to.kind === 'clerk' ? 30000 : 800; /* 126차: 점원 체력도 정해진 값 (예전엔 내 초당 피해의 150배) */ if (to.maxHp > 5000 || to.maxHp < want) to.maxHp = to.hp = want; } // 81차: 이름 있는 이 · 점원 — 처음 맞을 때 체력을 맞춘다
@@ -25265,7 +25317,7 @@ export class WorldScene {
       if (this.joyHp > 0 && left > 0) { const a = Math.min(this.joyHp, left); this.joyHp -= a; to.hp += a; left -= a; this.hooks.joy?.(this.joyHp); } // 139차: 그다음 천국 음식의 임시 체력
       this.hooks.hp(Math.max(0, to.hp), to.maxHp);
       if (dmg > 0 && from !== to) this.hooks.bodyHit?.(this.hitSort(from), dmg, to.maxHp); // 216차 부상 · 열병
-      if (from.gdef && to.hp <= 1) { this.evict(from); return; }
+      if (from.gdef && !from.gateHard && to.hp <= 1) { this.evict(from); return; }
       if (from.hguard && to.hp <= 1) { this.heavenSubdue(from); return; }
       if (to.hp <= 0 && this.zone.hell && this.hooks.lastBreath?.()) { to.hp = 1; this.hooks.hp(1, to.maxHp); this.burst(to.x, to.y, 0xffd88a, 10); } // 217차 위조 '마지막 숨' (지옥에서)
       if (to.hp <= 0) { this.die('beaten'); return; }
@@ -25483,6 +25535,13 @@ export class WorldScene {
     // 경비병: 쓰러뜨려도 보상·카르마·영격 없음. 잠시 뒤 자리로 돌아온다
     if (w.q308 === 'bcob' || w.q308 === 'bjefe' || w.q308 === 'bcarp') { this.bbDown(w); return; } // 312차 할 일 15 · 16
     if (w.q308 === 'chase') { w.duel = false; w.target = null; w.down = 9999; w.act = { anim: 'fall', t: 0 }; if (this.player.target === w) this.player.target = null; this.hooks.q308Ev?.('chaseWin'); return; } // 308차
+    if (w.gdef && w.gateHard && !w.mirror) { // 316차: 둘 다 쓰러뜨려야 이긴다
+      w.target = null; w.down = 9999; w.warnT = 0;
+      const gs = this.gatePair();
+      if (gs.some((o) => o !== w && o.gateHard && o.down <= 0)) return;
+      for (const o of gs) { o.gateHard = false; o.hardDmg = undefined; o.down = 40; }
+      this.hooks.gateWin?.(); return;
+    }
     if (w.gdef && w.duel && w.hardDmg) { // 220차: 둘 다 넘어져야 이긴다
       w.duel = false; w.target = null; w.down = 6;
       if (this.walkers.some((o) => o !== w && o.staffGuard && o.hardDmg && o.duel && o.down <= 0 && !o.mirror)) { w.down = 9999; return; }
@@ -28810,6 +28869,7 @@ export class WorldScene {
     this.updateDollEyes(dt); // 43차
     this.updateArea(dt); // 44차
     this.lawTick(dt); // 220차 밀수품 단속 · 소란도
+    this.gateTick(dt); // 316차 덤빈 문지기
     if (this.zone.hell) this.updateHell60(dt); // 60차 칠흑 · 반딧불이 · 길들인 짐승 · 볼프람
     if (this.zone.hell?.nave) this.watchNave(); // 145차 찬송의 대회당 안쪽 (13층 들판의 계단 앞 일은 대회당으로 옮겼다)
     if (this.sgDuelSrv && (this.dead || this.player.hp <= Math.max(1, this.player.maxHp * 0.05))) { // 서버의 직원 문 경비병에게 졌다 (내 체력은 내가 안다)

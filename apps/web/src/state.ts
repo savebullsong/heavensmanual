@@ -332,6 +332,8 @@ export interface Save {
     deepest?: number;
     /** 43차: 5층 인형술사 마리를 만났다 */
     mariMet?: boolean;
+    /** 316차 5층 문지기에게 덤볐다 — 이때(다음 층주가 서는 정각)까지 적 · 둘 다 쓰러뜨렸으면 이때까지 그냥 지나간다 */
+    gateFoe?: number; gateBeat?: number;
     /** 43차: 5층 상승 시련(맨얼굴)을 통과했다 */
     bared?: boolean;
     /** 45차: 층마다 쓰러진 횟수 (열 번이면 악업이 씻겨 위층에서 깨어난다) */
