@@ -27,10 +27,35 @@ export function captureText(g: CanvasRenderingContext2D): TextOps {
   g.fillText = rec('f');
   g.strokeText = rec('s');
   // 다 그린 뒤엔 붓을 되돌린다 (같은 캔버스에 나중에 쓰는 이 — 눈 · 지옥 흔적 등 — 의 글씨가 사라지지 않게)
-  ops.release = () => { delete (g as unknown as Record<string, unknown>).fillText; delete (g as unknown as Record<string, unknown>).strokeText; };
+  ops.release = () => { if (import.meta.env.DEV && (globalThis as { __signs?: unknown[] }).__signs) auditText(g, ops); delete (g as unknown as Record<string, unknown>).fillText; delete (g as unknown as Record<string, unknown>).strokeText; };
   return ops;
 }
 
+/**
+ * 318차 봇의 간판 검사 (개발판에서만 · __signs 배열이 있을 때): 글씨를 받아 둔 순간엔 그림에 글씨가 없다 — 글씨가 놓일 자리의 바탕을 읽어
+ * 글씨 양 끝의 바탕이 가운데 바탕(간판 판)과 다르면 '판 밖으로 나간 글씨'로 적는다. out: 양 끝 가운데 판을 벗어난 쪽 · clip: 그림 밖으로 잘린 쪽
+ */
+function auditText(g: CanvasRenderingContext2D, ops: TextOp[]) {
+  const list = (globalThis as { __signs?: unknown[] }).__signs!, cw = g.canvas.width, ch = g.canvas.height;
+  scratch ??= document.createElement('canvas').getContext('2d')!;
+  let px: Uint8ClampedArray | null = null;
+  for (const o of ops) {
+    if (o.op !== 'f' || o.s.trim().length < 2) continue;
+    scratch.font = o.font; scratch.textAlign = o.align; scratch.textBaseline = o.base;
+    const t = scratch.measureText(o.s), sq = o.mw !== undefined && t.width > o.mw ? o.mw / Math.max(1, t.width) : 1;
+    const l = o.x - t.actualBoundingBoxLeft * sq, r = o.x + t.actualBoundingBoxRight * sq, y = o.y + (t.actualBoundingBoxDescent - t.actualBoundingBoxAscent) / 2, w = r - l;
+    if (w < 6) continue;
+    px ??= g.getImageData(0, 0, cw, ch).data;
+    const at = (x: number): [number, number, number, number] | null => { const X = Math.round(o.m.a * x + o.m.c * y + o.m.e), Y = Math.round(o.m.b * x + o.m.d * y + o.m.f); if (X < 0 || Y < 0 || X >= cw || Y >= ch) return null; const k = (Y * cw + X) * 4; return [px![k], px![k + 1], px![k + 2], px![k + 3]]; };
+    const mid = [0.35, 0.45, 0.5, 0.55, 0.65].map((q) => at(l + w * q)).filter((c): c is [number, number, number, number] => !!c && c[3] > 40);
+    if (mid.length < 3) continue; // 바탕 없는 글씨 (벽에 바로 쓴 것 · 네온)
+    const med = [0, 1, 2].map((n) => mid.map((c) => c[n]).sort((a, b) => a - b)[mid.length >> 1]);
+    const far = (c: [number, number, number, number] | null) => !c || c[3] < 40 || Math.hypot(c[0] - med[0], c[1] - med[1], c[2] - med[2]) > 70;
+    if (mid.filter((c) => far(c)).length > 1) continue; // 무늬 있는 바탕은 판정하지 않는다
+    const outL = far(at(l + 0.5)), outR = far(at(r - 0.5)), clip = !at(l) || !at(r);
+    if (outL || outR) list.push({ s: o.s, out: `${outL ? 'L' : ''}${outR ? 'R' : ''}`, clip, w: Math.round(w), at: [Math.round(o.m.a * (l + r) / 2 + o.m.c * y + o.m.e), Math.round(o.m.b * (l + r) / 2 + o.m.d * y + o.m.f)] });
+  }
+}
 let scratch: CanvasRenderingContext2D | null = null;
 /** 글씨들이 1배 그림에서 차지하는 네모 (그림자 · 테두리 몫까지) */
 function boundsOf(ops: TextOp[]): [number, number, number, number] | null {

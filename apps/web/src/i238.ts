@@ -76,7 +76,7 @@ const KO: T238 = {
   atoneAskUp: '{n}층으로 올라가기 위해 필요한 죽음', atoneAskLobby: '지옥 로비로 나가려면',
   atoneDeathsSin: '그리고 자네의 악업이 무거워서, 그 {x}배를 치러야 하네. 악업이 백을 넘을 때마다 한 몫씩 늘어나지.',
   prayBtnHell: '누군가에게 기도한다',
-  faithHead: { church: '담임 목사', churchFr: '주임 신부', temple: '주지 스님', mosque: '이맘', gurdwara: '그란티' },
+  faithHead: { church: '담임 목사', churchFr: '주임 신부', temple: '총무 스님', mosque: '이맘', gurdwara: '그란티' },
   faithHi: {
     church: ['평안을 빕니다. 이 문은 누구에게나 열려 있습니다.', '무거운 짐을 지셨군요. 잠시 내려놓고 가십시오.', '오늘 이곳에 오신 것도 은혜입니다. 무엇을 도와드릴까요?', '주의 평화가 당신과 함께하기를.', '기도는 말이 서툴러도 됩니다. 마음이 먼저 닿으니까요.'],
     temple: ['어서 오십시오. 마음을 쉬어 가십시오.', '성불하십시오. 오늘은 무엇을 내려놓으러 오셨습니까.', '향 하나에도 공덕이 쌓입니다. 천천히 하십시오.', '지나간 일은 지나갔습니다. 지금 여기만 보십시오.', '나무아미타불. 먼 길 오셨습니다.'],
@@ -167,7 +167,7 @@ const TH: T238 = {
   atoneAskUp: 'จำนวนครั้งที่ต้องตายเพื่อขึ้นไปชั้น {n}', atoneAskLobby: 'ถ้าจะออกไปล็อบบี้นรก',
   atoneDeathsSin: 'และเพราะความชั่วของเจ้าหนัก ต้องจ่าย {x} เท่า ทุกครั้งที่ความชั่วเกินร้อยจะเพิ่มอีกหนึ่งส่วน',
   prayBtnHell: 'สวดภาวนาให้ใครสักคน',
-  faithHead: { church: 'ศิษยาภิบาล', churchFr: 'บาทหลวงประจำโบสถ์', temple: 'เจ้าอาวาส', mosque: 'อิหม่าม', gurdwara: 'กรันถี' },
+  faithHead: { church: 'ศิษยาภิบาล', churchFr: 'บาทหลวงประจำโบสถ์', temple: 'พระเลขานุการวัด', mosque: 'อิหม่าม', gurdwara: 'กรันถี' },
   faithHi: {
     church: ['ขอสันติสุขจงมีแก่ท่าน ประตูนี้เปิดสำหรับทุกคน', 'ท่านแบกภาระหนักมา วางลงสักครู่เถิด', 'การที่ท่านมาที่นี่ได้ในวันนี้ก็เป็นพระพรแล้ว มีสิ่งใดให้ช่วยบ้างหรือไม่', 'ขอสันติสุขของพระเจ้าอยู่กับท่าน', 'อธิษฐานไม่เก่งก็ไม่เป็นไร เพราะใจก็ไปถึงก่อนคำพูดเสมอ'],
     temple: ['เจริญพร เชิญพักใจก่อน', 'ขอให้โยมบรรลุธรรม วันนี้ตั้งใจมาปล่อยวางสิ่งใดหรือ', 'ธูปดอกเดียวก็เป็นบุญ ค่อย ๆ ทำ', 'สิ่งที่ผ่านไปแล้วก็ให้ผ่านไป ขอให้ตั้งใจอยู่กับปัจจุบันตรงนี้เถิด', 'นโม อมิตาภพุทธ โยมเดินทางมาไกลทีเดียว'],
@@ -258,7 +258,7 @@ const EN: T238 = {
   atoneAskUp: 'Deaths needed to go up to floor {n}', atoneAskLobby: 'To reach the hell lobby',
   atoneDeathsSin: 'Your Evil weighs heavily on you, so you owe {x} times the usual price. Each time your Evil passes another hundred, the price goes up by one more share.',
   prayBtnHell: 'Pray for someone',
-  faithHead: { church: 'Pastor', churchFr: 'Parish priest', temple: 'Abbot', mosque: 'Imam', gurdwara: 'Granthi' },
+  faithHead: { church: 'Pastor', churchFr: 'Parish priest', temple: 'Senior Monk', mosque: 'Imam', gurdwara: 'Granthi' },
   faithHi: {
     church: ['Peace be with you. This door is open to everyone.', 'You carry a heavy load. Set it down for a while.', 'Coming here today is grace too. How can I help?', 'May the peace of the Lord be with you.', 'A prayer needn’t be eloquent. The heart arrives first.'],
     temple: ['Welcome. Let your mind rest here.', 'What have you come to set down today?', 'Even one stick of incense makes merit. Take your time.', 'What’s past is past. Focus on the here and now.', 'Namo Amitabha. You have come a long way.'],

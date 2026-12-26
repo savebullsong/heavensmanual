@@ -1,5 +1,6 @@
 // Heaven's Manual — 1단계: 우주새 상점(첫 장면, 무작위 처음 모습) → "나는 누구였지" → 이번 생의 모습 → 수쿰빗 거리
 // 1단계-B: 대상 메뉴와 싸움, 체력·위험 상태·차 사고, 돈 줍기와 노동, 가방(먹기·장착), 죽음과 심판, 다시 우주새에서 눈뜨기
+import { X318 } from './i318.ts';
 import { savePng, recordGif, saveBlob, stamp } from './capture.ts'; // 151차
 import { X151 } from './i151.ts';
 import { X163 } from './i163.ts';
@@ -113,7 +114,7 @@ import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide, adsRefresh, adNextIn } f
 import { startGameCfg, bankRates, livretRateAt, livretNext, dropCfg, xchCfg, xchW, hungerCfg } from './gamecfg.ts';
 import { preloadPortrait, portraitUrl, type PortraitSlot, fullOf } from './portraits.ts';
 import { loadingShow, loadingProgress, loadingHide, loadingDrop, preloadLoadingArt, loadingOpen, loadingHiddenAt, loadingStrictWhen, loadingWarmWith } from './loading.ts';
-import { TYPES, sukhumvitTestZone, decodeZone, walkable, tileAt, buildingFront, randomWalkTileNear, MAFIA_ZONES, designateMafia, designateRentals, sealPockets, type Zone, type Building, type InteriorInfo } from './zone.ts';
+import { TYPES, sukhumvitTestZone, decodeZone, walkable, tileAt, buildingFront, randomWalkTileNear, MAFIA_ZONES, designateMafia, zoneStep, designateRentals, sealPockets, type Zone, type Building, type InteriorInfo } from './zone.ts';
 import { streetReady, parisReady } from './street.ts';
 import { ARRIVALS, rollArrival, arrivalLook, SKIN_COLORS, HAIR_COLORS, HAIR_STYLES, type Arrival, type Look, type Outfit } from './character.ts';
 import { t, lang, setLang, LANGS, dictFor, type Lang } from './i18n.ts';
@@ -1478,6 +1479,10 @@ async function boot() {
     steal: () => { const it = ITEMS.find((x) => (x.price ?? 0) > 0 && (x.price ?? 0) < 100 && !x.hell && !x.heaven); return it ? trySteal(it, 10, [{ it, price: 10 }]) : null; },
     down: (bl: string) => { const w = world as unknown as { blWs: { bl?: string; down: number }[]; player: unknown; knockDown(m: unknown, by: unknown): void } | null; let n = 0; if (w) for (const m of [...w.blWs]) if (m.bl === bl && m.down <= 0) { w.knockDown(m, w.player); n++; } return n; },
     who: () => { const w = world as unknown as { blWs: { bl?: string; down: number; x: number; y: number; hp: number }[] } | null; return (w?.blWs ?? []).filter((m) => m.down <= 0).map((m) => [m.bl, Math.round(m.x), Math.round(m.y), Math.round(m.hp)]); },
+  }, k318: { // 318차 시험용: 의뢰 길 안내 · 구걸하던 사람 · 모스크
+    memo: () => memoFind('mission'), goal: () => { const o = state.bl?.order; return o ? blGoal(o) : null; }, nav: () => document.querySelector('.nav-chip')?.textContent ?? '', off: () => memoNavOff(),
+    step: (p: Partial<BlOrder>) => { const o = state.bl?.order; if (!o) return null; Object.assign(o, p); blApplied = null; blApply(); return o; }, clear: () => { if (state.bl) delete state.bl.order; world?.clearGuide(); navChip(null); },
+    sick: () => ({ due: sickDue(), st: state.sick302 ?? null }), cab: () => (world ? world.zone.buildings.map((b, k) => [k, cabKindOf(b), buildingName(b, lang())] as const).filter((q) => (world!.zone.buildings[q[0]] as { lmk?: string }).lmk === 'dxmosque' || q[1] === 'pguard') : []),
   }, k302: { st: () => state.sick302 ?? null, set: (p: Record<string, unknown> | null) => { if (p) state.sick302 = { who: 0, n: 1, at: Date.now(), gave: 0, ...p } as typeof state.sick302; else delete state.sick302; save(state); }, due: () => sickDue(), min: SICK_MIN, at: () => world?.sickAt() ?? null, day: GDAY_MS, notes: sickNotes, thief: () => { const s = state.sick302; if (s) s.due = 0; }, soul: () => { sickCalm = 99; } }, k301: { duo: () => { state.homeDay = undefined; k301Duo = true; const k = world!.zone.buildings.findIndex((b) => b.cat === 'home'); enterInterior(k, world!.zone.home ? { i: world!.zone.home.i, j: world!.zone.home.j } : { i: 26, j: 345 }, null); }, seen: () => !!state.duo301, near: () => duoNear() }, k300: { pick: hwPick, st: () => state.hw300 ?? null, set: (lives: number, hv: number, h?: { n: number; life?: number; last?: number }) => { state.lives = lives; (state as { hvReborn?: number }).hvReborn = hv; delete state.heavenTrip; if (h) state.hw300 = h; else delete state.hw300; }, chat: async () => { busy = true; dlg.open({ name: t().clerk, portrait: 'miss-hwang' }); await shopChat(false, false); dlg.close(); busy = false; },
   }, k299: { // 299차 시험용: 퇴직금
     memo: () => memoFind('job'),
@@ -5069,10 +5074,13 @@ function leaveInterior(force = false) {
 }
 
 // ───────────────────────── 302차 문가의 병든 사람 (첫 번째 생에만) ─────────────────────────
+/** 318차 이 도시가 그 사람을 처음 만난 도시인가 (예전 기록에는 도시가 없다 — 태어난 도시로 친다) */
+function sickTown(s: Sick302): boolean { if (!s.city) { s.city = state.region ?? 'bkk'; save(state); } return hereCity() === s.city; }
 /** 오늘 이 문가에 앉아 있을 차례인가: 처음은 지갑이 100달러쯤 모였을 때 · 다 준 사람은 윤회력 이틀마다 다시 */
 function sickDue(): boolean {
   if ((state.lives ?? 0) > 0 || realm() !== 'real' || (state.wallet ?? 0) < SICK_MIN) return false;
   const s = state.sick302;
+  if (s && (s.hell || !sickTown(s))) return false; // 318차: 지옥에서 만난 사람은 산 사람으로 돌아오지 않는다 · 다른 도시까지 따라오지 않는다
   return !s || (!s.end && s.mode === 'all' && Date.now() - s.at >= 2 * GDAY_MS);
 }
 function sickMeet(w: WorldScene) {
@@ -5091,7 +5099,7 @@ async function sickTalk(w: WorldScene, who: SickWho) {
   dlg.open({ name: X.name[who] });
   await dlg.say(again ? X.again[(s0!.n - 1) % X.again.length] : X.ask);
   const c = await dlg.choose(X.opts.map((o) => o.replace('{a}', moneyText(half)).replace('{b}', moneyText(cash))));
-  const s: Sick302 = (state.sick302 = { ...(s0 ?? {}), who, n: (s0?.n ?? 0) + 1, at: Date.now(), gave: s0?.gave ?? 0 });
+  const s: Sick302 = (state.sick302 = { ...(s0 ?? {}), who, n: (s0?.n ?? 0) + 1, at: Date.now(), gave: s0?.gave ?? 0, city: s0?.city ?? hereCity() });
   if (c === 3) {
     s.mode = 'all'; s.gave += cash; state.wallet = 0; ecoLog('spend', 'donate', cash); save(state); updateHud(); sfx.chime();
     for (const l of [pick(again ? X.allAgain : X.all)]) await dlg.say(l);
@@ -5121,7 +5129,7 @@ let sickGone = false;
 function sickOut(w: WorldScene, at: { i: number; j: number }) {
   const s = state.sick302, X = X302[lang()];
   if (sickGone) { sickGone = false; setTimeout(() => { if (world === w && !w.isDead) w.thought(pick(X.gone), 'rest'); }, 900); return; }
-  if (!s || s.end || s.mode !== 'no' || (state.lives ?? 0) > 0 || realm() !== 'real' || w.zone.hell || Date.now() - s.at < GDAY_MS) return;
+  if (!s || s.end || s.hell || s.mode !== 'no' || !sickTown(s) || (state.lives ?? 0) > 0 || realm() !== 'real' || w.zone.hell || Date.now() - s.at < GDAY_MS) return;
   if (!w.sickBody(s.who, at.i, at.j)) return;
   s.end = 1; save(state);
   setTimeout(() => { void (async () => {
@@ -5144,7 +5152,7 @@ let sickCalm = 0;
 setInterval(() => {
   const s = state.sick302, w = world;
   if (!s || !w || scene !== 'world' || w.zone.interior || w.isDead || busy || dlg.isOpen || document.hidden || w.inVision) { sickCalm = 0; return; }
-  if (realm() === 'real') { if (s.mode === 'half' && !s.end && (state.lives ?? 0) === 0 && Date.now() >= (s.due ?? 0) && w.sickThief(s.who)) { s.end = 1; save(state); } return; }
+  if (realm() === 'real') { if (s.mode === 'half' && !s.end && !s.hell && (state.lives ?? 0) === 0 && sickTown(s) && Date.now() >= (s.due ?? 0) && w.sickThief(s.who)) { s.end = 1; save(state); } return; }
   if (!inHell() || s.hell || w.inFight || s.mode !== 'all') { sickCalm = 0; return; } // 308차: 지갑의 돈을 다 준 사람만 지옥에서 다시 찾아온다
   if (w.sickAt()?.st === 'soul') { if (w.sickSoulNear()) void sickHell(w); return; }
   if (++sickCalm < 9) return; // 층에 서서 숨을 돌린 뒤에
@@ -12541,6 +12549,53 @@ function blFail(spared: boolean) {
   world?.blSetOrder(null); blApplied = null;
   smsIn(blFrom(o.city), pick(spared ? XBL[lang()].sparedSms : XBL[lang()].failSms));
 }
+/** 318차 길 안내의 목적지: 다른 구역이면 건너갈 끝(이어진 길) · 물길뿐이면 수상택시 승강장을 먼저 짚는다. 짚었으면 true · tell: 어디인지도 한마디 */
+type Goal318 = { zid: string; at?: [number, number]; label?: string; b?: number };
+function guideTo318(w: WorldScene, g: Goal318, tell = false): boolean {
+  if (w.realm !== 'real' || w.zone.interior) return false;
+  if (w.zone.id === g.zid) {
+    if (g.at) { w.guideAt(g.label ?? '', g.at[0], g.at[1]); return true; }
+    if (g.b === undefined || !w.zone.buildings[g.b]) return false;
+    if (g.label) { const f = buildingFront(w.zone, w.zone.buildings[g.b]); if (f) { w.guideAt(g.label, f[0], f[1]); return true; } }
+    w.guideToBuilding(g.b); return true;
+  }
+  const X = X318[lang()], area = t().zones[g.zid] ?? g.zid, step = zoneStep(w.zone.id, g.zid), at = step && w.edgeGate(step);
+  if (at) { w.guideAt(X.toZone.replace('{area}', area), at[0], at[1]); if (tell) toast(X.zoneToast.replace('{area}', area)); return true; }
+  const docks = w.zone.dubai?.docks, me = w.botMe();
+  if (docks?.length && g.zid.startsWith('dubai-')) {
+    const d = [...docks].sort((p, q) => Math.hypot(p.si - me.x, p.sj - me.y) - Math.hypot(q.si - me.x, q.sj - me.y))[0];
+    if (Math.hypot(d.si + 0.5 - me.x, d.sj + 0.5 - me.y) < 4) { toast(X.boatHere.replace('{area}', area)); return false; } // 이미 승강장이다 — 화살표는 곧바로 꺼지니 말로
+    w.guideAt(X.toBoat.replace('{area}', area), d.si, d.sj); if (tell) toast(X.boatToast.replace('{area}', area)); return true;
+  }
+  if (tell) toast(X275[lang()].otherArea.replace('{area}', area));
+  return false;
+}
+/** 318차 지금 지령에서 다음에 갈 곳 — 표적 · 가게 · 받을 사람, 그리고 (예전엔 빠져 있던) 간판 없는 사무실: 가방을 받을 때와 챙긴 것을 넘길 때 */
+function blGoal(o: BlOrder): Goal318 | null {
+  const X = XBL[lang()], Y = X318[lang()];
+  const office = (label: string): Goal318 | null => {
+    const zid = MAFIA_ZONES.find((z) => z.startsWith(`${o.city}-`)); if (!zid) return null;
+    const here = world?.zone.id === zid ? world.zone.buildings.findIndex((b) => b.mafia) : -1;
+    return { zid, label, b: here >= 0 ? here : undefined };
+  };
+  if (o.kind === 'abroad') {
+    if (!o.picked) return office(Y.toPick);
+    if (!o.zid2) return null; // 그 도시에 내려야 자리가 정해진다
+    if (o.recv === 'shop' && o.b2 !== undefined) return { zid: o.zid2, b: o.b2 };
+    return o.t ? { zid: o.zid2, at: [o.t.i, o.t.j], label: `${X.contactTag} · ${X.contacts[o.t.r % BL_CONTACTS]}` } : null;
+  }
+  if (o.kind === 'hit') return o.t ? { zid: o.zid, at: [o.t.i, o.t.j], label: `${X.markTag} · ${X.roles[o.t.r % BL_ROLES]}` } : null;
+  if (o.kind === 'courier') return !o.picked ? office(Y.toPick) : o.t ? { zid: o.zid, at: [o.t.i, o.t.j], label: `${X.contactTag} · ${X.contacts[o.t.r % BL_CONTACTS]}` } : null;
+  if ((o.kind === 'steal' || o.kind === 'collect') && o.got) return office(Y.toHand);
+  return o.b !== undefined && !o.got ? { zid: o.zid, b: o.b } : null;
+}
+/** 지금 이 거리에서 그 지령의 길을 짚는다 (다른 도시에 있으면 짚지 않는다) */
+function blGuide(w: WorldScene, o: BlOrder, tell = false): boolean {
+  const g = blGoal(o); if (!g) return false;
+  const c = g.zid.split('-')[0], hereC = w.zone.id.split('-')[0];
+  if (c !== hereC) { if (tell) toast(X275[lang()].otherArea.replace('{area}', `${XBL[lang()].city[c as BlCity] ?? c} · ${t().zones[g.zid] ?? g.zid}`)); return false; }
+  return guideTo318(w, g, tell);
+}
 /** 세계(구역 · 방)가 바뀌면: 이 구역의 표적 · 연락책을 세우고 금빛 표시 · 습격할 가게면 경비가 선다 · 이름을 지운 이가 사무실에 오면 모두 덤빈다 */
 let blAppliedO = '';
 function blApply() {
@@ -12552,13 +12607,13 @@ function blApply() {
   if (w.zone.interior?.kind !== 'mafia') blLeaving = false;
   if (sameW && o && w.zone.interior) return; // 방 안에서 지령만 바뀌었다 (넘기기 · 받기) — 경비를 다시 세우지 않는다
   if (!o || w.realm !== 'real') { w.blSetOrder(null); return; }
-  const X = XBL[lang()];
   if (o.kind === 'abroad') { blApplyAbroad(w, o); return; } // 232차
   if (!w.zone.interior) {
-    if (w.zone.id !== o.zid) { w.blSetOrder(null); return; }
-    if (o.kind === 'hit' && o.t) { w.blSetOrder({ kind: 'mark', r: o.t.r, i: o.t.i, j: o.t.j, tier: o.tier }); w.guideAt(`${X.markTag} · ${X.roles[o.t.r % BL_ROLES]}`, o.t.i, o.t.j); }
-    else if (o.kind === 'courier' && o.t && o.picked) { w.blSetOrder({ kind: 'contact', r: o.t.r, i: o.t.i, j: o.t.j }); w.guideAt(`${X.contactTag} · ${X.contacts[o.t.r % BL_CONTACTS]}`, o.t.i, o.t.j); }
-    else if (o.b !== undefined && !o.got && o.kind !== 'courier') w.guideToBuilding(o.b);
+    if (w.zone.id !== o.zid) w.blSetOrder(null);
+    else if (o.kind === 'hit' && o.t) w.blSetOrder({ kind: 'mark', r: o.t.r, i: o.t.i, j: o.t.j, tier: o.tier });
+    else if (o.kind === 'courier' && o.t && o.picked) w.blSetOrder({ kind: 'contact', r: o.t.r, i: o.t.i, j: o.t.j });
+    else w.blSetOrder(null); // 318차: 넘기고 난 뒤에도 연락책 표시가 남지 않게
+    blGuide(w, o); // 318차: 사무실로 가는 차례 · 같은 도시의 다른 구역에서도
     return;
   }
   // 234차 범죄의 순간: 털 가게 · 습격할 가게에 들어서면 먼저 고른다 (습격 · 훔치기는 악업 — 귀띔 · 값 치르기는 악업 없이)
@@ -13207,7 +13262,7 @@ function tmApply() {
   if (tmApplied === w && tmAppliedKey === key) return;
   const sameW = tmApplied === w;
   tmApplied = w; tmAppliedKey = key;
-  if (!o || w.realm !== 'real' || w.zone.interior || w.zone.id !== o.zid) { if (!w.zone.interior) w.blSetOrder(null); return; }
+  if (!o || w.realm !== 'real' || w.zone.interior || w.zone.id !== o.zid) { if (!w.zone.interior) { w.blSetOrder(null); if (o && w.realm === 'real') guideTo318(w, { zid: o.zid }); } return; } // 318차: 같은 도시의 다른 구역이면 그쪽 끝을
   if ((o.kind === 'bounty' || o.kind === 'patrol' || o.kind === 'search') && !o.t) {
     const sp = w.blSpot(); if (!sp) return;
     o.t = { i: sp[0], j: sp[1] };
@@ -13526,7 +13581,7 @@ async function blAbroadShopTalk() {
 function roOf(word: string) { const c = word.charCodeAt(word.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 > 0 && (c - 0xac00) % 28 !== 8 ? '으로' : '로'; }
 /** 행선지 도시의 거리에 처음 내려서면: 그 도시 보스가 받을 사람의 자리를 문자로 · 받을 사람을 세운다 */
 function blApplyAbroad(w: WorldScene, o: BlOrder) {
-  if (!o.picked || !o.to || w.zone.interior || cityOfZone(w.zone) !== o.to) { w.blSetOrder(null); return; }
+  if (!o.picked || !o.to || w.zone.interior || cityOfZone(w.zone) !== o.to) { w.blSetOrder(null); if (!o.picked && !w.zone.interior) blGuide(w, o); return; } // 318차: 짐을 받을 사무실로
   if (!o.zid2 || (!o.t && o.recv !== 'shop')) {
     // 234차: 받는 이는 거래처 가게(간판만 가게 — 뒤로는 장부회) 아니면 길에 선 조직원 · 가게에서 배신당한 뒤의 진짜는 늘 길에
     const shops = o.recv === 'field' ? [] : w.blShops('shop');
@@ -13546,7 +13601,7 @@ function blApplyAbroad(w: WorldScene, o: BlOrder) {
     }
     blAppliedO = ''; // 열쇠가 바뀌었다 — 이번 틱에 세운다
   }
-  if (w.zone.id !== o.zid2) { w.blSetOrder(null); return; }
+  if (w.zone.id !== o.zid2) { w.blSetOrder(null); blGuide(w, o); return; }
   if (o.recv === 'shop' && o.b2 !== undefined) { w.blSetOrder(null); w.guideToBuilding(o.b2); blAppliedO = `${o.id}|${o.picked ? 1 : 0}|${o.got ? 1 : 0}|${o.zid2 ?? ''}|shop${o.b2}`; return; }
   if (!o.t) return;
   const X = XBL[lang()];
@@ -21953,7 +22008,7 @@ const CITY_IDS: Record<City, string[]> = { bkk: ZONE_IDS, seoul: SEOUL_IDS, hk: 
 function cabKindName(k: CabKind): string { if (k === 'work') return X259[lang()].workTag; if (k === 'gym' || k === 'boxing' || k === 'dojo') return hallName(k); return k === 'pguard' ? X250[lang()].cabPguard : k === 'rentshop' ? X223[lang()].cabRent : k === 'furniture' ? X201[lang()].cabFurn : k === 'centraum' ? X200R[lang()].cabKind : k.startsWith('lodge') ? X198[lang()].lodgeKinds[Number(k.slice(5))] : t().cabKinds[k as Exclude<CabKind, 'rentshop' | 'lodge0' | 'lodge1' | 'lodge2' | 'centraum' | 'furniture' | 'pguard' | 'work' | 'gym' | 'boxing' | 'dojo'>]; } // 200차 CENTRAUM
 /** 건물 → 택시 행선지 종류 (들어갈 수 있는 곳만) */
 function cabKindOf(b: Building): CabKind | null {
-  if ((b as { lmk?: string }).lmk) return 'landmark'; // 164차 파리 명소: 들어가지는 못해도 그 앞까지
+  if ((b as { lmk?: string }).lmk && (b as { lmk?: string }).lmk !== 'dxmosque') return 'landmark'; // 318차: 두바이 모스크는 들어가는 곳 // 164차 파리 명소: 들어가지는 못해도 그 앞까지
   if (b.cat === 'billboard') return 'adhall';
   if (b.cat === 'post') return 'post';
   if ((b as Building & { pois?: { t: string }[] }).pois?.[0]?.t === 'ownedhome') return 'home';
@@ -27198,26 +27253,23 @@ function memoFind(k: 'job' | 'mission'): boolean {
   if (world.zone.interior) { toast(X.findNone); return false; }
   if (k === 'job') {
     const j = state.job; if (!j) return false;
-    if (world.zone.id !== j.z) { toast(X.otherArea.replace('{area}', t().zones[j.z] ?? j.z)); return false; }
+    if (world.zone.id !== j.z) { if (!guideTo318(world, { zid: j.z }, true)) return false; memoNav = k; memoNavTxt = document.querySelector('.nav-chip')?.textContent ?? ''; return true; } // 318차: 이어진 길 쪽을 짚는다
     { const b = world.zone.buildings[j.k], f = b && buildingFront(world.zone, b), me = world.botMe(); if (f && Math.hypot(f[0] + 0.5 - me.x, f[1] + 0.5 - me.y) < 3) { toast(X.hereNow); return false; } } // 이미 문 앞이면 안내가 곧바로 꺼진다 — 그 말만
     world.guideToBuilding(j.k); // 화면 위 길 안내 칩은 markGuide가 띄운다
   } else if (state.tm?.order && !state.bl) { // 293차 테메나크 임무도 (예전엔 메모에 없었다)
     const o = state.tm.order;
-    if (world.zone.id !== o.zid) { toast(X.otherArea.replace('{area}', t().zones[o.zid] ?? o.zid)); return false; }
+    if (world.zone.id !== o.zid) { if (!guideTo318(world, { zid: o.zid }, true)) return false; memoNav = k; memoNavTxt = document.querySelector('.nav-chip')?.textContent ?? ''; return true; } // 318차
     const me = world.botMe(), fr = (k?: number) => (k !== undefined && world!.zone.buildings[k] ? buildingFront(world!.zone, world!.zone.buildings[k]) : null);
     const at = o.kind === 'bounty' || o.kind === 'patrol' ? (o.t ? [o.t.i, o.t.j] : null) : o.kind === 'guard' ? (o.startAt ? null : fr(o.b)) : o.kind === 'vip' ? fr(o.picked ? o.b2 : o.b) : o.kind === 'raid' ? fr(o.b) : o.g && !o.seen ? [o.g.i, o.g.j] : null;
     if (at && Math.hypot(at[0] + 0.5 - me.x, at[1] + 0.5 - me.y) < 3) { toast(X.hereNow); return false; }
     if (!tmGuide(world, o)) { toast(X.findNone); return false; }
   } else {
     const o = state.bl?.order; if (!o || !blActive()) return false;
-    if (o.kind === 'abroad' || world.zone.id !== o.zid) { toast(X.otherArea.replace('{area}', o.kind === 'abroad' && o.to ? XBL[lang()].city[o.to] : t().zones[o.zid] ?? o.zid)); return false; }
-    const XB = XBL[lang()], me = world.botMe(); // blApply와 같은 곳을 짚는다
-    const at = (o.kind === 'hit' || (o.kind === 'courier' && o.picked)) && o.t ? [o.t.i, o.t.j] : o.b !== undefined ? buildingFront(world.zone, world.zone.buildings[o.b]) : null;
+    const g = blGoal(o), me = world.botMe(); // 318차: blApply와 같은 곳을 짚는다
+    if (!g) { toast(o.kind === 'abroad' && o.to ? X.otherArea.replace('{area}', XBL[lang()].city[o.to]) : X.findNone); return false; }
+    const at = g.zid !== world.zone.id ? null : g.at ?? (g.b !== undefined && world.zone.buildings[g.b] ? buildingFront(world.zone, world.zone.buildings[g.b]) : null);
     if (at && Math.hypot(at[0] + 0.5 - me.x, at[1] + 0.5 - me.y) < 3) { toast(X.hereNow); return false; }
-    if (o.kind === 'hit' && o.t) world.guideAt(`${XB.markTag} · ${XB.roles[o.t.r % BL_ROLES]}`, o.t.i, o.t.j);
-    else if (o.kind === 'courier' && o.t && o.picked) world.guideAt(`${XB.contactTag} · ${XB.contacts[o.t.r % BL_CONTACTS]}`, o.t.i, o.t.j);
-    else if (o.b !== undefined && !o.got && o.kind !== 'courier') world.guideToBuilding(o.b);
-    else { toast(X.findNone); return false; }
+    if (!blGuide(world, o, true)) { if (g.zid === world.zone.id) toast(X.findNone); return false; }
   }
   memoNav = k; memoNavTxt = document.querySelector('.nav-chip')?.textContent ?? '';
   return true;

@@ -4,6 +4,7 @@
 //   prail 물가 난간 (o = 0: i 방향 · 1: j 방향) · pbuoy 주황 부표
 import type { PropPic } from './propgfx.ts';
 import { HARBOUR203, harbour203 } from './harbour203.ts';
+import { boatPic } from './boats318.ts'; // 318차
 
 type Pt = [number, number];
 type G = CanvasRenderingContext2D;
@@ -43,7 +44,7 @@ const shade = (hex: string, k: number) => {
 };
 
 export function harbourProp(kind: string, o: number, night: boolean): PropPic | null {
-  if (kind === 'pboat') return boat(o & 1, o >> 1, night);
+  if (kind === 'pboat') { const v = o >> 1; if (v >= 4 && v < 8) return boatPic('sail', o & 1, v, night); if (v >= 10) return boatPic('sp', o & 1, v, night); return boat(o & 1, v, night); } // 318차: 돛배 · 쾌속정은 새 그림으로
   if (kind === 'ptetra') return tetra(o);
   if (kind === 'plight') return lighthouse(night);
   if (kind === 'pgun') return noonGun();

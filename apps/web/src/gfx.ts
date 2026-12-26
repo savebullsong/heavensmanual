@@ -1,4 +1,5 @@
 // 지형 · 건물 · 소품 · 차량 그래픽 (도트 느낌의 캔버스 그리기)
+import { SIGN_TILE, shortName } from './signfit.ts'; // 318차
 import { captureText, textLayer, TEXT_K } from './textlayer.ts';
 import { type Zone, type Building, type Prop, tileAt, groundAt } from './zone.ts';
 import { ramp } from './raster.ts';
@@ -282,12 +283,12 @@ export function drawBuilding(b: Building, signText: string, night: boolean) {
       g.save();
       g.translate(sx, sy);
       g.transform(1, left ? 0.5 : -0.5, 0, 1, 0, 0);
-      // 간판 폭에 맞춰 글씨를 줄인다 (면 한 칸 ≈ 35px)
-      const room = span * 35 - 8;
+      // 간판 폭에 맞춰 글씨를 줄인다 (318차: 면 한 칸은 가로 32점)
+      const room = span * SIGN_TILE - 8;
       let fs = 10;
       g.font = `600 ${fs}px sans-serif`;
       while (fs > 7 && g.measureText(signText).width > room) { fs -= 1; g.font = `600 ${fs}px sans-serif`; }
-      if (g.measureText(signText).width > room) { while (signText.length > 1 && g.measureText(signText + '…').width > room) signText = signText.slice(0, -1); signText += '…'; }
+      signText = shortName(g, signText, room);
       g.textAlign = 'center';
       g.fillStyle = '#fffaf0';
       g.fillText(signText, 0, 0);

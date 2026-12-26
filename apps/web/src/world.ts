@@ -2,6 +2,9 @@
 // 1단계-B: 대상 메뉴(말 걸기·살펴보기·공격·강제 공격), 싸움과 체력, 쓰러짐과 돈 줍기, 가게 노동, 차 사고
 import { X316 } from './i316.ts'; // 316차
 import { X317 } from './i317.ts'; // 317차
+import { X318, type Folk318 } from './i318.ts'; // 318차
+import { MQ, inMen, inWomen, MQ_MEN, MQ_WOMEN, MQ_USTAZA, MQ_KEEPER, MQ_IMAM, MQ_ELDER } from './mosqueroom318.ts'; // 318차 모스크 안
+import { DxSea, DxTraffic } from './dxlife318.ts'; // 318차 두바이의 배 · 안쪽 길의 차
 import { Hound } from './hound.ts';
 import { podCanvas, cubeCanvas } from './ufogfx.ts';
 import { packFor, PACK_FOOT } from './maskgear.ts';
@@ -109,10 +112,11 @@ const AR_SIGN: Record<string, string> = {
   jewelry: 'مجوهرات', perfumery: 'عطور', hotel: 'فندق', hostel: 'نُزُل', guest_house: 'نُزُل', apartment_hotel: 'شقق فندقية', pharmacy: 'صيدلية', chemist: 'صيدلية',
   bank: 'بنك', atm: 'صراف آلي', clinic: 'عيادة', hospital: 'مستشفى', dentist: 'عيادة أسنان', doctors: 'عيادة', supermarket: 'سوبرماركت', convenience: 'بقالة',
   clothes: 'أزياء', shoes: 'أحذية', hairdresser: 'صالون حلاقة', beauty: 'صالون تجميل', fitness_centre: 'نادي رياضي', gym: 'نادي رياضي', post_office: 'بريد',
+  pguard: 'حراسات أمنية', rental: 'للإيجار', martial_arts: 'فنون قتالية', theatre: 'مسرح', bus_station: 'حافلات', attraction: 'معلم سياحي', toys: 'ألعاب', watches: 'ساعات', cosmetics: 'مستحضرات تجميل', chocolate: 'شوكولاتة', confectionery: 'حلويات', tobacco: 'تبغ', pet: 'حيوانات أليفة', veterinary: 'بيطري', fuel: 'وقود', place_of_worship: 'دار عبادة', ownedhome: 'منزل',
   lawyer: 'محاماة', mall: 'مركز تسوق', department_store: 'مركز تسوق', furniture: 'أثاث', hardware: 'عدد وأدوات', dojo: 'نادي ملاكمة', residence: 'مساكن',
-  estate_agent: 'عقارات', travel_agency: 'سفر وسياحة', laundry: 'مغسلة', dry_cleaning: 'مغسلة', electronics: 'إلكترونيات', mobile_phone: 'هواتف', optician: 'بصريات',
+  estate_agent: 'عقارات', travel_agency: 'سفر وسياحة', laundry_cleaning: 'مغسلة', electronics: 'إلكترونيات', mobile_phone: 'هواتف', optician: 'بصريات',
   car_rental: 'تأجير سيارات', car_wash: 'غسيل سيارات', florist: 'زهور', gift: 'هدايا', books: 'كتب', massage: 'مساج', spa: 'سبا', tailor: 'خياط', money_lender: 'تمويل',
-  bureau_de_change: 'صرافة', rental: 'للإيجار', centraum: 'سنتراوم', school: 'مدرسة', kindergarten: 'روضة', cinema: 'سينما', office: 'مكتب', company: 'شركة', coworking_space: 'مساحة عمل',
+  bureau_de_change: 'صرافة', centraum: 'سنتراوم', school: 'مدرسة', kindergarten: 'روضة', cinema: 'سينما', office: 'مكتب', company: 'شركة', coworking_space: 'مساحة عمل',
 };
 import { X187, PROTEST_SIGNS, PROTEST_CHANTS, PROTEST_CROWD, NY_CAUSE, protestAt, type NyRole, type ProtestKey } from './i187.ts';
 import { placardCanvas, type PlacardKind } from './nyc187.ts';
@@ -918,6 +922,10 @@ interface Walker {
   kwonsa?: boolean;
   /** 290차 맨땅에 쉬어 앉았다 (still 'lotus') — 남자 몸은 한쪽 무릎을 세운 쉬어 앉기(rest) 그림으로 (가부좌는 명상 · 예배 자리에 그대로) */
   gsit?: boolean;
+  /** 318차 종교시설에 온 사람: 이름 · 제 말 · 살펴본 글 ('행인'으로 뜨지 않게) */
+  folk?: Folk318; folkLook?: string;
+  /** 318차 두바이 거리의 지역 사람 (칸두라 · 아바야 차림) — 이름이 '행인'이 아니게 */
+  dxl?: 'm' | 'f';
   /** 103차 13층 아래 계단 앞의 인시토르 (나만의 싸움 — 남의 기기와 나누지 않는다) */
   insitor?: boolean;
   /** 145차: 서버에서 온 이(경비병 · 영혼 · 몹)가 나를 마지막으로 친 때 (this.time) */
@@ -10126,7 +10134,7 @@ export class WorldScene {
       Object.assign(existing, { x: spot[0] + 0.5, y: spot[1] + 0.5, path: [], hp: existing.maxHp, down: 0, target: null, firstBy: null, flee: 0, home: spot, pick: undefined, stalk: 0 });
       existing.act = null;
       existing.pend = null;
-      existing.tour = tour;
+      existing.tour = tour; existing.dxl = dxLocal ? dxLocal.look.sex : undefined;
       existing.civ = civ;
       existing.sprite.alpha = 1; existing.elderGone = undefined; existing.wait = 0; // 159차: 쓰러져 사라졌던 노인이 다른 사람으로 다시 걷는다
       existing.speed = civ === 'elder' ? 0.5 + Math.random() * 0.2 : 0.75 + Math.random() * 0.35;
@@ -10137,7 +10145,7 @@ export class WorldScene {
       return;
     }
     const w = this.makeWalker(look, spot[0], spot[1], kind, weapon, civArmor);
-    w.tour = tour;
+    w.tour = tour; w.dxl = dxLocal ? dxLocal.look.sex : undefined;
     w.civ = civ;
     if (kind === 'thug' && this.realm === 'real') w.street = 1; // 166차 4-5a
     if (civ === 'elder') w.speed = 0.5 + Math.random() * 0.2; // 159차 노인은 천천히
@@ -11130,6 +11138,46 @@ export class WorldScene {
   }
   /** 116차: 퇴사하며 돈을 떼였다 — 사장이 계산대에서 걸어 나와 비웃는다 (47차 떼먹은 사장) */
   stiffBoss(owed: number) { if (this.realm === 'real' && this.zone.interior && !this.zone.interior.rest) this.armStiffBoss(owed); }
+  // ───────── 318차 두바이 모스크 안의 사람들 ─────────
+  private mqKeep: Walker | null = null;
+  private mqUst: Walker | null = null;
+  private mqT = 1.2; private mqSide: 'hall' | 'men' | 'women' = 'hall'; private mqSaid = 0; private mqHi = false;
+  /** 큰 예배실엔 남자들 · 창살 너머엔 여자들 · 현관엔 신발장 지기 — 저마다 이름과 사연이 있다 */
+  private setupMosque() {
+    const X = X318[lang()];
+    const put = (d: { look: Look; armor: string[] }, i: number, j: number, f: Folk318, dir: Dir, look: string, still?: 'sit' | 'lotus') => {
+      const w = this.makeWalker(d.look, i, j, 'soul', null, d.armor);
+      w.x = i + 0.5; w.y = j + (still === 'sit' ? 0.42 : 0.5); w.folk = f; w.folkLook = look; w.dir = dir; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999; w.still = still;
+      this.walkers.push(w); return w;
+    };
+    if (this.clerkW) this.dress(this.clerkW, MQ_IMAM.look, null, MQ_IMAM.armor); // 이맘은 언제나 남자 · 짙은 겉옷에 금실
+    // 의자에 앉은 아버지(은퇴한 진주잡이)와 곁의 아들은 늘 함께
+    put(MQ_MEN[3], 1, 8, X.men[3], 'sw', X.lookMan, 'sit'); put(MQ_MEN[6], 2, 8, X.men[6], 'ne', X.lookMan, 'lotus');
+    const mix = <T,>(a: T[]) => a.map((q) => [Math.random(), q] as const).sort((p, q) => p[0] - q[0]).map((q) => q[1]);
+    const men = mix([0, 1, 2, 4, 5, 7]), at = mix([[4, 5], [7, 5], [5, 7], [8, 7], [11, 7], [4, 8], [7, 8]] as [number, number][]);
+    men.slice(0, 4 + Math.floor(Math.random() * 2)).forEach((k, q) => put(MQ_MEN[k], at[q][0], at[q][1], X.men[k], 'ne', X.lookMan, 'lotus'));
+    { const k = men[5], w = put(MQ_MEN[k], 6, 9, X.men[k], 'sw', X.lookMan); w.wait = 3; w.speed = 0.5; w.patrol = [3, 8, 11, 9]; } // 한 사람은 막 마치고 서성인다
+    const wat = mix([[15, 5], [17, 4], [16, 7], [18, 6], [14, 7], [17, 8]] as [number, number][]);
+    mix([0, 1, 2, 3, 4]).slice(0, 4).forEach((k, q) => put(MQ_WOMEN[k], wat[q][0], wat[q][1], X.women[k], 'ne', X.lookWoman, 'lotus'));
+    put(MQ_WOMEN[5], 19, 7, X.women[5], 'sw', X.lookWoman, 'sit');
+    this.mqUst = put(MQ_USTAZA, 18, 9, X.ustaza, 'sw', X.lookWoman);
+    this.mqKeep = put(MQ_KEEPER, 5, 11, X.keeper, 'se', X.keeper.l[0]);
+    this.mqT = 1.2; this.mqSide = 'hall'; this.mqHi = false; this.mqSaid = 0;
+  }
+  /** 들어서면 신발장 지기가 갈 곳을 일러 주고 · 반대쪽 방으로 들어서면 점잖게 알려 준다 (막거나 벌하지 않는다) */
+  private mosqueTick(dt: number) {
+    const p = this.player, X = X318[lang()], fem = p.look.sex === 'f', one = (a: string[]) => a[Math.floor(Math.random() * a.length)];
+    if (!this.mqHi) { if ((this.mqT -= dt) <= 0 && this.mqKeep?.cs) { this.mqHi = true; this.mutterT = 9; this.mqKeep.dir = dirFromTile(p.x - this.mqKeep.x, p.y - this.mqKeep.y, this.mqKeep.dir); this.bubble(this.mqKeep, one(fem ? X.helloF : X.helloM)); } return; }
+    const side = inWomen(p.x, p.y) && p.x > MQ.screen + 1 ? 'women' : inMen(p.x, p.y) ? 'men' : 'hall';
+    if (side === this.mqSide || !this.mqKeep?.cs || !this.mqUst?.cs) return; // 몸이 아직 그려지지 않은 이는 말하지 못한다 — 다 설 때까지 기다린다
+    this.mqSide = side;
+    if (side === 'hall' || this.time < this.mqSaid) return;
+    const who = fem && side === 'women' ? this.mqUst : fem || side === 'women' ? this.mqKeep : null;
+    if (!who) return;
+    this.mqSaid = this.time + 14; this.mutterT = Math.max(this.mutterT, 7);
+    who.dir = dirFromTile(p.x - who.x, p.y - who.y, who.dir);
+    this.bubble(who, one(who === this.mqUst ? X.ustazaHi : fem ? X.wrongF : X.wrongM));
+  }
   // ───────── 302차 문가의 병든 사람 (첫 번째 생에만) ─────────
   private sickW: Walker | null = null;
   private sickGoneAt = 0;
@@ -11541,7 +11589,7 @@ export class WorldScene {
     }
     if (['temple', 'church', 'mosque', 'gurdwara'].includes(info.kind)) {
       // 19차: 종교마다 가장 높은 이 (주지 스님 · 대주교 · 대이맘 · 수석 그란티) — 제단 옆. 신앙을 뺀 능력치를 되돌려 준다
-      const ei = Math.min(this.zone.W - 3, Math.floor(this.zone.W / 2) + 3), ej = 2;
+      const ei = info.kind === 'mosque' ? 10 : Math.min(this.zone.W - 3, Math.floor(this.zone.W / 2) + 3), ej = info.kind === 'mosque' ? 3 : 2; // 318차 모스크: 설교단 곁
       const look: Look = info.kind === 'temple' && info.style === 'cn' ? { sex: 'm', build: 0, skin: 0, hair: 5, hairColor: 0, top: 0, bottom: 0, cols: { 1: '#f0c8a2', 10: '#f0c8a2', 2: '#f0c8a2', 3: '#9a2e22', 9: '#d4a136', 4: '#d4a136', 5: '#2a2018' } } // 164차 홍콩 주지: 노란 장삼 위 붉은 가사
         : info.kind === 'temple' && info.style === 'kr' ? { sex: 'm', build: 0, skin: 0, hair: 5, hairColor: 0, top: 0, bottom: 0, cols: { 1: '#f0c8a2', 10: '#f0c8a2', 2: '#f0c8a2', 3: '#7a3a26', 9: '#8e8c86', 4: '#8e8c86', 5: '#d8d2c4' } } // 164차 서울 주지: 잿빛 승복 위 밤색 가사 · 흰 고무신
         : info.kind === 'temple' ? { sex: 'm', build: 0, skin: 1, hair: 5, hairColor: 0, top: 0, bottom: 0, cols: { 1: '#d29f72', 10: '#d29f72', 2: '#d29f72', 3: '#c9701e', 9: '#c9701e', 4: '#b8601a' } } // 164차: 민머리 (전엔 검은 머리칼이 보였다)
@@ -11554,6 +11602,7 @@ export class WorldScene {
       const el = this.makeWalker(look, ex, ey, 'elder');
       el.dir = 'sw'; el.wait = 1e9; el.speed = 0;
       this.walkers.push(el);
+      if (info.kind === 'mosque') { this.dress(el, MQ_ELDER.look, null, MQ_ELDER.armor); this.setupMosque(); }
     }
     if (info.kind === 'terrace') {
       // 문 양옆을 지키는 천사 둘 (말을 걸면 한마디)
@@ -11735,10 +11784,12 @@ export class WorldScene {
       });
     }
     const n = info.kind === 'rebirth' || info.kind === 'terrace' || info.kind === 'shore' ? 0 : Math.min(seats.length, info.rest ? 2 : 3, 1 + (info.from.b % 3));
-    for (let k = 0; k < n; k++) {
+    const folk = info.kind === 'church' ? X318[lang()].church : info.kind === 'temple' ? X318[lang()].temple : info.kind === 'gurdwara' ? X318[lang()].gurdwara : null; // 318차: 예배당 · 절에 온 사람은 '행인'이 아니다
+    for (let k = 0; k < (info.kind === 'mosque' ? 0 : n); k++) {
       const [i, j] = seats.splice((info.from.b * 7 + k * 3) % seats.length, 1)[0];
       const w = this.makeWalker(this.npcLook('passer'), i, j, 'passer');
       w.wait = 6 + Math.random() * 20;
+      if (folk) w.folk = folk[(k + info.from.b) % folk.length];
       this.walkers.push(w);
     }
     // 84차 지옥 은행: 양옆 창구의 잿빛 직원 둘 · 창구 앞에 선 영혼 · 융단 위 줄 선 영혼
@@ -12748,6 +12799,7 @@ export class WorldScene {
       }
     }
     if (this.workIn || this.custs.length) this.updateCusts(dt);
+    if (this.mqKeep) this.mosqueTick(dt); // 318차
     if (info.inst) this.instTick(dt); // 277차
     const onMat = Math.abs(Math.floor(p.x) - info.exit.i) <= (info.exitW ?? 1) >> 1 && Math.floor(p.y) === info.exit.j;
     if (this.leaving && !onMat) this.leaving = false; // 59차: 나가지 못하고(잠긴 문 · 예배 중 · 다른 일 중) 매트를 벗어나면 다시 나갈 수 있다 — 한 번 막히면 영영 못 나가던 것
@@ -15776,9 +15828,14 @@ export class WorldScene {
    * 230차 두바이 사람들: 마리나 — 몰 선착장 곁 금 장신구 상인 · 분양 사무소 앞 분양업자 · 호텔 앞 주차요원 / JBR — 더 워크의 향수 상인 · 주차요원 /
    * 팜 — 분양업자(다 팔렸다며 마리나를 권한다). 선착장마다 수상택시 선장. 어디서나 인플루언서 · 에어컨 수리공 · 이주 노동자가 오간다
    */
+  /** 318차 두바이의 바다(배) · 안쪽 길의 차 */
+  private dxSea: DxSea | null = null;
+  dxCars: DxTraffic | null = null;
   private setupDubai() {
     const z = this.zone, dx = z.dubai;
     this.dxPeople = [];
+    this.dxSea?.destroy(); this.dxCars?.destroy(); this.dxSea = this.dxCars = null;
+    if (dx && !z.interior && this.realm === 'real') { this.dxSea = new DxSea(this.objects, z); this.dxCars = new DxTraffic(this.objects, z, (m, d) => carSprite(m, d), (x, y) => sfx.horn(this.spotOf({ x, y } as Walker))); }
     if (!dx || z.interior || this.realm !== 'real') return;
     const taken = new Set<string>(), mark = (w: Walker | null) => { if (w) taken.add(`${Math.floor(w.x)},${Math.floor(w.y)}`); return w; };
     for (const d of dx.docks) { const w = mark(this.dxPerson('boatman', this.dxNear(d.si, d.sj, 2, taken), true)); if (w) w.dir = dirFromTile(d.wi - d.si, d.wj - d.sj, 'sw'); }
@@ -19524,9 +19581,9 @@ export class WorldScene {
     const lanes = this.carLanes().sort((a, b) => b.i1 - b.i0 - (a.i1 - a.i0));
     for (const lane of lanes) {
       // 88차: 지금의 3분의 2 — 차로마다 예전 대수의 2/3 (끝수는 그만큼의 확률로 한 대 더)
-      const want = Math.max(1, Math.floor((lane.i1 - lane.i0) / 70)) * (2 / 3) * (this.zone.paris ? 0.5 : 1); // 167차: 시위로 봉쇄된 샹젤리제엔 차가 절반
+      const want = Math.max(1, Math.floor((lane.i1 - lane.i0) / 70)) * (2 / 3) * (this.zone.paris ? 0.5 : this.zone.city === 'dubai' ? 3 : 1); // 318차 두바이: 열두 차로 넘는 큰길에 차가 여섯 대뿐이라 없는 것처럼 보였다 · 167차: 시위로 봉쇄된 샹젤리제엔 차가 절반
       const n = Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
-      for (let k = 0; k < n && this.cars.length < MAX_CARS; k++) {
+      for (let k = 0; k < n && this.cars.length < (this.zone.city === 'dubai' ? 34 : MAX_CARS); k++) {
         let models = this.zone.city === 'seoul' ? SEOUL_CARS : this.zone.city === 'hk' ? HK_CARS : this.zone.city === 'paris' ? PARIS_CARS : this.zone.city === 'nyc' ? NYC_CARS : this.zone.city === 'dubai' ? DUBAI_CARS : this.zone.city === 'baba' ? BABA_CARS : CAR_MODELS; // 24차: 서울엔 툭툭·분홍 택시가 없다
         if (!this.laneWide(lane) || this.zone.paris) models = models.filter((m) => !m.startsWith('bus')); // 167차: 불타는 거리에 관광버스는 들어오지 않는다 · 56차: 버스는 위아래가 모두 차도인 넓은 길의 안쪽 차로에만 (좁은 길에서 차체가 인도로 넘어오던 것)
         let model = models[Math.floor(Math.random() * models.length)];
@@ -23298,6 +23355,23 @@ export class WorldScene {
     this.walkers.push(tw);
   }
   flyTo(i: number, j: number) { const at = this.nearestWalkable(i, j + 1) ?? [i, j]; this.cancelActs(); this.player.path = []; this.player.x = at[0] + 0.5; this.player.y = at[1] + 0.5; this.clearGuide(false); }
+  /** 318차 시험용 (봇의 모양 검사): 그 칸이 물인가 · 걸을 수 있는 칸인가 */
+  wetAt(i: number, j: number) { return tileAt(this.zone, i, j) === 'water'; }
+  openAt(i: number, j: number) { return walkable(this.zone, i, j); }
+  /** 318차 구역 끝에서 이웃 구역으로 나가는 자리 (떠 있는 이웃 이름표가 있는 큰길) */
+  edgeGate(d: 'w' | 'e' | 'n' | 's'): [number, number] | null {
+    const z = this.zone, e = z.edges;
+    if (!e || z.interior || !(d === 'w' ? e.w : d === 'e' ? e.e : d === 'n' ? e.n : e.s)) return null;
+    if (d === 'w' || d === 'e') return this.nearestWalkable(d === 'w' ? e.i0 + 1 : e.i1 - 2, e.c) ?? null;
+    const row = d === 'n' ? e.j0 + 1 : e.j1 - 2, p = this.player;
+    let best = -1, bs = -1e9; // 넓은 길일수록 · 나와 가까울수록
+    for (let i = e.i0, run = 0; i <= e.i1; i++) {
+      if (i < e.i1 && walkable(z, i, row)) { run++; continue; }
+      if (run >= 2) { const c = i - Math.ceil(run / 2), s = Math.min(run, 6) * 4 - Math.abs(c - p.x) * 0.5; if (s > bs) { bs = s; best = c; } }
+      run = 0;
+    }
+    return best < 0 ? null : [best, row];
+  }
   /** 53차: 건물이 아닌 곳(쓰레기장 · 동물원 정문 · 광장)에 길 표시 */
   guideAt(label: string, i: number, j: number) { this.markGuide(label, [i + 0.5, j + 0.5], 70, [i, j]); }
   /** 69차: 건물 하나로 길 안내 (이름 · 문 앞) */
@@ -23837,6 +23911,7 @@ export class WorldScene {
     if (w.kind === 'chansaem' || w.kind === 'dusk') { w.path = []; w.wait = Math.max(w.wait, 10); w.talkT = this.time; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const X = X206[lang()]; if (pd.kind === 'look') this.hooks.say(this.npcName(w), w.kind === 'chansaem' ? X.chanLook : X.duskSub); else this.hooks.wellNpc?.(w.kind); return; } // 206차 15층
     if (w.kind === 'luka' || w.kind === 'tempo' || w.kind === 'firefly') { w.path = []; w.wait = Math.max(w.wait, 6); w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const L6 = t(); if (pd.kind === 'look') this.hooks.say(w.kind === 'luka' ? L6.lukaName : w.kind === 'tempo' ? L6.tempoName : L6.fireflyName, w.kind === 'luka' ? L6.lukaLook : w.kind === 'tempo' ? L6.tempoLook : L6.fireflyLook); else if (w.kind === 'luka') this.hooks.luka(); else if (w.kind === 'tempo') this.hooks.tempo(); else this.hooks.firefly(); return; } // 60차
     if (w.kind === 'reflection' && !w.target) { w.path = []; if (pd.kind === 'look') this.hooks.say(L.reflName, L.reflLook); else this.hooks.reflection(); return; }
+    if (w.folk) { if (!w.still && w.wait < 1e6) w.path = []; if (w.still !== 'sit') w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.say(w.folk.n, pd.kind === 'look' ? w.folkLook ?? w.folk.l[0] : this.lineOf(w, w === this.mqUst && Math.random() < 0.4 ? X318[lang()].ustazaHi : w.folk.l)); return; } // 318차 종교시설의 사람들
     if (w.mut === 'tmlost') { const held = this.tmWs.find((x) => x.tmSq === 'held' && x.down <= 0 && !x.sprite.destroyed); if (held) { const H = X293[lang()].heldBark; if (!held.bubble) this.bubble(held, H[Math.floor(Math.random() * H.length)]); held.target = this.player; held.firstBy = held; } else this.hooks.tmLostTalk?.(); return; } // 293차 실종자 (붙잡은 놈들이 서 있으면 그놈들이 먼저)
     if (w.mut === 'inmate') { const X = XJ[lang()]; if (pd.kind === 'look') this.hooks.say(w.title ?? '', X.inmateLook); else { const id = [...this.jlIn].find(([, q]) => q === w)?.[0]; if (id) this.hooks.instMark?.(id); } return; } // 296차 감방 안의 사람: 말을 걸면 문에 걸린 서류
     if (w.mut === 'yguest') { const X = this.guestTx(); w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (pd.kind === 'look') this.hooks.say(X.guestName, X.guestLook[Math.floor(Math.random() * X.guestLook.length)]); else if (!w.bubble) this.bubble(w, (w.still === 'doze' ? X.guestCower : X.guestTalk)[Math.floor(Math.random() * (w.still === 'doze' ? X.guestCower : X.guestTalk).length)]); return; } // 292차 사라브 호의 손님
@@ -24306,6 +24381,8 @@ export class WorldScene {
   }
   private npcName(w: Walker) {
     if (w.q308 && w.title) return w.title; // 308차
+    if (w.folk) return w.folk.n; // 318차
+    if (w.dxl && w.kind === 'passer' && !w.gang && !w.title) return X318[lang()].local[w.dxl === 'm' ? 0 : 1]; // 318차
     if (w.myna) return X163[lang()].mynaName; // 163차
     if (w.dog195) { const X = X195[lang()], r = w.dog195.role; return r === 'pro' ? X.names.pro : r === 'owner' ? X.names.owner : X.dogNames[w.dog195.name % X.dogNames.length]; } // 195차
     if (w.ny) return X187[lang()].names[w.ny]; // 187차 뉴욕 사람들
@@ -26654,6 +26731,10 @@ export class WorldScene {
     return undefined;
   }
   private mutter(w: Walker, dt: number) {
+    if (w.folk) { // 318차: 제 말만 가끔
+      if (this.mutterT > 0 || w.bubble || Math.random() > dt * 0.2 || Math.hypot(this.player.x - w.x, this.player.y - w.y) > 7) return;
+      this.mutterT = 11 + Math.random() * 14; this.bubble(w, this.lineOf(w, w.folk.l)); return;
+    }
     const key = w.mut ? w.mut : w.vendMut ? w.vendMut : w.kind === 'vendor' ? (w.vend === 'succubus' || w.vend === 'massage' || w.vend === 'bar' || w.vend === 'street' || w.vend === 'heaven' ? '' : w.vend ?? '') : w.kind === 'soul' || w.kind === 'guard' || w.kind === 'angel' || w.kind === 'sleeper' || w.kind === 'elder' || w.kind === 'officer' || w.kind === 'pashar' || w.kind === 'clerk' ? w.kind : '';
     if (!key) { if (w.kind === 'passer' && !w.gang && this.realm === 'real') this.passerMutter(w, dt); return; } // 210차: 현실 행인도 그 도시의 혼잣말
     const M = { ...(t().mutter as Record<string, string[]>), ...(t().mutter53 as Record<string, string[]>), ...(t().mutter54 as Record<string, string[]>), ...(t().mutter90 as Record<string, string[]>), ...(t().mutter92 as Record<string, string[]>), ...(t().mutter99 as Record<string, string[]>), ...(t().mutter100 as Record<string, string[]>) };
@@ -28692,6 +28773,7 @@ export class WorldScene {
     if (this.hkRoutes.length) this.updateHk(dt); // 113차 홍콩 전차 · 거리 사람 말
     if (this.zone.city === 'baba' && this.realm === 'real' && !this.zone.interior) this.updateBaba(dt); // 311차
     if (this.dxPeople.length && this.zone.city === 'dubai' && this.realm === 'real' && !this.zone.interior) this.updateDubai(dt); // 230차 두바이 사람들
+    if (this.dxSea) this.dxSea.tick(dt, this.visibleRange(false), this.night === 1); if (this.dxCars) this.dxCars.tick(dt, p, this.walkers); // 318차
     if (this.blWs.length) this.blUpdate(dt); // 231차 검은 장부회
     if (this.tmWs.length) this.tmUpdate(dt); // 293차 테메나크 임무
     if (this.swings.length) this.swingTick(); if (this.duo) this.duoTick(dt); // 301차

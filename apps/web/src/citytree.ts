@@ -52,7 +52,7 @@ const KINDS: Record<string, string[]> = { // 그루 번호(0~5) → 나무: 거�
   paris: ['rideau', 'rideau', 'platane', 'rideau', 'marron', 'rideau'], // 샹젤리제는 커튼꼴로 다듬은 플라타너스 줄
   bkk: ['raintree', 'goldshower', 'raintree', 'bodhi', 'goldshower', 'raintree'], // 신목(보리수)은 드물게
   hk: ['banyan', 'banyan', 'bombax', 'banyan', 'bombax', 'banyan'],
-  dubai: ['datepalm', 'datepalm', 'fanpalm', 'datepalm', 'datepalm', 'fanpalm'],
+  dubai: ['datepalm', 'datepalm', 'datepalm', 'datepalm', 'datepalm', 'datepalm'], // 318차: 가늘고 높은 부채야자는 멀리서 흐린 막대처럼 보였다
   baba: ['raintree', 'banyan', 'raintree', 'fanpalm', 'raintree', 'banyan'], // 311차 바바오요: 광장의 그늘 넓은 나무
   // 230차 두바이: 대추야자(줄기에 잎자루 비늘 · 회녹색 깃꼴 잎 · 6~9월 주황 대추 송이) · 가늘고 높은 부채야자
 };

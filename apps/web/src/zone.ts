@@ -428,7 +428,7 @@ function oldTown(tiles: Uint8Array, W: number, H: number, bs: Building[]) {
 
 /** 230차 두바이 구역의 표시 — 승강장(i, j: 표지 · wi, wj: 배가 대는 물 칸 · si, sj: 기다리는 칸) */
 export interface DubaiDock { id: string; i: number; j: number; wi: number; wj: number; si: number; sj: number }
-export interface DubaiInfo { docks: DubaiDock[]; beach?: { lifeguard: [number, number][]; shade: number }; valet?: { i: number; j: number; b: [number, number] } | null; trees?: number; frond?: number }
+export interface DubaiInfo { /** 318차 묶인 배 [i, j, 뱃머리, 종류, 빛깔] · 도는 배의 네모 물길 */ boats?: [number, number, number, string, number][]; cruise?: [number, number, number, number, string, number][]; docks: DubaiDock[]; beach?: { lifeguard: [number, number][]; shade: number }; valet?: { i: number; j: number; b: [number, number] } | null; trees?: number; frond?: number }
 /** 311차 바바오요: 강가 어부 자리 · 버스 정류장 · 국밥/생선 파라솔 · 나루 · 목수 · 광장 */
 export interface BabaInfo { fishers: [number, number][]; bus: [number, number][]; soup: [number, number, number][]; fish: [number, number, number][]; ferry: [number, number][]; carp: [number, number][]; plaza?: { i0: number; i1: number; j0: number; j1: number }; funeral?: number[]; mafia?: number[]; boats?: number; homes?: number }
 export interface HarbourInfo { piers: { i: number; j: number }[]; light: { i: number; j: number }; breakwater: { i0: number; i1: number }; gun: { i: number; j: number }; island: { i: number; j: number }; plaza: { i: number; j: number } }
@@ -1157,6 +1157,15 @@ export function buildingFront(z: Zone, b: Building): [number, number] | null {
 const MAFIA_OFFICES: Record<string, [number, number, number, number, number?]> = { 'bkk-nana': [111, 26, 4, 5], 'seoul-gangnam': [215, 247, 7, 7], 'hk-causeway': [31, 70, 3, 6], 'nyc-flatiron': [40, 31, 8, 3], 'paris-champs': [106, 97, 5, 5, 1], 'dubai-marina': [217, 14, 6, 6], 'baba-centro': [191, 61, 5, 3] }; // 231차: 두바이 마리나 북쪽 뒷길의 낮은 창고 (검은 장부회 — 모든 도시에 사무실)
 /** 219차: 철문이 있는 구역 (관리자 순간이동 창) */
 export const MAFIA_ZONES = Object.keys(MAFIA_OFFICES);
+/** 318차 걸어서 이어진 구역들 (서 → 동 · 북 → 남) — 다른 구역에 있는 일의 길 안내가 먼저 건너갈 쪽 */
+const ZONE_WE = [['bkk-nana', 'bkk-soi8-17', 'bkk-asok', 'bkk-soi20-33', 'bkk-phromphong'], ['seoul-seocho', 'seoul-gangnam', 'seoul-yeoksam', 'seoul-renaissance'], ['nyc-union', 'nyc-flatiron', 'nyc-madison']];
+const ZONE_NS = [['hk-harbour', 'hk-causeway'], ['dubai-jbr', 'dubai-marina']];
+/** from 에서 to 로 걸어가려면 이 구역의 어느 끝으로 나가야 하나 (걸어서 못 가면 null) */
+export function zoneStep(from: string, to: string): 'w' | 'e' | 'n' | 's' | null {
+  for (const l of ZONE_WE) { const a = l.indexOf(from), b = l.indexOf(to); if (a >= 0 && b >= 0 && a !== b) return b > a ? 'e' : 'w'; }
+  for (const l of ZONE_NS) { const a = l.indexOf(from), b = l.indexOf(to); if (a >= 0 && b >= 0 && a !== b) return b > a ? 's' : 'n'; }
+  return null;
+}
 export function designateMafia(z: { id: string; buildings: Building[] }) {
   const m = MAFIA_OFFICES[z.id];
   if (!m) return;

@@ -123,7 +123,7 @@ const LMK164: Record<string, Record<Lang, string>> = { bbcathedral: { ko: '세 �
 export function buildingName(b: Building, l: Lang): string {
   if (b.citytop) return X158[l].roofName[b.citytop]; // 158차 옥상 전망대
   const lm = (b as { lmk?: string }).lmk; // 164차 파리 명소 (택시 행선지)
-  if (lm) return (LMK164[lm] ?? {})[l] ?? '';
+  if (lm && lm !== 'dxmosque') return (LMK164[lm] ?? {})[l] ?? ''; // 318차 두바이 모스크는 들어가는 곳 — 제 이름 그대로
   const p = mainPoi(b);
   return p ? poiName(p, l) : '';
 }
@@ -280,7 +280,10 @@ export function designateGuardCo(z: { id: string; buildings: Building[]; door: {
   const pick = (ok: (x: B) => boolean) => bs.filter((x) => free(x) && ok(x) && x.w >= 5 && x.d >= 5 && x.w <= 12 && x.d <= 12 && fronted(x)).map((x) => [x, near(x)] as const).filter(([, d]) => d >= 12).sort((a, c) => a[1] - c[1]);
   // 가게가 없는 건물 (파리는 1층이 모두 가게 — 옷 가게 한 곳의 간판을 바꿔 단다)
   const cands = pick((x) => !(x.pois ?? []).length && ['generic', 'office', 'shop'].includes(x.cat));
-  const b = (cands[2] ?? cands[0])?.[0] ?? pick((x) => (x.pois ?? []).length === 1 && (x.pois ?? [])[0].t === 'clothes')[0]?.[0];
+  // 318차 두바이: 쇼핑몰 뒤 깊은 곳이라 눈에 띄지 않았다 — 처음 서는 곳 가까운 큰길가 건물에
+  const fixed = z.id === 'dubai-marina' ? bs.find((x) => x.i0 === 203 && x.j0 === 159 && x.w === 10 && x.d === 10 && free(x)) : undefined;
+  if (fixed) fixed.sign = 'left';
+  const b = fixed ?? (cands[2] ?? cands[0])?.[0] ?? pick((x) => (x.pois ?? []).length === 1 && (x.pois ?? [])[0].t === 'clothes')[0]?.[0];
   if (!b) return;
   b.cat = 'office';
   b.pois = [{ t: 'pguard', n: 'TEMENARK', nko: '테메나크', nth: 'เทเมนาร์ก', nen: 'Temenark' } as unknown as Poi];

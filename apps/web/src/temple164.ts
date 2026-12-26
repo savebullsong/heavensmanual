@@ -9,7 +9,7 @@ type Pt = [number, number];
 /** 가구가 h보다 위로 그리는 높이 (캔버스 여유) */
 export const EXTRA164: Record<string, number> = { eiffelmodel: 94, cnshrine: 84, censer: 70, incoil: 104, cnlantern: 104, qiantable: 22, pudian: 4 };
 /** 천장에 매단 것: 바닥 깔개처럼 맨 아래로 깔지 않고 제 칸 깊이에 선다 */
-export const HANG164 = new Set(['incoil', 'cnlantern']);
+export const HANG164 = new Set(['incoil', 'cnlantern', 'mqlamp']); // 318차 모스크의 고리 등
 
 const R = Math.round;
 

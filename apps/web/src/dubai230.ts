@@ -1,5 +1,5 @@
 // 230차 두바이 거리 소품 — 쿼터뷰 입체 (harbourprop과 같은 좌표: 칸 한가운데 바닥 = (cx, cy), i 한 칸 = (+32, +16), j 한 칸 = (−32, +16))
-//   dxdock 수상택시 승강장 (o = 0: 물이 ±i 쪽 · 1: ±j 쪽) — 나무 잔교 끝 · 파랑 흰 표지 'WATER TAXI · تاكسي مائي' · 흰 차양
+//   dxdock 수상택시 승강장 (o = 0: 물이 ±i 쪽 · 1: ±j 쪽) — 나무 발판 · 돛천 차양 · 남빛 표지 'WATER TAXI · تاكسي مائي' (318차 다시)
 //   dxumb 야자 잎 해변 파라솔(아리시) · dxlife 인명구조 망루(흰 · 붉은 줄 · 깃발) · dxvalet 발레 파킹 받침대(빨간 우산) · dxcar 세워 둔 슈퍼카(o: 빛깔)
 //   dxlamp 두바이 가로등 (가는 기둥 · 양쪽으로 뻗은 두 등 · 기둥에 감은 금빛 띠)
 import type { PropPic } from './propgfx.ts';
@@ -50,32 +50,37 @@ export function dubaiProp(kind: string, v: number, o: number, night: boolean): P
   return null;
 }
 
-/** 수상택시 승강장: 물 쪽으로 반 칸 나온 나무 데크 · 쇠 난간 · 두 기둥 표지판(파란 바탕 흰 글씨 — 영어 위 · 아랍어 아래) · 흰 돛천 차양 */
+/** 글씨를 칸 너비에 맞춘다: 큰 글씨부터 줄여 보고, 가장 작은 글씨로도 넘치면 눌러 담는다 (판 밖으로 나가지 않게) */
+export function fitText(g: G, s: string, x: number, y: number, room: number, size: number, min: number, font: (px: number) => string) {
+  let px = size; g.font = font(px); while (px > min && g.measureText(s).width > room) { px -= 0.5; g.font = font(px); }
+  g.fillText(s, x, y, room);
+}
+/** 수상택시 승강장 (318차 다시): 물 쪽으로 나온 나무 발판 · 강철 틀에 흰 돛천을 당겨 맨 차양 · 그 앞의 남빛 표지판('WATER TAXI · تاكسي مائي' — 판 너비에 맞춘 글씨) · 노선 번호 기둥 · 긴 의자 · 밧줄 기둥 */
 function dock(o: number, night: boolean): PropPic {
-  return make(132, 176, 66, 150, (g, P) => {
-    // 데크 (물 쪽으로 나온 판 — o에 따라 길이 방향)
-    const [a0, a1, b0, b1] = o === 0 ? [-0.5, 0.95, -0.45, 0.45] : [-0.45, 0.45, -0.5, 0.95];
-    box(g, P, a0, b0, a1, b1, -3, 2, '#a8865a', '#7a5a38', '#8e6c44');
-    for (let k = 0; k < 6; k++) { const t = a0 + ((a1 - a0) * (k + 0.5)) / 6; seg(g, o === 0 ? P(t, b0, 2) : P(a0, t, 2), o === 0 ? P(t, b1, 2) : P(a1, t, 2), 'rgba(70,48,28,0.55)', 1); }
-    // 물 쪽 끝 계선주 둘
-    for (const s of [-0.32, 0.32]) { const [i, j] = o === 0 ? [a1 - 0.08, s] : [s, b1 - 0.08]; post(g, P, i, j, 2, 12, 2.5, '#3a3e44', '#22252a'); }
-    // 차양: 흰 돛천 (기둥 넷)
-    const cv: [number, number][] = [[-0.38, -0.32], [0.38, -0.32], [0.38, 0.32], [-0.38, 0.32]];
-    for (const [i, j] of cv) post(g, P, i, j, 2, 62, 1.2, '#d8dade', '#9aa0a8');
-    poly(g, [P(-0.46, -0.4, 64), P(0.46, -0.4, 64), P(0.46, 0.4, 58), P(-0.46, 0.4, 58)], '#f6f4ee', 'rgba(120,120,128,0.6)');
-    poly(g, [P(-0.46, 0.4, 58), P(0.46, 0.4, 58), P(0.46, 0.4, 54), P(-0.46, 0.4, 54)], '#e2ded4');
-    // 표지판 (차양 앞, 길 쪽을 본다)
-    post(g, P, -0.3, -0.42, 2, 98, 1.6, '#c8ccd2', '#8a9098'); post(g, P, 0.3, -0.42, 2, 98, 1.6, '#c8ccd2', '#8a9098');
-    const [sx0, sy0] = P(-0.42, -0.42, 104), [sx1] = P(0.42, -0.42, 104);
-    const w = sx1 - sx0, top = sy0 - 4;
-    g.save(); g.translate(sx0, top); g.transform(1, 0.5 * 0, 0, 1, 0, 0);
-    g.fillStyle = '#0e4a8a'; g.fillRect(-2, -2, w + 4, 30); g.fillStyle = '#f4f6f8'; g.fillRect(-2, -2, w + 4, 2); g.fillRect(-2, 26, w + 4, 2);
-    g.fillStyle = night ? '#ffffff' : '#f4f6f8'; g.font = 'bold 9px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('WATER TAXI', w / 2, 7); g.font = 'bold 10px sans-serif'; g.fillText('تاكسي مائي', w / 2, 19);
-    if (night) { g.fillStyle = 'rgba(150,200,255,0.25)'; g.fillRect(-6, -6, w + 12, 38); }
-    g.restore();
-    // 둥근 물결 무늬 (승강장 번호판 자리)
-    const [rx, ry] = P(0.42, -0.42, 84); g.fillStyle = '#f2c21a'; g.beginPath(); g.arc(rx + 3, ry, 5, 0, 7); g.fill(); g.fillStyle = '#0e4a8a'; g.font = 'bold 7px sans-serif'; g.textAlign = 'center'; g.fillText('W', rx + 3, ry + 2.5);
+  return make(188, 196, 94, 162, (g, P0) => {
+    // o=0: 물이 +i 쪽 · 1: +j 쪽 — 앞뒤를 바꿔 그린다
+    const P: P3 = P0, [a0, a1, b0, b1] = o === 0 ? [-0.6, 0.98, -0.62, 0.62] : [-0.62, 0.62, -0.6, 0.98];
+    box(g, P, a0, b0, a1, b1, -4, 3, '#b99f7b', '#8b7250', '#7a6444');
+    for (let k = 0; k < 8; k++) { const t = a0 + ((a1 - a0) * (k + 0.5)) / 8, u = b0 + ((b1 - b0) * (k + 0.5)) / 8; seg(g, o === 0 ? P(t, b0, 3) : P(a0, u, 3), o === 0 ? P(t, b1, 3) : P(a1, u, 3), 'rgba(70,48,28,0.4)', 1); }
+    seg(g, P(a0, b1, 3), P(a1, b1, 3), '#ddd0b6', 1.6); seg(g, P(a1, b0, 3), P(a1, b1, 3), '#cbbd9f', 1.6);
+    for (const s of [-0.46, 0.46]) { const [i, j] = o === 0 ? [a1 - 0.1, s] : [s, b1 - 0.1]; post(g, P, i, j, 3, 15, 2.6, '#4a5058', '#2a2e34'); const [x, y] = P(i, j, 15); g.fillStyle = '#e8ecee'; g.beginPath(); g.ellipse(x, y, 3.4, 1.8, 0, 0, 7); g.fill(); }
+    // 뒤 기둥 → 긴 의자 → 앞 기둥 → 돛천
+    const c0 = -0.44, c1 = 0.44; for (const [i, j] of [[c0, c0], [c1, c0]] as [number, number][]) post(g, P, i, j, 3, 66, 1.5, '#eef1f3', '#9aa4ac');
+    box(g, P, -0.34, -0.3, 0.34, -0.12, 9, 13, '#c99e66', '#8a6a40', '#a37e4e'); for (const i of [-0.28, 0.28]) post(g, P, i, -0.14, 3, 10, 1, '#8a9298', '#5a6268');
+    for (const [i, j] of [[c0, c1], [c1, c1]] as [number, number][]) post(g, P, i, j, 3, 58, 1.5, '#eef1f3', '#9aa4ac');
+    { const A = P(-0.6, -0.56, 66), B = P(0.6, -0.56, 72), C = P(0.6, 0.58, 58), D = P(-0.6, 0.58, 64), M = P(0, 0, 60); // 당겨 맨 돛천: 네 귀는 높이가 다르고 가운데가 처진다
+      const cur = (p: Pt, q: Pt) => { g.quadraticCurveTo((p[0] + q[0]) / 2 * 0.86 + M[0] * 0.14, (p[1] + q[1]) / 2 * 0.86 + (M[1]) * 0.14, q[0], q[1]); };
+      g.beginPath(); g.moveTo(...A); cur(A, B); cur(B, C); cur(C, D); cur(D, A); g.closePath(); g.fillStyle = '#f7f5ef'; g.fill(); g.strokeStyle = 'rgba(120,128,136,0.7)'; g.lineWidth = 1; g.stroke();
+      g.beginPath(); g.moveTo(...D); g.lineTo(...M); g.lineTo(...C); cur(C, D); g.closePath(); g.fillStyle = 'rgba(150,164,176,0.26)'; g.fill(); g.beginPath(); g.moveTo(...B); g.lineTo(...M); g.lineTo(...C); g.closePath(); g.fillStyle = 'rgba(150,164,176,0.14)'; g.fill(); }
+    if (night) { const [x, y] = P(0, 0, 50), gd = g.createRadialGradient(x, y, 0, x, y, 40); gd.addColorStop(0, 'rgba(255,232,170,0.5)'); gd.addColorStop(1, 'rgba(255,232,170,0)'); g.fillStyle = gd; g.fillRect(x - 40, y - 40, 80, 80); }
+    // 표지판: 차양 뒤에 높이 선다 — 정면을 보는 판
+    const [mx, my] = P(-0.02, -0.5, 92), BW = 76, BH = 31, x0 = Math.round(mx - BW / 2), y0 = Math.round(my - BH);
+    for (const s of [-1, 1]) { g.fillStyle = '#9aa4ac'; g.fillRect(Math.round(mx + s * (BW / 2 - 9)) - 1, y0 + BH, 3, 30); g.fillStyle = '#eef1f3'; g.fillRect(Math.round(mx + s * (BW / 2 - 9)) - 1, y0 + BH, 1, 30); }
+    g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x0 + 2, y0 + 2, BW, BH); g.fillStyle = '#0d3f78'; g.fillRect(x0, y0, BW, BH); g.fillStyle = '#19a3b4'; g.fillRect(x0, y0 + BH - 4, BW, 4); g.strokeStyle = '#eef4f8'; g.lineWidth = 1; g.strokeRect(x0 + 1.5, y0 + 1.5, BW - 3, BH - 3);
+    g.fillStyle = night ? '#ffffff' : '#f4f8fb'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const tx = x0 + BW / 2 + 9, room = BW - 28; fitText(g, 'WATER TAXI', tx, y0 + 8.5, room, 9, 5, (px) => `bold ${px}px system-ui, sans-serif`); fitText(g, 'تاكسي مائي', tx, y0 + 19.5, room, 11, 6, (px) => `bold ${px}px "Noto Sans Arabic", "Noto Naskh Arabic", system-ui, sans-serif`);
+    { const x = x0 + 12, y = y0 + 13; g.fillStyle = '#f2c21a'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); g.strokeStyle = '#0d3f78'; g.lineWidth = 1.4; g.lineCap = 'round'; for (const dy of [2.4, 5]) { g.beginPath(); g.moveTo(x - 5 + (dy > 3 ? 1.4 : 0), y + dy - 1); g.quadraticCurveTo(x - 2, y + dy - 3, x, y + dy - 1); g.quadraticCurveTo(x + 2, y + dy + 1, x + 5 - (dy > 3 ? 1.4 : 0), y + dy - 1); g.stroke(); } g.fillStyle = '#0d3f78'; g.beginPath(); g.moveTo(x - 4.4, y - 0.6); g.lineTo(x + 4.6, y - 0.6); g.lineTo(x + 3, y + 1.4); g.lineTo(x - 3.2, y + 1.4); g.closePath(); g.fill(); g.fillRect(x - 1.6, y - 4, 3.6, 3); } // 배 그림
+    if (night) { g.fillStyle = 'rgba(150,210,255,0.18)'; g.fillRect(x0 - 5, y0 - 5, BW + 10, BH + 10); }
   });
 }
 
@@ -172,17 +177,14 @@ function lamp(night: boolean): PropPic {
   });
 }
 
-/** 모래 칸 한 칸 (쿼터뷰 마름모) — 결이 고운 밝은 모래 · 물결 자국 · 조개껍데기 점 */
-export function paintSand(g: G, x: number, y: number, TW: number, TH: number, h: number, nearWater: boolean) {
-  g.beginPath(); g.moveTo(x, y); g.lineTo(x + TW / 2, y + TH / 2); g.lineTo(x, y + TH); g.lineTo(x - TW / 2, y + TH / 2); g.closePath();
-  const base = nearWater ? ['#d8c08a', '#d2b984', '#dcc592'] : ['#ead5a0', '#e6cf98', '#efdbaa', '#e2ca92'];
-  g.fillStyle = base[h % base.length]; g.fill();
-  // 바람 결 (비스듬한 옅은 줄)
-  g.save(); g.clip();
-  g.strokeStyle = nearWater ? 'rgba(150,120,70,0.18)' : 'rgba(180,140,80,0.16)'; g.lineWidth = 1;
-  for (let k = 0; k < 3; k++) { const o = ((h >> (k * 3)) % 7) - 3; g.beginPath(); g.moveTo(x - TW / 2 + 6, y + TH / 2 + o + k * 6 - 6); g.quadraticCurveTo(x, y + TH / 2 + o + k * 6 - 9, x + TW / 2 - 6, y + TH / 2 + o + k * 6 - 6); g.stroke(); }
-  if (h % 5 === 0) { g.fillStyle = 'rgba(255,250,240,0.85)'; g.fillRect(x - 6 + (h % 11), y + TH / 2 - 3 + (h % 5), 2, 1); }
-  if (h % 7 === 0) { g.fillStyle = 'rgba(120,96,60,0.35)'; g.fillRect(x + 4 - (h % 9), y + TH / 2 + 2, 1, 1); }
-  if (nearWater) { g.fillStyle = 'rgba(90,70,40,0.10)'; g.fillRect(x - TW / 2, y, TW, TH); }
-  g.restore();
+/** 모래 칸 한 칸 (쿼터뷰 마름모) — 한 빛깔로 이어지는 고운 모래 · 칸을 넘어 이어지는 바람 결 · 드문 조개껍데기와 발자국.
+ *  318차: 칸마다 네 빛깔을 돌려 쓰던 것(바둑판처럼 보였다)을 걷었다 — 넓은 얼룩은 바닥 결(paintGrain)이, 젖은 끝은 coast318 이 맡는다 */
+export function paintSand(g: G, x: number, y: number, TW: number, TH: number, h: number, _nearWater: boolean) {
+  g.beginPath(); g.moveTo(x, y - 0.6); g.lineTo(x + TW / 2 + 1.2, y + TH / 2); g.lineTo(x, y + TH + 0.6); g.lineTo(x - TW / 2 - 1.2, y + TH / 2); g.closePath();
+  g.fillStyle = '#e8d4a2'; g.fill();
+  const r = h % 97;
+  g.strokeStyle = 'rgba(176,138,80,0.13)'; g.lineWidth = 1;
+  for (let k = 0; k < 2; k++) { const cx = x - 16 + ((h >> (k * 4)) % 32), cy = y + TH / 2 - 7 + ((h >> (k * 3 + 2)) % 14), L = 9 + ((h >> k) % 9); g.beginPath(); g.moveTo(cx - L, cy + 2); g.quadraticCurveTo(cx, cy - 2, cx + L, cy + 1); g.stroke(); }
+  if (r < 9) { g.fillStyle = 'rgba(255,251,240,0.9)'; g.fillRect(x - 8 + (h % 15), y + TH / 2 - 4 + (h % 7), 2, 1); }
+  else if (r < 15) { g.fillStyle = 'rgba(120,92,52,0.2)'; for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(x - 12 + k * 7, y + TH / 2 - 4 + k * 3 + (k % 2) * 3, 2, 1.2, 0.4, 0, 7); g.fill(); } } // 지나간 발자국
 }

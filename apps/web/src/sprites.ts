@@ -505,6 +505,18 @@ async function build(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pri
 async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, prio = false): Promise<CharSet> {
   const dir = P === 3 && P !== PX ? 'sprites3x' : 'sprites';
   const [base, hair, weap, ...arms] = await Promise.all([loadLayer(keys.base, dir), keys.hair ? loadLayer(keys.hair, dir) : null, keys.weapon ? loadLayer(keys.weapon, dir) : null, ...keys.armor.map((a) => loadLayer(a.key, dir))]);
+  // 318차: 머릿수건(구트라 · 샤일라) · 밀짚모자 · 전립에는 앉은 · 조는 장면이 없어, 두르고 앉으면 옷까지 벗겨진 채 서 있었다 — 같은 몸의 머리카락이 옮겨 간 만큼 서 있는 장면을 옮겨 쓴다
+  for (let k = 0; k < arms.length; k++) {
+    const L = arms[k], piece = keys.armor[k].piece;
+    if (!L || !['ghutra', 'shayla', 'paja', 'jeonrip'].includes(piece) || 'lotus-s-0' in L.meta) continue;
+    const H = await loadLayer(`h-${look.sex}-short`, dir);
+    if (H) for (const n of Object.keys(H.meta)) {
+      const [pose, d8] = n.split('-'), a = H.meta[`idle-${d8}-0`], s = L.meta[`idle-${d8}-0`], q = H.meta[n];
+      if (n in L.meta || !a || !s || !q || !['sit', 'lotus', 'doze', 'rest', 'bench', 'kick'].includes(pose)) continue;
+      const f = L.lp / H.lp;
+      L.meta[n] = [s[0], s[1], s[2], s[3], s[4] + Math.round((q[4] + q[2] / 2 - a[4] - a[2] / 2) * f), s[5] + Math.round((q[5] - a[5]) * f)];
+    }
+  }
   const pal = palette(look);
   // 40차: 긴 겉옷을 입으면 속 윗옷(어깨·목둘레로 살짝 비치는 곳)도 겉옷 색으로 — 반팔 티 색이 어깨에 점처럼 남던 것
   const longA = keys.armor.find((a) => LONG_COATS.has(a.piece));

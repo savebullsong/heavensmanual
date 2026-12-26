@@ -1,6 +1,8 @@
+import { SIGN_TILE, shortName } from './signfit.ts'; // 318차
 import { artUrl } from './art.ts';
 import { dressEc, dressInb } from './baba311.ts'; // 311차 바바오요
 import { paintSand } from './dubai230.ts'; // 230차 두바이 모래
+import { coastOn, paintCoast, paintDubaiFloor } from './coast318.ts'; // 318차 물가의 높낮이
 import { captureText, textLayer, TEXT_K } from './textlayer.ts';
 // 미리 구운 거리 조각: 건물 면(1층·위층·난간), 지붕 타일, 바닥 타일, 차, 소품 (tools/sprite3d/street.py)
 // 건물 조각은 '구역 번호 × 16 + 음영'이라 건물마다 벽색·차양색·밤 창문 불빛을 따로 입힌다.
@@ -361,7 +363,7 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
       g.transform(1, left ? 0.5 : -0.5, 0, 1, 0, 0);
       let fs = size; g.font = font.replace('{fs}', String(fs));
       while (fs > minSize && g.measureText(text).width > room) { fs -= 1; g.font = font.replace('{fs}', String(fs)); }
-      if (g.measureText(text).width > room) { while (text.length > 1 && g.measureText(text + '…').width > room) text = text.slice(0, -1); text += '…'; }
+      text = shortName(g, text, room); if (!text) { g.restore(); return; }
       g.textAlign = 'center';
       if (glow) { g.shadowColor = glow; g.shadowBlur = 6; }
       if (stroke) { g.lineJoin = 'round'; g.lineWidth = 2.4; g.strokeStyle = stroke; g.strokeText(text, 0, 0); }
@@ -384,7 +386,7 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
       const lx = s0 + 0.42, [cx, cy] = A(lx, (z0 + z1) / 2);
       g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(cx, cy, 5.2, 5.6, 0, 0, Math.PI * 2); g.fill();
       g.fillStyle = base; g.beginPath(); g.ellipse(cx, cy, 2.6, 2.9, 0, 0, Math.PI * 2); g.fill();
-      const room = (s1 - s0 - 0.8) * 35 - 6;
+      const room = (s1 - s0 - 0.8) * SIGN_TILE - 6;
       write(s0 + 0.8 + (s1 - s0 - 0.8) / 2, z0 + 5.5, signText, `900 {fs}px ${KO_FONT}`, text, room, 14, 8, 'rgba(10,10,14,0.55)', night ? (text === '#ffffff' ? 'rgba(255,255,255,0.9)' : 'rgba(255,225,74,0.9)') : undefined);
       // 위층 가게: 모퉁이 세로 간판 (흰 바탕 · 색 글자 — 한 글자씩 위로)
       const v = (opt.sign2 ?? '').replace(/\s+/g, '');
@@ -410,18 +412,22 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
       band(s0, s1, z1 - 2, z1, mix(bg, '#ffffff', 0.22));
       const font = ha % 3 === 1 ? ZH_SANS : ZH_SERIF;
       const en = (opt.sign2 ?? '').trim(), hasZh = /[\u3400-\u9FFF]/.test(signText);
-      const room = (s1 - s0) * 35 - 8;
-      if (en && hasZh) {
-        write((s0 + s1) / 2, z0 + 10, signText, `900 {fs}px ${font}`, ink, room, 14, 8, undefined, night ? 'rgba(255,230,160,0.8)' : undefined);
-        write((s0 + s1) / 2, z0 + 3.5, en.toUpperCase(), `700 {fs}px 'Helvetica Neue', Arial, sans-serif`, ink2, room, 6, 5);
-      } else if (en) { // 영어 간판: 영어 크게 · 한자 업종 작게
-        write((s0 + s1) / 2, z0 + 10, signText, `800 {fs}px 'Helvetica Neue', Arial, sans-serif`, ink, room, 12, 7, undefined, night ? 'rgba(255,230,160,0.8)' : undefined);
-        write((s0 + s1) / 2, z0 + 3.5, en, `700 {fs}px ${ZH_SANS}`, ink2, room, 7, 5);
-      } else write((s0 + s1) / 2, z0 + 6, signText, `900 {fs}px ${font}`, ink, room, 15, 8, undefined, night ? 'rgba(255,230,160,0.8)' : undefined);
-      // 길 쪽으로 튀어나온 세로 간판 (한자만 · 위층이 있는 건물의 절반쯤)
+      // 318차: 길 쪽으로 튀어나온 세로 간판이 가로 간판의 글씨를 덮던 것 — 넓은 가게는 글씨를 비켜 쓰고 · 좁은 가게는 세로 간판을 더 높이 (자리가 없으면 달지 않는다)
       const chars = [...signText.replace(/[^\u3400-\u9FFF]/g, '')].slice(0, Math.min(5, Math.max(0, Math.floor((nU * UPX - 16) / 15))));
-      if (chars.length >= 2 && ha % 3 !== 0 && span >= 2) {
-        const out = 0.86, bz0 = GPX + 10, bz1 = bz0 + chars.length * 15 + 10;
+      let vert = chars.length >= 2 && ha % 3 !== 0 && span >= 2, vUp = 0;
+      if (vert && span < 3.6) { if (nU * UPX >= chars.length * 15 + 50) vUp = 28; else vert = false; }
+      const cut = vert && !vUp ? 1.3 : 0, sm = (s0 + s1 - cut) / 2;
+      const room = (s1 - s0 - cut) * SIGN_TILE - 8;
+      if (en && hasZh) {
+        write(sm, z0 + 10, signText, `900 {fs}px ${font}`, ink, room, 14, 8, undefined, night ? 'rgba(255,230,160,0.8)' : undefined);
+        write(sm, z0 + 3.5, en.toUpperCase(), `700 {fs}px 'Helvetica Neue', Arial, sans-serif`, ink2, room, 6, 5);
+      } else if (en) { // 영어 간판: 영어 크게 · 한자 업종 작게
+        write(sm, z0 + 10, signText, `800 {fs}px 'Helvetica Neue', Arial, sans-serif`, ink, room, 12, 7, undefined, night ? 'rgba(255,230,160,0.8)' : undefined);
+        write(sm, z0 + 3.5, en, `700 {fs}px ${ZH_SANS}`, ink2, room, 7, 5);
+      } else write(sm, z0 + 6, signText, `900 {fs}px ${font}`, ink, room, 15, 8, undefined, night ? 'rgba(255,230,160,0.8)' : undefined);
+      // 길 쪽으로 튀어나온 세로 간판 (한자만 · 위층이 있는 건물의 절반쯤)
+      if (vert) {
+        const out = 0.86, bz0 = GPX + 10 + vUp, bz1 = bz0 + chars.length * 15 + 10;
         const Bq = (t: number, z: number): [number, number] => (left ? P(i0 + sb - 0.45, j1 + t, z) : P(i1 + t, j1 - sa - 0.45, z)); // 앞 모서리 곁에서 길 쪽으로 (165차: 보이는 구간의 끝)
         const bquad = (t0: number, t1: number, za: number, zb: number, fill: string) => quad([Bq(t0, zb), Bq(t1, zb), Bq(t1, za), Bq(t0, za)], fill);
         const nc = NEON[(ha >>> 2) % NEON.length], plate = ['#f6f1e4', '#b3261e', '#141414', '#f2c230'][(ha >>> 3) % 4];
@@ -458,7 +464,7 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
       band(s0 + 0.05, s1 - 0.05, z1 - 2.2, z1 - 1.2, gold); band(s0 + 0.05, s1 - 0.05, z0 + 1.2, z0 + 2.2, gold);
       if (!light) band(s0, s1, z1 - 1.2, z1, mix(bg, '#ffffff', 0.3));
       const ink = light ? mix(col, '#000000', 0.25) : '#ffffff';
-      write((s0 + s1) / 2, z0 + 5, signText, `700 {fs}px ${TH_FONT}`, ink, (s1 - s0) * 35 - 10, 12, 7, light ? undefined : 'rgba(20,10,4,0.5)');
+      write((s0 + s1) / 2, z0 + 5, signText, `700 {fs}px ${TH_FONT}`, ink, (s1 - s0) * SIGN_TILE - 10, 12, 7, light ? undefined : 'rgba(20,10,4,0.5)');
       if (night) { // 밤: 간판 아래 알전구 줄 (작은 빛 무리)
         for (let s = s0 + 0.2; s < s1 - 0.1; s += 0.38) {
           const [bx, by] = A(s, z0 - 3);
@@ -475,8 +481,8 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
       quad([A(s0, z1), A(s1, z1), A(s1, z0), A(s0, z0)], night && dark ? mix(bg, '#000000', 0.2) : bg);
       quad([A(s0, z0 + 11.5), A(s1, z0 + 11.5), A(s1, z0 + 11), A(s0, z0 + 11)], dark ? 'rgba(232,200,114,0.35)' : mix(col, '#ffffff', 0.4));
       const glowC = night ? (dark ? 'rgba(255,222,150,0.8)' : undefined) : undefined;
-      if (opt.sign2) write((s0 + s1) / 2, z0 + 13.5, opt.sign2, `700 {fs}px ${AR_FONT}`, ink, (s1 - s0) * 35 - 10, 10, 7, undefined, glowC);
-      write((s0 + s1) / 2, z0 + 3, signText, '600 {fs}px sans-serif', ink, (s1 - s0) * 35 - 10, opt.sign2 ? 8 : 10, 6, undefined, glowC);
+      if (opt.sign2) write((s0 + s1) / 2, z0 + 13.5, opt.sign2, `700 {fs}px ${AR_FONT}`, ink, (s1 - s0) * SIGN_TILE - 10, 10, 7, undefined, glowC);
+      write((s0 + s1) / 2, z0 + 3, signText, '600 {fs}px sans-serif', ink, (s1 - s0) * SIGN_TILE - 10, opt.sign2 ? 8 : 10, 6, undefined, glowC);
     } else if (opt.style === 'us') {
       // 187차 뉴욕 차양 간판: 가게 앞을 덮는 천 차양(앞으로 기울어 나온 윗면 · 늘어진 앞단) — 앞단에 흰 글씨, 헌책방은 붉은 차양
       const s0 = 0.08, s1 = Math.min(span - 0.08, Math.max(2.4, Math.min(span, 6))), zt = GPX - 6, zb = GPX - 22, out = 0.42;
@@ -491,9 +497,9 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
       quad([B2(s0, zb + 6, out), B2(s1, zb + 6, out), B2(s1, zb, out), B2(s0, zb, out)], awnCol);
       const [tx0, ty0] = B2((s0 + s1) / 2, zb + 1, out);
       g.save(); g.translate(tx0, ty0); g.transform(1, left ? 0.5 : -0.5, 0, 1, 0, 0);
-      let fs = 9; g.font = `700 ${fs}px Georgia, 'Times New Roman', serif`; const room = (s1 - s0) * 35 - 6;
+      let fs = 9; g.font = `700 ${fs}px Georgia, 'Times New Roman', serif`; const room = (s1 - s0) * SIGN_TILE - 8;
       let txt = signText.toUpperCase(); while (fs > 6 && g.measureText(txt).width > room) { fs -= 1; g.font = `700 ${fs}px Georgia, 'Times New Roman', serif`; }
-      if (g.measureText(txt).width > room) { while (txt.length > 1 && g.measureText(txt + '…').width > room) txt = txt.slice(0, -1); txt += '…'; }
+      txt = shortName(g, txt, room);
       g.textAlign = 'center'; g.fillStyle = night ? '#fff6dc' : '#f8f4ea'; g.fillText(txt, 0, 0); g.restore();
       // 밤: 차양 밑 진열창 불빛
       if (night) { const [lx, ly] = B2((s0 + s1) / 2, GPX - 40, 0.1); const rg = g.createRadialGradient(lx, ly, 0, lx, ly, 26); rg.addColorStop(0, 'rgba(255,220,150,0.28)'); rg.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = rg; g.fillRect(lx - 26, ly - 26, 52, 52); }
@@ -503,7 +509,7 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
       quad([A(s0, z1 + 1), A(s1, z1 + 1), A(s1, z0 - 1), A(s0, z0 - 1)], '#1d1712');
       quad([A(s0, z1), A(s1, z1), A(s1, z0), A(s0, z0)], col);
       quad([A(s0, z1), A(s1, z1), A(s1, z1 - 2), A(s0, z1 - 2)], mix(col, '#ffffff', 0.3));
-      write((s0 + s1) / 2, z0 + 4, signText, '700 {fs}px sans-serif', night ? '#fff6d8' : '#fffaf0', (s1 - s0) * 35 - 8, 11, 7);
+      write((s0 + s1) / 2, z0 + 4, signText, '700 {fs}px sans-serif', night ? '#fff6d8' : '#fffaf0', (s1 - s0) * SIGN_TILE - 8, 11, 7);
     }
   }
   if (b.mafia) mafiaDoor(g, P, i0 + w / 2, j1, night); // 100차 간판 없는 사무실의 철문
@@ -665,7 +671,8 @@ function drawParisKit(b: Building, signText: string, night: boolean, low: boolea
   if (b.sign && signText) {
     const left = b.sign === 'left', span = left ? w : d, ks = left ? kinds.L : kinds.R;
     const AA = (s: number, z: number) => (left ? P(i0 + s, j1, z) : P(i1, j1 - s, z));
-    const shopAt = (s: number) => ['frshop', 'frcafe', 'frlux'].includes(ks[left ? s : span - 1 - s]);
+    const inRnd = (s: number) => !!b.rnd && nU >= 2 && (left ? s >= span - 1.2 : s < 1.2); // 318차: 둥근 모서리 기둥이 덮는 칸에는 글씨를 쓰지 않는다
+    const shopAt = (s: number) => !inRnd(s) && ['frshop', 'frcafe', 'frlux'].includes(ks[left ? s : span - 1 - s]);
     const runs: [number, number][] = [];
     for (let a = 0; a < span; a++) { if (!shopAt(a)) continue; let e = a; while (e < span && shopAt(e)) e++; runs.push([a, e]); a = e; }
     runs.sort((p, q) => q[1] - q[0] - (p[1] - p[0]));
@@ -676,11 +683,15 @@ function drawParisKit(b: Building, signText: string, night: boolean, low: boolea
       const s0 = mid - len / 2 + 0.13, s1 = mid + len / 2 - 0.13, zb = 64;
       const [sx, sy] = AA((s0 + s1) / 2, zb + 2.6);
       g.save(); g.translate(sx, sy); g.transform(1, left ? 0.5 : -0.5, 0, 1, 0, 0);
-      const room = (s1 - s0) * 35.8 - 8;
+      const room = (s1 - s0) * SIGN_TILE - 8;
       let fs = 9, text = names[q].toUpperCase();
       g.font = `600 ${fs}px ${FR_SERIF}`;
       while (fs > 6 && g.measureText(text).width > room) { fs -= 0.5; g.font = `600 ${fs}px ${FR_SERIF}`; }
-      if (g.measureText(text).width > room) { while (text.length > 1 && g.measureText(text + '…').width > room) text = text.slice(0, -1); text += '…'; }
+      text = shortName(g, text, room);
+      // 318차: 칸마다 끊긴 띠 사이로 글씨가 돌기둥 · 아치 위에 떠 있던 것 — 가게 폭만큼 이어진 나무 간판을 먼저 댄다 (짙은 칠 · 위아래 금실)
+      { const L2 = Math.round(((s1 - s0) * SIGN_TILE) / 2) + 2, bc = FR_FASCIA[(hs >>> 5) % FR_FASCIA.length], fc = night ? mix(bc, '#0c1018', 0.3) : bc;
+        g.fillStyle = mix(fc, '#000000', 0.45); g.fillRect(-L2 - 1, -10, L2 * 2 + 2, 14.5); g.fillStyle = fc; g.fillRect(-L2, -9, L2 * 2, 12.5); g.fillStyle = mix(fc, '#ffffff', 0.16); g.fillRect(-L2, -9, L2 * 2, 1); g.fillStyle = night ? '#8a7440' : '#b8974e'; g.fillRect(-L2 + 2, -7.4, L2 * 2 - 4, 0.6); g.fillRect(-L2 + 2, 2, L2 * 2 - 4, 0.6); }
+      if (!text) { g.restore(); return; }
       g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       if (night) { g.shadowColor = 'rgba(255,214,140,0.9)'; g.shadowBlur = 5; }
       g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillText(text, 0.6, 0.6);
@@ -785,7 +796,7 @@ function drawParisGlass(b: Building, signText: string, night: boolean, low: bool
   }
   // 가게 이름 띠 (상표 없이 가게 이름만 — 흰 가는 글씨)
   faceL(i0 + 0.15, i1 - 0.15, GPX - 16, GPX - 4, '#1e2228');
-  if (signText) { const [sx, sy] = P(i0 + w / 2, j1, GPX - 10); g.save(); g.translate(sx, sy); g.transform(1, 0.5, 0, 1, 0, 0); g.fillStyle = night ? '#fff4dc' : '#f4f2ee'; g.font = `500 8px 'Helvetica Neue', Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(signText.toUpperCase().split('').join(' ').slice(0, 40), 0, 0); g.restore(); }
+  if (signText) { const [sx, sy] = P(i0 + w / 2, j1, GPX - 10); g.save(); g.translate(sx, sy); g.transform(1, 0.5, 0, 1, 0, 0); g.fillStyle = night ? '#fff4dc' : '#f4f2ee'; g.font = `500 8px 'Helvetica Neue', Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const rm = (w - 0.3) * SIGN_TILE - 10, up = signText.toUpperCase(), wide = up.split('').join(' '); const one = g.measureText(wide).width <= rm; if (!one && g.measureText(up).width > rm) g.font = `500 7px 'Helvetica Neue', Arial, sans-serif`; g.fillText(one ? wide : shortName(g, up, rm), 0, 0); g.restore(); }
   // 평지붕 · 금속 갓돌 · 옥상 설비
   poly([P(i0, j0, top), P(i1, j0, top), P(i1, j1, top), P(i0, j1, top)], night ? '#3a3f46' : '#8c939a');
   faceL(i0, i1, roofZ, top, night ? '#4a5058' : '#d6dbe0'); faceR(j0, j1, roofZ, top, night ? '#3c4148' : '#b4babf');
@@ -1253,7 +1264,7 @@ function riverAtlas(src: Atlas): Atlas {
   g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(122,108,62,0.66)'; g.fillRect(0, 0, c.width, c.height);
   return (riverA = { ...src, img: c as unknown as Atlas['img'], meta });
 }
-export function isBridge(z: Zone, i: number, j: number) { return groundAt(z, i, j) === 'walk' && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => groundAt(z, i + a, j + b) === 'water').length >= 2; }
+export function isBridge(z: Zone, i: number, j: number) { return !coastOn(z) && groundAt(z, i, j) === 'walk' && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => groundAt(z, i + a, j + b) === 'water').length >= 2; }
 /** 87차: 이 칸에서 이웃 땅 그림이 덮는 모서리 반쪽들 (땅 그림과 눈 덮개가 같은 비스듬한 선을 쓰게 따로 뺐다) — tri는 칸 좌표 세 점 */
 export function softCorners(z: Zone, i: number, j: number): { X: string; tri: [number, number][]; from: [number, number] }[] {
   const t = groundAt(z, i, j), pt = SOFT[t];
@@ -1292,7 +1303,7 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
   const paris = z.city === 'paris' && !!frg;
   const FR_G: Record<string, string> = { walk: 'frwalk', road: 'frroad', cross: 'frroad', soi: 'frroad', median: 'frmedian' };
   const brown = z.city === 'baba' ? riverAtlas(ground) : null; // 311차 바바오요: 흙을 실어 나르는 강 — 누런 풀빛
-  const gTile = (t: string): [Atlas, string] => (brown && t === 'water' ? [brown, 'water'] : paris && FR_G[t] ? [frg!, FR_G[t]] : [ground, GROUND_KEY[t] ?? 'lot']);
+  const gTile = (t: string): [Atlas, string] => (brown && t === 'water' ? [brown, 'water'] : paris && FR_G[t] ? [frg!, FR_G[t]] : [ground, z.city === 'dubai' && t === 'soi' ? 'road' : GROUND_KEY[t] ?? 'lot']); // 318차 두바이: 안쪽 길도 아스팔트
   for (let j = j0; j < j1; j++)
     for (let i = i0; i < i1; i++) {
       const t = groundAt(z, i, j);
@@ -1353,6 +1364,7 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
         if (wear === 3) quad(0.55, 0.7, 0.58, 0.84);
       }
     }
+  if (z.city === 'dubai') paintDubaiFloor(g, z, i0, i1, j0, j1, S); // 318차 두바이의 바닥
   // 21차: 프랙탈 결 + 흔적
   paintGrain(g, z, minX, minY, c.width, c.height, heaven);
   const og = z.origin ?? { i: 0, j: 0 };
@@ -1397,6 +1409,12 @@ export function drawGroundKit(z: Zone, i0: number, j0: number, clip?: { i0: numb
   g.setLineDash([]);
   if (z.hk) paintTramRails(g, z.hk.tram, i0, i1, j0, j1, S); // 113차 홍콩 전차 선로
   paintHill(g, z, i0, i1, j0, j1, S); // 35차 달동네 산비탈 · 축대 · 골목 계단
+  if (coastOn(z)) paintCoast(g, z, i0, i1, j0, j1, S, (t, fi, fj, tri) => { // 318차 물가: 잔교 · 호안 · 모래 · 다리 · 풀 둑
+    const [ga, gk] = gTile(t), m = ga.meta[`${gk}-${hash(fi, fj) % 4}`]; if (!m) return;
+    const ci = Math.min(...tri.map((q) => q[0])), cj = Math.min(...tri.map((q) => q[1])), [x, y] = S(ci, cj);
+    g.save(); g.beginPath(); tri.forEach(([a, b], k) => { const [qx, qy] = S(a, b); if (k) g.lineTo(qx, qy); else g.moveTo(qx, qy); }); g.closePath(); g.clip();
+    g.drawImage(ga.img, m[0], m[1], m[2], m[3], x + m[4], y + m[5], m[2], m[3]); g.restore();
+  });
   if (z.city === 'hk') paintSeawall(g, z, i0, i1, j0, j1, S); // 203차 홍콩 물가: 땅과 바다가 만나는 곳의 돌 호안
   return { canvas: c, x: minX, y: minY };
 }
