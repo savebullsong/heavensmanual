@@ -280,31 +280,48 @@ export function healRoll(rnd: () => number = Math.random): number { return 0.5 +
 export const HEAL_GOOD = 1.3, HEAL_WEAK = 0.7;
 export function foeCritChance(drowsy: boolean): number { return FOE_CRIT * (drowsy ? DROWSY_CRIT_MUL : 1); }
 
-/** 민첩 → 회피율(%) = 민첩 × 0.4, 최대 40 */
+// ───────────────────────── 322차 전투 공식 (어디서나 이 하나) ─────────────────────────
 /**
- * 17차 D&D식 회피: 공격하는 쪽이 d20 + 명중 보너스를 굴려 방어 등급(AC) 이상이면 맞는다.
- * AC = 10 + 방어구 방어력 합 ÷ 2 + 민첩 ÷ 5. 1은 늘 빗나가고 20은 늘 맞는다 (20은 치명타)
- * 맞으면 피해는 무작위 그대로 (방어력은 피해를 줄이지 않는다 · 피해 감소 물건만 줄인다)
+ * 방어력 = 맨몸 10 + 방어구(투구부터 망토까지 · 강화 포함) + 영격 ÷ 2 (현실의 몸은 육격 ÷ 2). 장신구에는 방어력이 없다.
+ *   방어력은 두 가지를 함께 한다 — 덜 맞게 하고(hitP) · 맞아도 덜 아프게 한다(guardDR).
+ *   민첩은 덜 맞는 쪽에만 (민첩 ÷ 2).
+ * 예전(17~321차)에는 d20 + 명중 보너스가 회피 등급을 넘으면 맞았다: 등급이 상대보다 스물쯤 높으면 5%에 붙어 더 올릴 까닭이 없고,
+ *   모자라면 95%라 '하나도 안 맞거나 다 맞거나'였다. 곡선으로 바꿔 어느 층에서나 방어력 한 점이 조금씩 값을 한다.
  */
-export function armorClass(def: number, agi: number): number {
-  // 50차: 방어력이 너무 셌다 (4층 방어 35면 괴물이 20이 아니고는 못 맞혔다) — 방어력 ÷ 4 · 민첩 ÷ 6
-  // 55차: 그 뒤로 2~5층이 너무 버거웠다 — 방어력 ÷ 3. 민첩은 원거리 공격이 주인 스탯이라 회피는 곁들임 (15마다 1, 최대 +4)
-  // 101차: 방어구 세 벌 · 강화한 방어구를 겹치면 악마가 거의 못 맞혔다 — 방어력의 0.75제곱 × 0.75 (30 언저리까진 예전과 같고, 그 위로 갈수록 덜 오른다)
-  //   방어 9 → +3 · 18 → +6 · 30 → +9 · 48 → +13 · 72 → +18 · 100 → +23 · 150 → +32 (예전 ÷ 3: 3 · 6 · 10 · 16 · 24 · 33 · 50)
-  //   (제곱근으로 깎으면 10층부터 악마 명중이 85~95%라 방어구가 쓸모없어졌다 — 시뮬레이션으로 이 곡선을 골랐다)
-  return 10 + Math.floor(Math.pow(Math.max(0, def), 0.75) * 0.75) + agiDodge(agi);
+export const GUARD_BASE = 10, GUARD_LV = 0.5, GUARD_AGI = 0.5, GUARD_K = 400;
+export function guardOf(armor: number, lv: number): number { return GUARD_BASE + Math.max(0, armor) + Math.max(0, lv) * GUARD_LV; }
+/** 받는 피해가 줄어드는 몫 = 방어력 ÷ (방어력 + 400) — 100이면 20% · 150이면 27% · 400이면 50% · 800이면 67%. 사람끼리는 절반 */
+export function guardDR(guard: number): number { const g = Math.max(0, guard); return g / (g + GUARD_K); }
+/** 회피에 쓰는 값: 방어력 + 민첩 ÷ 2 */
+export function evadeOf(guard: number, agi: number): number { return Math.max(1, guard + Math.max(0, agi) * GUARD_AGI); }
+/** 맞을 확률 = 명중² ÷ (명중² + 회피²) — 같으면 반반 · 어느 쪽도 0%나 100%는 없다 (5 ~ 95%) */
+export const HIT_MIN = 0.05, HIT_MAX = 0.95;
+export function hitP(acc: number, evade: number): number { const a = Math.max(0, acc) ** 2, e = Math.max(1, evade) ** 2; return Math.min(HIT_MAX, Math.max(HIT_MIN, a / (a + e))); }
+/** 사람 · 권속의 명중 = 영격 × 0.9 + 공격력 × 4 (괴물은 층마다 — hell.ts monsterAcc) */
+export function accOf(lv: number, atk: number): number { return Math.max(0, lv) * 0.9 + Math.max(0, atk) * 4; }
+/** 거리의 사람들 · 대식자 · 치안 천사처럼 매서움(3 · 5 · 7 …)으로 적어 둔 것을 명중으로 — 받는 피해까지 견줘 예전 싸움과 비슷하게 맞춘 값 */
+export function accFrom(bonus: number): number { return GUARD_BASE + 1.35 * Math.pow((Math.max(0, bonus) + 1) / 0.75, 4 / 3); }
+/**
+ * 고른 굴림: 맞을 확률을 통에 담아 가다 1을 넘으면 맞는다 (한 번에 담는 양은 확률의 0.6 ~ 1.4배라 박자를 읽을 수는 없다).
+ * 길게 보면 확률 그대로이면서, 30%인데 다섯 대를 잇달아 맞거나 스무 대를 내리 피하는 일이 없다
+ */
+export interface HitBar { v: number }
+export function rollHit(bar: HitBar, p: number, rnd: () => number = Math.random): boolean {
+  if (!(bar.v >= 0)) bar.v = rnd() * 0.9;
+  bar.v += p * (0.6 + 0.8 * rnd());
+  if (bar.v < 1) return false;
+  bar.v -= 1;
+  return true;
 }
+/** 방어구를 n번 강화했을 때의 방어력: 한 단계마다 1이나 바탕의 8% 가운데 큰 쪽 — 깊은 층의 두꺼운 갑옷도 강화하는 맛이 난다 */
+export const ENH_DEF = 0.08;
+export function enhDef(base: number, n: number): number { const b = Math.max(0, base), k = Math.max(0, n); return b + Math.max(k, Math.round(b * ENH_DEF * k)); }
 /**
  * 101차 강화한 무기의 한 대 배수 (악마 · 경비병 · 짐승에게 — 사람끼리는 그대로): 1 + 0.06n + 0.004n²
  * +3 1.22 · +5 1.4 · +8 1.74 · +10 2 · +12 2.3 (예전엔 강화 하나에 공격력 +1, 한 대 +3뿐이라 '바늘로 찌르는' 느낌)
  */
 export function enhDmgMul(n: number): number {
   return n > 0 ? 1 + 0.06 * n + 0.004 * n * n : 1;
-}
-/** 55차: 민첩이 주는 회피 등급 — 15마다 1. 78차(스탯 99 기준): 최대 4 → 6 (민첩 90에서 끝, 방어력으로 치면 +18) */
-export const AGI_DODGE_MAX = 6;
-export function agiDodge(agi: number): number {
-  return Math.min(AGI_DODGE_MAX, Math.floor(Math.max(0, agi) / 15));
 }
 /**
  * 55차 공격력에 더해지는 스탯: 근접은 힘 × 1.3, 원거리(권총·활·저격총)는 민첩 × 1.8
@@ -315,26 +332,6 @@ export const AGI_RANGED = 1.8;
 export function statDamage(s: { str: number; agi: number }, ranged: boolean): number {
   return Math.round(ranged ? s.agi * AGI_RANGED : s.str * STR_MELEE);
 }
-/**
- * 50차 명중 보너스: 치는 쪽 영격(레벨)과 공격력으로 — 2 + 영격 ÷ 3 + 공격력 ÷ 3.
- * 126차: 사람끼리만이 아니라 괴물 · 보스 · 경비병 · 치안 천사 · 수도승도 모두 이 식 하나로 (각자 영격과 공격력을 가진다). 최대 20 → 30
- * 영격 5 · 공격력 9면 6, 영격 20 · 공격력 30이면 18. 굴림은 rollToHit — 1은 늘 빗나가고 20은 늘 맞는다 (어느 쪽도 100%는 없다)
- */
-export const TO_HIT_MAX = 60; // 160차: 30 → 60 (144층까지 내다본다 — 깊은 층의 층주 · 영격 높은 사람이 30에 막혀 더 오르지 않던 것)
-export function toHit(rank: number, atk: number): number {
-  return Math.min(TO_HIT_MAX, 2 + Math.floor(Math.max(0, rank) / 3) + Math.floor(Math.max(0, atk) / 3));
-}
-export const pvpToHit = toHit;
-export function rollToHit(bonus: number, ac: number, roll = 1 + Math.floor(Math.random() * 20)): { hit: boolean; roll: number; nat20: boolean } {
-  if (roll === 1) return { hit: false, roll, nat20: false };
-  if (roll === 20) return { hit: true, roll, nat20: true };
-  return { hit: roll + bonus >= ac, roll, nat20: false };
-}
-/** 예전 회피 확률 (17차부터 쓰지 않음 — armorClass 로) */
-export function dodgeChance(agi: number): number {
-  return Math.min(40, agi * 0.4);
-}
-
 /** 회복력: 싸움에서 벗어난 뒤 1분마다 최대 체력의 2% × (1 + 신앙/100) */
 export function regenPerMinute(max: number, fai: number): number {
   return max * 0.1 * (1 + fai / 100); // 49차: 들판에서도 눈에 띄게 — 약 10분이면 다 찬다 (휴식처의 4분의 1 · 음식·약은 여전히 필요) // 26차: 20분
@@ -467,10 +464,6 @@ export function pickEventSec(meanMin: number, r: number = Math.random()): number
 }
 
 // ───────────────────────── 217차 개편: 영격 · 육격 · 몹 방어 · 피해 감소 ─────────────────────────
-/** 영격 4마다 방어 +1 (천국 · 지옥에서만) */
-export function levelDef(rank: number): number { return Math.floor(Math.max(0, rank) / 4); }
-/** 영격이 주는 피해 감소 = 영격 ÷ (영격 + 1500) — 100 6% · 400 21% · 1000 40% (끝없이 오르지만 무적은 없다). 사람끼리는 절반 */
-export function soulDR(rank: number): number { const r = Math.max(0, rank); return r / (r + 1500); }
 /** 몹 방어: 들어가는 피해 = 한 대² ÷ (한 대 + 방어) — 약한 한 대는 거의 안 박히고, 센 한 대는 거의 다 박힌다 */
 export function armored(hit: number, armor: number): number { return armor > 0 && hit > 0 ? (hit * hit) / (hit + armor) : hit; }
 /** 층마다 보통 몹의 방어 (16층부터는 몹과 함께 자란다) */
@@ -549,8 +542,8 @@ export const JOB_FOE_BASE = 12_000;
 export function jobFoeMul(payBkk: number): number { return Math.max(0.85, Math.min(1.8, Math.sqrt(Math.max(0, payBkk) / JOB_FOE_BASE))); }
 /** 예전 곡선 (217차 — 238차 전 몸을 옮길 때 그때까지 채운 몫을 재려고만 쓴다) */
 export function bodyNeedOld(lv: number): number { const k = Math.max(1, Math.floor(lv)); return k <= BODY_NEED.length ? BODY_NEED[k - 1] : Math.round(BODY_NEED[BODY_NEED.length - 1] * Math.pow(1.01, k - BODY_NEED.length)); }
-/** 육격 하나마다: 체력 +22 (영격의 8과 합쳐 30) · 한 대 +1 · 방어 +0.5 · 들 수 있는 짐 +2kg · 노동 피로 −3% (30%까지) — 291차: 12가 11을 두세 대 남기고 이길 만큼 (예전 +58 · 1.5 · 1은 여섯 대) */
-export const BODY_HP = 22, BODY_HIT = 1, BODY_DEF = 0.5, BODY_CARRY = 2, BODY_LABOR = 0.03;
+/** 육격 하나마다: 체력 +22 (영격의 8과 합쳐 30) · 한 대 +1 · 방어 +0.5(guardOf) · 들 수 있는 짐 +2kg · 노동 피로 −3% (30%까지) — 291차: 12가 11을 두세 대 남기고 이길 만큼 (예전 +58 · 1.5 · 1은 여섯 대) */
+export const BODY_HP = 22, BODY_HIT = 1, BODY_CARRY = 2, BODY_LABOR = 0.03;
 
 // ───────────────────────── 218차 총기 경제 ─────────────────────────
 /**

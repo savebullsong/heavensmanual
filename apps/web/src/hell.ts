@@ -2,13 +2,12 @@
 // 지도는 층 번호로 정해진 씨앗에서 만든다 (모두에게 같은 지도).
 import { TYPES, finalize, walkable, type Zone, type Building, type HellBuildKind, type Prop, type TileType , type HellVendor, type VistaPlan } from './zone.ts';
 import type { Lang } from './i18n.ts';
-import { toHit, mobXp } from '../../../packages/shared/src/rules.ts';
+import { mobXp, guardOf, hitP } from '../../../packages/shared/src/rules.ts';
 
 /**
  * 46차 기준점 — 층마다 괴물이 얼마나 센가 (6층부터 새 층을 만들 때 이 곡선 위에 얹는다)
  * · 1~5층: 지금 그대로. 쇳물 판금 갑주(3만 2천 닢)를 입으면 1 대 1이 수월하다
- * · 6~9층: 명중이 빠르게 올라 '강화한 사람'만 수월하다 (방어구 +n마다 방어 +n → 회피 등급 +n/2)
- * · 10층부터: 누구에게나 어렵다 — 명중이 높다 (126차: 빗나가도 스치는 피해는 범위 공격에만 · 명중은 괴물마다 영격 · 공격력으로 MON_ACC)
+ * · 322차: 깊은 층일수록 악마의 칼이 자주 들어온다 (층마다 명중 FIELD_ACC) — 대신 영격과 방어구가 한 대의 아픔을 덜어 낸다 (rules guardDR)
  * 값의 기준: 기본 장비 수십~백 닢 · 약간 중급 천 닢대 · 중급 몇 천 · 고급 몇 만 · 6층부터 한 층씩 조금 강한 장비는 몇 십만
  */
 /**
@@ -30,8 +29,10 @@ export function fieldHpMul(f: number): number { return fieldHpBase(f) * (FLOOR_F
 function fieldHpBase(f: number): number {
   // 103차: 층이 바뀔 때 갑자기 세지거나 약해지지 않게 — 1층이 2층의 절반도 안 되던 것(평균 226 · 560)과 3층이 2층보다 무르던 것을 고르게.
   //   한 마리 평균 체력 1층 452 · 2층 560 · 3층 564 · 4층 686 · 5층 854 · 6층 1,020 · 7층 1,350 · 8층 1,730 · 9층 1,800 (10층부터는 파티)
-  return f <= 1 ? 1.6 : f === 2 ? 0.7 : f === 3 ? 0.8 : f === 4 ? 0.55 : f === 5 ? 0.42 : f <= 8 ? 0.45 : f === 9 ? 0.5 : f === 10 ? 0.95 : 1.1;
+  // 322차: 10 ~ 15층은 0.95 · 1.1 …에서 낮췄다 — 한 마리에 14 ~ 35초씩 걸리던 싸움을 10 · 12 · 14 · 17 · 19 · 22초로 (경험치 · 노전도 이 몫만큼 줄어 시간당 벌이는 그대로)
+  return f <= 1 ? 1.6 : f === 2 ? 0.7 : f === 3 ? 0.8 : f === 4 ? 0.55 : f === 5 ? 0.42 : f <= 8 ? 0.45 : f === 9 ? 0.5 : HP_DEEP[Math.min(15, Math.round(f)) - 10];
 }
+const HP_DEEP = [0.655, 0.79, 0.67, 0.57, 0.7, 0.7];
 /**
  * 141차 깊은 층 노전 줄이기 — 들판 악마 한 마리가 떨구는 노전에 곱한다 (층주 · 필드 보스 몫은 그대로).
  * 10층부터 파티 층이라 체력 몫(fieldHpMul)이 두 배로 뛰며 노전도 함께 뛰던 것(12층 700~1,800 · 13층 사나운 놈 3,000 넘게)을,
@@ -41,8 +42,10 @@ const CASH_FLOOR = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.556, 0.414, 0.386, 0.268, 0.
 export function cashFloorMul(f: number): number { return CASH_FLOOR[Math.max(0, Math.min(15, Math.round(f)))] ?? 1; }
 /** 101차 들판 악마의 한 대: 싸움이 짧아진 만큼 조금 더 아프게 (1~9층 × 1.15 · 10층부터 × 1.05) · 103차 1층 × 1.6 (한 대 평균 14 → 20, 2층은 26) */
 export function fieldDmgMul(f: number): number {
-  return (f <= 1 ? 1.6 : f <= 9 ? 1.15 : 1.05) * (FLOOR_FEEL[f]?.dmg ?? 1); // 259차 위쪽 세 층의 무게
+  return (f <= 1 ? 1.6 : f <= 9 ? 1.15 : 1.05) * (FLOOR_FEEL[f]?.dmg ?? 1) * (HIT_322[Math.min(15, Math.max(0, Math.round(f)))] ?? 1); // 259차 위쪽 세 층의 무게
 }
+/** 322차: 자주 맞게 된 만큼 6층부터 한 대는 가볍게 (tools/balance/def322) */
+const HIT_322 = [1, 1, 1, 1, 1, 1, 0.85, 0.75, 0.68, 0.64, 0.78, 0.74, 0.64, 0.61, 0.57, 0.61];
 /**
  * 103차 무기 공격력의 폭을 좁힌 만큼(깊은 층 무기 22 → 16) 깊은 층 괴물 체력을 덜어 낸다 — 그 층 가게 무기를 든 사람의 한 마리 잡는 시간은 그대로,
  * 강화한 옛 무기(단검 +10 같은)를 든 사람만 빨라진다. 층의 무기 7·8·9·9·11·13·13·14·15·18·19·20·22를 새 값으로 바꿔 힘(8+3×층)과 함께 견준 몫
@@ -53,7 +56,7 @@ export function floorCurve(f: number) {
   // 78차 실전 점검: 층에 맞는 가게 장비(+강화)와 영격으로 혼자 싸울 때 '내가 한 마리를 잡는 시간' 대 '한 마리가 나를 쓰러뜨리는 시간'이
   // 6층 15배 · 7층 7배 · 8층 3배 · 9층 2.5배 · 10층 2배 · 11층 1.4배 · 12층 1배 · 13층 0.4배(파티 전제)가 되도록 낮췄다 (예전엔 8층부터 1 아래, 13층 0.03 — 혼자는 커녕 셋이서도 못 버텼다)
   return {
-    // 126차: 명중(hit · bossHit)은 괴물마다 영격 · 공격력으로 (MON_ACC) · 빗나가도 스치는 몫(graze)은 범위 공격(보스 기술 · 불길)에만
+    // 빗나가도 스치는 몫(graze)은 범위 공격(보스 기술 · 불길)에만
     hp: (1 + d * 0.02) * (HP_COMP[Math.min(15, Math.max(1, f))] ?? 0.87), // 예전 × 0.22 · 103차 무기 폭을 좁힌 몫
     dmg: 1 + d * 0.04, // 예전 × 0.16
   };
@@ -69,26 +72,37 @@ export const knightMul = (key: string, f: number) => (f >= 9 && KNIGHT_CLASS.has
  */
 export const BOSS_PAY: Record<string, number> = { ashgal: 1.95, gurma: 1.85, /* 259차 리모델 */ serane: 1.8, barkan: 1.85, marcion: 1.9, lilmir: 2.1, dorkain: 2.05, fenrza: 2.05, crovel: 2.1, morbia: 1.95, enochra: 1.9, thanator: 1.95, formlessking: 1.85, banchi: 1.9, galsoe: 1.95 };
 /**
- * 126차 괴물의 영격 · 공격력 — 명중 보너스는 사람과 같은 식(2 + 영격 ÷ 3 + 공격력 ÷ 3, rules toHit)으로 굴린다.
- * 처음 값은 예전 층별 명중(1층 4 … 13층 26)을 그대로 옮긴 것: 보통 괴물은 공격력 7+층, 층주는 그 층 갑옷을 입은 사람을 넷에 셋은 맞히게(공격력 10+층),
- * 필드 보스는 열에 여섯쯤(공격력 9+층). 괴물마다 따로 고치면 된다 — 영격을 3 올리면 명중 +1 (주사위 한 눈, 5%)
+ * 322차 악마의 명중 — 층마다 하나 (예전엔 괴물마다 [영격, 공격력]을 적어 d20에 더했다).
+ * 1 ~ 9층은 그 층에 갓 온 사람이 두 대에 한 대쯤 맞게(3층은 가장 쉽게), 10 ~ 15층은 잘 갖춘 사람(영격 43 · 방어구 +8)이 17 → 30% 맞게 맞췄다.
+ * 16층부터는 그 층에 어울리는 방어력을 기준으로 맞을 확률이 30%에서 144층 75%까지 곧게 오른다. 층주 · 필드 보스 1.35배 · 경비병 1.15배
  */
-export const MON_ACC: Record<string, [number, number]> = { ashbug: [12, 8], ashen: [12, 8], bonewalker: [12, 8], gateyak: [12, 8], ashgal: [60, 37], mudworm: [6, 9], glutton: [6, 9], bogdead: [6, 9], gurma: [58, 37], pactworm: [1, 6], haggler: [1, 6], debtbones: [1, 6], broker: [1, 6], /* 259차: 1층 +8(5층만큼) · 2층 +7(4층만큼) · 3층 +4(가장 쉽게) · 길목의 두 층주 +34 · +33 */ chainbones: [6, 11], cinderimp: [6, 11], hammerman: [6, 11], ironclad: [6, 11], barkan: [36, 14], serane: [33, 13], glassspider: [12, 13], mimic: [12, 13], shardknight: [12, 13], mirrorbones: [12, 13], lostreflection: [12, 13], lilmir: [39, 16], chainfiend: [18, 14], drownedwraith: [18, 14], jailer: [18, 14], drownbones: [18, 14], chaindead: [18, 14], dorkain: [42, 17], shadowwolf: [24, 15], hornhunter: [24, 15], headless: [24, 15], huntbones: [24, 15], hunted: [24, 15], fenrza: [42, 18], tickbug: [30, 16], loopwraith: [30, 16], clockknight: [30, 16], clockbones: [30, 16], stillcitizen: [30, 16], crovel: [51, 19], rotworm: [36, 17], blackservant: [36, 17], fallenknight: [36, 17], rotbones: [36, 17], feastghost: [36, 17], morbia: [51, 20], paperwraith: [39, 18], blankfiend: [39, 18], memcollector: [39, 18], inkbones: [39, 18], lostname: [39, 18], enochra: [48, 21], ironmask: [45, 19], dominion: [45, 19], palacegiant: [45, 19], palacebones: [45, 19], courtier: [45, 19], thanator: [51, 22], harden: [69, 22], formless: [54, 20], voidgiant: [54, 20], abyssshadow: [54, 20], formlessking: [72, 23], rokk: [12, 10], gulon: [24, 11], merk: [24, 12], ferron: [27, 13], maskfiend: [6, 12], whisperer: [6, 12], puppetsoldier: [6, 12], maskbones: [6, 12], marcion: [36, 15], manette: [30, 14], irene: [30, 15], varg: [33, 16], ornel: [36, 17], temrok: [42, 18], molden: [42, 19], nomel: [42, 20], argon: [42, 21], nullmaw: [45, 22], insitor: [72, 23], starveling: [57, 20], doughfiend: [57, 20], rationkeeper: [57, 21], ovenbones: [51, 20], banchi: [72, 24], ovenboar: [45, 23], parchmouth: [60, 21], cracklurk: [60, 21], waterbailiff: [60, 22], saltgolem: [60, 21], wellbones: [54, 21], dryseeker: [54, 20], galsoe: [75, 25], bucketcat: [48, 24] }; // 150차 14층: 13층보다 명중 한 눈 남짓만 (147차 값은 두세 눈이 높아 13층보다 훨씬 자주 맞았다)
-// 160차: 하르덴부터의 층주(하르덴 · 무형왕 · 인시토르 · 반치)는 영격 +18 — 명중 +6 (주사위 여섯 눈 · +30%p). 그 층 갑옷을 입은 사람(회피 등급 40 언저리)을 열에 셋 → 열에 여섯 맞힌다
+const FIELD_ACC = [15, 38, 33, 15, 33, 38, 44, 51, 55, 60, 69, 74, 81, 88, 92, 100];
+/** 그 층에 어울리는 사람: 영격 43 + 6.1씩 · 방어구 +8 한 벌 (15층 = 잘 갖춘 지금의 꼭대기) */
+export function floorGuard(f: number): number { const d = Math.max(0, f - 15); return guardOf(120 + 2.23 * d, 43 + 6.1 * d); }
+/** 그 층에 어울리는 사람이 보통 악마에게 맞을 확률 (16층부터) */
+export function deepHit(f: number): number { return 0.3 + (0.45 * Math.min(129, Math.max(0, f - 15))) / 129; }
+export function fieldAcc(f: number): number { const k = Math.max(1, Math.round(f)); if (k <= 15) return FIELD_ACC[k]; const h = deepHit(k); return Math.round(floorGuard(k) * Math.sqrt(h / (1 - h))); }
+export const BOSS_ACC = 1.35, GUARD_ACC = 1.15;
+/** 괴물 하나의 명중: 제가 사는 층의 것 (도우러 온 층주 · 다른 층에서 몰려온 것도 제 층만큼) · 길목의 두 층주는 그 무게의 층만큼 */
+export function monsterAcc(key: string, floor: number): number { const h = homeOf(key); return fieldAcc(BOSS_FEEL[key] ?? h?.f ?? floor) * (h?.boss || BOSS_KEYS.has(key) ? BOSS_ACC : 1); }
+/** 126차 → 322차 경비병 (층이 깊을수록 높다) · 한 대의 배수 — 누구를 치든 같다 (예전엔 사람에게만 최대 체력의 12%) */
+export const GUARD_POW = 3;
+export function guardAcc(floor: number): number { return fieldAcc(floor) * GUARD_ACC; }
 /**
- * 160차 악마의 방어(회피 등급): 영혼이 악마를 칠 때도 주사위 — d20 + 명중(2 + 영격 ÷ 3 + 공격력 ÷ 3)이 이 값 이상이면 맞는다 (1은 늘 빗나가고 20은 늘 맞는다).
- * 144층까지 내다보고 완만하게 오른다: 6 + 층^0.8 × 1.2 → 1층 7 · 5층 10 · 10층 14 · 13층 15 · 14층 16 · 30층 24 · 50층 34 · 100층 54 · 144층 70. 층주 · 필드 보스 +2.
- * 그 층에 맞게 큰 영혼(13층에 영격 20 · 공격력 20 → 명중 14)은 거의 다 맞히고, 영격 2로 내려온 영혼(명중 5)은 둘에 하나가 헛방
+ * 322차 악마의 회피: 영혼이 악마를 칠 때도 같은 공식(hitP). 그 층에 갓 온 사람이 열에 여덟아홉은 맞히게 — 16층부터는 층마다 2.2.
+ * 층주 · 필드 보스는 1.25배. 영격 2로 내려온 영혼은 13층에서 둘에 하나가 헛방 (160차의 뜻 그대로)
  */
-export function monsterAC(floor: number, boss: boolean, key?: string): number { const f = (key && BOSS_FEEL[key]) || (boss ? floor : FLOOR_FEEL[floor]?.ac ?? floor); return 6 + Math.round(Math.pow(Math.max(1, f), 0.8) * 1.2) + (boss ? 2 : 0); } // 259차: 위쪽 세 층 · 길목의 두 층주는 그 무게의 층만큼
+export function monsterEvade(floor: number, boss: boolean, key?: string): number { const f = (key && BOSS_FEEL[key]) || (boss ? floor : FLOOR_FEEL[floor]?.ac ?? floor); return (f <= 15 ? 11 + 29 * Math.pow((Math.max(1, f) - 1) / 14, 1.15) : 40 + 2.2 * (f - 15)) * (boss ? 1.25 : 1); } // 259차: 위쪽 세 층 · 길목의 두 층주는 그 무게의 층만큼
+/** 그 층 보통 악마에게 맞을 확률 (영혼 창 '맞을 확률') */
+export function fieldHitP(floor: number, evade: number): number { return hitP(fieldAcc(floor), evade); }
+/** 필드 보스 · 인시토르 (FLOORS에 없는 보스급) */
+const BOSS_KEYS = new Set(['harden', 'rokk', 'gulon', 'merk', 'ferron', 'manette', 'irene', 'varg', 'ornel', 'temrok', 'molden', 'nomel', 'argon', 'nullmaw', 'ovenboar', 'bucketcat', 'insitor']);
+let HOME: Record<string, { f: number; boss: boolean }> | null = null;
+function homeOf(key: string) { if (!HOME) { HOME = {}; for (const F of FLOORS) { for (const k of F.monsters) HOME[k] ??= { f: F.floor, boss: false }; HOME[F.boss] = { f: F.floor, boss: true }; } } return HOME[key]; }
 /** 259차: 길목을 막는 두 층주의 회피는 이 층만큼 (구르마 13층 층주 · 아쉬갈 그보다) */
 export const BOSS_FEEL: Record<string, number> = { gurma: 13, ashgal: 14 };
 /** 259차: 길목의 두 층주(구르마 · 아쉬갈)는 한 대의 무게도 그 층(13 · 14층)만큼 — 층주 한 대 배수(BOSS_HIT · 층 곡선)를 그 층으로 셈하는 비율 (다른 괴물은 1) */
 export function bossHitFloorMul(key: string | undefined, f: number): number { const fe = key ? BOSS_FEEL[key] : undefined; return fe && fe !== f ? (1 + 0.15 * (fe - 1)) / (1 + 0.15 * (f - 1)) * (floorCurve(fe).dmg / floorCurve(f).dmg) : 1; }
-export function monsterToHit(key: string): number { const a = MON_ACC[key] ?? [1, 8]; return toHit(a[0], a[1]); }
-/** 126차 경비병의 영격 · 공격력 (층이 깊을수록 높다) · 한 대의 배수 — 누구를 치든 같다 (예전엔 사람에게만 최대 체력의 12%) */
-export const GUARD_POW = 3;
-export function guardToHit(floor: number): number { return toHit(18 + floor * 3, 8 + floor); }
 export const OPEN_FLOORS = 15; // 206차: 15층 갈라진 우물터 · 147차: 14층 반쪽빵 골목 // 지금 열린 층 (43차: 5층 가면의 도시까지 · 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 · 8~13층은 하나씩 업데이트)
 
 export type Theme = 'ash' | 'swamp' | 'market' | 'forge' | 'mask' | 'mirror' | 'prison' | 'forest' | 'clock' | 'rot' | 'archive' | 'palace' | 'abyss' | 'bakery' | 'well'; // 206차 15층 갈라진 우물터 · 147차 14층 반쪽빵 골목 // 60차 3단계: 10층 부패의 궁정 · 11층 무명의 서고 · 12층 왕관 없는 황궁 · 13층 심연의 옥좌 // 60차: 8층 검은 사냥숲 · 9층 멈춘 시간의 도시 // 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 // 24차: 4층 용광로 · 43차: 5층 가면의 도시

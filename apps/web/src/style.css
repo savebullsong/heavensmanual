@@ -998,8 +998,9 @@ body:has(.bag-panel) .load-chip, body:has(.chat-bar) .load-chip { display: none;
 @keyframes sms-in { 0% { transform: translateY(-190%); opacity: 0; } 70% { transform: translateY(-118%); opacity: 1; } 100% { transform: translateY(-130%); } }
 @media (prefers-reduced-motion: reduce) { .to-phone .bag-sms { animation: none; } }
 /* 308차 공속 줄 */
-.stat-row.spd-row em { white-space: nowrap; }
-.stat-row.spd-row em small { color: #a89878; font-size: 10.5px; font-weight: 500; }
+.stat-row.spd-row em, .stat-row.guard-row em { white-space: nowrap; }
+.stat-row.guard-row em small { margin-left: 6px; }
+.stat-row.spd-row em small, .stat-row.guard-row em small { color: #a89878; font-size: 10.5px; font-weight: 500; }
 .stat-row.spd-row.tap { cursor: pointer; }
 .spd-from { font-size: 11px; line-height: 1.55; color: #b8a888; white-space: pre-line; padding: 0 2px 4px; }
 .cage-note.last-fix { color: #9fb8a0; }

@@ -1,0 +1,94 @@
+# 전투 공식집 PDF — 표는 게임 함수로 만든 table.json · deep.json 에서 (README 참고)
+import json, sys, subprocess, html, os
+T=json.load(open(sys.argv[1] if len(sys.argv)>1 else '/tmp/table322.json')); DP=json.load(open(sys.argv[2] if len(sys.argv)>2 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'deep.json')))
+OUT=sys.argv[3] if len(sys.argv)>3 else '/tmp/전투 공식집.pdf'
+pc=lambda v:f'{v*100:.0f}%'
+def table(head,rows,cls='',al=None):
+    h=''.join(f'<th>{x}</th>' for x in head); b=''.join('<tr>'+''.join(f'<td>{x}</td>' for x in r)+'</tr>' for r in rows)
+    return f'<table class="{cls}"><thead><tr>{h}</tr></thead><tbody>{b}</tbody></table>'
+C=['#257de0','#f47230']
+def lines(series,xs,xl,yl,W=640,H=210,xt=None,ends=None,yt=(0,25,50,75,100)):
+    L,R,Tp,B=42,112,10,30; w=W-L-R; h=H-Tp-B; x0,x1=xs[0],xs[-1]; X=lambda v:L+(v-x0)/(x1-x0)*w; Y=lambda v:Tp+(1-v/100)*h
+    s=f'<svg viewBox="0 0 {W} {H}" class="ch">'
+    for t in yt: s+=f'<line x1="{L}" x2="{L+w}" y1="{Y(t):.1f}" y2="{Y(t):.1f}" stroke="#e4e2dc" stroke-width="1"/><text x="{L-6}" y="{Y(t)+3.5:.1f}" text-anchor="end">{t}%</text>'
+    for t in xt: s+=f'<text x="{X(t):.1f}" y="{H-B+15}" text-anchor="middle">{t}</text>'
+    s+=f'<text x="{L+w/2}" y="{H-2}" text-anchor="middle">{xl}</text>'
+    for k,(nm,ys) in enumerate(series):
+        s+='<path d="'+' '.join(('M' if i==0 else 'L')+f'{X(a):.1f} {Y(b):.1f}' for i,(a,b) in enumerate(zip(xs,ys)))+f'" fill="none" stroke="{C[k]}" stroke-width="2" stroke-linejoin="round" {"stroke-dasharray=\'6 3\'" if k==1 else ""}/>'
+        s+=f'<circle cx="{X(xs[-1]):.1f}" cy="{Y(ys[-1]):.1f}" r="3.5" fill="{C[k]}"/><text x="{X(xs[-1])+9:.1f}" y="{Y(ys[-1])+4+(ends[k] if ends else 0):.1f}" class="lb">{nm} {ys[-1]:.0f}%</text>'
+    return s+'</svg>'
+F=T['floors']; b=T['best']; f13=F[12]
+cur=T['curve'][1:]; ch1=lines([('피해 감소',[c['dr']*100 for c in cur]),('맞을 확률',[c['h300']*100 for c in cur])],[c['g'] for c in cur],'방어력 (상대 명중 300일 때)','',xt=(100,200,300,400,500,600,700,800))
+dx=[15]+[d['f'] for d in DP if d['f']>16]; ch2=lines([('피해 감소',[b['dr']*100]+[d['dr'] for d in DP if d['f']>16]),('맞을 확률',[F[14]['b']['hit']*100]+[d['hit'] for d in DP if d['f']>16])],dx,'층','',xt=(15,30,50,72,100,120,144),ends=(5,-2))
+import re
+def short(x): return ' · '.join((m[0]+('마다' if m[0].endswith('초') else '')) for m in (re.search(r'[+−]?[\d.]+(?:%|초(?=마다))',y) for y in x.split(' · ')) if m)
+WHO={'ring':'반지','neck':'목걸이','ear':'귀걸이','wrist':'손목'}
+fn=[a for a in T['acc'] if not a['deco']]; de=[a for a in T['acc'] if a['deco']]
+fn.sort(key=lambda a:(0 if a['hell'] else 1,a['floor'] or 99))
+SRC={'thronetear':'필드 보스 아르곤','starlessring':'별을 돌려받은 자','h9watch':'9층 유황새','amulet':'거리의 적','signetring':'거리의 적','prajioud':'무에타이 스승'}
+def era(d,b=8,R=7):
+    p=lambda ac: min(.95,max(.05,(21-(ac-b))/20)); import math
+    g=10+d+R/2; A=38
+    return [('처음','회피는 민첩만',1.0,0),('17차','방어력 ÷ 2',p(10+d//2),0),('50차','방어력 ÷ 4',p(10+d//4),0),('55차','방어력 ÷ 3',p(10+d//3),0),('101차','방어력의 0.75제곱',p(10+math.floor(d**.75*.75)),0),('217차','영격 4마다 방어 1',p(10+math.floor((d+R//4)**.75*.75)),R/(R+1500)),('322차','지금',A*A/(A*A+(g+.5)**2),g/(g+400))]
+ERA=[era(d) for d in (24,60,120)]
+HIST=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'history.json')))
+css='''@page{size:A4;margin:17mm 17mm 16mm;@bottom-center{content:counter(page) " / " counter(pages);font:9pt "Noto Sans CJK KR";color:#777}}
+*{box-sizing:border-box}body{font:11pt/1.62 "Noto Sans CJK KR",sans-serif;color:#1c1b19;margin:0;word-break:keep-all}
+.hd{border-bottom:2.5px solid #7c1f1a;padding-bottom:10px;margin-bottom:16px}.hd h1{font:700 25pt/1.2 "Noto Serif CJK KR";margin:0 0 5px}.hd p{margin:0;color:#5c5852;font-size:10.5pt}
+h2{font:700 15.5pt/1.3 "Noto Serif CJK KR";margin:24px 0 8px;color:#7c1f1a;break-after:avoid}h3{font-size:11.5pt;margin:14px 0 5px;break-after:avoid}
+p{margin:6px 0}.f{background:#f6f3ec;border-left:3px solid #7c1f1a;padding:8px 13px;margin:8px 0;break-inside:avoid;font-size:11.5pt}.f b{display:inline-block;min-width:5.6em}.f div+div{margin-top:3px}
+table{border-collapse:collapse;width:100%;margin:8px 0 4px;font-size:9.6pt;line-height:1.45}th{text-align:right;font-weight:700;border-bottom:1.5px solid #1c1b19;padding:4px 7px;vertical-align:bottom;color:#3b3833}td{text-align:right;padding:3px 7px;border-bottom:1px solid #e4e0d6;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}thead{display:table-header-group}tr{break-inside:avoid}.l th,.l td{text-align:left}.l td{vertical-align:top}.l td:first-child{white-space:nowrap;font-weight:700}
+.n{font-size:9.6pt;color:#5c5852;margin:4px 0}.ch{width:100%;display:block;margin:6px 0}.ch text{font:9.5px "Noto Sans CJK KR";fill:#5c5852}.ch .lb{font-weight:700;font-size:10.5px;fill:#1c1b19}
+ol{margin:6px 0;padding-left:1.5em}li{margin:2px 0}.br{break-before:page}.k{color:#7c1f1a;font-weight:700}.fig{break-inside:avoid}
+.hi th:nth-child(2){width:56%}.hi th:nth-child(1){width:11%}.ac th:nth-child(4){width:44%}.ac td:last-child{white-space:nowrap}
+.era th:nth-child(2),.era td:nth-child(2){text-align:left}
+.now td{background:#faf1e6;font-weight:600}'''
+H=f'''<div class="hd"><h1>전투 공식집</h1><p>Heaven's Manual · 322차 · 2026년 12월 27일 · 표의 숫자는 게임의 계산을 그대로 불러 적었습니다</p></div>
+<h2 style="margin-top:0">1. 한눈에</h2>
+<p>방어력 하나가 두 가지 일을 합니다. <b>덜 맞게</b> 하고, 맞아도 <b>덜 아프게</b> 합니다. 깊은 층으로 갈수록 악마의 칼은 자주 들어오고, 그 한 대의 아픔은 레벨과 방어구가 덜어 냅니다.</p>
+<div class="f"><div><b>방어력</b> 맨몸 10 + 방어구(투구부터 망토까지) + 영격 ÷ 2</div><div><b>맞을 확률</b> 명중² ÷ (명중² + 회피²) &nbsp;·&nbsp; 회피 = 방어력 + 민첩 ÷ 2 &nbsp;·&nbsp; 5 ~ 95%</div><div><b>피해 감소</b> 방어력 ÷ (방어력 + 400) &nbsp;·&nbsp; 사람끼리는 절반</div></div>
+<p class="n">현실의 몸은 영격 대신 육격으로 셉니다. 장신구에는 방어력이 없습니다. 이 식 하나를 지옥 · 천국 · 현실, 사람과 악마와 권속 모두에게 씁니다.</p>
+<div class="fig"><h3>방어력이 오르면</h3>{ch1}</div>
+<h3>보기: 영격 43 · 방어구 한 벌 +8 · 13층 보통 악마</h3>
+<ol><li>방어력 = 10 + 120 + 21.5 = <b>{b['g']}</b>, 회피 = 152</li><li>맞을 확률 = 88² ÷ (88² + 152²) = <b>{pc(f13['b']['hit'])}</b></li><li>피해 감소 = 151.5 ÷ 551.5 = <b>{b['dr']*100:.1f}%</b>, 한 대 {f13['dmg']} → <b>{f13['b']['one']}</b></li></ol>
+<h2>2. 내가 칠 때</h2>
+<div class="f"><div><b>명중</b> 영격 × 0.9 + 공격력 × 4 (악마의 회피와 같은 식으로 견줍니다)</div><div><b>한 대</b> (4~8 + 공격력 × 3 + 힘 × 1.3) × 양손 1.35 × 강화 배수</div><div><b>박히는 피해</b> 한 대² ÷ (한 대 + 악마의 방어) &nbsp;·&nbsp; 약점이면 방어 절반</div><div><b>치명타</b> 1% + 신앙 × 0.3 + 민첩 × 0.05 (최대 50%) &nbsp;·&nbsp; 피해 2배</div><div><b>공격속도</b> 무기의 기본 × (1 + 레벨 + 강화 + 장비) &nbsp;·&nbsp; 최대 2.50</div></div>
+<p class="n">활은 힘 × 1.3 대신 민첩 × 1.8입니다. 공격속도의 기본은 한손 1.00 · 쌍검 1.28 · 활 0.69 · 양손 0.63, 레벨 몫은 영격 10마다 1%입니다. 지옥의 총은 탄의 단계가 피해를 정하고 악마의 방어를 무시합니다.</p>
+<h3>맞을 때의 차례</h3>
+<ol><li>맞을 확률로 굴립니다. 확률이 통에 쌓이다가 넘치면 맞는 방식이라, 30%인데 다섯 대를 잇달아 맞거나 스무 대를 내리 피하는 일이 없습니다.</li><li>빗나가면 끝입니다. 층주의 기술 같은 범위 공격은 빗나가도 3할이 스칩니다.</li><li>맞으면 방어력의 피해 감소, 장신구(층주 피해 · 결속), 위조의 차례로 줄입니다. 방어력과 장신구를 합쳐 열에 아홉이 한계입니다.</li><li>적의 치명타는 5%, 자리를 비웠거나 조는 몸에는 15%이고 피해는 2배입니다.</li></ol>
+<h2>3. 강화</h2>
+<p>방어구는 한 단계마다 방어력이 1이나 바탕의 8% 가운데 <b>큰 쪽</b>만큼 오릅니다. 하는 일이 있는 장신구는 그 힘이 한 단계마다 처음 값의 10%씩, 손목의 공격속도는 25%씩 자랍니다. 장식용은 강화되지 않습니다.</p>
+{table(['단계','무기 확률','방어구 확률','장신구 확률','무기 한 대','공격속도','방어 4','방어 12','방어 24','장신구 힘'],[[f"+{e['n']}",e['w']+'%',e['a']+'%',e['c']+'%',f"×{e['mul']:.2f}",f"+{e['spd']*100:.0f}%" if e['spd'] else '–',e['d4'],e['d12'],e['d24'],f"×{e['acc']:.1f}"] for e in T['enh']])}
+<p class="n">방어 4 · 12 · 24는 바탕 방어력이 그만큼인 방어구가 그 단계에서 갖는 방어력입니다. 마을 밖에서 뿌리면 확률이 원래의 10분의 1만큼(최대 1%p) 더해집니다.</p>
+<h2 class="br">4. 1층 ~ 15층</h2>
+<p>‘갓 온 사람’은 그 층에 처음 닿은, 강화하지 않은 사람입니다. ‘잘 갖춘 사람’은 영격 43에 방어구 한 벌 +8, 지금 게임의 꼭대기쯤 되는 사람입니다.</p>
+{table(['층','악마<br>명중','층주<br>명중','악마<br>체력','악마<br>한 대','갓 온 사람<br>방어력','<br>맞을 확률','<br>피해 감소','잘 갖춘 사람<br>맞을 확률','<br>받는 한 대'],[[f"{x['f']} {x['name']}",x['acc'],x['boss'],f"{x['hp']:,}",x['dmg'],f"{x['n']['g']:.0f}",pc(x['n']['hit']),pc(x['n']['dr']),pc(x['b']['hit']),x['b']['one']] for x in F])}
+<p class="n">체력과 한 대는 그 층 보통 악마의 평균입니다. 사나운 놈은 체력 1.9배 · 한 대 1.5배입니다. 1층의 층주 아쉬갈은 14층, 2층의 구르마는 13층의 층주만큼 매섭습니다. 필드 보스는 층주와 같은 명중, 경비병은 악마의 1.15배입니다.</p>
+<div class="fig"><h3>명중이 층으로 정해지지 않는 이들</h3>
+{table(['','명중','방어력 10','방어력 40','방어력 70','방어력 100'],[[p['n'],p['a'],*[pc(h) for h in p['h']]] for p in T['people']])}
+<p class="n">방어력 칸은 그만큼의 방어력으로 맞을 확률입니다. 사람끼리는 서로의 영격 · 공격력으로 셉니다.</p></div>
+<h2 class="br">5. 16층 ~ 144층 설계</h2>
+<p>아직 열리지 않은 층입니다. 새 층을 만들 때 이 줄에 맞춥니다. 그 층에 어울리는 사람을 영격 43 + 층마다 6.1, 방어구 한 벌 +8로 두었습니다.</p>
+<div class="fig">{ch2}</div>
+{table(['층','영격','방어력','악마<br>명중','맞을<br>확률','피해<br>감소','한 대<br>(체력의)','한 마리<br>잡는 시간','혼자<br>연달아','셋이<br>연달아','강화 −3<br>맞을 확률','강화 +3<br>맞을 확률'],[[d['f'],d['R'],d['guard'],f"{d['acc']:,}",f"{d['hit']}%",f"{d['dr']}%",f"{d['after']}%",f"{d['ttk']:.0f}초",f"{d['solo']}마리",f"{d['trio']:.0f}마리",f"{d['m3'][0]}%",f"{d['p3'][0]}%"] for d in DP if d['f'] in (16,20,30,40,50,60,72,80,90,100,110,120,130,144)])}
+<p class="n">‘연달아’는 물약 없이 쉬지 않고 몇 마리까지 잡는지입니다. 셋은 세 마리가 한꺼번에 덤빌 때입니다. 144층에서는 혼자 한 마리가 벅차고, 셋이면 여섯 마리입니다.</p>
+<h2 class="br">6. 장신구</h2>
+<p>반지 · 목걸이 · 귀걸이 · 손목에는 방어력이 없습니다. 하는 일이 있거나, 장식용이거나 둘 중 하나입니다. 같은 일을 하는 물건을 함께 끼면 더하고, 같은 물건을 둘 끼면 센 쪽 하나만 셉니다.</p>
+{table(['장신구','칸','나는 곳','그대로','+8'],[[a['name'],WHO[a['wear']],SRC.get(a['key']) or f"{a['floor']}층",a['l0'],short(a['l8']) if a['l8']!=a['l0'] and a['hell'] else '–'] for a in fn],'l ac')}
+<p class="n">‘다 죽어 가는 적’은 체력 30% 아래, ‘위태로울 때’는 내 체력이 25% 아래로 떨어지는 순간입니다. 겹쳤을 때의 한계: 죽어 가는 적 +15% · 늦게 오는 아픔 30% · 늦게 알아챔 50%(망토 포함) · 방어 무시 15% · 치명타 피해 +30% · 층주 피해 −15% · 결속 −10% · 수리비 −30% · 회복품 +20%. 현실의 장신구는 더스팅되지 않아 +8이 없습니다.</p>
+<p><b>장식용</b> — {' · '.join(a['name'] for a in de)}</p>
+<p class="n">망토는 예전처럼 방어력과 제 기능(쉬는 회복 · 걸음 · 늦게 알아챔 · 위험한 땅)을 함께 가집니다.</p>
+<h2 class="br">7. 전투 시스템 변화 기록</h2>
+<div class="fig"><h3>같은 사람이 시대마다 — 5층 악마 앞의 영격 7</h3>
+<p>방어구의 방어력이 24 · 60 · 120일 때 맞을 확률입니다. 괄호는 맞았을 때 줄어드는 피해입니다. 예전 공식은 늦어도 70쯤에서 바닥(5%)에 붙어, 그 위로는 올릴 까닭이 없었습니다.</p>
+{table(['차수','셈','방어구 24','방어구 60','방어구 120'],[[ERA[0][i][0],ERA[0][i][1],*[f"{e[i][2]*100:.0f}%"+(f" (−{e[i][3]*100:.0f}%)" if e[i][3]>=.005 else '') for e in ERA]] for i in range(7)],'era')}
+<p class="n">5층 악마의 예전 명중 보너스 8, 지금 명중 38로 셈했습니다. 민첩은 1로 두었습니다.</p></div>
+<h3>차수마다</h3>
+{'<table class="l hi"><thead><tr><th>차수</th><th>바뀐 것</th><th>까닭</th></tr></thead><tbody>'+''.join(f'<tr class="{"now" if r[0]=="322차" else ""}"><td>{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td></tr>' for r in HIST)+'</tbody></table>'}'''
+doc=f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>전투 공식집 — Heaven\'s Manual 322차</title><style>{css}</style></head><body>{H}</body></html>'
+open('/tmp/r322/doc.html','w').write(doc)
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b_=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); g=b_.new_page(); g.goto('file:///tmp/r322/doc.html'); g.pdf(path=OUT,prefer_css_page_size=True,print_background=True); b_.close()
+print(OUT)

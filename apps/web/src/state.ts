@@ -77,6 +77,8 @@ export interface Save {
   w238?: number;
   /** 291차 육격 개편 알림 (0 = 아직 · 1 = 알림) */
   w291?: number;
+  /** 322차 새 전투 공식 · 장신구: 옮긴 저장본 · 알림(0 아직 · 1 했다) */
+  acc322?: 1; w322?: number;
   /** 217차 위조 (Forgery): 고친 줄(단계 1~3) · 쓴 차례 수 · 세 후보를 정하는 씨앗 */
   forge?: { has: Partial<Record<import('./i217.ts').ForgeKey, number>>; spent: number; seed: number };
   /** 217차 기록: 환생 돌파(걸어 오른 가장 긴 길) · 지옥 정벌(가장 깊이) · 지금 지옥행의 걸어 오르기(가장 깊었던 층) */
@@ -519,7 +521,7 @@ export interface Save {
   daily?: { d: string; pray: number; read: number; donate: number; /** 45차: 오늘 운동한 분 (헬스장 · 도장) */ train?: number; /** 54차 도장 대련에서 이겼다 */ sparWon?: boolean; /** 59차 6층 거울 속 인간과 오늘 싸웠다 */ refl?: boolean; };
 }
 export interface Stash { bag: Record<string, number>; ammo: number; /** 45차: 쓰러져 떨군 채 우리로 온 것 (되찾을 때 원가의 절반) */ lost?: Record<string, number> }
-export type Slot = 'weapon' | 'offhand' | 'head' | 'top' | 'body' | 'hands' | 'legs' | 'shins' | 'feet' | 'back' | 'ring' | 'ring2' | 'neck' | 'ear'; // 76차: 상의 · 반지 두 개 // 50차: 등(망토·외투·판초·담요) · 장신구 셋 (몸에 그리지 않는다)
+export type Slot = 'weapon' | 'offhand' | 'head' | 'top' | 'body' | 'hands' | 'wrist' /* 322차 */ | 'legs' | 'shins' | 'feet' | 'back' | 'ring' | 'ring2' | 'neck' | 'ear'; // 76차: 상의 · 반지 두 개 // 50차: 등(망토·외투·판초·담요) · 장신구 셋 (몸에 그리지 않는다)
 // v2: 작은 캐릭터와 '처음 모습' 시나리오로 바뀌어 예전 저장은 새로 시작한다
 const KEY = 'heavensmanual.save.v2';
 /** 156차(3): 은행이 있는 나라 (도시) */

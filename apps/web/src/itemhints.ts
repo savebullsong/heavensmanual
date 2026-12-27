@@ -2,6 +2,8 @@
  * 99차 살펴보기로 보는 물건의 힌트 — 숨은 효과(망토 · 담요의 회복 · 걸음 · 눈치 · 불길, 화살의 꿰뚫기 · 불 · 붙잡기 · 거머리)는
  * 숫자로 적지 않는다. 돋보기를 들고 물건을 누르면 너무 곧바르지 않은 한두 마디로만 짐작하게 한다.
  */
+import { ACC_HINT } from './i322.ts';
+import { isDeco } from './acc322.ts';
 import type { Lang } from './i18n.ts';
 import { awakeKind, type ItemDef } from './items.ts';
 
@@ -105,10 +107,14 @@ const AWAKE_HINT: Record<'cup' | 'tea' | 'can' | 'pill' | 'hcup' | 'hcan' | 'hpi
   hcan: { ko: '캔 속에서 무언가 끓는다. 지친 다리를 한동안 붙잡아 줄 것 같다.', th: 'มีอะไรเดือดอยู่ในกระป๋อง น่าจะประคองขาที่ล้าได้สักพัก', en: 'Something boils inside. It might hold up tired legs for a while.' },
   hpill: { ko: '꿈을 지우는 약이라고 한다. 한 알이면 오래 깨어 있을 것 같다.', th: 'ว่ากันว่าเป็นยาลบความฝัน เม็ดเดียวน่าจะตื่นได้นาน', en: 'They say it erases dreams. One pill and you might stay awake a long time.' },
 };
+/** 322차 장식용 표기 */
+const DECO_TAG: L3 = { ko: '장식용.', th: 'มีไว้สวยอย่างเดียว ไม่มีผลในการต่อสู้', en: 'Ornament.' };
 /** 살펴보기 힌트 (강화한 물건은 바탕 물건의 힌트) */
 export function itemHint(it: ItemDef, l: Lang): string {
-  const k = (it.base ?? it.key).replace(/^hv:/, '');
+  const k = (it.base ?? it.key).replace(/^(?:hv:|sm:)+/, '');
+  if (ACC_HINT[k]) return (isDeco(it) ? DECO_TAG[l] + ' ' : '') + ACC_HINT[k][l]; // 322차: 장식용은 장식용이라고
   if (H[k]) return H[k][l];
+  if (isDeco(it)) return DECO_TAG[l];
   { const ak = awakeKind(k); if (ak) return AWAKE_HINT[ak][l]; } // 211차: 피로 방지 (숫자는 먹을 때만)
   if (it.cape) { const fx = (['swift', 'quiet', 'regen', 'hazard'] as const).filter((f) => it.cape![f]); if (fx.length) return fx.map((f) => CAPE[f][l]).join(' '); }
   if (it.note === 'arrows') return it.arrowFx ? ARROW[it.arrowFx][l] : PLAIN_ARROW[l];

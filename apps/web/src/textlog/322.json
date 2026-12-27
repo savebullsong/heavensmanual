@@ -1,0 +1,804 @@
+{
+ "game": "Heaven's Manual",
+ "round": 322,
+ "made": "2026-12-27T14:42:08.702Z",
+ "counts": {
+  "added": 56,
+  "changed": 10,
+  "removed": 3
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i18n16.ts:more16.slotNames.wrist",
+   "kind": "added",
+   "ko": "손목",
+   "th": "ข้อมือ",
+   "en": "Wrist",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "items.ts:ITEMS[ashstud].name",
+   "kind": "added",
+   "ko": "재 구슬 귀걸이",
+   "th": "ต่างหูลูกปัดเถ้า",
+   "en": "Ash-bead earring",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "items.ts:ITEMS[bogspoon].name",
+   "kind": "added",
+   "ko": "휜 숟가락 목걸이",
+   "th": "สร้อยช้อนงอ",
+   "en": "Bent-spoon necklace",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "items.ts:ITEMS[pawnring].name",
+   "kind": "added",
+   "ko": "전당포 꼬리표 반지",
+   "th": "แหวนป้ายโรงจำนำ",
+   "en": "Pawn-tag ring",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "items.ts:ITEMS[slagstud].name",
+   "kind": "added",
+   "ko": "식은 쇳물 귀걸이",
+   "th": "ต่างหูน้ำเหล็กเย็น",
+   "en": "Cooled-slag earring",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "items.ts:ITEMS[whisperstud].name",
+   "kind": "added",
+   "ko": "속삭임 귀걸이",
+   "th": "ต่างหูเสียงกระซิบ",
+   "en": "Whisper earring",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "items.ts:ITEMS[jailbangle].name",
+   "kind": "added",
+   "ko": "끊긴 쇠고랑 팔찌",
+   "th": "กำไลโซ่ตรวนขาด",
+   "en": "Broken-shackle bangle",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[body].b[0]",
+   "kind": "changed",
+   "ko": "현실에서는 몸으로 삽니다. 힘 · 민첩 · 생명력은 그 몸이 타고난 것입니다. 몸이 단련되어 육격이 오를 때마다 스탯을 하나씩 찍을 수 있고, 육격은 12까지는 며칠이면 오르고, 그 뒤로는 훨씬 더디게 오릅니다. 새 몸으로 태어나면 육격은 1로 돌아갑니다.",
+   "th": "ในโลกจริง ท่านใช้ชีวิตด้วยร่างกาย พลัง ความคล่องแคล่ว และความอึด คือสิ่งที่ร่างนั้นติดตัวมาแต่กำเนิด ทุกครั้งที่ร่างกายแกร่งขึ้นจนระดับร่างกายเพิ่ม ท่านจะเพิ่มค่าสถานะได้หนึ่งแต้ม ระดับร่างกายถึง 12 ได้ในไม่กี่วัน หลังจากนั้นจะขึ้นช้าลงมาก และกลับไปเป็น 1 เมื่อเกิดใหม่ในร่างใหม่",
+   "en": "In the living world you live in a body. Strength, agility and vitality are what that body was born with. Each time it hardens and its body level rises, you place one stat point. Body level reaches 12 within a few days, then climbs far more slowly, and returns to 1 when you are born into a new body.",
+   "old": {
+    "ko": "현실에서는 몸으로 삽니다. 힘 · 민첩 · 생명력은 그 몸이 타고난 것입니다. 몸이 단련되어 육격이 오를 때마다 스탯을 하나씩 찍을 수 있고, 육격은 12까지 스무 날쯤 걸리고, 그 뒤로는 더디게 99까지 오릅니다. 새 몸으로 태어나면 육격은 1로 돌아갑니다.",
+    "th": "ในโลกจริง ท่านใช้ชีวิตด้วยร่างกาย พลัง ความคล่องแคล่ว และความอึด คือสิ่งที่ร่างนั้นติดตัวมาแต่กำเนิด ทุกครั้งที่ร่างกายแกร่งขึ้นจนระดับร่างกายเพิ่ม ท่านจะเพิ่มค่าสถานะได้หนึ่งแต้ม ระดับร่างกายถึง 12 ได้ในราวยี่สิบวัน หลังจากนั้นจะขึ้นช้าลงไปจนถึง 99 และกลับไปเป็น 1 เมื่อเกิดใหม่ในร่างใหม่",
+    "en": "In the living world you live in a body. Strength, agility and vitality are what that body was born with. Each time it hardens and its body level rises, you place one stat point. Body level reaches 12 in about twenty days, then climbs more slowly up to 99, and returns to 1 when you are born into a new body."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[fight].b[0]",
+   "kind": "changed",
+   "ko": "방어력은 두 가지 일을 합니다. 덜 맞게 하고, 맞아도 덜 아프게 합니다. 투구부터 망토까지 걸친 것과 레벨이 방어력을 만듭니다.",
+   "th": "พลังป้องกันทำหน้าที่สองอย่าง ทำให้โดนน้อยลง และทำให้เจ็บน้อยลงเมื่อโดน ทุกชิ้นที่สวมตั้งแต่หมวกถึงผ้าคลุม รวมกับเลเวล คือพลังป้องกัน",
+   "en": "Defense does two things. It makes you harder to hit, and it makes each hit hurt less. Everything you wear from helmet to cape, together with your level, makes up your defense.",
+   "old": {
+    "ko": "방어는 받는 피해를 줄이지 않습니다. 대신 빗맞을 확률을 높입니다. 모든 것이 주사위라서, 아무리 단단한 갑옷도 가끔은 정통으로 뚫립니다.",
+    "th": "การป้องกันไม่ได้ลดความเสียหาย แต่เพิ่มโอกาสที่การโจมตีจะพลาด ทุกอย่างคือการทอยลูกเต๋า เกราะที่แข็งแกร่งเพียงใดก็ยังถูกเจาะเข้าเต็ม ๆ ได้บ้าง",
+    "en": "Defense does not reduce the damage you take. It raises the chance that a blow misses. Everything is a roll of the dice, so even the hardest armor is sometimes pierced clean through."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[fight].b[1]",
+   "kind": "changed",
+   "ko": "아무리 단단해도 스무 대에 한 대쯤은 들어옵니다. 지옥은 깊이 내려갈수록 악마의 칼이 자주 들어오니, 그때부터는 한 대를 얼마나 덜 아프게 받느냐의 싸움입니다.",
+   "th": "แข็งแกร่งแค่ไหน ยี่สิบครั้งก็ยังโดนสักครั้ง ยิ่งลงนรกลึก ดาบของปีศาจยิ่งเข้าถี่ จากตรงนั้นไป สิ่งที่ชี้ขาดคือรับแต่ละครั้งให้เจ็บน้อยเพียงใด",
+   "en": "However solid you are, about one blow in twenty gets through. The deeper you go in hell, the more often the demons land, and from there it comes down to how lightly you can take each hit.",
+   "old": {
+    "ko": "싸움에서 몇 초만 벗어나도 체력이 천천히 차오릅니다. 질 것 같으면 물러서는 것도 실력입니다.",
+    "th": "เพียงออกห่างจากการต่อสู้ไม่กี่วินาที พลังชีวิตก็จะค่อย ๆ ฟื้นคืน ถ้ารู้ว่าจะแพ้ การถอยก็เป็นฝีมืออย่างหนึ่ง",
+    "en": "Step out of a fight for a few seconds and your HP slowly comes back. If you are losing, backing off is a skill too."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[fight].b[2]",
+   "kind": "changed",
+   "ko": "민첩은 덜 맞는 데에만 보탬이 됩니다.",
+   "th": "ความคล่องแคล่วช่วยแค่ให้โดนน้อยลง",
+   "en": "Agility only helps you avoid being hit.",
+   "old": {
+    "ko": "먼저 손을 댄 쪽은 기록에 남습니다. 맞서는 것과 먼저 덤비는 것은 다르게 셈합니다.",
+    "th": "ฝ่ายที่ลงมือก่อนจะถูกบันทึกไว้ การสู้กลับกับการเข้าทำร้ายก่อนถูกนับต่างกัน",
+    "en": "The game records who strikes first. Fighting back and starting a fight count differently."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[fight].b[3]",
+   "kind": "changed",
+   "ko": "장신구에는 방어력이 없습니다. 물건마다 하는 일이 하나씩 있고, 하는 일이 없는 것은 장식용입니다. 소지품의 돋보기로 살펴보면 알 수 있습니다.",
+   "th": "เครื่องประดับไม่มีพลังป้องกัน แต่ละชิ้นมีหน้าที่ของมันหนึ่งอย่าง ชิ้นที่ไม่มีหน้าที่มีไว้สวยอย่างเดียว ดูได้ด้วยแว่นขยายในกระเป๋า",
+   "en": "Accessories have no defense. Each does one thing, and those that do nothing are ornaments. Use the magnifying glass in your bag to find out.",
+   "old": {
+    "ko": "설정에서 「자동 회복 사용」을 켜면, 체력이 정해 둔 선(10~80%) 밑으로 떨어질 때 빠른 칸에 올려 둔 회복품을 1초에 하나씩 씁니다. 목마름 · 굶주림 · 피로 · 부상 · 병으로 체력의 끝이 내려앉았다면 그 끝까지만 채웁니다.",
+    "th": "หากเปิด «ใช้ยาฟื้นฟูอัตโนมัติ» ในการตั้งค่า เมื่อพลังชีวิตลดต่ำกว่าเส้นที่ตั้งไว้ (10–80%) จะใช้ของฟื้นฟูในช่องด่วนวินาทีละหนึ่งชิ้น หากเพดานพลังชีวิตลดลงเพราะความกระหาย ความหิว ความเหนื่อย บาดแผล หรือโรค จะเติมให้ถึงแค่เพดานนั้น",
+    "en": "Turn on “Auto heal” in settings to use one healing item from your quick slot every second when your HP falls below your chosen threshold (10–80%). If thirst, hunger, fatigue, injury or illness has lowered your max HP, you can only heal up to that limit."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[fight].b[4]",
+   "kind": "added",
+   "ko": "싸움에서 몇 초만 벗어나도 체력이 천천히 차오릅니다. 질 것 같으면 물러서는 것도 실력입니다.",
+   "th": "เพียงออกห่างจากการต่อสู้ไม่กี่วินาที พลังชีวิตก็จะค่อย ๆ ฟื้นคืน ถ้ารู้ว่าจะแพ้ การถอยก็เป็นฝีมืออย่างหนึ่ง",
+   "en": "Step out of a fight for a few seconds and your HP slowly comes back. If you are losing, backing off is a skill too.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[fight].b[5]",
+   "kind": "added",
+   "ko": "먼저 손을 댄 쪽은 기록에 남습니다. 맞서는 것과 먼저 덤비는 것은 다르게 셈합니다.",
+   "th": "ฝ่ายที่ลงมือก่อนจะถูกบันทึกไว้ การสู้กลับกับการเข้าทำร้ายก่อนถูกนับต่างกัน",
+   "en": "The game records who strikes first. Fighting back and starting a fight count differently.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[fight].b[6]",
+   "kind": "added",
+   "ko": "설정에서 「자동 회복 사용」을 켜면, 체력이 정해 둔 선(10~80%) 밑으로 떨어질 때 빠른 칸에 올려 둔 회복품을 1초에 하나씩 씁니다. 목마름 · 굶주림 · 피로 · 부상 · 병으로 체력의 끝이 내려앉았다면 그 끝까지만 채웁니다.",
+   "th": "หากเปิด «ใช้ยาฟื้นฟูอัตโนมัติ» ในการตั้งค่า เมื่อพลังชีวิตลดต่ำกว่าเส้นที่ตั้งไว้ (10–80%) จะใช้ของฟื้นฟูในช่องด่วนวินาทีละหนึ่งชิ้น หากเพดานพลังชีวิตลดลงเพราะความกระหาย ความหิว ความเหนื่อย บาดแผล หรือโรค จะเติมให้ถึงแค่เพดานนั้น",
+   "en": "Turn on “Auto heal” in settings to use one healing item from your quick slot every second when your HP falls below your chosen threshold (10–80%). If thirst, hunger, fatigue, injury or illness has lowered your max HP, you can only heal up to that limit.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[dust].b[1]",
+   "kind": "changed",
+   "ko": "+1~+3은 반드시 붙습니다(무기는 +4까지). 그다음부터는 어려워지는데, 무기가 방어구보다 한 단계씩 쉽습니다. 장신구는 +1부터 실패할 수 있고, 장식용은 더스팅되지 않습니다.",
+   "th": "+1~+3 ติดแน่นอน (อาวุธถึง +4) หลังจากนั้นจะยากขึ้น โดยอาวุธง่ายกว่าเกราะหนึ่งขั้นเสมอ เครื่องประดับพลาดได้ตั้งแต่ +1 และชิ้นที่มีไว้สวยอย่างเดียวดัสติ้งไม่ได้",
+   "en": "+1 to +3 always take (weapons up to +4). After that it gets harder, and weapons are always one step easier than armor. Accessories can fail from +1, and ornaments cannot be dusted.",
+   "old": {
+    "ko": "+1~+3은 반드시 붙습니다(무기는 +4까지). 그다음부터는 어려워지는데, 무기가 방어구보다 한 단계씩 쉽습니다.",
+    "th": "+1~+3 ติดแน่นอน (อาวุธถึง +4) หลังจากนั้นจะยากขึ้น โดยอาวุธง่ายกว่าเกราะหนึ่งขั้นเสมอ",
+    "en": "+1 to +3 always take (weapons up to +4). After that it gets harder, and weapons are always one step easier than armor."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[dust].b[7]",
+   "kind": "changed",
+   "ko": "방어구는 한 단계마다 방어력이 1이나 바탕의 8% 가운데 큰 쪽만큼 오릅니다. 하는 일이 있는 장신구는 그 힘이 한 단계마다 처음 값의 10%씩 자랍니다.",
+   "th": "ชุดเกราะแต่ละขั้น พลังป้องกันเพิ่ม 1 หรือ 8% ของค่าเดิม แล้วแต่ว่าอย่างไหนมากกว่า เครื่องประดับที่มีหน้าที่ แต่ละขั้นแรงขึ้น 10% ของค่าแรกเริ่ม",
+   "en": "Each level adds 1 defense to armor, or 8% of its base defense, whichever is more. An accessory with a purpose grows by 10% of its starting value per level.",
+   "old": {
+    "ko": "무기는 단계가 오를수록 악마에게 주는 한 대가 눈에 띄게 커집니다(+8이면 거의 두 배). 공격속도는 +3 · +6 · +9 · +10 · +12 · +15를 넘을 때마다 뛰어오르고(+2 · 5 · 10 · 15 · 25 · 50%), 단계가 높을수록 쓰러져도 장비가 영혼에 묶여 함께 돌아올 확률이 오릅니다.",
+    "th": "อาวุธยิ่งขั้นสูง ยิ่งตีปีศาจแรงขึ้นอย่างเห็นได้ชัด (+8 เกือบสองเท่า) ความเร็วโจมตีจะกระโดดขึ้นเมื่อผ่าน +3 · +6 · +9 · +10 · +12 · +15 (+2 · 5 · 10 · 15 · 25 · 50%) และยิ่งขั้นสูง แม้ล้มลง อุปกรณ์ก็ยิ่งมีโอกาสผูกกับวิญญาณแล้วกลับมาด้วย",
+    "en": "With each level, a weapon hits demons noticeably harder (nearly double at +8). Attack speed jumps at +3 · +6 · +9 · +10 · +12 · +15 (+2 · 5 · 10 · 15 · 25 · 50%), and the higher the level, the more likely the gear stays bound to your soul and comes back with you when you fall."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[dust].b[8]",
+   "kind": "changed",
+   "ko": "무기는 단계가 오를수록 악마에게 주는 한 대가 눈에 띄게 커집니다(+8이면 거의 두 배). 공격속도는 +3 · +6 · +9 · +10 · +12 · +15를 넘을 때마다 뛰어오르고(+2 · 5 · 10 · 15 · 25 · 50%), 단계가 높을수록 쓰러져도 장비가 영혼에 묶여 함께 돌아올 확률이 오릅니다.",
+   "th": "อาวุธยิ่งขั้นสูง ยิ่งตีปีศาจแรงขึ้นอย่างเห็นได้ชัด (+8 เกือบสองเท่า) ความเร็วโจมตีจะกระโดดขึ้นเมื่อผ่าน +3 · +6 · +9 · +10 · +12 · +15 (+2 · 5 · 10 · 15 · 25 · 50%) และยิ่งขั้นสูง แม้ล้มลง อุปกรณ์ก็ยิ่งมีโอกาสผูกกับวิญญาณแล้วกลับมาด้วย",
+   "en": "With each level, a weapon hits demons noticeably harder (nearly double at +8). Attack speed jumps at +3 · +6 · +9 · +10 · +12 · +15 (+2 · 5 · 10 · 15 · 25 · 50%), and the higher the level, the more likely the gear stays bound to your soul and comes back with you when you fall.",
+   "old": {
+    "ko": "실패할 때마다 내구도가 1~13% 깎입니다. 마지막 실패는 내구 1%를 남기고, 1%가 되면 수리하기 전까지 더스팅할 수 없습니다.",
+    "th": "ล้มเหลวแต่ละครั้ง ความทนทานลด 1–13% ครั้งสุดท้ายจะเหลือไว้ 1% และเมื่อเหลือ 1% จะดัสติ้งไม่ได้จนกว่าจะซ่อม",
+    "en": "Every failure costs 1–13% durability. The last failure leaves 1%, and at 1% you can’t dust again until it’s repaired."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[dust].b[9]",
+   "kind": "changed",
+   "ko": "실패할 때마다 내구도가 1~13% 깎입니다. 마지막 실패는 내구 1%를 남기고, 1%가 되면 수리하기 전까지 더스팅할 수 없습니다.",
+   "th": "ล้มเหลวแต่ละครั้ง ความทนทานลด 1–13% ครั้งสุดท้ายจะเหลือไว้ 1% และเมื่อเหลือ 1% จะดัสติ้งไม่ได้จนกว่าจะซ่อม",
+   "en": "Every failure costs 1–13% durability. The last failure leaves 1%, and at 1% you can’t dust again until it’s repaired.",
+   "old": {
+    "ko": "헤비 더스팅 무기는 실패할 때 낮은 확률로, 오버더스팅부터는 모든 장비가 실패할 때마다 절반의 확률로 최대 내구가 1%씩 줄어듭니다. 줄어드는 데 끝이 없어 0%가 되면 장비가 박살 납니다. 대장장이의 합련으로 되돌릴 수 있고, 같은 장비가 하나 더 있어야 합니다.",
+    "th": "เมื่อล้มเหลว อาวุธเฮฟวี่ดัสติ้งมีโอกาสต่ำ และอุปกรณ์ทุกชนิดตั้งแต่โอเวอร์ดัสติ้งขึ้นไปมีโอกาสครึ่งหนึ่ง ที่ความทนทานสูงสุดจะลดลง 1% ลดได้ไม่จำกัด ถึง 0% อุปกรณ์จะแตกละเอียด ฟื้นคืนได้ด้วยการหลอมรวมที่ช่างตีเหล็ก โดยต้องมีอุปกรณ์แบบเดียวกันอีกชิ้น",
+    "en": "When a try fails, Heavy Dusting weapons have a small chance, and all gear from Overdusting onward a 50% chance, of losing 1% max durability. There’s no floor: at 0% the gear shatters. A blacksmith’s Fusion restores it, using a second, identical piece."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[dust].b[10]",
+   "kind": "changed",
+   "ko": "헤비 더스팅 무기는 실패할 때 낮은 확률로, 오버더스팅부터는 모든 장비가 실패할 때마다 절반의 확률로 최대 내구가 1%씩 줄어듭니다. 줄어드는 데 끝이 없어 0%가 되면 장비가 박살 납니다. 대장장이의 합련으로 되돌릴 수 있고, 같은 장비가 하나 더 있어야 합니다.",
+   "th": "เมื่อล้มเหลว อาวุธเฮฟวี่ดัสติ้งมีโอกาสต่ำ และอุปกรณ์ทุกชนิดตั้งแต่โอเวอร์ดัสติ้งขึ้นไปมีโอกาสครึ่งหนึ่ง ที่ความทนทานสูงสุดจะลดลง 1% ลดได้ไม่จำกัด ถึง 0% อุปกรณ์จะแตกละเอียด ฟื้นคืนได้ด้วยการหลอมรวมที่ช่างตีเหล็ก โดยต้องมีอุปกรณ์แบบเดียวกันอีกชิ้น",
+   "en": "When a try fails, Heavy Dusting weapons have a small chance, and all gear from Overdusting onward a 50% chance, of losing 1% max durability. There’s no floor: at 0% the gear shatters. A blacksmith’s Fusion restores it, using a second, identical piece.",
+   "old": {
+    "ko": "더스팅한 장비는 지옥 밖(현실 · 천국)에서 그 힘이 잠듭니다. 다시 지옥으로 가져오면 깨어납니다.",
+    "th": "อุปกรณ์ที่ดัสติ้งแล้ว พลังจะหลับไปเมื่ออยู่นอกนรก (โลกจริง · สวรรค์) และจะตื่นขึ้นเมื่อนำกลับเข้านรก",
+    "en": "Dusted gear goes dormant outside hell (the living world · heaven). Bring it back to hell and it wakes up."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[dust].b[11]",
+   "kind": "added",
+   "ko": "더스팅한 장비는 지옥 밖(현실 · 천국)에서 그 힘이 잠듭니다. 다시 지옥으로 가져오면 깨어납니다.",
+   "th": "อุปกรณ์ที่ดัสติ้งแล้ว พลังจะหลับไปเมื่ออยู่นอกนรก (โลกจริง · สวรรค์) และจะตื่นขึ้นเมื่อนำกลับเข้านรก",
+   "en": "Dusted gear goes dormant outside hell (the living world · heaven). Bring it back to hell and it wakes up.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.ashstud",
+   "kind": "added",
+   "ko": "재를 뭉쳐 구운 구슬. 꺼져 가는 것 앞에 서면 구슬이 미지근해진다.",
+   "th": "ลูกปัดปั้นจากเถ้าแล้วเผา พออยู่ต่อหน้าสิ่งที่ใกล้มอดดับ มันจะอุ่นขึ้นมา",
+   "en": "A bead of packed, fired ash. It turns lukewarm in front of anything going out.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.bogspoon",
+   "kind": "added",
+   "ko": "빈 식탁 밑에서 나온 숟가락. 이걸 걸고 삼키면 약이 바닥까지 내려가는 느낌이 든다.",
+   "th": "ช้อนที่เจอใต้โต๊ะว่าง คล้องไว้แล้วกลืนยาลงไป รู้สึกเหมือนมันลงไปถึงก้นท้อง",
+   "en": "A spoon from under an empty table. Wear it, and what you swallow seems to reach the very bottom.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.pawnring",
+   "kind": "added",
+   "ko": "꼬리표가 아직 매달려 있다. 고치는 값을 부르려던 입이 꼬리표를 보고 한 번 멈춘다.",
+   "th": "ป้ายราคายังห้อยอยู่ คนซ่อมกำลังจะบอกราคา เห็นป้ายแล้วก็ชะงักไปครั้งหนึ่ง",
+   "en": "The tag is still on it. A mender about to name a price sees it and pauses.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.slagstud",
+   "kind": "added",
+   "ko": "쇳물 한 방울이 귓불에서 식었다. 맞은 자리가 조금 늦게 뜨거워진다.",
+   "th": "น้ำเหล็กหยดเดียวที่เย็นลงบนติ่งหู โดนตีแล้วกว่าจะร้อนก็ช้าไปนิด",
+   "en": "One drop of molten iron, cooled on the lobe. The spot where you are struck burns a little late.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.whisperstud",
+   "kind": "added",
+   "ko": "귀에 대면 누가 쉿, 하고 말한다. 내 발소리가 멀어진다.",
+   "th": "แนบหูแล้วมีคนกระซิบว่า ชู่ว เสียงฝีเท้าของตัวเองห่างออกไป",
+   "en": "Held to the ear, someone says hush. Your own footsteps grow distant.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.jailbangle",
+   "kind": "added",
+   "ko": "반쪽만 끊긴 쇠고랑. 문을 지키는 것들이 이 소리를 들으면 주먹이 조금 무뎌진다.",
+   "th": "ตรวนที่ขาดไปครึ่งเดียว พวกที่เฝ้าประตูได้ยินเสียงนี้แล้วหมัดจะทื่อลงนิดหน่อย",
+   "en": "A shackle broken on one side only. The keepers of doors hear it, and their fists dull a little.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.twinring",
+   "kind": "added",
+   "ko": "거울 속의 반지가 조금 늦게 움직인다. 한 쌍을 다 끼면 둘이 가끔 박자를 맞춘다.",
+   "th": "แหวนในกระจกขยับช้ากว่านิดหนึ่ง สวมครบคู่แล้วบางครั้งมันจะขยับพร้อมกัน",
+   "en": "The ring in the mirror moves a beat late. Wear the pair, and now and then they fall into step.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.drownlocket",
+   "kind": "added",
+   "ko": "뚜껑이 물에 불어 열리지 않는다. 숨이 넘어갈 때쯤 안에서 누가 대신 숨을 참는다.",
+   "th": "ฝาบวมน้ำจนเปิดไม่ออก ยามจะสิ้นลม มีใครข้างในกลั้นหายใจแทน",
+   "en": "The lid is swollen shut with water. When your breath runs out, someone inside holds theirs for you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.fenrzafang",
+   "kind": "added",
+   "ko": "아직도 약한 쪽으로 기운다. 비틀거리는 상대 앞에서 끈이 팽팽해진다.",
+   "th": "ยังเอนไปหาฝั่งที่อ่อนแอเสมอ พออีกฝ่ายเริ่มโซเซ เชือกจะตึงขึ้น",
+   "en": "It still leans toward the weaker side. The cord goes taut in front of anything that staggers.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.stoppedwatch",
+   "kind": "added",
+   "ko": "맞은 순간에 시계가 멈춘다. 아픔은 나중에 조금씩 온다.",
+   "th": "นาฬิกาหยุดในจังหวะที่โดนตี ความเจ็บค่อย ๆ ตามมาทีหลัง",
+   "en": "The watch stops at the moment of the blow. The pain comes later, a little at a time.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.moldring",
+   "kind": "added",
+   "ko": "안쪽에 두 사람의 이름이 있었던 자국. 곁에 누가 있으면 곰팡이가 마른다.",
+   "th": "ด้านในมีรอยที่เคยเป็นชื่อคนสองคน ถ้ามีใครอยู่ข้าง ๆ ราจะแห้ง",
+   "en": "Inside, the trace of two names. The mould dries when someone is beside you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.erasedtag",
+   "kind": "added",
+   "ko": "이름 자리가 비어 있다. 부르려던 것들이 한 박자 망설인다.",
+   "th": "ช่องชื่อว่างเปล่า สิ่งที่กำลังจะเรียกชื่อก็ลังเลไปจังหวะหนึ่ง",
+   "en": "The space for a name is blank. Things about to call you hesitate for a beat.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.nationseal",
+   "kind": "added",
+   "ko": "없어진 나라의 도장. 대장장이도 재단사도 이 문장을 보면 셈을 깎는다. 세금을 떼인 쪽의 얼굴이다.",
+   "th": "ตราของประเทศที่หายไป ช่างเหล็กก็ดี ช่างตัดเสื้อก็ดี เห็นตรานี้แล้วลดราคาให้ ด้วยสีหน้าของคนที่เคยถูกเก็บภาษี",
+   "en": "The seal of a country that is gone. Smith or tailor, they knock something off when they see it, with the face of someone once taxed.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.fallenstar",
+   "kind": "added",
+   "ko": "모서리가 닿으면 무엇이든 조금 파인다. 갑옷도 그렇다.",
+   "th": "ขอบของมันแตะอะไรก็บุ๋มลงไปนิดหนึ่ง เกราะก็เช่นกัน",
+   "en": "Its edge leaves a small dent in whatever it touches. Armour too.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.dripring",
+   "kind": "added",
+   "ko": "손가락 하나만 늘 젖어 있다. 목이 덜 타고, 마신 것이 멀리 간다.",
+   "th": "นิ้วเดียวที่เปียกอยู่ตลอด คอแห้งช้าลง และสิ่งที่ดื่มเข้าไปไปได้ไกลกว่าเดิม",
+   "en": "One finger is always wet. The throat dries slower, and what you drink goes further.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.thronetear",
+   "kind": "added",
+   "ko": "빈 옥좌에서 떨어진 것. 왕이라 불리는 것들이 이걸 보면 손에 힘을 조금 뺀다.",
+   "th": "ร่วงมาจากบัลลังก์ว่าง พวกที่ถูกเรียกว่าราชาเห็นมันแล้วจะผ่อนมือลงนิดหนึ่ง",
+   "en": "Fallen from an empty throne. Things that are called king ease their grip a little at the sight of it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.starlessring",
+   "kind": "added",
+   "ko": "알 속에 별이 하나도 없다. 제대로 들어간 한 대가 유난히 깊다.",
+   "th": "ในหัวแหวนไม่มีดาวสักดวง หมัดที่เข้าเต็ม ๆ จะลึกเป็นพิเศษ",
+   "en": "Not one star in the stone. A blow that lands true goes strangely deep.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.amulet",
+   "kind": "added",
+   "ko": "수없이 만져 글자가 닳았다. 걸고 다닌 사람은 큰 병 없이 늙었다고 한다.",
+   "th": "ถูกลูบจนตัวอักษรเลือน ว่ากันว่าคนที่คล้องมันแก่ตัวลงโดยไม่เจ็บหนัก",
+   "en": "Its letters are worn from touching. Whoever wore it is said to have grown old without a serious illness.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.goldring",
+   "kind": "added",
+   "ko": "진열장 불빛 아래에서 제일 잘 어울렸다.",
+   "th": "ดูดีที่สุดตอนอยู่ใต้แสงไฟในตู้โชว์",
+   "en": "It looked its best under the display lights.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.platinumband",
+   "kind": "added",
+   "ko": "차갑고 무겁고 조용하다.",
+   "th": "เย็น หนัก และเงียบ",
+   "en": "Cold, heavy, quiet.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.diamondring",
+   "kind": "added",
+   "ko": "창가로 가면 벽에 작은 무지개가 생긴다.",
+   "th": "เดินไปใกล้หน้าต่าง บนผนังจะมีรุ้งเล็ก ๆ",
+   "en": "By a window it throws a small rainbow on the wall.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.dxgoldring",
+   "kind": "added",
+   "ko": "덩굴무늬가 끝없이 돈다. 시작한 데를 찾다 보면 한참이 간다.",
+   "th": "ลายเถาวัลย์วนไม่รู้จบ หาจุดเริ่มต้นไปมา เวลาก็ผ่านไปนาน",
+   "en": "The vine pattern runs on without end. Looking for where it starts takes a while.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.goldnecklace",
+   "kind": "added",
+   "ko": "맞춤한 길이다. 셔츠 단추를 하나 더 풀게 된다.",
+   "th": "ยาวกำลังดี จนอยากปลดกระดุมเสื้ออีกเม็ด",
+   "en": "Just the right length. You find yourself undoing one more button.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.pearlnecklace",
+   "kind": "added",
+   "ko": "걸수록 빛이 난다는 말이 있다. 넣어 두면 늙는다.",
+   "th": "ว่ากันว่ายิ่งใส่ยิ่งเงา เก็บไว้เฉย ๆ มันจะแก่",
+   "en": "They say pearls shine the more they are worn, and age in the drawer.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.dxgoldchain",
+   "kind": "added",
+   "ko": "무게로 산 물건이다. 저울 눈금이 아직 기억난다.",
+   "th": "ของที่ซื้อตามน้ำหนัก ยังจำเข็มตาชั่งได้อยู่",
+   "en": "Bought by weight. You still remember where the needle stopped.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.dxgoldcoin",
+   "kind": "added",
+   "ko": "쓰지 못하는 돈이 가장 반짝인다.",
+   "th": "เงินที่ใช้ไม่ได้มักแวววาวที่สุด",
+   "en": "Money you cannot spend shines the brightest.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.goldchain",
+   "kind": "added",
+   "ko": "뜯긴 고리가 그대로다. 걸 수는 있지만 팔 생각이 먼저 든다.",
+   "th": "ข้อที่ถูกกระชากขาดยังอยู่อย่างนั้น คล้องได้ แต่คิดจะขายก่อน",
+   "en": "The torn link is still torn. You could wear it, but selling comes to mind first.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.goldhoops",
+   "kind": "added",
+   "ko": "고개를 돌릴 때마다 귓가에서 작게 부딪는다.",
+   "th": "หันหน้าทีไร ก็กระทบกันเบา ๆ ข้างหู",
+   "en": "They knock softly by your ear each time you turn your head.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.diamondstuds",
+   "kind": "added",
+   "ko": "작아서 아무도 말하지 않는데, 다들 본다.",
+   "th": "เล็กจนไม่มีใครพูดถึง แต่ทุกคนมอง",
+   "en": "Too small for anyone to mention. Everyone looks.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.dxgoldhoops",
+   "kind": "added",
+   "ko": "초승달 두 개가 양쪽에서 기울어 있다.",
+   "th": "จันทร์เสี้ยวสองดวงเอียงอยู่คนละข้าง",
+   "en": "Two new moons, tilted one on each side.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.starveil",
+   "kind": "added",
+   "ko": "두르면 목 언저리에 별이 천천히 돈다. 따뜻하지도 차갑지도 않다.",
+   "th": "พันแล้วดาวจะหมุนช้า ๆ รอบคอ ไม่อุ่นและไม่เย็น",
+   "en": "Stars turn slowly around your neck. It is neither warm nor cold.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:ACC_HINT.starmote",
+   "kind": "added",
+   "ko": "떨어지고 남은 빛 한 톨. 어두운 데서 귀가 먼저 보인다.",
+   "th": "แสงเม็ดเดียวที่เหลือจากการร่วงหล่น ในที่มืดคนจะเห็นหูก่อน",
+   "en": "One grain of light left from the fall. In the dark, people see your ear first.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:X322.drSmall",
+   "kind": "added",
+   "ko": "피해 −{n}%",
+   "th": "ความเสียหาย −{n}%",
+   "en": "damage −{n}%",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:X322.hitRow",
+   "kind": "added",
+   "ko": "맞을 확률",
+   "th": "โอกาสโดนโจมตี",
+   "en": "Chance to be hit",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:X322.hitHell",
+   "kind": "added",
+   "ko": "이 층 악마",
+   "th": "ปีศาจชั้นนี้",
+   "en": "this floor",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:X322.hitReal",
+   "kind": "added",
+   "ko": "거리의 불량배",
+   "th": "อันธพาลข้างถนน",
+   "en": "street thugs",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:X322.guardTip",
+   "kind": "added",
+   "ko": "맨몸 10 + 방어구(투구부터 망토까지) + 영격의 절반. 높을수록 덜 맞고, 맞아도 덜 아프다. 장신구는 들어가지 않는다.",
+   "th": "ตัวเปล่า 10 + ชุดเกราะ (ตั้งแต่หมวกถึงผ้าคลุม) + ครึ่งหนึ่งของระดับวิญญาณ ยิ่งสูงยิ่งโดนน้อย และโดนแล้วก็เจ็บน้อยลง เครื่องประดับไม่นับ",
+   "en": "Bare body 10 + armour (helmet to cape) + half your soul rank. The higher it is, the less you are hit, and the less each hit hurts. Accessories do not count.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:X322.guardTipReal",
+   "kind": "added",
+   "ko": "맨몸 10 + 방어구(투구부터 망토까지) + 육격의 절반. 높을수록 덜 맞고, 맞아도 덜 아프다. 장신구는 들어가지 않는다.",
+   "th": "ตัวเปล่า 10 + ชุดเกราะ (ตั้งแต่หมวกถึงผ้าคลุม) + ครึ่งหนึ่งของระดับร่างกาย ยิ่งสูงยิ่งโดนน้อย และโดนแล้วก็เจ็บน้อยลง เครื่องประดับไม่นับ",
+   "en": "Bare body 10 + armour (helmet to cape) + half your body level. The higher it is, the less you are hit, and the less each hit hurts. Accessories do not count.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:X322.hitTip",
+   "kind": "added",
+   "ko": "방어력에 민첩의 절반을 더해 상대의 명중과 견준 값. 아무리 단단해도 5% 아래로는 내려가지 않는다.",
+   "th": "พลังป้องกันบวกครึ่งหนึ่งของความคล่องแคล่ว เทียบกับความแม่นของอีกฝ่าย แข็งแกร่งแค่ไหนก็ไม่ต่ำกว่า 5%",
+   "en": "Your defense plus half your agility, set against the attacker's accuracy. However solid you are, it never drops below 5%.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:X322.lastOn",
+   "kind": "added",
+   "ko": "로켓이 숨을 문다",
+   "th": "ล็อกเก็ตกลั้นลมหายใจไว้ให้",
+   "en": "The locket holds your breath",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:X322.notes[0]",
+   "kind": "added",
+   "ko": "갑옷이 하는 일이 하나 늘었다. 방어력이 높으면 덜 맞고, 맞아도 덜 아프다.",
+   "th": "เกราะทำหน้าที่เพิ่มอีกอย่าง พลังป้องกันสูงแล้วโดนน้อยลง และถึงโดนก็เจ็บน้อยลง",
+   "en": "Armour does one more thing now. With high defense you are hit less often, and each hit hurts less.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:X322.notes[1]",
+   "kind": "added",
+   "ko": "반지와 목걸이와 귀걸이는 더 이상 몸을 막아 주지 않는다. 대신 물건마다 하는 일이 하나씩 있다. 아무 일도 하지 않는 것은 장식용이다.",
+   "th": "แหวน สร้อยคอ และต่างหูไม่ช่วยกันตัวอีกแล้ว แต่ละชิ้นมีหน้าที่ของมันเองหนึ่งอย่าง ชิ้นที่ไม่ทำอะไรเลยมีไว้สวยอย่างเดียว",
+   "en": "Rings, necklaces and earrings no longer shield the body. Each has one thing it does. The ones that do nothing are ornaments.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:X322.notes[2]",
+   "kind": "added",
+   "ko": "손목 자리가 장갑에서 떨어져 나왔다. 이제 둘을 함께 낀다.",
+   "th": "ช่องข้อมือแยกออกจากถุงมือแล้ว ต่อไปนี้สวมพร้อมกันได้",
+   "en": "The wrist has come away from the gloves. You can wear both now.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i322.ts:X322.refund",
+   "kind": "added",
+   "ko": "장식용 장신구에 뿌렸던 가루가 도로 걷혔다. 순수한 에틸라 파우더 {n}개.",
+   "th": "ผงที่เคยโรยบนเครื่องประดับที่มีไว้สวยอย่างเดียว ถูกเก็บคืนมาแล้ว ผงเอทิลาบริสุทธิ์ {n} ชิ้น",
+   "en": "The powder you put on ornaments has been gathered back up. Pure Ethyla powder ×{n}.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "acc322.ts:DECO",
+   "kind": "added",
+   "ko": "장식용",
+   "th": "มีไว้สวยอย่างเดียว",
+   "en": "Ornament",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": [
+  "i18n16.ts:more16.defenseVal",
+  "i18n16.ts:more16.dollDr",
+  "i18n16.ts:more16.defenseVal2"
+ ]
+}
