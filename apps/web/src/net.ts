@@ -727,7 +727,7 @@ export interface SocialHooks {
 }
 let social: SocialHooks | null = null;
 /** 213차: 망이 끊긴 동안(휴대폰을 내려 앱이 얼었다) 공격 필드에 남은 몸이 맞은 것 · 털린 것 — 다시 이어지면 서버가 한꺼번에 ('aq') */
-export interface AwayHitIn { id: number; dmg: number; kind: string; t: number; /** 249차 서버가 회피 · 막기 · 치명타를 굴렸다 · 치명타였다 */ r?: 1; c?: 1; /** 251차 친 이: 사람 이름 · 악마 종류 */ by?: string; bk?: string }
+export interface AwayHitIn { /** 324차 앞의 한 대부터 저절로 찬 체력 */ g?: number; id: number; dmg: number; kind: string; t: number; /** 249차 서버가 회피 · 막기 · 치명타를 굴렸다 · 치명타였다 */ r?: 1; c?: 1; /** 251차 친 이: 사람 이름 · 악마 종류 */ by?: string; bk?: string }
 export interface AwayPickIn { id: number; n: number; g?: 1 | 2 | 3; t: number }
 /** 213차 후속: 끊긴 동안 받은 몫 (처치 몫 lx · 습격 기여 lr — 서버가 보낸 'mv' 그대로) */
 export interface AwayRewardIn { ev: Record<string, unknown>; t: number }

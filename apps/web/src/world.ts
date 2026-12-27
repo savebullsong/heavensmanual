@@ -508,7 +508,7 @@ const SOULRUN = new Map<number, SoulRun>();
 export function soulRunOf(floor: number) { return SOULRUN.get(floor) ?? null; }
 /** 목격자: 계단 대기소에서 이만큼(칸) 안에 들어선 사람 */
 const SOUL_WITNESS = 16;
-export interface NetPos { /** 312차 타고 있는 시내버스의 번호 */ bu?: number; /** 307차 화면은 켜 두었지만 3분 넘게 손대지 않았다 (오르멧이 묻는다) */ zz?: 1; /** 252차 자리를 비운 몸이 서버에서 칠 한 대 (기기와 같은 셈 — atkNet) · 줍기를 켠 권속이 줍는 거리 */ pat?: number[]; /** 254차 지옥 총의 탄 계획 [총 배수, 한 발 · 수 · 성수 …] */ pgr?: number[]; fl?: number; /** 252차 킵: 마귀 권속이 쏠 수 있는 화살 수 (주인의 화살과 같은 화살통) */ fal?: number; /** 248차 일기장 · 가게로 빠져나갔다 (남의 화면에서 몸이 남지 않게) */ tp?: 1; /** 247차 권속 최대 체력 · 막는 몫(248차: 한 대에서 빼는 값) · 248차 권속 AC */ fmh?: number; fdr?: number; fac?: number; /** 250차 곁의 경호원 · 조직원 [종류 0 경호원 · 1 방망이 · 2 총, x, y, 방향, 체력%, 번호, 쓰러짐] (남의 화면에도) */ es?: number[][]; /** 249차 내 몸의 AC · 영격의 피해 감소(비율) · 장비의 막기 · 악마의 치명타 확률(%) — 끊긴 몸을 서버가 같은 셈으로 */ pac?: number; pdp?: number; pdr?: number; pcr?: number; /** 241차 자동 회복 설정 */ ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
+export interface NetPos { /** 312차 타고 있는 시내버스의 번호 */ bu?: number; /** 307차 화면은 켜 두었지만 3분 넘게 손대지 않았다 (오르멧이 묻는다) */ zz?: 1; /** 252차 자리를 비운 몸이 서버에서 칠 한 대 (기기와 같은 셈 — atkNet) · 줍기를 켠 권속이 줍는 거리 */ pat?: number[]; /** 254차 지옥 총의 탄 계획 [총 배수, 한 발 · 수 · 성수 …] */ pgr?: number[]; fl?: number; /** 252차 킵: 마귀 권속이 쏠 수 있는 화살 수 (주인의 화살과 같은 화살통) */ fal?: number; /** 248차 일기장 · 가게로 빠져나갔다 (남의 화면에서 몸이 남지 않게) */ tp?: 1; /** 247차 권속 최대 체력 · 막는 몫(248차: 한 대에서 빼는 값) · 248차 권속 AC */ fmh?: number; fdr?: number; fac?: number; /** 250차 곁의 경호원 · 조직원 [종류 0 경호원 · 1 방망이 · 2 총, x, y, 방향, 체력%, 번호, 쓰러짐] (남의 화면에도) */ es?: number[][]; /** 249차 내 몸의 AC · 영격의 피해 감소(비율) · 장비의 막기 · 악마의 치명타 확률(%) — 끊긴 몸을 서버가 같은 셈으로 */ pac?: number; pdp?: number; pdr?: number; pcr?: number; /** 241차 자동 회복 설정 */ /** 324차 싸움이 끊긴 동안 1초에 차는 체력 · 끝 */ rg?: [number, number]; ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) */ st?: 'sit' | 'lotus' | 'doze'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
 /** 254차 피해의 갈래 */
 type Elem = 'phys' | 'gun' | 'bomb' | 'fire' | 'light';
 /** 254차: 사람의 불화살이 맞은 사람을 태우는 초당 피해 (그 한 대의 15% · 괴물은 30%) */
@@ -13267,6 +13267,8 @@ export class WorldScene {
     this.bubble(w, hi[Math.floor(Math.random() * hi.length)]);
   }
   /** 45차: 정벌 중에는 쉬어도 체력이 차지 않는다 (만피로 가서 다 닳으면 끝) */
+  /** 324차 들판에서 싸움이 끊긴 동안 1초에 저절로 차는 체력 · 그 끝(최대 체력의 몫) — 담요 몫은 서버가 곱한다 */
+  private regenNet(): [number, number] { return [this.noRegen ? 0 : Math.round((regenPerMinute(this.player.maxHp, this.stats.fai) / 60) * this.healMul() * this.load.regen * 100) / 100, Math.max(0.01, Math.round(this.capFrac * 100) / 100)]; }
   /** 47차 무게: 걷는 빠르기 · 회복 배수 · 기어감 */
   private load = { speed: 1, regen: 1, crawl: false };
   setLoad(speed: number, regen: number, crawl: boolean) { this.load = { speed, regen, crawl }; }
@@ -19892,6 +19894,7 @@ export class WorldScene {
       es: this.escNet(), // 250차 곁의 경호원 · 조직원 (남의 화면에도)
       cp: this.camp && this.campNet && !p.path.length ? this.campNet : undefined, // 221차: 덮고 쉬는 담요 (남의 화면에도)
       lf: this.liftS ? [this.liftS.e.i, this.liftS.e.j, LIFT_PH.indexOf(this.liftS.ph)] : undefined, // 186차
+      rg: this.zone.hell && !this.zone.interior ? this.regenNet() : undefined, // 324차: 싸움이 끊긴 동안 저절로 차는 몫 (끊긴 몸도 같은 만큼 숨을 돌린다)
       ah: this.zone.hell ? this.hooks.autoHealNet?.() ?? undefined : undefined, // 241차: 끊긴 몸의 자동 회복 (서버가 짐작에 쓴다)
       hz: this.awayFight() ? 1 : undefined, // 242차 후속: 자리를 비운 채 싸우는 몸은 위험한 땅을 피해 쫓는다 — 남의 화면도 그 길로
       ...(this.zone.hell && !this.zone.interior ? { pev: Math.round(this.evade()) /* 322차: 회피(방어력 + 민첩 ½) — 예전 pac(회피 등급) */, pdp: Math.round(Math.min(0.9, 1 - (1 - guardDR(this.gear.def)) * (1 - this.fv('folder'))) * 1000) / 1000 /* 254차 두꺼운 서류철도 (서버는 0.9를 넘으면 버린다) */, pdr: Math.round(this.gear.dr ?? 0), pcr: Math.round(foeCritChance(true) * 100) / 100, pat: this.atkNet(), pgr: this.gunPlanNet(), fl: this.famLootNet(), fal: this.mercWalker()?.merc?.kind === 'magwi' ? this.hooks.famArrowsLeft?.() : undefined } : {}), // 249차: 끊긴 몸 · 252차 그 몸이 칠 한 대 · 줍기를 켠 권속이 맞을 때 서버가 이 몸의 회피 · 막기 · 악마의 치명타로 굴린다 (돌아와 셈하는 것과 같게)
@@ -22212,7 +22215,7 @@ export class WorldScene {
    * 213차: 망이 끊긴 동안 서버가 적어 둔 것 (휴대폰을 내려 앱이 얼었다) — 맞은 것(l)은 차례로 무방비 셈(회피 · 피해 감소 · 치명타 세 배) ·
    * 털린 것(pk)은 지갑에서 (서버가 센 액수, 지갑에 있는 만큼만). 끊긴 때부터의 차례(t)대로 · 쓰러지면 거기서 멈춘다
    */
-  awayQueueIn(l: { id: number; dmg: number; kind: string; t: number; by?: string; bk?: string }[], pk: { n: number; g?: 1 | 2 | 3; t: number }[], rw: { ev: Record<string, unknown>; t: number }[] = [], srv: { dn?: boolean; hp?: number } = {}) {
+  awayQueueIn(l: { id: number; dmg: number; kind: string; t: number; by?: string; bk?: string }[], pk: { n: number; g?: 1 | 2 | 3; t: number }[], rw: { ev: Record<string, unknown>; t: number }[] = [], srv: { dn?: boolean; hp?: number; at?: number } = {}) {
     const r = { n: 0, c: 0, dmg: 0, stolen: 0, died: false, rw: 0, heal: 0, famDown: false, burn: 0, surge: 0, ormet: 0, users: {} as Record<string, number>, cause: undefined as { k: 'pk' | 'mob' | 'hz'; n?: string } | undefined }; // 251차: 누가 몇 번 · 무엇에 쓰러졌나
     const p = this.player;
     if (!p || this.dead) return r;
@@ -22248,6 +22251,7 @@ export class WorldScene {
         continue;
       }
       const h = e.h!;
+      { const g = Number((h as { g?: number }).g); if (g > 0) p.hp = Math.max(p.hp, Math.min(this.hpCap(), p.hp + g)); } // 324차: 앞의 한 대부터 저절로 찬 몫 (서버가 센 그대로)
       const flag = String(h.kind ?? '').split(':')[1];
       if (flag === 'h') { // 242차: 위험한 땅에서 탄 몫 — 피할 수 없고 치명타도 없다 (서버가 기기와 같은 몫으로 셌다)
         const dmg = Math.max(0, Math.round(Number(h.dmg) || 0));
@@ -22283,7 +22287,7 @@ export class WorldScene {
     if (keep && Number.isFinite(srv.hp) && srv.hp! > 0) p.hp = Math.max(p.hp, Math.round(p.maxHp * Math.min(1, srv.hp!))); // 307차: 서버가 남에게 보여 주던 체력만큼은
     if (r.dmg > 0) { p.hurtT = 0.3; this.meHurtAt = this.time; this.float(p, `-${Math.round(r.dmg)}`, '#ff6a5a'); this.hooks.hp(Math.max(0, p.hp), p.maxHp); }
     if (r.stolen > 0) this.float(p, `−${moneyText(r.stolen)}`, '#ff8a6a');
-    if (r.died) { this.awayFoe(r.cause); this.die('beaten'); }
+    if (r.died) { this.awayFoe(r.cause, srv.dn ? srv.at : undefined); this.die('beaten'); } // 324차: 서버에서 쓰러진 때로 (예전엔 돌아온 때로 적혔다)
     return r;
   }
   /** 315차: 이미 죽은 몸을 그 자리에 눕힌다 (죽음의 셈 · 소리 없이) — 죽음 창을 다시 띄울 때 · 건물 안에서 죽어 문 앞으로 옮겨질 때 */

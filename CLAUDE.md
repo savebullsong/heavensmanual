@@ -31,6 +31,9 @@
 - 공식은 `packages/shared/src/rules.ts` (guardOf · guardDR · hitP · rollHit · enhDef), 층마다의 값은 `apps/web/src/hell.ts` (FIELD_ACC · HIT_322 · HP_DEEP), 장신구는 `apps/web/src/acc322.ts`.
 - **전투 규칙이나 수치를 바꾼 차수에는 공식집 PDF를 다시 만들어 사용자에게 준다** — `tools/balance/def322/README.md` (변화 기록은 `history.json` 에 한 줄 더).
 
+- 자리를 비운 몸(서버 ZoneRoom.ts)은 접속해 있을 때와 같은 셈이어야 한다: 기기가 `netPos()`로 회피 · 피해 감소 · 자연 회복(`rg`) · 자동 회복(`ah`)을 알리고, 돌아오면 장부를 `awayQueueIn`이 같은 차례로 셈한다. 한쪽만 고치지 않는다.
+- 자동 회복 설정은 계정에 있다 (`state.heal`, 324차) — `localStorage`는 옛 기기용. 없으면 '고른 적 없음': 접속 중엔 쓰지 않고 나간 몸만 30%에서 쓴다.
+
 ## 배포
 
 - 웹: `git push origin main` 뒤 Vercel `create_deployment` (프로젝트 heavensmanual). '배포'라고 할 때만.

@@ -231,6 +231,8 @@ import { glog, wearTick, glogPending, glogFlush, wearFlush } from './gearlog272.
 import { hitP, accFrom, evadeOf, guardOf, guardDR, healRoll, CRIT_MULTIPLIER, karmaDropChance, enhDmgMul, enhOddsFor, hellEntryShare, rebirthShare, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, statDamage, applyDeed, karmaPoints, fmtKarma, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, ROUND_DMG, GUN_RESALE, addBodyExp, bodyNeed, bodyNeedOld, BODY_LV_MAX, bodyPoints, jobFoeMul, soulExpToNextOld, partyXpMul, BODY_HP, BODY_HIT, BODY_CARRY, BODY_LABOR, stainTier, atoneApply, RED_NAME, DONATE_UNIT_BKK, ATONE_UNIT, HELP_EVERY, DEVOTE_PCT, DEVOTE_MIN, type DeedKey, type StatKey, type Stats } from '../../../packages/shared/src/rules.ts';
 import { accSum, accLine, isAcc, isDeco, ACC_CAP, type AccSum } from './acc322.ts'; // 322차 장신구
 import { X322 } from './i322.ts';
+import { X324 } from './i324.ts'; // 324차 자동 회복
+import { deathRows } from './clog324.ts';
 
 const state = load();
 /** 224차: 대리 판매로 맡긴 것 · 맡은 것의 수 (건물 관리 단추를 띄운다) — 일찍 선언해 둔다 (켜는 중에 renderHud 가 먼저 불릴 수 있다) */
@@ -860,10 +862,16 @@ function whiteWatch() {
   };
   app.ticker.add(f, undefined, UPDATE_PRIORITY.UTILITY); // 그리기(LOW) 뒤에 — 방금 그린 화면이 아직 남아 있을 때 읽는다
 }
-const autoHealOn = () => lsGet(HEAL_KEY) === '1';
+/** 324차: 자동 회복은 계정에 남는다 (1 켬 · 0 끔 · 없음 = 한 번도 고르지 않았다). 예전에 이 기기에만 적어 둔 것이 있으면 그것을 계정으로 옮긴다 */
+const healPref = (): 0 | 1 | undefined => state.heal ? state.heal[0] : lsGet(HEAL_KEY) === '1' ? 1 : lsGet(HEAL_KEY) === '0' ? 0 : undefined;
+function setHealPref(on: 0 | 1, pct = autoHealPct()) { state.heal = [on, pct]; lsSet(HEAL_KEY, String(on)); lsSet(HEALPCT_KEY, String(pct)); save(state); }
+if (!state.heal) { const p = healPref(); if (p !== undefined) state.heal = [p, Math.max(10, Math.min(80, Number(lsGet(HEALPCT_KEY) ?? 30) || 30))]; }
+const autoHealOn = () => healPref() === 1;
+/** 324차: 세워 두고 나간 몸은 — 꺼 두지만 않았으면(고른 적이 없어도) 쓴다 */
+const awayHealOn = () => healPref() !== 0;
 /** 180차 권속 회복 선의 끝 — 주인의 자동 회복 선(최대 60%)과 같게 */
 const MERC_POT_MAX = 0.6;
-const autoHealPct = () => Math.max(10, Math.min(80, Number(lsGet(HEALPCT_KEY) ?? 30) || 30));
+const autoHealPct = () => Math.max(10, Math.min(80, Number(state.heal?.[1] ?? lsGet(HEALPCT_KEY) ?? 30) || 30));
 // 89차 PC 기본 키: Q 줍기 · E 공격 대상 변경 · R 가까운 적 공격 · F 소비 단축키 · T 살펴보기 ('상호작용'은 없앴다 — 사람은 눌러서 말을 건다)
 type KeyAct = 'pick' | 'target' | 'attack' | 'heal' | 'inspect' | 'gearfn' | 'room' | 'run' | 'phone' | 'shot' | 'vid' | 'gif';
 const KEY_ACTS: KeyAct[] = ['pick', 'target', 'attack', 'heal', 'inspect', 'gearfn', 'room', 'run', 'phone', 'shot', 'vid', 'gif'];
@@ -1664,7 +1672,7 @@ async function boot() {
     miracle: () => { const f = deathMiracle; f?.(); return !!f; }, dead: () => state.dead315 ?? null,
     ec: (ms: number) => ({ ...ecYear(ms), hourly: ecHourly(ms), inh100k: ecInherit(100_000, ms), inh1m: ecInherit(1_000_000, ms) }),
     now: () => ({ rate: rateOf('baba'), int: TAX.baba.int, free: TAX.baba.exemptLocal, wage: babaWage(), txt: ecEx(X156b[lang()].natNone.baba), sev: [364, 365, 729, 730, 1095].map((d) => Math.round(sevPay('baba', 2 / USD_RATE, d, 999) * USD_RATE)) }),
-  }, k323: { ground: () => ({ ...groundStat, on: groundOn() }), soul: () => { document.querySelector('.soul-panel')?.remove(); renderSoul(); } }, k322: { gear: () => gear(), acc: () => accNow(), dust: () => openEthylaUse(), line: (k: string) => gearDesc(itemByKey(k)), hint: (k: string) => itemHint(itemByKey(k), lang()), heal: (k: string) => healOf(itemByKey(k)), fix: (k: string) => repairPts(itemByKey(k), duraMax(itemByKey(k))), equip: (k: string) => equipItem(k) }, k313: { spot: () => musicSpot(), state: () => bgm.musicState(), mode: (m: BgmMode) => setBgmMode(m), shop: () => enterShop(true), duck: (on: boolean) => bgm.duckBgm(on) }, k312: { baht: (n: number) => usdToBaht(n), tile: (x: number, y: number) => { const z = world!.zone; return TYPES[z.tiles[Math.floor(y) * z.W + Math.floor(x)]]; } }, k308: { use: (k: string) => qUse(k), futZone: () => futureSpot(Q_FUT_ZONES), need: () => [bodyNeed(bodyLv()), soulExpToNext(soulRank())], lines: (k: string) => (qT() as unknown as Record<string, string[]>)[k], gearNow: () => { const w = world!; w.setGear(gear()); const n = (w as unknown as { atkNet(): number[] | undefined }).atkNet(); renderSoul(); const el = document.querySelector('.soul-panel .spd-row em'); const shown = parseFloat(el?.textContent ?? '0'); document.querySelector('.soul-panel')?.remove(); return { shown, fight: n ? Math.round((ATK_INTERVAL * 1000 / n[3]) * 1000) / 1000 : 0 }; }, dreamW: () => dreamW, post: (k: number) => openJobPost(k), posts: () => { const z = world?.zone; return z ? z.buildings.map((b, k) => { const p = jobTarget(k); return p ? [k, p.name('ko'), p.po.kind, p.po.role.name.ko, p.po.role.need ?? '', Math.round(p.po.lo), Math.round(p.po.hi)] : null; }).filter(Boolean) : []; }, isle: () => flyHome(), palace: () => { const w = world; if (!w) return; const k = w.zone.buildings.findIndex((b) => b.cat === 'palace'); const f = buildingFront(w.zone, w.zone.buildings[k]); if (f) adminTpEnter(f[0], f[1]); }, hen: () => qHenTap(), dream: () => qPill(), don: (n: number) => qDonated(n), tick: () => qTick(), pashar: () => talkToPashar(), dusk: () => duskTalk(), twins: () => qTwins(), zero: () => qZeroTalk(), page: () => recordPage(), phone: (w: PhoneWho) => phoneCallOut(w), staff: () => staffGuardTalk('test'), news: () => phoneNews(), spd: () => { const g = gear(); return { spd: g.spd, haste: g.haste, fHaste: g.fHaste }; }, turn: qtyTurn }, k307: { hands: (ms: number) => { handAt = Date.now() - ms; }, clog: () => openCombatLog(), deaths: () => (state.clog ?? []).filter((e) => e.k === 'death'), red: () => ({ red: redOf(), name: isRedName(), fill: myNameFill() }), deeds: (good: number, evil: number) => { state.deeds = { good, evil }; renderHud(); }
+  }, k324: { log: () => { openCombatLog(); return [...document.querySelectorAll('.clog-panel .dlog')].map((p) => p.textContent); }, heal: () => [healPref(), autoHealPct(), autoHealOn(), awayHealOn()] }, k323: { ground: () => ({ ...groundStat, on: groundOn() }), soul: () => { document.querySelector('.soul-panel')?.remove(); renderSoul(); } }, k322: { gear: () => gear(), acc: () => accNow(), dust: () => openEthylaUse(), line: (k: string) => gearDesc(itemByKey(k)), hint: (k: string) => itemHint(itemByKey(k), lang()), heal: (k: string) => healOf(itemByKey(k)), fix: (k: string) => repairPts(itemByKey(k), duraMax(itemByKey(k))), equip: (k: string) => equipItem(k) }, k313: { spot: () => musicSpot(), state: () => bgm.musicState(), mode: (m: BgmMode) => setBgmMode(m), shop: () => enterShop(true), duck: (on: boolean) => bgm.duckBgm(on) }, k312: { baht: (n: number) => usdToBaht(n), tile: (x: number, y: number) => { const z = world!.zone; return TYPES[z.tiles[Math.floor(y) * z.W + Math.floor(x)]]; } }, k308: { use: (k: string) => qUse(k), futZone: () => futureSpot(Q_FUT_ZONES), need: () => [bodyNeed(bodyLv()), soulExpToNext(soulRank())], lines: (k: string) => (qT() as unknown as Record<string, string[]>)[k], gearNow: () => { const w = world!; w.setGear(gear()); const n = (w as unknown as { atkNet(): number[] | undefined }).atkNet(); renderSoul(); const el = document.querySelector('.soul-panel .spd-row em'); const shown = parseFloat(el?.textContent ?? '0'); document.querySelector('.soul-panel')?.remove(); return { shown, fight: n ? Math.round((ATK_INTERVAL * 1000 / n[3]) * 1000) / 1000 : 0 }; }, dreamW: () => dreamW, post: (k: number) => openJobPost(k), posts: () => { const z = world?.zone; return z ? z.buildings.map((b, k) => { const p = jobTarget(k); return p ? [k, p.name('ko'), p.po.kind, p.po.role.name.ko, p.po.role.need ?? '', Math.round(p.po.lo), Math.round(p.po.hi)] : null; }).filter(Boolean) : []; }, isle: () => flyHome(), palace: () => { const w = world; if (!w) return; const k = w.zone.buildings.findIndex((b) => b.cat === 'palace'); const f = buildingFront(w.zone, w.zone.buildings[k]); if (f) adminTpEnter(f[0], f[1]); }, hen: () => qHenTap(), dream: () => qPill(), don: (n: number) => qDonated(n), tick: () => qTick(), pashar: () => talkToPashar(), dusk: () => duskTalk(), twins: () => qTwins(), zero: () => qZeroTalk(), page: () => recordPage(), phone: (w: PhoneWho) => phoneCallOut(w), staff: () => staffGuardTalk('test'), news: () => phoneNews(), spd: () => { const g = gear(); return { spd: g.spd, haste: g.haste, fHaste: g.fHaste }; }, turn: qtyTurn }, k307: { hands: (ms: number) => { handAt = Date.now() - ms; }, clog: () => openCombatLog(), deaths: () => (state.clog ?? []).filter((e) => e.k === 'death'), red: () => ({ red: redOf(), name: isRedName(), fill: myNameFill() }), deeds: (good: number, evil: number) => { state.deeds = { good, evil }; renderHud(); }
   }, k275: { // 275차 시험용: 휴대전화 메모
     meet: (slot: string, name: string) => memoMeet(slot, name), note: (id: string, title: string, body: string) => memoNote(id, title, body),
     memo: () => JSON.parse(JSON.stringify(state.phone?.memo ?? null)), isNew: () => memoNew(),
@@ -2646,13 +2654,13 @@ const hooks: WorldHooks = {
   escTalk: (id) => { void escTalk(id); }, // 247차
   vibOn: () => vibOn(), // 247차 // 246차
   autoHealNet: () => { // 241차: 끊긴 몸의 자동 회복 설정 (자동 회복이 켜져 있고 빠른 칸에 이 세계의 회복품이 있을 때)
-    if (!autoHealOn()) return null;
+    if (!awayHealOn()) return null;
     const k = state.quick, it = k ? itemByKey(k) : null, n = k ? state.bag?.[k] ?? 0 : 0;
     if (!it?.heal || it.use || !(n > 0) || !worldOk(it)) return null;
     return [autoHealPct(), Math.round(it.heal), Math.min(999, n)];
   },
   awayHeal: (hp, max) => { // 241차: 돌아와 장부를 셈하며 — 정한 선 밑이면 빠른 칸의 회복품을 하나 쓴다
-    if (!autoHealOn() || hp <= 0 || (hp / max) * 100 > autoHealPct()) return 0;
+    if (!awayHealOn() || hp <= 0 || (hp / max) * 100 > autoHealPct()) return 0;
     const k = state.quick, it = k ? itemByKey(k) : null;
     if (!k || !it?.heal || it.use || !((state.bag?.[k] ?? 0) > 0) || !worldOk(it)) return 0;
     const top = Math.min(max, hpTop()); // 237차와 같게: 체력의 끝이 내려앉았으면 그 끝까지만
@@ -7422,15 +7430,22 @@ function clogDeath(why: string) {
   const f = world?.deathFoe ?? null, now = Date.now(), at = f?.when && f.when < now && now - f.when < DAY24 ? f.when : now;
   if (world) world.deathFoe = null;
   const l = (state.clog ?? []).filter((e) => now - e.at < DAY24);
-  l.push({ at, k: 'death', why: f?.hz ? 'hz' : why, at2: memoPlace().slice(0, 40), ...(f?.n ? { who: f.n.slice(0, 40) } : {}), ...(f?.pk ? { pk: 1 as const } : {}), ...(f?.away ? { aw: 1 as const } : {}) });
+  l.push({ at, k: 'death', why: f?.hz ? 'hz' : why, at2: memoPlace().slice(0, 40), ...(f?.n ? { who: f.n.slice(0, 40) } : {}), ...(f?.pk ? { pk: 1 as const } : {}), ...(f?.away ? { aw: 1 as const, ...healLeft() } : {}), ...(now - at > 1000 ? { rt: now } : {}) });
   const T = tallyNow(), me = l[l.length - 1] as (typeof T.last)[number]; T.die++; T.last = [...T.last, me].slice(-7); // 308차 평생의 기록
   state.clog = l.slice(-400);
 }
+/** 324차: 자동 회복을 꺼 둔 채 자리를 비웠다 쓰러졌으면 — 빠른 칸에 남아 있던 회복품과 그 수 (까닭을 알 수 있게) */
+function healLeft(): { hk?: string; hn?: number } {
+  const k = state.quick, it = k ? itemByKey(k) : null, n = k ? state.bag?.[k] ?? 0 : 0;
+  return healPref() === 0 && k && it?.heal && !it.use && n > 0 && worldOk(it) ? { hk: k, hn: n } : {};
+}
+const healOffText = (e: { hk?: string; hn?: number }) => { const it = e.hk ? itemByKey(e.hk) : null; return it && e.hn ? withItem(X324[lang()].healOff, it.name[lang()]).replace('{n}', String(e.hn)) : ''; };
 /** 한 줄로 — 무엇에게 쓰러졌는지, 모르면 까닭을 */
 function clogDeathText(e: NonNullable<Save['clog']>[number]): string {
   const X = X307[lang()], by = e.why === 'demon' || e.why === 'beaten' || e.why === 'pk';
   const c = e.why === 'old' ? X.clOld : e.why === 'oremet' ? X.clOrmet : e.why === 'hz' ? X.clHz : by && e.who ? (e.pk ? X.clByPk : X.clBy).replace('{name}', e.who) : by ? X.clUnknown : e.why && e.why in X154[lang()].why ? X154[lang()].why[e.why as DeathWhy] : X.clUnknown;
-  return e.aw ? `${c} · ${X.clAway}` : c;
+  const off = healOffText(e); // 324차
+  return `${c}${e.aw ? ` · ${X.clAway}` : ''}${off ? `\n${off}` : ''}`;
 }
 function clogAdd(k: 'kill' | 'down' | 'notes' | 'cash' | 'item', n = 1, who?: string) {
   if (!(n > 0)) return;
@@ -7478,6 +7493,7 @@ function awayReport(r: { surge?: number; ormet?: number; n: number; c: number; s
   if (P.died) {
     const c = P.cause, mob = c?.k === 'mob' && c.n ? (MONSTERS[c.n as keyof typeof MONSTERS] as { name?: Record<string, string> } | undefined)?.name?.[lang()] ?? c.n : '';
     rows.push([Y.awDied.replace('{cause}', c?.k === 'pk' ? Y.awDiedPk.replace('{name}', c.n ?? '?') : c?.k === 'mob' ? Y.awDiedMob.replace('{name}', mob) : c?.k === 'hz' ? Y.awDiedHz : Y.awDiedUnknown), 'bad']);
+    const off = healOffText(healLeft()); if (off) rows.push([off, 'bad']); // 324차
   }
   if (!rows.length) { delete state.awayPend; return; } // 아무 일도 없었으면 띄우지 않는다
   if (!fresh && document.querySelector('.away-report:not(.out)')) return; // 304차: 새로 더한 것이 없으면 떠 있는 보고를 다시 띄우지 않는다
@@ -7518,11 +7534,7 @@ function openCombatLog() {
   const row = (txt: string, cls = '') => { const p = document.createElement('p'); p.className = `clog-row ${cls}`; p.textContent = txt; list.appendChild(p); };
   const head = (txt: string) => { const p = document.createElement('h4'); p.className = 'clog-h'; p.textContent = txt; list.appendChild(p); };
   // 307차 쓰러진 기록: 까닭 · 쓰러뜨린 것 · 곳 · 때 (사람에게 쓰러진 것도 여기 한 번만 — PK 기록에는 쓰러뜨린 것만)
-  const X = X307[lang()], deaths = l.filter((e) => e.k === 'death');
-  // 이 기록이 생기기 전의 것도: 지난 기록(records)과 PK 기록에서 때만 가져온다
-  for (const e of l) if (e.k === 'down' && !deaths.some((d) => Math.abs(d.at - e.at) < 90_000)) deaths.push({ at: e.at, k: 'death', why: 'pk', pk: 1, who: e.who });
-  for (const r of state.records?.log ?? []) if (r.k === 'd' && now - r.at < DAY24 && !deaths.some((d) => Math.abs(d.at - r.at) < 90_000)) deaths.push({ at: r.at, k: 'death', why: 'old', at2: r.w && /^h\d+$/.test(r.w) ? X275[lang()].hellFloor.replace('{n}', r.w.slice(1)) : undefined });
-  deaths.sort((p, q) => q.at - p.at);
+  const X = X307[lang()], deaths = deathRows(l, state.records?.log ?? [], now - DAY24, (n) => X275[lang()].hellFloor.replace('{n}', n)); // 324차: 한 번 쓰러진 것은 한 줄로
   head(X.clDeathHead.replace('{n}', String(deaths.length)));
   if (!deaths.length) row(X.clDeathNone, 'dim');
   for (const e of deaths.slice(0, 30)) row(`${tf(e.at)}${e.at2 ? ` · ${e.at2}` : ''}\n${clogDeathText(e)}`, 'down dlog');
@@ -7606,7 +7618,7 @@ function applyAwayQ() {
   const s0 = awaySnapNow(); // 251차: 돌아와서 한 장으로 (얻은 것은 셈 앞뒤를 견준다)
   toastHushUntil = Date.now() + 60_000;
   let ar: ReturnType<WorldScene['awayQueueIn']>;
-  try { ar = world.awayQueueIn(q.l, q.pk, q.rw, { dn: !!q.dn, hp: q.hp }); } finally { toastHushUntil = 0; } // 252차: 함께 잡음 · 경험치 알림이 화면 가득 쌓이던 것 — 보고 한 장으로
+  try { ar = world.awayQueueIn(q.l, q.pk, q.rw, { dn: !!q.dn, hp: q.hp, at: q.dnAt }); } finally { toastHushUntil = 0; } // 252차: 함께 잡음 · 경험치 알림이 화면 가득 쌓이던 것 — 보고 한 장으로
   if (q.dn && !ar.died && !world.isDead) { ar.died = true; ar.cause ??= q.dnBy; world.awayFall(q.dnBy, q.dnAt); }
   ammoSyncUntil = 0;
   awayReport(ar, awayGains(s0)); // 249차: 서버에서 이 몸이 쓰러졌다 (남의 화면에도 쓰러져 있었다) — 회복품 셈이 조금 달라도 그 자리에서 쓰러진다 (떨군 것은 그 자리 · 10분 뒤 황혼에게)
@@ -24501,10 +24513,11 @@ function renderSettings() {
   // 38차: 자동 회복 — 체력이 정한 %까지 떨어지면 빠른 칸의 회복품을 먹는다
   el.querySelector('.l-heal')!.textContent = L.setAutoHeal;
   el.querySelector('.l-healpct')!.textContent = L.setAutoHealPct;
-  el.querySelector('.n-heal')!.textContent = L.setAutoHealNote;
-  seg(el.querySelector('.s-heal')!, ['on', 'off'], L.onOff, () => (autoHealOn() ? 'on' : 'off'), (v) => { lsSet(HEAL_KEY, v === 'on' ? '1' : '0'); (el.querySelector('.s-healpct') as HTMLElement).classList.toggle('off', v !== 'on'); });
+  const healNote = () => { const X = X324[lang()]; el.querySelector('.n-heal')!.textContent = `${L.setAutoHealNote} ${X.healNote}${healPref() === undefined ? ` ${X.healUnset}` : ''}`; };
+  healNote();
+  seg(el.querySelector('.s-heal')!, ['on', 'off'], L.onOff, () => (autoHealOn() ? 'on' : 'off'), (v) => { setHealPref(v === 'on' ? 1 : 0); healNote(); net.sendPosNow(); (el.querySelector('.s-healpct') as HTMLElement).classList.toggle('off', v !== 'on'); });
   const pcts = ['20', '30', '40', '50', '60'];
-  seg(el.querySelector('.s-healpct')!, pcts, pcts.map((x) => `${x}%`), () => String(autoHealPct()), (v) => lsSet(HEALPCT_KEY, v));
+  seg(el.querySelector('.s-healpct')!, pcts, pcts.map((x) => `${x}%`), () => String(autoHealPct()), (v) => { const h = healPref(); if (h === undefined) lsSet(HEALPCT_KEY, v); else setHealPref(h, Number(v)); healNote(); net.sendPosNow(); });
   (el.querySelector('.s-healpct') as HTMLElement).classList.toggle('off', !autoHealOn());
   // 38차: 화면 — 상점 알림 화살표 · 건물 1층으로 줄이기 (오른쪽 아래 단추에서 옮겨 왔다)
   el.querySelector('.h-screen')!.textContent = L.setScreen;
