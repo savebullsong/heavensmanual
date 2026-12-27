@@ -34,6 +34,15 @@
 - 자리를 비운 몸(서버 ZoneRoom.ts)은 접속해 있을 때와 같은 셈이어야 한다: 기기가 `netPos()`로 회피 · 피해 감소 · 자연 회복(`rg`) · 자동 회복(`ah`)을 알리고, 돌아오면 장부를 `awayQueueIn`이 같은 차례로 셈한다. 한쪽만 고치지 않는다.
 - 자동 회복 설정은 계정에 있다 (`state.heal`, 324차) — `localStorage`는 옛 기기용. 없으면 '고른 적 없음': 접속 중엔 쓰지 않고 나간 몸만 30%에서 쓴다.
 
+- **왜 쓰러졌나 · 자리를 비운 사이 무슨 일이 있었나 (325차~): 추측하지 말고 내부 기록부터 읽는다.** 저장본의 `bbox`(쓰러진 것 넷 · 무사히 돌아온 것 하나) — 서버가 알던 값(in) · 빠진 값(miss) · 친 이마다 휘두른/맞은 수(by) · 5분 표본(s) · 일(ev) · 마지막 서른 대(hit) · 끝(end) · 돌아온 기기의 셈(dev). 글로 푸는 것은 `bbox325.ts bboxText`.
+  `select username, save->'bbox' from players where username = '…'` (읽기만). 관리자 계정은 게임 안 전투 로그 맨 아래에서도 본다. 서버 콘솔에는 `[fell] {…}`.
+
+## 언어 나누기 (325차~)
+
+- 배포판은 쓰는 언어의 글만 받는다 (`tools/langsplit.ts` — 빌드에서만). 글 파일은 예전처럼 `{ ko, th, en }`으로 쓰면 되고, 늘 `이름[lang()]`으로만 읽는 글이 저절로 떼인다. `이름.th` · `이름[l]`처럼 다른 언어도 읽는 글은 스스로 남긴다.
+- `dictFor(`를 새로 쓰면 빌드가 멈춘다 — 그곳에서 읽는 열쇠를 `KEEP`에 넣고 `DICT_CALLS`를 고친다.
+- 언어를 바꾸면 그 언어로 다시 연다 (`langpick.ts reopenIn`). 고친 뒤엔 `npx tsx tools/langsplit-check.ts` (원본과 모든 글을 견준다).
+
 ## 배포
 
 - 웹: `git push origin main` 뒤 Vercel `create_deployment` (프로젝트 heavensmanual). '배포'라고 할 때만.

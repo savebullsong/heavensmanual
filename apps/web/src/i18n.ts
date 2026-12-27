@@ -8,6 +8,7 @@ import { more113 } from './i18n113.ts';
 import { more114 } from './i18n114.ts';
 import { more116 } from './i18n116.ts';
 import { more118 } from './i18n118.ts';
+import { pickLang, keepLang } from './langpick.ts'; // 325차
 export type Lang = 'ko' | 'th' | 'en';
 export const LANGS: Lang[] = ['ko', 'th', 'en'];
 
@@ -444,21 +445,12 @@ const extra = {
 
 export type Dict = (typeof dict)['ko'] & (typeof extra)['ko'] & (typeof more16)['ko'] & (typeof more98)['ko'] & (typeof more100)['ko'] & (typeof more101)['ko'] & (typeof more113)['ko'] & (typeof more114)['ko'] & (typeof more116)['ko'] & (typeof more118)['ko'] & (typeof more145)['ko'];
 
-function deviceLang(): Lang {
-  const list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]) as string[];
-  for (const l of list) {
-    const base = l.toLowerCase().slice(0, 2);
-    if ((LANGS as string[]).includes(base)) return base as Lang;
-  }
-  return 'en';
-}
-
-let current: Lang = deviceLang();
+let current: Lang = pickLang();
 export function lang(): Lang {
   return current;
 }
 export function setLang(l: Lang) {
-  current = l;
+  current = l; keepLang(l);
 }
 const merged = {} as Record<Lang, Dict>;
 export function t(): Dict {

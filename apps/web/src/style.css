@@ -1921,8 +1921,18 @@ button.bg-tile.w-hell { border-color: #a0402a; } button.bg-tile.w-heaven { borde
 .fn-quick { position: fixed; z-index: 15; right: 196px; bottom: 86px; display: flex; flex-direction: column-reverse; gap: 8px; }
 .fn-quick .fn-q { position: relative; width: 52px; height: 52px; padding: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgba(70, 50, 28, 0.85), rgba(20, 15, 11, 0.75)); border: 2px solid rgba(201, 162, 62, 0.75); display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); }
 .fn-quick .fn-q .icon { width: 34px; height: 34px; image-rendering: pixelated; }
-.fn-quick .fn-q small { position: absolute; right: -2px; bottom: -2px; font-size: 13px; text-shadow: 0 1px 2px #000; }
-.fn-quick .fn-q.on { border-color: #ffd98a; box-shadow: 0 0 12px rgba(255, 200, 90, 0.6); }
+.fn-quick .fn-q small { position: absolute; right: -6px; bottom: -6px; width: 21px; height: 21px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(24, 17, 11, 0.94); border: 1px solid rgba(201, 162, 62, 0.8); color: #f0d48a; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
+.fn-quick .fn-q small svg { width: 15px; height: 15px; display: block; }
+/* 325차 쓰는 동안: 작은 표시 대신 단추 전체 — 테두리를 도는 빛줄 · 안에서 숨 쉬는 불빛 · 밝아진 그림 */
+@property --fna { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.fn-quick .fn-q.on { border-color: #ffdf9a; background: radial-gradient(circle at 50% 58%, rgba(178, 112, 34, 0.92), rgba(62, 36, 14, 0.9) 62%, rgba(26, 17, 10, 0.88)); box-shadow: 0 0 0 1px rgba(255, 214, 130, 0.35), 0 0 18px rgba(255, 186, 74, 0.6), 0 3px 8px rgba(0, 0, 0, 0.5); }
+.fn-quick .fn-q.on .icon { filter: brightness(1.45) saturate(1.15) drop-shadow(0 0 5px rgba(255, 220, 150, 0.85)); animation: fnbob 2.4s ease-in-out infinite; }
+.fn-quick .fn-q.on::before { content: ''; position: absolute; inset: -6px; border-radius: 17px; padding: 3px; pointer-events: none; background: conic-gradient(from var(--fna), rgba(255, 196, 92, 0) 0 48%, rgba(255, 196, 92, 0.55) 68%, #fff3cf 82%, rgba(255, 196, 92, 0) 86%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: fnspin 2.6s linear infinite; }
+.fn-quick .fn-q.on::after { content: ''; position: absolute; inset: 0; border-radius: 10px; pointer-events: none; background: radial-gradient(circle at 50% 62%, rgba(255, 226, 150, 0.5), rgba(255, 190, 90, 0) 68%); animation: fnglow 2.4s ease-in-out infinite; }
+@keyframes fnspin { to { --fna: 360deg; } }
+@keyframes fnglow { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@keyframes fnbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .fn-quick .fn-q.on .icon, .fn-quick .fn-q.on::before, .fn-quick .fn-q.on::after { animation: none; } }
 .ammo-chip { right: auto; bottom: auto; transform: translateX(-50%); }
 
 .fn-quick { right: calc(max(14px, env(safe-area-inset-right)) + 162px); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 64px); }

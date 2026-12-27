@@ -3,6 +3,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { langSplit } from './tools/langsplit.ts'; // 325차 쓰는 언어만 받기
 
 const page = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -54,7 +55,7 @@ const page = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
   // 88차: 소개 · 약관 페이지 — 배포(Vercel cleanUrls)처럼 개발 서버에서도 /about · /terms · /privacy 로 열리게
-  plugins: process.env.SINGLE ? [viteSingleFile()] : [{
+  plugins: process.env.SINGLE ? [viteSingleFile()] : [langSplit(page('./src')), {
     name: 'hm-clean-urls',
     configureServer(server) {
       server.middlewares.use((req, _res, next) => {
