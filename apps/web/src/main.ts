@@ -4,6 +4,7 @@ import { TEX_GC } from './texweak320.ts'; // 320차: 다른 파일보다 먼저 
 import { X318 } from './i318.ts';
 import { X319A } from './i319a.ts';
 import { X319 } from './i319.ts';
+import { X321 } from './i321.ts'; // 321차 두미
 import { X319B } from './i319b.ts';
 import { PHONE_SVG, MAIL_SVG, HOME_ICO, PHONE_APPS, appIcon, wallpaper, drawPlan, centraumLogo, camRoll, camPush, type PhoneView, type PhoneApp } from './phone319.ts';
 import { WPN_DURA, mutterGap } from './gear319.ts';
@@ -3285,7 +3286,8 @@ const hooks: WorldHooks = {
     if (kind === 'smith' && inHell() && hellState().floor === 4) void talkToFerum(); // 34차: 4층은 칼드렉
     else if (kind === 'smith') openSmith();
     else if (kind === 'tailor') openTailor(); // 319차
-    else if (kind === 'dumi' && (qOn('bread')?.s === 1 || (!qOn('bread') && !qDone('bread') && Date.now() - qN('dumiNo') > 10 * 60e3))) void qDumi().then((r) => { if (!r) openHellStore(kind); }); // 308차 훔친 빵
+    else if (kind === 'dumi' && (qOn('bread')?.s === 1 || (!qOn('bread') && !qDone('bread') && Date.now() - qN('dumiNo') > 10 * 60e3))) void qDumi().then((r) => { if (!r) void talkToDumi(); }); // 308차 훔친 빵
+    else if (kind === 'dumi') void talkToDumi(); // 321차: 그림과 함께 한마디 → 빵
     else openHellStore(kind);
   },
   homeAlley() {
@@ -8082,6 +8084,18 @@ function buybackList(list: Element, redraw: () => void) {
 const IMADO_STOCK: [string, number][] = [['semi9', 120_000], ['pumpshot', 165_000], ['sm:rifle', 160_000], ['frag', 23_000], ['b2p', 960], ['b2s', 1_540], ['b2r', 2_900], ['b1r', 2_000]]; // 218차: T2 (9mm 반자동 · 펌프 산탄총 · 파편 수류탄 · 겹낙인 탄) · 저격총은 밀수품으로 (이승 물건이라 지옥에서 쓰려면)
 /** 218차 1층 파를로: T1 (녹슨 리볼버 · 사냥용 산탄총 · 화염병 · 낙인 탄) */
 const PARLO_STOCK: [string, number][] = [['rustrevolver', 36_000], ['huntshotgun', 52_000], ['molotov', 16_000], ['b1p', 670], ['b1s', 1_070], ['b1r', 2_000]];
+/** 321차 14층 빵꼬다리 장수 두미: 반신 그림과 함께 한마디 → 빵 (좌판의 줄은 방금 한 말과 겹치지 않게) */
+let dumiSaid = '';
+async function talkToDumi() {
+  if (busy || dlg.isOpen) return;
+  const L = t(), Z = X321[lang()];
+  busy = true;
+  dlg.open({ name: L.dumiName, portrait: 'dumi', exit: true });
+  await dlg.say((dumiSaid = pick(L.dumiLine)));
+  const c = dlg.cancelled ? -1 : await dlg.choose([Z.dumiShop, Z.dumiBye]);
+  endTalk();
+  if (c === 0) openHellStore('dumi');
+}
 async function talkToImado() {
   if (busy || dlg.isOpen) return;
   const Z = X216[lang()];
@@ -23795,7 +23809,7 @@ function openHellStore(kind: Exclude<HellVendor, 'clavis' | 'reflection' | 'luka
   el.className = 'store-panel shop-menu';
   el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close">✕</button></div><p class="store-line"></p><div class="menu-list"></div>`;
   el.querySelector('.menu-head b')!.textContent = kind === 'dumi' ? L.dumiName : L.hvName[kind][0];
-  el.querySelector('.store-line')!.textContent = kind === 'dumi' ? pick(L.dumiLine) : kind === 'parlo' ? X218[lang()].parloShopLine : L.hvLine[kind]; // 147차 두미 · 218차 파를로
+  el.querySelector('.store-line')!.textContent = kind === 'dumi' ? pick(L.dumiLine.filter((x) => x !== dumiSaid)) : kind === 'parlo' ? X218[lang()].parloShopLine : L.hvLine[kind]; // 147차 두미 · 218차 파를로
   (el.querySelector('.menu-close') as HTMLButtonElement).onclick = () => el.remove();
   const list = el.querySelector('.menu-list')!;
   // 넝마장수의 헌 물건: 날마다 층마다 바뀌는 네 가지 (값 7할)
@@ -28042,11 +28056,11 @@ async function qDumi(): Promise<boolean> {
   if (qDone('bread')) return false;
   if (!e) {
     let took = false;
-    await qTalk({ name }, async () => { await dlg.say(X.dumiAsk); if ((await dlg.choose([X.dumiYes, X.dumiNo])) === 0) { took = true; await dlg.say(X.dumiGive); } });
+    await qTalk({ name, portrait: 'dumi' }, async () => { await dlg.say(X.dumiAsk); if ((await dlg.choose([X.dumiYes, X.dumiNo])) === 0) { took = true; await dlg.say(X.dumiGive); } });
     if (took) { qGive('qhalf', 12); qStart('bread', { n: 0 }); } else qSetN('dumiNo', Date.now());
     return true;
   }
-  if (e.s >= 1) { await qTalk({ name }, async () => { await dlg.choose([X.dumiBtn]); await dlg.say(X.dumiEnd); }); qExp(Q_EXP.bread); qEnd('bread'); return true; }
+  if (e.s >= 1) { await qTalk({ name, portrait: 'dumi' }, async () => { await dlg.choose([X.dumiBtn]); await dlg.say(X.dumiEnd); }); qExp(Q_EXP.bread); qEnd('bread'); return true; }
   return false;
 }
 function qBread(name: string, mark: () => void) {

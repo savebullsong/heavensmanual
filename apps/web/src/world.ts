@@ -89,6 +89,7 @@ import { boatPic } from './boats318.ts';
 import { EC_BOB } from './baba311.ts'; // 311차 바바오요 그림
 import { X312 } from './i312.ts'; // 312차
 import { X311, BB_NATIVE, BB_GANGS, type BbRole, type BbGang } from './i311.ts'; // 311차 바바오요 사람 · 갱
+import { X321 } from './i321.ts'; // 321차 두미
 import { X299 } from './sev299.ts'; // 299차 퇴직금
 import { X298, flameSheet, visionVeil, FLAME_W, FLAME_H, FLAME_N, FLAME_V } from './vision298.ts'; // 298차 불타는 도시
 import type { CiDef, CiMob } from './cityinst.ts';
@@ -24078,7 +24079,7 @@ export class WorldScene {
     if (w.kind === 'vendor') {
       w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir);
       const hv = (w.vend ?? 'junk') as HellVendor;
-      if (pd.kind === 'look') { this.hooks.say(this.npcName(w), hv === 'butcher' ? L.butcherLook : hv === 'junk' ? L.junkLook : L.hvLook[hv as keyof typeof L.hvLook] ?? L.junkLook, hv === 'parlo' ? 'parlo' : hv === 'imado' ? 'imado' : undefined); return; } // 109차: 파를로를 살펴보면 그림과 함께
+      if (pd.kind === 'look') { this.hooks.say(this.npcName(w), hv === 'dumi' ? X321[lang()].dumiLook /* 321차: 넝마장수의 모습이 뜨던 것 */ : hv === 'butcher' ? L.butcherLook : hv === 'junk' ? L.junkLook : L.hvLook[hv as keyof typeof L.hvLook] ?? L.junkLook, hv === 'parlo' ? 'parlo' : hv === 'imado' ? 'imado' : hv === 'dumi' ? 'dumi' : undefined); return; } // 109차: 파를로를 살펴보면 그림과 함께
       this.hooks.vendor(hv);
       return;
     }
@@ -24178,6 +24179,7 @@ export class WorldScene {
     if (w.pawn) return LB[lang()].pawnLook; // 123차
     if (w.merc) return X173[lang()].merc[w.merc.kind].look; // 173차 깃털 용병
     if (w.rmerc && !w.resc) return this.rmercLook(w); // 174차 남의 용병 (250차: 남의 경호원은 제 생김새)
+    if (w.vend === 'dumi') return X321[lang()].dumiLook; // 321차
     if (w.vend === 'succubus') return succRegion(this.zone.hell?.floor ?? 1) === 'ration' ? X170s[lang()].rationLook : X170s[lang()].gateLook; // 170차
     if (w.kind === 'clerk') {
       if (this.grandpa) return M.grandpa;
@@ -24422,6 +24424,7 @@ export class WorldScene {
     if (w.ferum) return 'ferum';
     if (w.vend === 'parlo') return 'parlo';
     if (w.vend === 'imado') return 'imado'; // 216차
+    if (w.vend === 'dumi') return 'dumi'; // 321차 14층 두미
     if (w.tail?.kind === 'accubus') return 'accubus';
     if (w.noeulAlly || w.kind === 'noeul') return 'noeul';
     const K: Partial<Record<string, PortraitSlot>> = { yellowwing: 'yellow-wing', goatking: 'goat-king', gkwalk: 'goat-king', changer: 'changer', grete: 'grete', clavis: 'clavis', luka: 'luka', tempo: 'tempo', firefly: 'firefly', mollo: 'mollo', nameless: 'nameless', regal: 'regal', starcounter: 'starcounter', talus: 'talus', maskgirl: 'maskgirl', pashar: 'pashar', yunae: 'yunae' };

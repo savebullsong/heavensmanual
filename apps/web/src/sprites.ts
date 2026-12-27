@@ -500,9 +500,8 @@ const MAX_SETS = 32; // 오래 안 쓴 것부터 놓아준다 (거리 사람은 
  */
 const BUILD_MAX = 3;
 /** 쉬어 가기: setTimeout은 되풀이하면 적어도 4ms씩 놀아 셋만 돌리면 느려진다 — 화면을 그릴 틈만 주고 곧장 이어 간다 */
-const restCh = typeof MessageChannel === 'function' ? new MessageChannel() : null, restQ: (() => void)[] = [];
-if (restCh) restCh.port1.onmessage = () => restQ.shift()?.();
-const rest = () => new Promise<void>((r) => { if (!restCh) { setTimeout(r, 0); return; } restQ.push(r); restCh.port2.postMessage(0); });
+let restCh: MessageChannel | null | undefined; const restQ: (() => void)[] = []; // 321차: 처음 쉴 때 만든다 (파일을 읽기만 해도 만들면 글 기록 도구가 끝나지 않는다)
+const rest = () => new Promise<void>((r) => { if (restCh === undefined) { restCh = typeof MessageChannel === 'function' ? new MessageChannel() : null; if (restCh) restCh.port1.onmessage = () => restQ.shift()?.(); } if (!restCh) { setTimeout(r, 0); return; } restQ.push(r); restCh.port2.postMessage(0); });
 /**
  * 320차 다 쓴 그림 놓아주기: 한 벌(4~10MB)은 자바스크립트 메모리가 아니라 그림 메모리(휴대전화의 GPU · 이미지 한 벌씩)에 올라간다. 보관함(MAX_SETS)에서 밀려나도
  * 그림 라이브러리가 1분 ~ 1분 반을 더 쥐고 있어, 건물을 몇 초마다 드나들면 스물 몇 벌씩 그대로 쌓였다 (바바오요 스물여섯 곳: 브라우저 전체 1.3GB → 3.2~3.5GB, 고친 뒤 2.3~2.6GB에서 멈춘다).
@@ -534,7 +533,7 @@ let buildN = 0;
 function buildPump() {
   while (buildN < BUILD_MAX && buildQ.length) { const j = buildQ.shift()!; if (j.w.wants && !j.w.wants.some((w) => w())) { j.drop(); continue; } buildN++; j.go(); }
 }
-if (import.meta.env.DEV) (globalThis as { __art?: () => unknown }).__art = () => ({ layers: layerSize.size, layerMB: Math.round(layerSum / 1e6), sets: sets.size, queue: buildQ.length, building: buildN, busy: csBusy, made: made.size, up: [...made.keys()].filter((s) => (s._gcLastUsed ?? -1) >= 0).length });
+if (typeof window !== 'undefined' && import.meta.env.DEV) (globalThis as { __art?: () => unknown }).__art = () => ({ layers: layerSize.size, layerMB: Math.round(layerSum / 1e6), sets: sets.size, queue: buildQ.length, building: buildN, busy: csBusy, made: made.size, up: [...made.keys()].filter((s) => (s._gcLastUsed ?? -1) >= 0).length });
 /** prio = 주인공·가게 주인처럼 바로 보여야 하는 사람 — 쉬어 가지 않고 한 번에 합친다 (31차: 3배 그림은 거리 사람들 뒤로 밀려 늦게 나타나던 것) · want = 아직 그 그림을 기다리는가 (320차) */
 export function charSet(look: Look, weapon: string | null = null, armor: string[] = [], prio = false, want?: () => boolean): Promise<CharSet> {
   const keys = layerKeys(look, weapon, armor);
