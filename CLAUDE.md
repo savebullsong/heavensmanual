@@ -12,6 +12,11 @@
   - 274차에 15,722줄을 사용자가 외부 AI 검수로 가져갔다 (묶음 `274-external`) — 돌아오면 위 순서로.
 - 다른 AI 호출: 한 번에 $1 미만이면 스스로 판단 (Vercel AI Gateway 가상 모델 `vmc/review-gpt-zdr` — 데이터 보존 안 함 · 학습 거부), 그 이상이면 사용자에게 다른 AI가 알아들을 편지 파일을 준다. 쓴 돈은 보고에 적는다.
 
+## 그림 메모리 (320차~)
+
+- 사람 그림 한 벌은 4MB(컴퓨터) · 9MB(휴대전화 3배)이고 자바스크립트 메모리에 안 잡힌다 — 메모리를 잴 땐 `performance.memory`가 아니라 브라우저 프로세스(봇의 `real_mb`)를 본다.
+- 그림을 만들 땐 `Texture.from(캔버스)`를 쓴다 (`texweak320.ts`가 안 쓰는 것을 놓아준다). 업로드 뒤 캔버스를 비우면(width = 0) 다시 보일 때 빈 그림이 된다 — 비우지 않는다. RenderTexture는 손으로 부순다.
+
 ## 배포
 
 - 웹: `git push origin main` 뒤 Vercel `create_deployment` (프로젝트 heavensmanual). '배포'라고 할 때만.

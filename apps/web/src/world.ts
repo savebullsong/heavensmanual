@@ -3713,7 +3713,7 @@ export class WorldScene {
     // 169차 (모바일 성능): 화면에서 먼 사람은 그림 합치기를 미룬다 — 들어서자마자 수십 명을 한꺼번에 굽느라 가까운 사람이 늦게 나타나고 끊기던 것 (파리 · 방콕 노점)
     if (!prio && !w.cs && this.player && !this.zone.interior && Math.hypot(w.x - this.player.x, w.y - this.player.y) > this.dressR()) { w.lazyDress = true; return; }
     w.lazyDress = false;
-    charSet(look, weapon, armor, prio).then((cs) => { // 83차: 이름 있는 거리 사람은 바로 보이게 · 84차: 창구 직원도 들어가자마자 보이게
+    charSet(look, weapon, armor, prio, () => w.dressId === id && !w.sprite.destroyed && !this.root.destroyed).then((cs) => { // 83차: 이름 있는 거리 사람은 바로 보이게 · 84차: 창구 직원도 들어가자마자 보이게
       if (w.dressId !== id || w.sprite.destroyed) return;
       w.cs = cs;
       if (w.isPlayer) {

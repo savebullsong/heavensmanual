@@ -1,5 +1,6 @@
 // Heaven's Manual — 1단계: 우주새 상점(첫 장면, 무작위 처음 모습) → "나는 누구였지" → 이번 생의 모습 → 수쿰빗 거리
 // 1단계-B: 대상 메뉴와 싸움, 체력·위험 상태·차 사고, 돈 줍기와 노동, 가방(먹기·장착), 죽음과 심판, 다시 우주새에서 눈뜨기
+import { TEX_GC } from './texweak320.ts'; // 320차: 다른 파일보다 먼저 (그림이 메모리에 남지 않게)
 import { X318 } from './i318.ts';
 import { X319A } from './i319a.ts';
 import { X319 } from './i319.ts';
@@ -1295,7 +1296,7 @@ function seatGone() {
   app.ticker.stop(); void dupPage(X308[lang()].dupWait).then(() => location.reload());
 }
 async function boot() {
-  await app.init({ width: window.innerWidth, height: window.innerHeight, background: '#14110f', antialias: false, autoDensity: true, resolution: Math.min(DOT3 ? 3 : 2, window.devicePixelRatio || 1) }); // 31차: 도트 3배 시험 중에는 3배 화면까지
+  await app.init({ width: window.innerWidth, height: window.innerHeight, background: '#14110f', antialias: false, ...TEX_GC, autoDensity: true, resolution: Math.min(DOT3 ? 3 : 2, window.devicePixelRatio || 1) }); // 31차: 도트 3배 시험 중에는 3배 화면까지
   // 61차 후속: 빛 효과 단순하게 — 영혼 설정에서 고른 값, 고르지 않았으면 이 기기 그래픽 시험 결과(슬림젯 등에서 화면이 하얗게 번쩍이던 것)
   // 198차: 슬림젯은 보통 이름을 UA에 넣지 않아(크롬과 같은 UA) 이름으로는 잘 안 잡힌다 — 브랜드 목록도 보고, 한 번 하얀 화면이 잡힌 기기(compatAuto)는 처음부터 단순하게
   { const pref = lsGet(COMPAT_KEY); const brands = ((navigator as unknown as { userAgentData?: { brands?: { brand: string }[] } }).userAgentData?.brands ?? []).map((x) => x.brand).join(' ');

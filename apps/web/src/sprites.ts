@@ -197,7 +197,7 @@ export function dirFromTile(di: number, dj: number, prev: Dir, eight = true, hol
 }
 
 // ───────────────────────── 층 읽기 ─────────────────────────
-interface Layer { w: number; px: Uint8ClampedArray; meta: Record<string, number[] | null>; /** 이 층의 픽셀 밀도 (_px, 없으면 1) */ lp: number }
+interface Layer { w: number; /** 점마다 구역(위 4비트) · 밝기(아래 4비트) 하나 — 320차: 네 칸짜리 색 그대로 들고 있던 것 (한 장에 2.8~6.6MB → 0.8~1.9MB) */ v: Uint8Array; /** 비치지 않는 점 (여덟 점이 한 칸) */ on: Uint8Array; meta: Record<string, number[] | null>; /** 이 층의 픽셀 밀도 (_px, 없으면 1) */ lp: number }
 /**
  * 181차 동그란 눈: 구운 얼굴의 눈은 2배 그림에서 한 점, 3배 그림에서 가로 두 점(정면) · 세로 두 점(비스듬히)이라 가늘고 작았다.
  * 불러올 때 눈 한 쪽을 2×2로 키운다 (곁의 살갗 점만 눈으로 — 몸의 테두리는 그대로). 정면은 바깥쪽 · 아래로, 비스듬히 보이면 얼굴 안쪽으로.
@@ -208,7 +208,7 @@ const EYES_MODE: number = (() => { try { const v = new URLSearchParams(location.
 const EYES_ROUND = EYES_MODE !== 0;
 /** 사람 · 얼굴을 다듬은 NPC(두 글자) · 권속 서큐버스 · 아큐버스의 몸 (괴물의 눈은 그대로) */
 const EYE_BODY = /^b-(?:[mf]\d|c|[a-z]{2}|[a-z]\d|q|qr|j|i)-/;
-function roundEyes(L: Layer) {
+function roundEyes(L: { w: number; px: Uint8ClampedArray; meta: Layer['meta']; lp: number }) {
   const { px, w: W, meta } = L;
   const at = (x: number, y: number) => (y * W + x) * 4;
   const reg = (x: number, y: number) => (px[at(x, y) + 3] > 0 ? px[at(x, y)] >> 4 : -1);
@@ -252,9 +252,26 @@ function roundEyes(L: Layer) {
     }
   }
 }
-const layers = new Map<string, Promise<Layer | null>>();
+/**
+ * 320차: 불러온 몸 · 옷 · 머리 · 무기 조각은 창을 닫을 때까지 하나도 놓지 않았다 — 옷차림이 가장 다양한 바바오요에서 건물을 드나들수록 쌓여
+ * 휴대폰에서 창이 저절로 다시 열릴 만큼 커졌다. 점 하나를 네 칸 대신 한 칸(과 1비트)에 담고, 합이 LAYER_CAP을 넘으면 오래 안 쓴 것부터 놓아준다 (다시 필요하면 브라우저에 받아 둔 그림을 푼다)
+ */
+const LAYER_CAP = 96e6;
+const layers = new Map<string, Promise<Layer | null>>(), layerSize = new Map<string, number>();
+let layerSum = 0;
+function layerKeep(id: string, L: Layer) {
+  const n = L.v.byteLength + L.on.byteLength; layerSize.set(id, n); layerSum += n;
+  for (const k of layers.keys()) { if (layerSum <= LAYER_CAP) break; const s = layerSize.get(k); if (s === undefined || k === id) continue; layers.delete(k); layerSize.delete(k); layerSum -= s; }
+}
+function pack(px: Uint8ClampedArray): [Uint8Array, Uint8Array] {
+  const n = px.length >> 2, v = new Uint8Array(n), on = new Uint8Array((n + 7) >> 3);
+  for (let i = 0, j = 0; i < n; i++, j += 4) if (px[j + 3] >= 128) { v[i] = px[j]; on[i >> 3] |= 1 << (i & 7); }
+  return [v, on];
+}
 function loadLayer(key: string, dir = 'sprites'): Promise<Layer | null> {
-  let p = layers.get(dir + '/' + key);
+  const id = dir + '/' + key;
+  let p = layers.get(id);
+  if (p) { layers.delete(id); layers.set(id, p); } // 방금 쓴 것은 맨 뒤로
   if (!p) {
     p = (async () => {
       try {
@@ -270,14 +287,17 @@ function loadLayer(key: string, dir = 'sprites'): Promise<Layer | null> {
         c.width = img.width; c.height = img.height;
         const g = c.getContext('2d', { willReadFrequently: true })!;
         g.drawImage(img, 0, 0);
-        const L: Layer = { w: img.width, px: g.getImageData(0, 0, img.width, img.height).data, meta, lp };
-        if (EYES_ROUND && EYE_BODY.test(key)) roundEyes(L); // 181차: 사람 얼굴의 눈을 조금 동그랗게 (구운 그림은 그대로 — 불러올 때 고친다)
+        const raw = { w: img.width, px: g.getImageData(0, 0, img.width, img.height).data, meta, lp };
+        if (EYES_ROUND && EYE_BODY.test(key)) roundEyes(raw); // 181차: 사람 얼굴의 눈을 조금 동그랗게 (구운 그림은 그대로 — 불러올 때 고친다)
+        c.width = c.height = 0; // 320차: 풀 때 쓴 캔버스는 바로 놓는다
+        const [v, on] = pack(raw.px), L: Layer = { w: raw.w, v, on, meta, lp };
+        layerKeep(id, L);
         return L;
       } catch {
         return null;
       }
     })();
-    layers.set(dir + '/' + key, p);
+    layers.set(id, p);
   }
   return p;
 }
@@ -474,24 +494,79 @@ let csRush: () => boolean = () => false;
 export function setCsRush(f: () => boolean) { csRush = f; }
 export function csIdle(): Promise<void> { return csBusy ? new Promise((r) => csWait.push(r)) : Promise.resolve(); }
 const MAX_SETS = 32; // 오래 안 쓴 것부터 놓아준다 (거리 사람은 계속 바뀐다 · 2배 그림은 한 벌에 약 3MB)
-/** prio = 주인공·가게 주인처럼 바로 보여야 하는 사람 — 쉬어 가지 않고 한 번에 합친다 (31차: 3배 그림은 거리 사람들 뒤로 밀려 늦게 나타나던 것) */
-export function charSet(look: Look, weapon: string | null = null, armor: string[] = [], prio = false): Promise<CharSet> {
+/**
+ * 320차 그림 합치기의 줄: 거리에 나설 때마다 마흔 · 예순 벌을 한꺼번에 펼쳐 놓고 합치느라(한 벌 4~10MB) 느린 기기일수록 다 끝나기 전에 다음 것이 쌓였다.
+ * 바로 보여야 하는 사람(prio)은 예전처럼 곧장, 나머지는 셋씩 차례로 — 조각은 미리 받아 두어 늦어지지 않는다. 기다리는 사이 떠난 사람(want가 거짓)의 것은 합치지 않는다
+ */
+const BUILD_MAX = 3;
+/** 쉬어 가기: setTimeout은 되풀이하면 적어도 4ms씩 놀아 셋만 돌리면 느려진다 — 화면을 그릴 틈만 주고 곧장 이어 간다 */
+const restCh = typeof MessageChannel === 'function' ? new MessageChannel() : null, restQ: (() => void)[] = [];
+if (restCh) restCh.port1.onmessage = () => restQ.shift()?.();
+const rest = () => new Promise<void>((r) => { if (!restCh) { setTimeout(r, 0); return; } restQ.push(r); restCh.port2.postMessage(0); });
+/**
+ * 320차 다 쓴 그림 놓아주기: 한 벌(4~10MB)은 자바스크립트 메모리가 아니라 그림 메모리(휴대전화의 GPU · 이미지 한 벌씩)에 올라간다. 보관함(MAX_SETS)에서 밀려나도
+ * 그림 라이브러리가 1분 ~ 1분 반을 더 쥐고 있어, 건물을 몇 초마다 드나들면 스물 몇 벌씩 그대로 쌓였다 (바바오요 스물여섯 곳: 브라우저 전체 1.3GB → 3.2~3.5GB, 고친 뒤 2.3~2.6GB에서 멈춘다).
+ * 보관함에서 밀려났고 8초 넘게 화면에 그려지지 않은 것은 곧장 내린다. 화면이 멈춘 동안(창을 내림)은 나이를 먹지 않는다 · 다시 보이면 라이브러리가 알아서 올린다
+ */
+const CS_IDLE = 8_000;
+type LiveSource = TextureSource & { _gcLastUsed?: number; destroyed?: boolean };
+/** 그림 → 다 합친 때 (아직 안 그려진 사람 것은 1분까지 기다려 준다) */
+const made = new Map<LiveSource, number>(), srcOf = new Map<string, LiveSource>();
+let sweepT = 0;
+function csSweep() {
+  let now = 0; const keep = new Set<LiveSource>();
+  for (const id of [...srcOf.keys()]) if (sets.has(id)) keep.add(srcOf.get(id)!); else srcOf.delete(id);
+  for (const s of made.keys()) now = Math.max(now, s._gcLastUsed ?? 0);
+  for (const [s, born] of made) {
+    if (keep.has(s) && !s.destroyed) continue;
+    const at = s._gcLastUsed ?? -1;
+    if (s.destroyed) { made.delete(s); continue; }
+    if (at < 0) { if (now - born > 60_000) made.delete(s); continue; } // 이미 내려갔거나 아직 한 번도 올리지 않았다
+    if (now - at > CS_IDLE) { made.delete(s); try { s.unload(); } catch { /* 무시 */ } }
+  }
+}
+interface BuildWant { /** 비면 누군가 꼭 기다린다 */ wants: (() => boolean)[] | null; /** 줄에 서기 전에 '바로'가 왔다 */ rush?: boolean }
+interface BuildJob { w: BuildWant; go: () => void; drop: () => void }
+/** 그 그림을 기다리는 이들 (다 합치면 비운다) */
+const buildWant = new WeakMap<Promise<CharSet>, BuildWant>();
+const buildQ: BuildJob[] = [];
+let buildN = 0;
+function buildPump() {
+  while (buildN < BUILD_MAX && buildQ.length) { const j = buildQ.shift()!; if (j.w.wants && !j.w.wants.some((w) => w())) { j.drop(); continue; } buildN++; j.go(); }
+}
+if (import.meta.env.DEV) (globalThis as { __art?: () => unknown }).__art = () => ({ layers: layerSize.size, layerMB: Math.round(layerSum / 1e6), sets: sets.size, queue: buildQ.length, building: buildN, busy: csBusy, made: made.size, up: [...made.keys()].filter((s) => (s._gcLastUsed ?? -1) >= 0).length });
+/** prio = 주인공·가게 주인처럼 바로 보여야 하는 사람 — 쉬어 가지 않고 한 번에 합친다 (31차: 3배 그림은 거리 사람들 뒤로 밀려 늦게 나타나던 것) · want = 아직 그 그림을 기다리는가 (320차) */
+export function charSet(look: Look, weapon: string | null = null, armor: string[] = [], prio = false, want?: () => boolean): Promise<CharSet> {
   const keys = layerKeys(look, weapon, armor);
   const id = JSON.stringify([keys, look.skin, look.hairColor, look.top, look.bottom, look.outfit ?? 'casual', look.cols ?? null, look.fabric ?? null]);
   let p = sets.get(id);
   if (import.meta.env.DEV) { const st = ((globalThis as { __sets?: { hit: number; miss: number; size: number; keys: string[] } }).__sets ??= { hit: 0, miss: 0, size: 0, keys: [] }); if (p) st.hit++; else { st.miss++; st.keys.push((look.outfit ?? 'casual') + (weapon ? ':' + weapon : '')); } st.size = sets.size; }
-  if (p) { sets.delete(id); sets.set(id, p); return p; }
+  if (p) {
+    sets.delete(id); sets.set(id, p);
+    const bw = buildWant.get(p); // 아직 합치지 않았으면: 기다리는 이를 더하고 · 바로 보여야 하면 줄을 건너뛴다
+    if (bw) { if (!want) bw.wants = null; else bw.wants?.push(want); const j = prio ? buildQ.findIndex((q) => q.w === bw) : -1; if (j >= 0) { const [q] = buildQ.splice(j, 1); buildN++; q.go(); } else if (prio) bw.rush = true; }
+    return p;
+  }
+  const mine: BuildWant = { wants: want ? [want] : null };
   p = Promise.all([pxReady, set3Ready]).then(async () => {
     const all = [keys.base, keys.hair, keys.weapon, ...keys.armor.map((a) => a.key)].filter((k): k is string => !!k);
-    const cs = await build(look, keys, DOT3 && all.every((k) => set3.has(k)) ? 3 : PX, prio);
+    const P = DOT3 && all.every((k) => set3.has(k)) ? 3 : PX;
+    if (!prio) {
+      for (const k of all) void loadLayer(k, P === 3 && P !== PX ? 'sprites3x' : 'sprites'); // 조각은 줄을 서는 동안 받아 둔다
+      if (mine.rush) buildN++; else await new Promise<void>((go) => { buildQ.push({ w: mine, go, drop: () => { if (sets.get(id) === p) sets.delete(id); fin(); } }); buildPump(); });
+    }
+    try {
+    const cs = await build(look, keys, P, prio);
     // 괴물 몸을 아직 굽지 않았으면 실밥 터진 대식자 몸에 색만 입혀 쓴다
-    if (!cs.frames.size && ['ash', 'pret', 'yak', 'ashgal', 'gurma', 'cinder', 'bloat', 'glutton', 'hawker', 'debtor', 'broker', 'forgeknight'].includes(look.outfit ?? '')) return build({ ...look, outfit: 'stitched' }, layerKeys({ ...look, outfit: 'stitched' }, 'needle'));
+    if (!cs.frames.size && ['ash', 'pret', 'yak', 'ashgal', 'gurma', 'cinder', 'bloat', 'glutton', 'hawker', 'debtor', 'broker', 'forgeknight'].includes(look.outfit ?? '')) return await build({ ...look, outfit: 'stitched' }, layerKeys({ ...look, outfit: 'stitched' }, 'needle'));
     return cs;
+    } finally { if (!prio) { buildN--; buildPump(); } }
   });
-  sets.set(id, p);
+  sets.set(id, p); buildWant.set(p, mine);
   csBusy++;
-  const fin = () => { csBusy = Math.max(0, csBusy - 1); if (!csBusy) for (const f of csWait.splice(0)) f(); };
-  p.then((cs) => { try { const f0 = cs.frames.values().next().value; if (f0 && csUp) csUp(f0.tex.source); } catch { /* 무시 */ } fin(); }, fin);
+  const fin = () => { mine.wants = null; csBusy = Math.max(0, csBusy - 1); if (!csBusy) for (const f of csWait.splice(0)) f(); };
+  p.then((cs) => { try { const f0 = cs.frames.values().next().value; if (f0 && csUp) csUp(f0.tex.source); } catch { /* 무시 */ } try { const f1 = cs.frames.values().next().value; if (f1) { const s = f1.tex.source as LiveSource; made.set(s, performance.now()); if (sets.get(id) === p) srcOf.set(id, s); } } catch { /* 무시 */ } fin(); }, fin);
+  if (!sweepT) sweepT = window.setInterval(csSweep, 3000);
   while (sets.size > MAX_SETS) sets.delete(sets.keys().next().value as string);
   return p;
 }
@@ -572,12 +647,12 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
   }
   const AH = Math.max(1, y + rowH);
   const img = new ImageData(AW, AH);
-  const d = img.data;
+  const d = img.data, rowB = AW * 4;
   const masks: CharSet['masks'] = new Map();
   // 22차: 장면을 합치는 일을 한 프레임에 몰지 않는다 — 4ms마다 한 번 쉬어 가며 (새 사람이 나타날 때 끊기지 않게)
   let slice = performance.now();
   for (const b of boxes) {
-    if (!prio && performance.now() - slice > (csRush() ? 40 : 4)) { await new Promise((r) => setTimeout(r, 0)); slice = performance.now(); } // 253차: 덮개 아래에선 40ms씩 (막대 · 새가 멈추지 않을 만큼만 쉰다)
+    if (!prio && performance.now() - slice > (csRush() ? 40 : buildQ.length > 4 ? 9 : 4)) { await rest(); slice = performance.now(); } // 253차: 덮개 아래에선 40ms씩 (막대 · 새가 멈추지 않을 만큼만 쉰다)
     const [px, py] = place.get(b.name)!;
     const w = b.x1 - b.x0, h = b.y1 - b.y0;
     for (const { L, pal } of order) {
@@ -588,11 +663,11 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
       const dx = px + ox * k - b.x0, dy = py + oy * k - b.y0;
       if (k === 1) {
         for (let yy = 0; yy < sh; yy++) {
-          let si = ((sy + yy) * L.w + sx) * 4;
+          let si = (sy + yy) * L.w + sx;
           let di = ((dy + yy) * AW + dx) * 4;
-          for (let xx = 0; xx < sw; xx++, si += 4, di += 4) {
-            if (L.px[si + 3] < 128) continue;
-            const v = L.px[si];
+          for (let xx = 0; xx < sw; xx++, si++, di += 4) {
+            if (!(L.on[si >> 3] & (1 << (si & 7)))) continue;
+            const v = L.v[si];
             const rg = pal[v >> 4], lv = (v & 15) * 3;
             d[di] = rg[lv]; d[di + 1] = rg[lv + 1]; d[di + 2] = rg[lv + 2]; d[di + 3] = 255;
           }
@@ -601,9 +676,9 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
         // 아직 1배로만 구운 층: 점 하나를 k×k로 키워 2배 그림에 맞춘다
         for (let yy = 0; yy < sh; yy++)
           for (let xx = 0; xx < sw; xx++) {
-            const si = ((sy + yy) * L.w + sx + xx) * 4;
-            if (L.px[si + 3] < 128) continue;
-            const v = L.px[si];
+            const si = (sy + yy) * L.w + sx + xx;
+            if (!(L.on[si >> 3] & (1 << (si & 7)))) continue;
+            const v = L.v[si];
             const rg = pal[v >> 4], lv = (v & 15) * 3;
             for (let a = 0; a < k; a++)
               for (let c = 0; c < k; c++) {
@@ -620,15 +695,12 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
       for (let xx = 0; xx < w; xx++) {
         const i = ((py + yy) * AW + px + xx) * 4;
         if (d[i + 3]) continue;
-        let best = -1, bl = 1e9;
-        for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const nx = xx + ex, ny = yy + ey;
-          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-          const j = ((py + ny) * AW + px + nx) * 4;
-          if (!d[j + 3]) continue;
-          const l = d[j] + d[j + 1] + d[j + 2];
-          if (l < bl) { bl = l; best = j; }
-        }
+        // 320차: 점마다 작은 배열 넷을 새로 만들어 돌던 것 — 한 벌을 합치는 시간의 대부분이었다 (차례 · 결과는 그대로: 오른쪽 · 왼쪽 · 아래 · 위)
+        let best = -1, bl = 1e9, j = i + 4, l = 0;
+        if (xx + 1 < w && d[j + 3]) { l = d[j] + d[j + 1] + d[j + 2]; if (l < bl) { bl = l; best = j; } }
+        j = i - 4; if (xx > 0 && d[j + 3]) { l = d[j] + d[j + 1] + d[j + 2]; if (l < bl) { bl = l; best = j; } }
+        j = i + rowB; if (yy + 1 < h && d[j + 3]) { l = d[j] + d[j + 1] + d[j + 2]; if (l < bl) { bl = l; best = j; } }
+        j = i - rowB; if (yy > 0 && d[j + 3]) { l = d[j] + d[j + 1] + d[j + 2]; if (l < bl) best = j; }
         if (best >= 0) add.push(i, Math.round(d[best] * 0.32 + 8), Math.round(d[best + 1] * 0.3 + 6), Math.round(d[best + 2] * 0.3 + 6));
       }
     for (let k = 0; k < add.length; k += 4) { const i = add[k]; d[i] = add[k + 1]; d[i + 1] = add[k + 2]; d[i + 2] = add[k + 3]; d[i + 3] = 255; }
