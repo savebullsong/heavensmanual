@@ -2,8 +2,8 @@
 import type { Lang } from './i18n.ts';
 
 export interface T322 {
-  /** 영혼 창: 방어력 곁의 작은 글 · '맞을 확률' 줄과 그 곁의 작은 글 */
-  drSmall: string; hitRow: string; hitHell: string; hitReal: string; guardTip: string; guardTipReal: string; hitTip: string;
+  /** 영혼 창: 방어력 곁의 작은 글 · '피격확률' 줄 (323차: 층 · 장소 표시 없이 어디서나 같은 값) */
+  drSmall: string; hitRow: string; guardTip: string; guardTipReal: string; hitTip: string; hitTipReal: string;
   /** 익사자의 로켓이 눈을 떴다 */
   lastOn: string;
   /** 예전부터 하던 사람에게 한 번 */
@@ -13,28 +13,31 @@ export interface T322 {
 }
 export const X322: Record<Lang, T322> = {
   ko: {
-    drSmall: '피해 −{n}%', hitRow: '맞을 확률', hitHell: '이 층 악마', hitReal: '거리의 불량배',
+    drSmall: '피해 −{n}%', hitRow: '피격확률',
     guardTip: '맨몸 10 + 방어구(투구부터 망토까지) + 영격의 절반. 높을수록 덜 맞고, 맞아도 덜 아프다. 장신구는 들어가지 않는다.',
     guardTipReal: '맨몸 10 + 방어구(투구부터 망토까지) + 육격의 절반. 높을수록 덜 맞고, 맞아도 덜 아프다. 장신구는 들어가지 않는다.',
-    hitTip: '방어력에 민첩의 절반을 더해 상대의 명중과 견준 값. 아무리 단단해도 5% 아래로는 내려가지 않는다.',
+    hitTip: '방어력에 민첩의 절반을 더해, 내 영격에 어울리는 악마의 명중과 견준 값. 더 깊은 층의 악마는 이보다 자주 맞히고 얕은 층의 악마는 덜 맞힌다. 아무리 단단해도 5% 아래로는 내려가지 않는다.',
+    hitTipReal: '방어력에 민첩의 절반을 더해, 거리에서 시비를 거는 사람의 명중과 견준 값. 아무리 단단해도 5% 아래로는 내려가지 않는다.',
     lastOn: '로켓이 숨을 문다',
     notes: ['갑옷이 하는 일이 하나 늘었다. 방어력이 높으면 덜 맞고, 맞아도 덜 아프다.', '반지와 목걸이와 귀걸이는 더 이상 몸을 막아 주지 않는다. 대신 물건마다 하는 일이 하나씩 있다. 아무 일도 하지 않는 것은 장식용이다.', '손목 자리가 장갑에서 떨어져 나왔다. 이제 둘을 함께 낀다.'],
     refund: '장식용 장신구에 뿌렸던 가루가 도로 걷혔다. 순수한 에틸라 파우더 {n}개.',
   },
   th: {
-    drSmall: 'ความเสียหาย −{n}%', hitRow: 'โอกาสโดนโจมตี', hitHell: 'ปีศาจชั้นนี้', hitReal: 'อันธพาลข้างถนน',
+    drSmall: 'ความเสียหาย −{n}%', hitRow: 'โอกาสโดนโจมตี',
     guardTip: 'ตัวเปล่า 10 + ชุดเกราะ (ตั้งแต่หมวกถึงผ้าคลุม) + ครึ่งหนึ่งของระดับวิญญาณ ยิ่งสูงยิ่งโดนน้อย และโดนแล้วก็เจ็บน้อยลง เครื่องประดับไม่นับ',
     guardTipReal: 'ตัวเปล่า 10 + ชุดเกราะ (ตั้งแต่หมวกถึงผ้าคลุม) + ครึ่งหนึ่งของระดับร่างกาย ยิ่งสูงยิ่งโดนน้อย และโดนแล้วก็เจ็บน้อยลง เครื่องประดับไม่นับ',
-    hitTip: 'พลังป้องกันบวกครึ่งหนึ่งของความคล่องแคล่ว เทียบกับความแม่นของอีกฝ่าย แข็งแกร่งแค่ไหนก็ไม่ต่ำกว่า 5%',
+    hitTip: 'พลังป้องกันบวกครึ่งหนึ่งของความคล่องแคล่ว เทียบกับความแม่นของปีศาจที่สมน้ำสมเนื้อกับระดับวิญญาณของคุณ ปีศาจชั้นลึกกว่านี้จะโดนตัวบ่อยกว่า ชั้นตื้นกว่าจะโดนน้อยกว่า แข็งแกร่งแค่ไหนก็ไม่ต่ำกว่า 5%',
+    hitTipReal: 'พลังป้องกันบวกครึ่งหนึ่งของความคล่องแคล่ว เทียบกับความแม่นของคนที่มาหาเรื่องบนถนน แข็งแกร่งแค่ไหนก็ไม่ต่ำกว่า 5%',
     lastOn: 'ล็อกเก็ตกลั้นลมหายใจไว้ให้',
     notes: ['เกราะทำหน้าที่เพิ่มอีกอย่าง พลังป้องกันสูงแล้วโดนน้อยลง และถึงโดนก็เจ็บน้อยลง', 'แหวน สร้อยคอ และต่างหูไม่ช่วยกันตัวอีกแล้ว แต่ละชิ้นมีหน้าที่ของมันเองหนึ่งอย่าง ชิ้นที่ไม่ทำอะไรเลยมีไว้สวยอย่างเดียว', 'ช่องข้อมือแยกออกจากถุงมือแล้ว ต่อไปนี้สวมพร้อมกันได้'],
     refund: 'ผงที่เคยโรยบนเครื่องประดับที่มีไว้สวยอย่างเดียว ถูกเก็บคืนมาแล้ว ผงเอทิลาบริสุทธิ์ {n} ชิ้น',
   },
   en: {
-    drSmall: 'damage −{n}%', hitRow: 'Chance to be hit', hitHell: 'this floor', hitReal: 'street thugs',
+    drSmall: 'damage −{n}%', hitRow: 'Chance to be hit',
     guardTip: 'Bare body 10 + armour (helmet to cape) + half your soul rank. The higher it is, the less you are hit, and the less each hit hurts. Accessories do not count.',
     guardTipReal: 'Bare body 10 + armour (helmet to cape) + half your body level. The higher it is, the less you are hit, and the less each hit hurts. Accessories do not count.',
-    hitTip: "Your defense plus half your agility, set against the attacker's accuracy. However solid you are, it never drops below 5%.",
+    hitTip: 'Your defense plus half your agility, set against a demon suited to your soul rank. Demons on deeper floors land more often than this, those on shallower floors less. However solid you are, it never drops below 5%.',
+    hitTipReal: 'Your defense plus half your agility, set against someone picking a fight on the street. However solid you are, it never drops below 5%.',
     lastOn: 'The locket holds your breath',
     notes: ['Armour does one more thing now. With high defense you are hit less often, and each hit hurts less.', 'Rings, necklaces and earrings no longer shield the body. Each has one thing it does. The ones that do nothing are ornaments.', 'The wrist has come away from the gloves. You can wear both now.'],
     refund: 'The powder you put on ornaments has been gathered back up. Pure Ethyla powder ×{n}.',

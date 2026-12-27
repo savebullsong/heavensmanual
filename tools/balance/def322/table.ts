@@ -1,6 +1,6 @@
 /** 322차 공식집(PDF)의 표 — 게임이 쓰는 함수를 그대로 불러 적는다: cd apps/web && npx tsx ../../tools/balance/def322/table.ts > /tmp/table322.json */
 import { guardOf, guardDR, evadeOf, hitP, accOf, accFrom, enhDef, enhDmgMul, enhOddsFor, critChance, fmtOdds } from '../../../packages/shared/src/rules.ts';
-import { fieldAcc, monsterEvade, floorGuard, FLOORS, MONSTERS, fieldHpMul, fieldDmgMul, floorCurve, knightMul, BOSS_ACC } from '../../../apps/web/src/hell.ts';
+import { peerAcc, fieldAcc, monsterEvade, floorGuard, FLOORS, MONSTERS, fieldHpMul, fieldDmgMul, floorCurve, knightMul, BOSS_ACC } from '../../../apps/web/src/hell.ts';
 import { ACC, ACC_CAP, accGrow, isDeco, accLine } from '../../../apps/web/src/acc322.ts';
 import { ITEMS } from '../../../apps/web/src/items.ts';
 import { enhSpd } from '../../../apps/web/src/spd308.ts';
@@ -23,4 +23,5 @@ const enh = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15].map((n) => ({ n, w: 
 const people = ([['취객 · 불량배', 3], ['소매치기 · 상속자 · 사기꾼', 4], ['강도 · 아파치 · 금 도둑 · 선동꾼 · 묻지마', 5], ['복서 · 협객 · 자경단 · 갱 · 두바이 경비', 6], ['마피아 · 조직 행동대장', 7], ['대식자 · 바바오요의 갱', 8], ['바바오요 지부장 · 사막메뚜기', 9], ['괴이한 싱시', 13], ['파약 사범', 17], ['총을 든 대식자', 21], ['천국 치안 천사', 24], ['경계의 완성자', 32]] as [string, number][]).map(([n, k]) => ({ n, k, a: Math.round(accFrom(k)), h: [10.5, 40, 70, 100].map((g) => r3(hitP(accFrom(k), g))) }));
 const acc = ITEMS.filter((x) => x.cat === 'armor' && ['ring', 'neck', 'ear', 'wrist'].includes(x.wear ?? '')).map((x) => ({ key: x.key, name: x.name.ko, wear: x.wear, hell: !!x.hell, floor: x.floor ?? (x as { sale?: number[] }).sale?.[0] ?? null, deco: isDeco(x), l0: accLine(x, 'ko'), l8: accLine({ ...x, enh: 8, base: x.key } as typeof x, 'ko') }));
 const deep = [16, 30, 50, 72, 100, 120, 144].map((f) => ({ f, acc: fieldAcc(f), g: Math.round(floorGuard(f)), ev: Math.round(monsterEvade(f, false)) }));
-console.log(JSON.stringify({ best: { g: best.g, dr: r3(guardDR(best.g)), acc: accOf(best.R, best.atk), crit: critChance(1, 1) }, floors, curve, enh, people, acc, caps: ACC_CAP, deep, grow: { twin: accGrow('twin', 20, 8), last: accGrow('last', 180, 8) }, nACC: Object.keys(ACC).length }));
+const peer = [1, 5, 10, 15, 20, 23, 43, 60, 80, 100].map((r) => ({ r, a: Math.round(peerAcc(r)), h60: r3(hitP(peerAcc(r), evadeOf(guardOf(60, r), 1))), h120: r3(hitP(peerAcc(r), evadeOf(guardOf(120, r), 1))) })); // 323차 영혼 창의 피격확률
+console.log(JSON.stringify({ peer, best: { g: best.g, dr: r3(guardDR(best.g)), acc: accOf(best.R, best.atk), crit: critChance(1, 1) }, floors, curve, enh, people, acc, caps: ACC_CAP, deep, grow: { twin: accGrow('twin', 20, 8), last: accGrow('last', 180, 8) }, nACC: Object.keys(ACC).length }));

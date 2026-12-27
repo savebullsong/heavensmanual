@@ -294,7 +294,7 @@ export function guardOf(armor: number, lv: number): number { return GUARD_BASE +
 export function guardDR(guard: number): number { const g = Math.max(0, guard); return g / (g + GUARD_K); }
 /** 회피에 쓰는 값: 방어력 + 민첩 ÷ 2 */
 export function evadeOf(guard: number, agi: number): number { return Math.max(1, guard + Math.max(0, agi) * GUARD_AGI); }
-/** 맞을 확률 = 명중² ÷ (명중² + 회피²) — 같으면 반반 · 어느 쪽도 0%나 100%는 없다 (5 ~ 95%) */
+/** 피격확률 = 명중² ÷ (명중² + 회피²) — 같으면 반반 · 어느 쪽도 0%나 100%는 없다 (5 ~ 95%) */
 export const HIT_MIN = 0.05, HIT_MAX = 0.95;
 export function hitP(acc: number, evade: number): number { const a = Math.max(0, acc) ** 2, e = Math.max(1, evade) ** 2; return Math.min(HIT_MAX, Math.max(HIT_MIN, a / (a + e))); }
 /** 사람 · 권속의 명중 = 영격 × 0.9 + 공격력 × 4 (괴물은 층마다 — hell.ts monsterAcc) */
@@ -302,7 +302,7 @@ export function accOf(lv: number, atk: number): number { return Math.max(0, lv) 
 /** 거리의 사람들 · 대식자 · 치안 천사처럼 매서움(3 · 5 · 7 …)으로 적어 둔 것을 명중으로 — 받는 피해까지 견줘 예전 싸움과 비슷하게 맞춘 값 */
 export function accFrom(bonus: number): number { return GUARD_BASE + 1.35 * Math.pow((Math.max(0, bonus) + 1) / 0.75, 4 / 3); }
 /**
- * 고른 굴림: 맞을 확률을 통에 담아 가다 1을 넘으면 맞는다 (한 번에 담는 양은 확률의 0.6 ~ 1.4배라 박자를 읽을 수는 없다).
+ * 고른 굴림: 피격확률을 통에 담아 가다 1을 넘으면 맞는다 (한 번에 담는 양은 확률의 0.6 ~ 1.4배라 박자를 읽을 수는 없다).
  * 길게 보면 확률 그대로이면서, 30%인데 다섯 대를 잇달아 맞거나 스무 대를 내리 피하는 일이 없다
  */
 export interface HitBar { v: number }

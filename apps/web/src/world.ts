@@ -198,7 +198,8 @@ import { drawHellBank, drawAtone, drawRebirthGate, drawUpGate, drawStaffDoor, st
 import { vistaParts, VISTA_UP_SS, type VistaPart } from './hellvista.ts';
 import { SKIN_COLORS, HAIR_COLORS, HAIR_STYLES } from './character.ts';
 import { weatherHell } from './hellweather.ts';
-import { drawHellGround, hellGroundJob, type GroundJob, drawHellStructure, hellTint, hellProp, liquidInside, bloodLavaTile } from './hellgfx.ts';
+import { groundAsk, groundOn, type GroundPic } from './groundpool.ts'; // 323차 지옥 바닥은 다른 줄기에서
+import { drawHellGround, hellGroundIn, hellGroundJob, type GroundJob, drawHellStructure, hellTint, hellProp, liquidInside, bloodLavaTile } from './hellgfx.ts';
 import { drawCosmicBird, drawCosmicBirdHeaven, COSMIC_TOP } from './ujusae.ts';
 import { drawFoodTruck, TRUCK_TOP } from './foodtruck.ts';
 import { LM_K, SOI_SIGNS, SOI_ALIAS, BTS_STATIONS, LANDMARKS, soiSignCanvas, stationCanvas, neonGateCanvas, billboardCanvas, helixCanvas, fountainCanvas, parkSignCanvas, landmarkBuildingCanvas, landmarkTop, type Pic, type LandmarkBuild } from './landmarks.ts';
@@ -434,6 +435,8 @@ function vistaCached(floor: number, kind: string, build: () => VistaPart[]) {
   }
   return v;
 }
+/** 323차: 이미 빈 도형은 지우지 않는다 — 지우는 것만으로도 그림 라이브러리가 그 도형을 처음부터 다시 셈한다 (화면 밖 불꽃 99개를 장면마다 지우고 있었다) */
+function wipe(g: Graphics) { if (g.context.instructions.length) g.clear(); }
 function tex(c: HTMLCanvasElement): Texture {
   const tx = Texture.from(c);
   tx.source.scaleMode = 'nearest';
@@ -820,6 +823,7 @@ interface Walker {
   brawlV?: Walker; brawlOn?: boolean; brawlRep?: number;
   /** 169차: 화면 밖 먼 사람은 그림 합치기를 미뤘다 (가까워지면 dressNear 가) */
   lazyDress?: boolean;
+  /** 323차 온전한 그림을 부른 사람 (싸움 · 쓰러짐 · 졸기 — 거리 사람은 걷기 · 서기 · 앉기만 먼저 입는다) */ fullCs?: boolean;
   gestT?: number; // 42차: 고유 동작까지 남은 시간
   watchT?: number; // 43차: 노을이 다시 멀찍이 따라붙기까지
   marion?: { left: number; dmg: [number, number]; said?: number; kind?: number; skillT?: number };
@@ -974,7 +978,7 @@ interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?
 const SRV = '~srv';
 /** 303차 불타는 도시 속 한 사람 (그림의 자리 · 방향 · 몸짓 — 몸은 그대로) */
 interface BurnMan { w: Walker; mode: 'run' | 'writhe' | 'lie'; x: number; y: number; dir: Walker['dir']; ang: number; turn: number; ph: number; fallAt: number; f: { s: Sprite; v: number; p: number; k: number; dx: number; dy: number; back: boolean }[] }
-interface BView { parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string; /** 175차 화면만 따로 고해상도 판 */ hi?: { canvas: HTMLCanvasElement; tex: Texture } }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: (Sprite | Graphics)[]; /** 96차 직원 전용 팻말 그림 */ signTex?: Texture; /** 115차: 거리 상가 그림(kit)으로 그린 건물 — 내 곁이면 1층으로 걷어낼 수 있다 */ kit?: boolean; /** 115차: 걷어낸 1층 그림 */ cut?: CutView }
+interface BView { /** 323차 화면 밖이라 그리는 줄에서 떼어 둔 조각 수 (0 · 없음 = 붙어 있다) */ offN?: number; parts: Sprite[]; base: Texture; x: number; y: number; w: number; h: number; top: number; lx: number; ly: number; alpha?: Uint8Array; cv?: HTMLCanvasElement; b: Building; ghost?: { parts: Sprite[]; base: Texture; a: number; used: number }; /** 83차 광고판 전광판 (지금 붙은 광고 열쇠) */ bb?: { s: BBScreen; key: string; /** 175차 화면만 따로 고해상도 판 */ hi?: { canvas: HTMLCanvasElement; tex: Texture } }; /** 89차 거리 전광판 (면을 따라 자른 조각) */ mon?: (Sprite | Graphics)[]; /** 96차 직원 전용 팻말 그림 */ signTex?: Texture; /** 115차: 거리 상가 그림(kit)으로 그린 건물 — 내 곁이면 1층으로 걷어낼 수 있다 */ kit?: boolean; /** 115차: 걷어낸 1층 그림 */ cut?: CutView }
 /** 115차 건물 걷어내기: 내 곁 · 나를 가리는 건물의 1층 그림 (원래 높이 그림과 서로 엇갈려 나타나고 사라진다) */
 interface CutView { parts: Sprite[]; base: Texture; a: number; hold: number; used: number; /** 172차: 1층 그림이 나를 가려 비친 정도(1 = 그대로 · 0.35 = 비침)와 마지막으로 가린 때 — 오가며 깜박이지 않게 */ ok?: number; oAt?: number; x: number; y: number; w: number; h: number; cv: HTMLCanvasElement; alpha?: Uint8Array; top: number; ly: number }
 /** 89차 거리 전광판 그림 한 장 (테 포함) — 실제로 보이는 폭(약 110px)의 두 배 */
@@ -1866,7 +1870,7 @@ export class WorldScene {
   /** 거리 꾸밈(전봇대·산프라품·오토바이·화분·쓰레기통): 덩어리(CHUNK)마다 화면 근처만 그린다 */
   private dIndex = new Map<string, Prop[]>();
   private wIndex = new Map<string, [number, number, number, number][]>();
-  private dViews = new Map<string, { sprites: Sprite[]; wires: Graphics | null }>();
+  private dViews = new Map<string, { sprites: Sprite[]; wires: Graphics | null; /** 323차 화면 상자 · 떼어 두었는가 */ box?: [number, number, number, number]; off?: boolean }>();
 
   private glows: { s: Sprite; i: number; j: number }[] = [];
   // 기둥·가로등·나무·고가 상판 (플레이어를 가리면 비친다). 상자는 objects 좌표
@@ -1887,6 +1891,45 @@ export class WorldScene {
   private streamMore = false;
   /** 나눠 그리는 중인 지옥 바닥 덩어리 */
   private gjob: { key: string; vis: boolean; job: GroundJob } | null = null;
+  /** 323차: 일꾼에게 맡긴 바닥 덩어리 · 다 되어 놓이기를 기다리는 것 · 지금 붙들어 둘 덩어리 (그 밖의 것은 와도 버린다) */
+  private gfly = new Set<string>();
+  private gdone: { key: string; p: GroundPic }[] = [];
+  private gkeep: Set<string> | null = null;
+  private groundTex(p: ImageBitmap | HTMLCanvasElement) { const tx = Texture.from(p as unknown as HTMLCanvasElement); tx.source.scaleMode = 'nearest'; return tx; }
+  /** 덩어리를 버린다 — 일꾼이 준 그림(ImageBitmap)은 바로 비운다 */
+  private dropChunk(s: Sprite) {
+    const real = s.texture !== Texture.EMPTY, r = real ? (s.texture.source as { resource?: unknown } | null)?.resource : null;
+    s.destroy({ texture: real, textureSource: real });
+    if (typeof ImageBitmap !== 'undefined' && r instanceof ImageBitmap) r.close();
+  }
+  private dropPic(p: GroundPic) { if (typeof ImageBitmap !== 'undefined' && p.pic instanceof ImageBitmap) p.pic.close(); }
+  /** 다 된 바닥을 놓는다 (프레임에 한 덩어리 — 그래픽 칩에 올리는 일도 나눈다 · 덮개 아래에서는 다) */
+  private placeGround(max: number) {
+    while (max > 0 && this.gdone.length) {
+      const { key, p } = this.gdone.shift()!;
+      if (this.chunks.has(key) || (this.gkeep && !this.gkeep.has(key))) { this.dropPic(p); continue; }
+      const s = new Sprite(this.groundTex(p.pic)); s.position.set(p.x, p.y);
+      this.ground.addChild(s); this.chunks.set(key, s); max--;
+      this.streamT = 0;
+    }
+  }
+  private askGround(key: string, ci: number, cj: number): boolean {
+    if (this.gfly.has(key)) return true;
+    const ok = groundAsk(hellGroundIn(this.zone, floorDef(this.zone.hell!.floor).theme, ci * CHUNK, cj * CHUNK), (p) => {
+      this.gfly.delete(key);
+      if (!p) { this.streamT = 0; return; } // 일꾼이 죽었다 — 다음부터는 화면 줄기에서
+      if (this.root.destroyed) { this.dropPic(p); return; }
+      this.gdone.push({ key, p }); this.streamT = 0;
+    });
+    if (ok) this.gfly.add(key);
+    return ok;
+  }
+  /** 지금 화면의 바닥이 다 찼는가 (로딩 덮개가 기다린다) */
+  private groundFull(): boolean {
+    const r = this.visibleRange(), out = !!this.zone.beyond, c0 = Math.floor((out ? r.i0 : Math.max(0, r.i0)) / CHUNK), c1 = Math.floor((out ? r.i1 : Math.min(this.zone.W - 1, r.i1)) / CHUNK), d0 = Math.floor((out ? r.j0 : Math.max(0, r.j0)) / CHUNK), d1 = Math.floor((out ? r.j1 : Math.min(this.zone.H - 1, r.j1)) / CHUNK);
+    for (let cj = d0; cj <= d1; cj++) for (let ci = c0; ci <= c1; ci++) if (!this.chunks.has(`${ci},${cj}`)) return false;
+    return true;
+  }
   /** 139차: 화면 가운데가 움직여 온 방향 (지옥 바닥 미리 그리기) · 그 방향을 잰 자리 */
   private flow: [number, number] = [0, 0];
   private flowAt: [number, number] = [0, 0];
@@ -2007,7 +2050,7 @@ export class WorldScene {
   /** 경비병 기술 효과: 곤봉 내려치기 먼지 고리 · 진흙 파문 (바닥) / 봉인 낙인 (머리 위) */
   private gfxLow = new Graphics();
   /** 흐르는 물: 용암 위로 흘러가는 달아오른 빛줄기와 터지는 거품 · 늪의 물결 · 핏물의 거품 */
-  private liquidG = new Graphics();
+  private liquidG = new Container();
   private liquidT = 0;
   /** 3층: 지도 밖까지 끝없이 흐르는 피의 용암 바다 (바닥 밑에 깐 반복 그림) */
   private sea: TilingSprite | null = null;
@@ -2197,7 +2240,7 @@ export class WorldScene {
     // 174차 파리 문 전수조사: 택시 승강장 · 노점 같은 것이 문 앞 칸을 막으면 드나드는 칸이 옮겨 간다 — 모두 놓인 뒤 문(frDoor)을 다시 맞추고 문 앞 기억을 지운다 (건물 그림은 이 뒤에 그린다)
     if ((this.zone.city || this.zone.id.startsWith('bkk')) && !this.zone.interior && this.realm === 'real') { passDoors(this.zone); this.fronts.clear(); } // 204차: 뒤쪽 문을 보이는 곳으로 (파리 parisDoors 도 그 안에서)
     this.update(0);
-    this.stream(true);
+    this.stream(!(this.zone.hell && groundOn())); // 323차: 지옥은 일꾼이 그려 온다 (덮개가 기다린다 — warmup)
   }
 
   // ───────────────────────── 소품 · 바닥 · 건물 불러오기 ─────────────────────────
@@ -2666,6 +2709,7 @@ export class WorldScene {
         const xs: number[] = [], ys: number[] = [];
         for (const [u, v] of [[lx, ly], [lx + w, ly], [lx, ly + h], [lx + w, ly + h]]) { xs.push(m.a * u + m.c * v + m.tx); ys.push(m.b * u + m.d * v + m.ty); }
         this.addTall(c, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+        this.cullAdd(c, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)); // 323차: 상판 이백 장이 늘 그려지던 것
       }
     }
   }
@@ -2802,6 +2846,8 @@ export class WorldScene {
       if (!this.streamMore) break;
       await frame();
     }
+    // 323차: 지옥 바닥은 일꾼이 그린다 — 화면이 찰 때까지 (다른 일을 막지 않고 기다린다)
+    if (this.zone.hell) while (alive() && groundOn() && !this.groundFull() && performance.now() < end - 800) { this.stream(false); this.placeGround(9); prog(Math.min(0.4, 0.05 + (performance.now() - t0) / 9000)); await frame(); }
     const t1 = performance.now();
     // 2) 사람: 입히기를 미뤄 둔 둘레의 사람을 지금 (먼 사람은 원래대로 다가갈 때)
     const p = this.player;
@@ -2853,6 +2899,7 @@ export class WorldScene {
     const sr = this.visibleRange(false);
     const cx = (sr.i0 + sr.i1) / 2, cy = (sr.j0 + sr.j1) / 2;
     let pick: { key: string; ci: number; cj: number; d: number; vis: boolean } | null = null;
+    const pool = !!this.zone.hell && !all && groundOn(), holes: { key: string; ci: number; cj: number; d: number; vis: boolean }[] = []; // 323차
     // 139차 지옥: 걷는 쪽(화면 가운데가 1.5칸 넘게 움직인 방향)으로 덩어리 한 줄을 남는 시간에 미리 그린다 — 화면에 들어올 때 비어 있어 프레임당 14ms씩 쓰던 것(몹이 몰린 곳에서 렉)
     let ahead: { c0: number; c1: number; d0: number; d1: number } | null = null;
     if (this.zone.hell && !all) {
@@ -2873,7 +2920,9 @@ export class WorldScene {
           // 지옥 바닥은 점마다 계산해 무겁다: 한 덩어리씩, 프레임마다 몇 ms씩 나눠 그린다 (멈칫거림 없이)
           // 화면 가운데에 가까운 덩어리부터. 화면 안에 비어 보이는 덩어리는 더 빨리(프레임당 14ms)
           const d = Math.hypot((ci + 0.5) * CHUNK - cx, (cj + 0.5) * CHUNK - cy);
-          if (!pick || d < pick.d) pick = { key, ci, cj, d, vis: ci * CHUNK < sr.i1 && (ci + 1) * CHUNK > sr.i0 && cj * CHUNK < sr.j1 && (cj + 1) * CHUNK > sr.j0 };
+          const hole = { key, ci, cj, d, vis: ci * CHUNK < sr.i1 && (ci + 1) * CHUNK > sr.i0 && cj * CHUNK < sr.j1 && (cj + 1) * CHUNK > sr.j0 };
+          if (pool) holes.push(hole); else
+          if (!pick || d < pick.d) pick = hole;
           continue;
         }
         // 120차: 화면에 실제로 걸치는 덩어리만 바로 그린다 (둘레 여백에 있는 것은 남는 시간에 미리 그리기로)
@@ -2897,11 +2946,17 @@ export class WorldScene {
     }
     const aheadKeys = new Set<string>();
     if (ahead) for (let cj = ahead.d0; cj <= ahead.d1; cj++) for (let ci = ahead.c0; ci <= ahead.c1; ci++) { const key = `${ci},${cj}`; if (!want.has(key)) aheadKeys.add(key); }
+    if (pool) { // 323차: 화면의 빈 곳(가까운 것부터) → 걷는 쪽 — 손이 빈 일꾼에게 맡기고 이 줄기는 계속 그린다
+      this.gjob = null;
+      holes.sort((a, b) => Number(b.vis) - Number(a.vis) || a.d - b.d);
+      for (const h of holes) if (!this.askGround(h.key, h.ci, h.cj)) break;
+      if (holes.every((h) => this.gfly.has(h.key))) for (const key of aheadKeys) { if (this.chunks.has(key)) continue; const [ci, cj] = key.split(',').map(Number); if (!this.askGround(key, ci, cj)) break; }
+    }
     const hjob = (ci: number, cj: number) => hellGroundJob(this.zone, floorDef(this.zone.hell!.floor).theme, ci * CHUNK, cj * CHUNK);
     if (pick) {
       if (this.gjob?.key === pick.key) this.gjob.vis ||= pick.vis; // 미리 그리던 덩어리가 화면에 들어왔다 — 이어서 빨리
       else if (!this.gjob || (pick.vis && !this.gjob.vis)) this.gjob = { key: pick.key, vis: pick.vis, job: hjob(pick.ci, pick.cj) }; // 화면에 빈 곳이 먼저
-    } else if (!this.gjob && aheadKeys.size) { // 화면이 다 찼으면 걷는 쪽을 미리 (프레임당 5ms)
+    } else if (!pool && !this.gjob && aheadKeys.size) { // 화면이 다 찼으면 걷는 쪽을 미리 (프레임당 5ms)
       let best: { key: string; ci: number; cj: number; d: number } | null = null;
       for (const key of aheadKeys) { if (this.chunks.has(key)) continue; const [ci, cj] = key.split(',').map(Number); const d = Math.hypot((ci + 0.5) * CHUNK - cx, (cj + 0.5) * CHUNK - cy); if (!best || d < best.d) best = { key, ci, cj, d }; }
       if (best) this.gjob = { key: best.key, vis: false, job: hjob(best.ci, best.cj) };
@@ -2909,7 +2964,8 @@ export class WorldScene {
     if (this.gjob && !want.has(this.gjob.key) && !aheadKeys.has(this.gjob.key)) this.gjob = null;
     const keep = new Set<string>(aheadKeys);
     for (let cj = K.d0; cj <= K.d1; cj++) for (let ci = K.c0; ci <= K.c1; ci++) keep.add(`${ci},${cj}`);
-    for (const [key, s] of this.chunks) if (!keep.has(key)) { s.destroy({ texture: s.texture !== Texture.EMPTY, textureSource: s.texture !== Texture.EMPTY }); this.chunks.delete(key); }
+    this.gkeep = keep; // 323차
+    for (const [key, s] of this.chunks) if (!keep.has(key)) { this.dropChunk(s); this.chunks.delete(key); }
     for (const key of want) if (!this.dViews.has(key) && (this.dIndex.has(key) || this.wIndex.has(key))) this.dViews.set(key, perf('decor', () => this.makeDecor(key)));
     for (const [key, v] of this.dViews) if (!keep.has(key)) { for (const s of v.sprites) s.destroy(); v.wires?.destroy(); this.dViews.delete(key); this.tallDirty = true; }
     if (this.tallDirty) { this.tallDirty = false; this.tall = this.tall.filter((t) => !t.o.destroyed); } // 203차: 걷어 낸 가로수는 비침 목록에서도
@@ -3718,7 +3774,10 @@ export class WorldScene {
     // 169차 (모바일 성능): 화면에서 먼 사람은 그림 합치기를 미룬다 — 들어서자마자 수십 명을 한꺼번에 굽느라 가까운 사람이 늦게 나타나고 끊기던 것 (파리 · 방콕 노점)
     if (!prio && !w.cs && this.player && !this.zone.interior && Math.hypot(w.x - this.player.x, w.y - this.player.y) > this.dressR()) { w.lazyDress = true; return; }
     w.lazyDress = false;
-    charSet(look, weapon, armor, prio, () => w.dressId === id && !w.sprite.destroyed && !this.root.destroyed).then((cs) => { // 83차: 이름 있는 거리 사람은 바로 보이게 · 84차: 창구 직원도 들어가자마자 보이게
+    // 323차: 지나가는 사람 · 노점 사람은 걷기 · 서기 · 앉기만 먼저 (합치는 일 · 그림 메모리가 열에 넷) — 노리거나 · 맞거나 · 누우면 온전한 것으로 (dressFull)
+    const lite = !prio && !w.fullCs && (w.kind === 'passer' || w.kind === 'vendor') && !w.target && !w.act && w.down <= 0 && !w.lie && w.still !== 'doze';
+    if (!lite) w.fullCs = true;
+    charSet(look, weapon, armor, prio, () => w.dressId === id && !w.sprite.destroyed && !this.root.destroyed, lite).then((cs) => { // 83차: 이름 있는 거리 사람은 바로 보이게 · 84차: 창구 직원도 들어가자마자 보이게
       if (w.dressId !== id || w.sprite.destroyed) return;
       w.cs = cs;
       if (w.isPlayer) {
@@ -3727,6 +3786,9 @@ export class WorldScene {
       }
     });
   }
+
+  /** 323차: 걷기 · 서기 · 앉기만 입은 거리 사람을 온전한 그림으로 (올 때까지는 지금 그림 그대로) */
+  private dressFull(w: Walker) { if (w.fullCs || !w.cs?.lite) return; w.fullCs = true; this.dress(w, w.look, w.weapon, w.armor); }
 
   private spawnPlayer(look: Look, hp: number) {
     const { i, j } = this.zone.spawn;
@@ -7687,7 +7749,7 @@ export class WorldScene {
     for (const f of this.liveFires) {
       if (f.g.destroyed) continue;
       const g = f.g;
-      g.clear();
+      wipe(g);
       if (f.x < vx0 - 60 || f.x > vx0 + vw + 60 || f.y < vy0 - 80 || f.y > vy0 + vh + 80) { f.sparks.length = 0; continue; } // 화면 밖은 쉰다
       const H = f.top - f.base, s0 = f.seed;
       for (let n = 0; n < f.n; n++) {
@@ -17496,7 +17558,7 @@ export class WorldScene {
   /** 경비병 효과 그리기 */
   private drawGuardFx(dt: number) {
     const lo = this.gfxLow, top = this.gfxTop;
-    lo.clear(); top.clear();
+    wipe(lo); wipe(top);
     for (const e of this.gfx) e.t += dt;
     this.gfx = this.gfx.filter((e) => e.t < 0.7);
     for (const e of this.gfx) {
@@ -17829,7 +17891,9 @@ export class WorldScene {
     if (this.safeLineAcc < 1 / 15) return; // 초당 15번이면 충분하다
     this.safeLineAcc = 0;
     const g = this.safeLineG, T = this.time;
-    g.clear();
+    wipe(g);
+    { const z = this.zoom, X0 = -this.camera.x / z - 60, Y0 = -this.camera.y / z - 60, X1 = X0 + this.app.screen.width / z + 120, Y1 = Y0 + this.app.screen.height / z + 120; // 323차
+      if (!this.safeLineSegs.some((s) => { const [x, y] = iso(s.a[0], s.a[1]); return x > X0 && x < X1 && y > Y0 && y < Y1; })) return; }
     const breath = 0.5 + 0.5 * Math.sin(T * 1.1);
     for (const sg of this.safeLineSegs) {
       const [ax, ay] = iso(sg.a[0], sg.a[1]), [bx, by] = iso(sg.b[0], sg.b[1]);
@@ -21837,6 +21901,49 @@ export class WorldScene {
     if (gone) this.cullList = this.cullList.filter((c) => !c.o.destroyed);
   }
   /** 139차: 떼어 둔 소품은 장면을 지울 때 함께 지운다 (그림 층에 없어 따라 지워지지 않는다) */
+  /**
+   * 323차 렉의 뿌리: 건물 한 채는 앞뒤 순서를 주려고 32px 띠 스무 개 남짓으로 잘려 있고, 오가며 다시 그리지 않게 화면 밖 22칸까지 붙들어 둔다.
+   * 그 띠가 모두 그리는 줄(objects)에 매달려 있어, 강남에서는 화면에 65개만 보이는데 4,600개를 장면마다 줄 세우고 그렸다.
+   * 그림은 그대로 들고 있되 화면(+ 여백) 밖의 것은 줄에서 떼어 두고, 들어올 때 다시 단다. 보이지 않는 곳에서 미리 다는 것은 한 장면에 두 채까지 (그래픽 칩에 올리는 일을 나눈다)
+   */
+  private cullViews() {
+    if (this.zone.interior || !(this.bViews.size || this.dViews.size)) return;
+    const z = this.zoom, sw = this.app.screen.width / z, sh = this.app.screen.height / z, X0 = -this.camera.x / z, Y0 = -this.camera.y / z, X1 = X0 + sw, Y1 = Y0 + sh;
+    const IN = 150, OUT = 260; // 다는 여백 · 떼는 여백 (경계를 오가도 붙였다 뗐다 하지 않게)
+    let soon = 2;
+    for (const v of this.bViews.values()) {
+      const up = v.mon || v.bb ? 160 : 40, x0 = v.x - 30, x1 = v.x + v.w + 30, y0 = Math.min(v.y, v.cut?.y ?? v.y) - up, y1 = v.y + v.h + 40; // 지붕 위 광고판은 건물 그림보다 높다
+      if (v.offN) {
+        if (!(x1 > X0 - IN && x0 < X1 + IN && y1 > Y0 - IN && y0 < Y1 + IN)) { if (v.parts.length + (v.mon?.length ?? 0) !== v.offN) this.viewOff(v); continue; }
+        if (!(x1 > X0 && x0 < X1 && y1 > Y0 && y0 < Y1) && soon-- <= 0) continue;
+        v.offN = 0;
+        for (const l of [v.parts, v.mon, v.cut?.parts, v.ghost?.parts]) if (l) for (const s of l) if (!s.destroyed && !s.parent) this.objects.addChild(s);
+      } else if (!(x1 > X0 - OUT && x0 < X1 + OUT && y1 > Y0 - OUT && y0 < Y1 + OUT)) this.viewOff(v);
+    }
+    for (const v of this.dViews.values()) {
+      if (!v.box) {
+        let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+        for (const s of v.sprites) { const w = s.width, h = s.height, x = s.x - w * s.anchor.x, y = s.y - h * s.anchor.y; a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x + w); d = Math.max(d, y + h); }
+        if (v.wires) { const q = v.wires.getLocalBounds(); if (q.width > 0) { a = Math.min(a, q.minX); b = Math.min(b, q.minY); c = Math.max(c, q.maxX); d = Math.max(d, q.maxY); } }
+        v.box = [a, b, c, d];
+      }
+      const [a, b, c, d] = v.box, M = v.off ? IN : OUT, on = c > X0 - M && a < X1 + M && d > Y0 - M && b < Y1 + M;
+      if (on === !v.off) continue;
+      v.off = !on;
+      for (const s of v.wires ? [...v.sprites, v.wires] : v.sprites) if (!s.destroyed) { if (on) { if (!s.parent) (s === v.wires ? this.wireHome ?? this.objects : this.objects).addChild(s); } else if (s.parent) { if (s === v.wires) this.wireHome = s.parent; s.parent.removeChild(s); } }
+    }
+  }
+  /** 323차 확인용: 떼어 둔 건물 수 · 화면에 걸쳤는데 떼어진 건물(늘 0이어야 한다) · 화면의 바닥이 찼는가 · 온전한 그림을 아직 안 부른 거리 사람 */
+  drawInfo() {
+    const z = this.zoom, X0 = -this.camera.x / z, Y0 = -this.camera.y / z, X1 = X0 + this.app.screen.width / z, Y1 = Y0 + this.app.screen.height / z; let off = 0, miss = 0;
+    for (const v of this.bViews.values()) if (v.offN) { off++; if (v.x < X1 && v.x + v.w > X0 && v.y < Y1 && v.y + v.h > Y0) miss++; }
+    return { blds: this.bViews.size, off, miss, drawn: this.objects.children.length, floor: this.zone.interior ? true : this.groundFull(), lite: this.walkers.filter((w) => w.cs?.lite && !w.fullCs).length };
+  }
+  private wireHome: Container | null = null;
+  private viewOff(v: BView) {
+    for (const l of [v.parts, v.mon, v.cut?.parts, v.ghost?.parts]) if (l) for (const s of l) if (!s.destroyed && s.parent) s.parent.removeChild(s);
+    v.offN = v.parts.length + (v.mon?.length ?? 0);
+  }
   private cullDispose() { for (const c of this.cullList) if (c.off && !c.o.destroyed && !c.o.parent) c.o.destroy(); this.cullList = []; }
   /** 먹거나 붕대를 감아 체력을 채운다 */
   /** 116차 피로 누적 · 굶주림: 체력 막대의 위쪽 몫은 쉬거나(피로) 먹어야(굶주림) 찬다 — 1이면 막대 전부 */
@@ -22413,8 +22520,9 @@ export class WorldScene {
   private dropBig() {
     for (const v of this.bViews.values()) this.dropBuilding(v);
     this.bViews.clear();
-    for (const s2 of this.chunks.values()) s2.destroy({ texture: s2.texture !== Texture.EMPTY, textureSource: s2.texture !== Texture.EMPTY });
+    for (const s2 of this.chunks.values()) this.dropChunk(s2);
     this.chunks.clear();
+    for (const g of this.gdone) this.dropPic(g.p); this.gdone = []; // 323차
     for (const v of this.dViews.values()) { for (const s2 of v.sprites) s2.destroy(); v.wires?.destroy(); }
     this.dViews.clear();
     this.gjob = null; this.preJob = null;
@@ -25170,6 +25278,7 @@ export class WorldScene {
     { const near = this.walkers.filter((w) => !w.isPlayer && w.cs && !w.sprite.destroyed && w.sprite.visible && w.sprite.x > x0 && w.sprite.x < x1 && w.sprite.y > y0 && w.sprite.y < y1 + 40)
         .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, this.low ? 12 : 26);
       near.forEach((w, n) => {
+        this.dressFull(w); // 323차: 쓰러지고 몸부림치는 장면
         const r = (n * 0.37 + Math.random() * 0.4) % 1, fall = !!w.cs!.counts.fall, mode: BurnMan['mode'] = w.down > 0 || (r > 0.82 && fall && n > 0) ? 'lie' : r > 0.56 ? 'writhe' : 'run', sz = bk(w);
         const f = ([[-0.5, 1, 1.02], [2.5, 9, 0.74], [-2.5, 24, 0.66]] as const).map(([dx, dy, k], q) => { const vr = Math.floor(Math.random() * FLAME_V), s = new Sprite(WorldScene.flameTx![vr][0]); s.anchor.set(0.5, 1); s.eventMode = 'none'; this.objects.addChild(s); return { s, v: vr, p: Math.random() * FLAME_N, k: k * sz * (0.9 + Math.random() * 0.25), dx, dy: dy * sz, back: q === 0 }; });
         ppl.push({ w, mode, x: w.x, y: w.y, dir: w.dir, ang: Math.random() * 6.28, turn: 0, ph: Math.random() * 6, fallAt: mode === 'lie' ? -9 : fall ? 2.2 + Math.random() * 5.5 : 1e9, f });
@@ -25305,9 +25414,9 @@ export class WorldScene {
     if (w.gang === 'pickpocket') return 4;
     return 3; // 불량배
   }
-  /** 322차 내 회피 (방어력 + 민첩 ½) · 굴리는 통 — 맞을 확률이 쌓여 넘치면 맞는다 (rules rollHit) */
+  /** 322차 내 회피 (방어력 + 민첩 ½) · 굴리는 통 — 피격확률이 쌓여 넘치면 맞는다 (rules rollHit) */
   evade(): number { return evadeOf(this.gear.def, this.stats.agi); }
-  /** 이 층 보통 악마(거리에서는 불량배)에게 맞을 확률 */
+  /** 이 층 보통 악마(거리에서는 불량배)에게 맞는 실제 피격확률 (층마다 다르다 — 영혼 창의 값은 main이 peerAcc로) */
   hitOdds(agi = this.stats.agi): number { const e = evadeOf(this.gear.def, agi), h = this.zone.hell; return h ? fieldHitP(h.floor, e) : hitP(accFrom(3), e); }
   private hitBar: HitBar = { v: NaN }; private famBar: HitBar = { v: NaN }; private myBar: HitBar = { v: NaN }; private famMyBar: HitBar = { v: NaN };
   private rollAcc(acc: number): boolean { return rollHit(this.hitBar, hitP(acc, this.evade())); }
@@ -25389,7 +25498,7 @@ export class WorldScene {
       const knight = mr?.marion?.kind === 3; // 54차 검은 실 기사: 더 자주 막아서고, 방패로 받아 덜 다친다
       if (mr && Math.hypot(mr.x - to.x, mr.y - to.y) < 3 && Math.random() < (knight ? 0.55 : 0.35)) { if (knight) { this.float(mr, t().marionBlock, '#c8ccd4'); this.hit(from, mr, Math.max(1, Math.round(dmg * 0.3)), false, kind); } else this.hit(from, mr, dmg, crit, kind); return; }
     }
-    // 322차 회피: 맞을 확률 = 명중² ÷ (명중² + 회피²) · 방어력은 맞은 한 대도 줄인다 (drIn)
+    // 322차 회피: 피격확률 = 명중² ÷ (명중² + 회피²) · 방어력은 맞은 한 대도 줄인다 (drIn)
     if (to.spar?.refl && from.isPlayer) dmg = Math.max(1, Math.round(dmg * (1 - guardDR(this.gear.def))) - (to.spar.dr ?? 0)); /* 322차: 거울 속 나도 내 방어력만큼 덜 아프다 */ // 80차: 거울 속 인간도 내 갑옷의 피해 감소를 그대로
     if (((to.isPlayer && !from.spar?.refl) || (to.merc && (from.mdef || from.fb))) && from !== to && from.kind !== 'remote' && !(to.merc ? rollHit(this.famBar, hitP(this.accOfW(from), this.famEvade())) : this.rollAcc(this.accOfW(from)))) { // 179차: 권속도 피한다 — 방어 · 민첩은 주인의 7할 (예전엔 악마의 모든 주먹을 맞았다) // 126차: 치안 천사 · 총을 든 대식자 · 완성자도 주사위를 굴린다 // 80차: 거울 속 인간은 나처럼 반드시 맞힌다 // 50차: 사람끼리는 pvpHit에서 이미 굴렸다
       // 126차: 빗나가도 스치는 것은 범위 공격만 — 보스 기술의 표식(this.splash) · 불씨귀의 불길 (예전엔 지옥 악마의 모든 주먹이 10~35% 스쳤다)
@@ -27419,6 +27528,7 @@ export class WorldScene {
     w.sprite.visible = !!cs && !w.cloak && !w.campV; // 49차 cloak: 엘리베이터 안에서 문이 열리기 전 · 221차: 담요를 덮고 쉬는 남의 몸
     if (!cs) return;
     const downed = w.down > 0 || (w.isPlayer && this.dead);
+    if (cs.lite && !w.fullCs && (w.act || downed || w.target || w.lie || w.still === 'doze' || this.player.target === w || (w.riseT && w.riseT > 0))) this.dressFull(w); // 323차: 노리는 순간 미리 부른다
     let anim: Anim = moving ? 'walk' : 'idle';
     let i = moving ? Math.floor(w.anim) : 0;
     if (w.act) {
@@ -29072,6 +29182,7 @@ export class WorldScene {
     if (this.crusade) this.updateCrusade(dt); // 61차 후속: 정벌의 규칙
     this.streamT -= dt;
     if (this.streamT <= 0 || this.streamMore) { this.streamT = 0.12; this.stream(false); } // 22차: 남은 일이 있으면 다음 프레임에 조금 더
+    this.cullViews(); // 323차: 화면 밖 건물 · 장식은 그리는 줄에서 뗀다 (카메라 · 새로 세운 건물이 정해진 바로 뒤)
     this.updateRaid(dt); // 69차: 손님도 알림 · 증원 경비병은 보인다 (괴물을 부르고 보상을 정하는 것은 방장)
     this.updateGoatFx(dt); // 33차
     this.updateChimney(dt); // 34차
@@ -29122,6 +29233,7 @@ export class WorldScene {
     this.updateDownGlow(dt); // 221차 아래층 문이 열린 동안 내려가는 길
     if (this.zone.hell) this.updateSafeLine(dt); // 213차 층계 대기소의 금
     this.updateBeyondLife(dt);
+    if (this.gdone.length) this.placeGround(1); // 323차 일꾼이 그려 온 바닥
     if (this.gjob) {
       const { key, job } = this.gjob;
       if (job.step(this.gjob.vis ? 14 : 5)) {
@@ -29700,15 +29812,40 @@ export class WorldScene {
     }
   }
 
-  /** 지옥의 불티: 화면 아래에서 위로 날아오른다 */
+  /**
+   * 흐르는 용암 · 늪의 물결 · 핏빛 바다 — 초당 30번.
+   * 323차: 예전엔 줄기 · 고리 수백 개를 그때마다 도형으로 새로 그려(한 장면에 선 800개), 지옥에서 가장 무거운 일이었다. 이제 작은 그림 조각을 옮겨 놓기만 한다 (자리 · 빛깔 · 빠르기는 그대로)
+   */
+  private liqBits: Sprite[] = [];
+  private liqN = 0;
+  private liqCells: { key: string; l: [number, number, number, number, number][] } | null = null;
+  private static ringTx: Texture[] | null = null;
+  /** 반지름 2~20의 납작한 고리 (선 굵기 1) — 가까운 크기를 골라 조금만 늘려 쓴다 */
+  private ringTex(r: number): { t: Texture; r: number } {
+    const R = [2, 3, 4, 5, 7, 9, 11, 13, 15, 17, 20];
+    WorldScene.ringTx ??= R.map((q) => { const K = 3, c = document.createElement('canvas'); c.width = (q * 2 + 4) * K; c.height = (q + 4) * K; const g = c.getContext('2d')!; g.scale(K, K); g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.ellipse(q + 2, q / 2 + 2, q, q / 2, 0, 0, Math.PI * 2); g.stroke(); const x = Texture.from(c, true); x.source.scaleMode = 'linear'; return x; });
+    let k = 0; while (k < R.length - 1 && Math.abs(R[k + 1] - r) <= Math.abs(R[k] - r)) k++;
+    return { t: WorldScene.ringTx[k], r: R[k] };
+  }
+  private liqBit(): Sprite {
+    let s = this.liqBits[this.liqN];
+    if (!s) { s = new Sprite(); s.eventMode = 'none'; this.liqBits.push(s); this.liquidG.addChild(s); }
+    this.liqN++; s.visible = true; return s;
+  }
+  private liqStreak(x: number, y: number, dx: number, w: number, color: number, alpha: number) {
+    const s = this.liqBit(); s.texture = Texture.WHITE; s.anchor.set(0, 0.5); s.position.set(x, y); s.rotation = 0.46365; // 칸의 기울기 (2:1)
+    s.scale.set((dx * 1.118) / Texture.WHITE.width, w / Texture.WHITE.height); s.tint = color; s.alpha = alpha;
+  }
+  private liqRing(x: number, y: number, r: number, color: number, alpha: number) {
+    const q = this.ringTex(r), s = this.liqBit(); s.texture = q.t; s.anchor.set(0.5); s.position.set(x, y); s.rotation = 0;
+    s.scale.set(r / q.r / 3); s.tint = color; s.alpha = alpha;
+  }
   private drawLiquid(dt: number) {
     if (this.sea) this.sea.tilePosition.x += dt * 9;
     this.liquidT += dt;
     if (this.liquidT < 1 / 30) return; // 초당 30번이면 충분
     const tt = this.time;
     this.liquidT = 0;
-    const g = this.liquidG;
-    g.clear();
     const z = this.zone, theme = floorDef(z.hell!.floor).theme;
     const Wd = this.app.screen.width, Hd = this.app.screen.height;
     // 화면 네 모서리 → 칸 범위
@@ -29717,55 +29854,67 @@ export class WorldScene {
     const sea = !!this.sea, lo = sea ? -60 : 1;
     const ia = Math.max(lo, Math.floor(Math.min(...cs.map((q) => q[0]))) - 1), ib = Math.min(sea ? z.W + 60 : z.W - 2, Math.ceil(Math.max(...cs.map((q) => q[0]))) + 1);
     const ja = Math.max(lo, Math.floor(Math.min(...cs.map((q) => q[1]))) - 1), jb = Math.min(sea ? z.H + 60 : z.H - 2, Math.ceil(Math.max(...cs.map((q) => q[1]))) + 1);
-    let n = 0;
-    for (let j = ja; j <= jb && n < 600; j++) for (let i = ia; i <= ib && n < 600; i++) {
-      const out = i < 1 || j < 1 || i >= z.W - 1 || j >= z.H - 1;
-      if (out ? !sea : !liquidInside(z, i, j)) continue;
-      n++;
-      const h1 = ((i * 73856093) ^ (j * 19349663)) >>> 0, a = (h1 % 1000) / 1000, bq = ((h1 >>> 10) % 1000) / 1000, c = ((h1 >>> 20) % 1000) / 1000; // 144차 후속: >>> (>>면 음수가 나와 물결 반지름이 음수 — 느린 화면(캔버스)에서는 멈췄다)
+    // 323차: 물 칸은 칸 범위가 바뀔 때만 다시 고른다 (화면 네모 밖의 칸은 처음부터 뺀다)
+    const key = `${ia},${ib},${ja},${jb}`;
+    if (this.liqCells?.key !== key) {
+      const l: [number, number, number, number, number][] = [], X0 = -this.camera.x / this.zoom - 80, Y0 = -this.camera.y / this.zoom - 60, X1 = X0 + Wd / this.zoom + 160, Y1 = Y0 + Hd / this.zoom + 120;
+      for (let j = ja; j <= jb && l.length < 600; j++) for (let i = ia; i <= ib && l.length < 600; i++) {
+        const [px, py] = iso(i + 0.5, j + 0.5); if (px < X0 || px > X1 || py < Y0 || py > Y1) continue;
+        const out = i < 1 || j < 1 || i >= z.W - 1 || j >= z.H - 1;
+        if (out ? !sea : !liquidInside(z, i, j)) continue;
+        const h1 = ((i * 73856093) ^ (j * 19349663)) >>> 0;
+        l.push([i, j, (h1 % 1000) / 1000, ((h1 >>> 10) % 1000) / 1000, ((h1 >>> 20) % 1000) / 1000]); // 144차 후속: >>> (>>면 음수가 나와 물결 반지름이 음수)
+      }
+      this.liqCells = { key, l };
+    }
+    this.liqN = 0;
+    for (const [i, j, a, bq, c] of this.liqCells.l) {
       if (theme === 'ash') {
         // 용암: 칸을 가로질러 흘러가는 달아오른 빛줄기 둘 (i 방향으로 흐른다) + 가끔 부풀어 터지는 거품
         for (let k = 0; k < 2; k++) {
           const t = (tt * (0.16 + c * 0.08) + a + k * 0.5) % 1;
           const [x0, y0] = iso(i + t, j + 0.2 + ((bq + k * 0.43) % 0.6));
-          const al = Math.sin(t * Math.PI);
-          g.moveTo(x0, y0).lineTo(x0 + 7 + c * 5, y0 + 3.5 + c * 2.5).stroke({ color: k ? 0xffd27a : 0xffa83a, width: 1.4, alpha: 0.75 * al });
+          this.liqStreak(x0, y0, 7 + c * 5, 1.4, k ? 0xffd27a : 0xffa83a, 0.75 * Math.sin(t * Math.PI));
         }
         const bt = (tt * 0.35 + bq) % 1;
-        if (bt < 0.22) { const [bx, by] = iso(i + 0.3 + a * 0.4, j + 0.3 + c * 0.4); const r = 1 + bt * 14; g.ellipse(bx, by, r, r * 0.5).stroke({ color: 0xffe08a, width: 1, alpha: 1 - bt / 0.22 }); }
+        if (bt < 0.22) { const [bx, by] = iso(i + 0.3 + a * 0.4, j + 0.3 + c * 0.4); this.liqRing(bx, by, 1 + bt * 14, 0xffe08a, 1 - bt / 0.22); }
       } else if (theme === 'swamp') {
         // 늪: 느리게 퍼지는 물결 (칸의 셋에 하나)
         if (a > 0.33) continue;
         const t = (tt * 0.18 + bq) % 1;
-        const [x, y] = iso(i + 0.5, j + 0.5); const r = 3 + t * 16;
-        g.ellipse(x + (c - 0.5) * 20, y, r, r * 0.5).stroke({ color: 0x5a6a5a, width: 1, alpha: 0.45 * (1 - t) });
+        const [x, y] = iso(i + 0.5, j + 0.5);
+        this.liqRing(x + (c - 0.5) * 20, y, 3 + t * 16, 0x5a6a5a, 0.45 * (1 - t));
       } else {
         // 피의 용암: 칸을 가로질러 흐르는 핏빛 빛줄기 + 부풀어 터지는 거품
         if (a > 0.6) continue;
         const t = (tt * (0.12 + c * 0.06) + a) % 1;
         const [x0, y0] = iso(i + t, j + 0.25 + bq * 0.5);
-        g.moveTo(x0, y0).lineTo(x0 + 7 + c * 5, y0 + 3.5 + c * 2.5).stroke({ color: c > 0.5 ? 0xffa08a : 0xff3a2a, width: 1.3, alpha: 0.7 * Math.sin(t * Math.PI) });
+        this.liqStreak(x0, y0, 7 + c * 5, 1.3, c > 0.5 ? 0xffa08a : 0xff3a2a, 0.7 * Math.sin(t * Math.PI));
         const bt = (tt * 0.3 + bq) % 1;
-        if (bt < 0.16) { const [bx, by] = iso(i + 0.3 + a * 0.4, j + 0.3 + c * 0.4); const r = 1 + bt * 12; g.ellipse(bx, by, r, r * 0.5).stroke({ color: 0xff7a6a, width: 1, alpha: 1 - bt / 0.16 }); }
+        if (bt < 0.16) { const [bx, by] = iso(i + 0.3 + a * 0.4, j + 0.3 + c * 0.4); this.liqRing(bx, by, 1 + bt * 12, 0xff7a6a, 1 - bt / 0.16); }
       }
     }
+    for (let k = this.liqN; k < this.liqBits.length; k++) { if (!this.liqBits[k].visible) break; this.liqBits[k].visible = false; }
   }
 
+  /** 지옥의 불티: 화면 아래에서 위로 날아오른다 (323차: 점 하나가 그림 조각 하나 — 장면마다 도형을 새로 그리지 않는다) */
   private drawEmbers(dt: number) {
     const W = this.app.screen.width, H = this.app.screen.height;
-    const g = this.emberG;
-    g.clear();
     const theme = floorDef(this.zone.hell!.floor).theme;
     const want = theme === 'swamp' ? 18 : 45;
     while (this.embers.length < want) this.embers.push({ x: Math.random() * W, y: H + Math.random() * H * 0.5, vx: (Math.random() - 0.5) * 14, vy: -(18 + Math.random() * 40), t: 4 + Math.random() * 6 });
     const col = theme === 'swamp' ? 0xb8d06a : 0xff8a2a;
+    if (!this.emberBox) { this.emberBox = new Container(); this.emberBox.eventMode = 'none'; this.root.addChildAt(this.emberBox, this.root.getChildIndex(this.emberG)); }
     for (let k = this.embers.length - 1; k >= 0; k--) {
       const e = this.embers[k];
       e.t -= dt; e.x += (e.vx + Math.sin(this.time * 2 + k) * 8) * dt; e.y += e.vy * dt;
-      if (e.t <= 0 || e.y < -10) { this.embers.splice(k, 1); continue; }
-      g.rect(Math.round(e.x), Math.round(e.y), 2, 2).fill({ color: col, alpha: Math.min(1, e.t / 2) * 0.8 });
+      if (e.t <= 0 || e.y < -10) this.embers.splice(k, 1);
     }
+    const kids = this.emberBox.children as Sprite[];
+    while (kids.length < this.embers.length) { const s = new Sprite(Texture.WHITE); s.width = 2; s.height = 2; s.tint = col; s.eventMode = 'none'; this.emberBox.addChild(s); }
+    for (let k = 0; k < kids.length; k++) { const e = this.embers[k], s = kids[k]; s.visible = !!e && e.y < H + 4; if (!s.visible) continue; s.position.set(Math.round(e.x), Math.round(e.y)); s.alpha = Math.min(1, e.t / 2) * 0.8; }
   }
+  private emberBox: Container | null = null;
 
   /** 타격 불꽃 */
   private flyArrows: { g: Graphics; x0: number; y0: number; x1: number; y1: number; t: number; T: number; fire?: boolean }[] = [];
@@ -29786,7 +29935,7 @@ export class WorldScene {
     this.drawHands(dt);
     this.cullStatic(dt);
     const g = this.sparkG;
-    g.clear();
+    wipe(g);
     for (let k = this.sparks.length - 1; k >= 0; k--) {
       const s = this.sparks[k];
       s.t -= dt;
@@ -29807,7 +29956,7 @@ export class WorldScene {
   /** 바닥 파동(이동)과 붉은 표적(공격) */
   private drawFx(dt: number) {
     const g = this.fxLayer;
-    g.clear();
+    wipe(g);
     // 24차: 땅에 떨어진 핏방울·뼛가루 — 천천히 스민다
     for (let k = this.splats.length - 1; k >= 0; k--) {
       const sp = this.splats[k];

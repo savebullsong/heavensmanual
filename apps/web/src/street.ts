@@ -15,6 +15,31 @@ export const GPX = 100, UPX = 52, PPX = 20; // 1층 · 위층 · 옥상 난간 �
 
 interface Atlas { img: HTMLCanvasElement; px: Uint8ClampedArray; meta: Record<string, number[]> }
 let bld: Atlas, ground: Atlas, cars: Atlas, props: Atlas;
+/** 323차 건물 조각 찍기를 빠르게: 조각 판의 점마다 '빛깔 번호'만 뽑아 두고(투명 = 0xffff), 빛깔표는 점 하나(네 바이트)를 한 번에 쓰는 표로 — 건물 한 채를 그리는 시간의 절반이 여기였다 */
+const atlasIx = new WeakMap<Atlas, Uint16Array>();
+function indexOf(A: Atlas): Uint16Array {
+  let v = atlasIx.get(A); if (v) return v;
+  const px = A.px; v = new Uint16Array(px.length >> 2);
+  for (let k = 0, s = 0; k < v.length; k++, s += 4) v[k] = px[s + 3] < 128 ? 0xffff : px[s];
+  atlasIx.set(A, v);
+  return v;
+}
+/** 빛깔 열여섯 줄 → 256칸 표 (r = 3번 줄을 바꿔 끼운다: 유리창 불빛) */
+function lutOf(pal: ArrayLike<number>[], glass?: ArrayLike<number>): Uint32Array {
+  const t = new Uint32Array(256);
+  for (let reg = 0; reg < 16; reg++) { const p = reg === 3 && glass ? glass : pal[reg]; if (p) for (let l = 0; l < 16; l++) t[(reg << 4) | l] = (255 << 24) | (p[l * 3 + 2] << 16) | (p[l * 3 + 1] << 8) | p[l * 3]; }
+  return t;
+}
+/** 조각 하나를 찍는다 (점의 자리 · 빛깔은 예전과 같다) */
+function stamp(A: Atlas, D32: Uint32Array, W: number, H: number, m: ArrayLike<number>, sx: number, sy: number, lut: Uint32Array) {
+  const V = indexOf(A), AW = A.img.width, mw = m[2], X = sx + m[4], x0 = X < 0 ? -X : 0, x1 = X + mw > W ? W - X : mw;
+  if (x0 >= x1) return;
+  const Y = sy + m[5], y0 = Y < 0 ? -Y : 0, y1 = Y + m[3] > H ? H - Y : m[3];
+  for (let yy = y0; yy < y1; yy++) {
+    let s = (m[1] + yy) * AW + m[0] + x0, d = (Y + yy) * W + X + x0;
+    for (let xx = x0; xx < x1; xx++, s++, d++) { const v = V[s]; if (v !== 0xffff) D32[d] = lut[v]; }
+  }
+}
 const texCache = new Map<string, { tex: Texture; ax: number; ay: number }>();
 
 async function loadAtlas(name: string): Promise<Atlas> {
@@ -265,26 +290,8 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
   const base = ['#000000', wall, trim, glass, '#c9ccce', '#3b3f44', '#231c17', night ? '#ffe0a0' : '#8a6a48', '#8d98a3', awn, '#ece6d6', '#e4e0d6', '#6b4429', '#8f8a80', '#4a7a3a', ['#c06050', '#c9a24a', '#7aa0c0'][hash(j0, i0) % 3]];
   const pal = base.map((h, k) => (k === 7 && night ? glow(h) : ramp(h)));
   const lit = glow('#f2d58a'), darkGlass = ramp('#1c2430');
-  const put = (key: string, sx: number, sy: number, glassMode: 0 | 1 | 2 = 0) => {
-    const m = bld.meta[key];
-    if (!m) return;
-    const [ax, ay, mw, mh, ox, oy] = m;
-    const X = sx + ox, Y = sy + oy;
-    for (let yy = 0; yy < mh; yy++) {
-      const ty = Y + yy;
-      if (ty < 0 || ty >= H) continue;
-      let si = ((ay + yy) * bld.img.width + ax) * 4;
-      for (let xx = 0; xx < mw; xx++, si += 4) {
-        if (bld.px[si + 3] < 128) continue;
-        const tx = X + xx;
-        if (tx < 0 || tx >= W) continue;
-        const v = bld.px[si], reg = v >> 4, lv = (v & 15) * 3;
-        const rp = reg === 3 && glassMode ? (glassMode === 1 ? lit : darkGlass) : pal[reg];
-        const di = (ty * W + tx) * 4;
-        D[di] = rp[lv]; D[di + 1] = rp[lv + 1]; D[di + 2] = rp[lv + 2]; D[di + 3] = 255;
-      }
-    }
-  };
+  const D32 = new Uint32Array(D.buffer), luts = [lutOf(pal), lutOf(pal, lit), lutOf(pal, darkGlass)]; // 323차
+  const put = (key: string, sx: number, sy: number, glassMode: 0 | 1 | 2 = 0) => { const m = bld.meta[key]; if (m) stamp(bld, D32, W, H, m as unknown as number[], sx, sy, luts[glassMode]); };
   const winMode = (): 0 | 1 | 2 => (night ? (r() < 0.45 ? 1 : 2) : 0);
   const topKind = b.cat === 'office' || TOWER.has(kd) ? 'curtain' : 'parapet';
   // 뒤쪽 난간 (안쪽 면) → 지붕 → 옥상 설비 → 앞 두 면
@@ -337,10 +344,18 @@ export function drawBuildingKit(b: Building, signText: string, night: boolean, l
     // 187차 뉴욕: 옥상의 나무 물탱크 (네 다리 위 둥근 통 · 쇠테 · 원뿔 지붕) — 사무 빌딩 · 낮은 집은 없다
     if (b.ny && b.cat !== 'office' && !TOWER.has(kd) && nU >= 4 && w >= 3 && d >= 3 && hash(i0 + 5, j0 + 9) % 3 !== 0) nyWaterTower(g, P, i0 + 0.9 + r() * (w - 1.8), j0 + 0.9 + r() * (d - 1.8), roofZ, night);
     // 앞 난간이 설비 아래를 가린다
-    const img2 = g.getImageData(0, 0, W, H);
-    for (let j = j0; j < j1; j++) { const [x, y] = P(i1, j + 1, roofZ); putTo(img2.data, W, H, `p-${topKind}-R`, x, y, pal); }
-    for (let i = i0; i < i1; i++) { const [x, y] = P(i, j1, roofZ); putTo(img2.data, W, H, `p-${topKind}-L`, x, y, pal); }
-    g.putImageData(img2, 0, 0);
+    // 323차: 그림을 통째로 읽고 되돌려 놓지 않는다 — 난간이 지나는 가로 띠만
+    const rail: [string, number, number][] = [];
+    for (let j = j0; j < j1; j++) { const [x, y] = P(i1, j + 1, roofZ); rail.push([`p-${topKind}-R`, x, y]); }
+    for (let i = i0; i < i1; i++) { const [x, y] = P(i, j1, roofZ); rail.push([`p-${topKind}-L`, x, y]); }
+    let ya = H, yb = 0;
+    for (const [k, , y] of rail) { const m = bld.meta[k]; if (m) { ya = Math.min(ya, y + m[5]); yb = Math.max(yb, y + m[5] + m[3]); } }
+    ya = Math.max(0, ya); yb = Math.min(H, yb);
+    if (yb > ya) {
+      const img2 = g.getImageData(0, ya, W, yb - ya);
+      for (const [k, x, y] of rail) putTo(img2.data, W, yb - ya, k, x, y - ya, pal);
+      g.putImageData(img2, 0, ya);
+    }
   }
   if (faith === 'church') churchRoof(g, P, i0, j0, w, d, roofZ);
   else if (faith === 'mosque' || faith === 'sikh') domeRoof(g, P, i0, j0, w, d, roofZ, faith);
@@ -624,26 +639,8 @@ function drawParisKit(b: Building, signText: string, night: boolean, low: boolea
   const pal = base.map((h, k) => (k === 7 && night ? glow(h) : ramp(h)));
   const lit = glow('#f6d28e'), darkGlass = ramp('#161d26');
   const A = frb!;
-  const put = (key: string, sx: number, sy: number, glassMode: 0 | 1 | 2 = 0) => {
-    const m = A.meta[key];
-    if (!m) return;
-    const [ax, ay, mw, mh, ox, oy] = m;
-    const X = sx + ox, Y = sy + oy;
-    for (let yy = 0; yy < mh; yy++) {
-      const ty = Y + yy;
-      if (ty < 0 || ty >= H) continue;
-      let si = ((ay + yy) * A.img.width + ax) * 4;
-      for (let xx = 0; xx < mw; xx++, si += 4) {
-        if (A.px[si + 3] < 128) continue;
-        const tx = X + xx;
-        if (tx < 0 || tx >= W) continue;
-        const v = A.px[si], reg = v >> 4, lv = (v & 15) * 3;
-        const rp = reg === 3 && glassMode ? (glassMode === 1 ? lit : darkGlass) : pal[reg];
-        const di = (ty * W + tx) * 4;
-        D[di] = rp[lv]; D[di + 1] = rp[lv + 1]; D[di + 2] = rp[lv + 2]; D[di + 3] = 255;
-      }
-    }
-  };
+  const D32 = new Uint32Array(D.buffer), luts = [lutOf(pal), lutOf(pal, lit), lutOf(pal, darkGlass)]; // 323차
+  const put = (key: string, sx: number, sy: number, glassMode: 0 | 1 | 2 = 0) => { const m = A.meta[key]; if (m) stamp(A, D32, W, H, m as unknown as number[], sx, sy, luts[glassMode]); };
   // 밤 창: 파리의 저녁 — 위층 창은 절반쯤 따뜻하게 켜지고, 가게는 모두 켜진다 (불탄 가게는 꺼진 채)
   const winMode = (): 0 | 1 | 2 => (night ? (r() < 0.5 ? 1 : 2) : 0);
   const leftSign = b.sign === 'left', rightSign = b.sign === 'right';
@@ -1129,20 +1126,10 @@ function templeRoof(g: CanvasRenderingContext2D, P: (x: number, y: number, z: nu
 function putTo(D: Uint8ClampedArray, W: number, H: number, key: string, sx: number, sy: number, pal: Uint8ClampedArray[]) {
   const m = bld.meta[key];
   if (!m) return;
-  const [ax, ay, mw, mh, ox, oy] = m;
-  for (let yy = 0; yy < mh; yy++) {
-    const ty = sy + oy + yy;
-    if (ty < 0 || ty >= H) continue;
-    let si = ((ay + yy) * bld.img.width + ax) * 4;
-    for (let xx = 0; xx < mw; xx++, si += 4) {
-      if (bld.px[si + 3] < 128) continue;
-      const tx = sx + ox + xx;
-      if (tx < 0 || tx >= W) continue;
-      const v = bld.px[si], rp = pal[v >> 4], lv = (v & 15) * 3, di = (ty * W + tx) * 4;
-      D[di] = rp[lv]; D[di + 1] = rp[lv + 1]; D[di + 2] = rp[lv + 2]; D[di + 3] = 255;
-    }
-  }
+  let t = lutMemo.get(pal); if (!t) lutMemo.set(pal, (t = lutOf(pal)));
+  stamp(bld, new Uint32Array(D.buffer), W, H, m as unknown as number[], sx, sy, t);
 }
+const lutMemo = new WeakMap<object, Uint32Array>(); // 323차
 
 // ───────────────────────── 바닥 ─────────────────────────
 export const CHUNK = 24;

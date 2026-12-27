@@ -17,6 +17,15 @@
 - 사람 그림 한 벌은 4MB(컴퓨터) · 9MB(휴대전화 3배)이고 자바스크립트 메모리에 안 잡힌다 — 메모리를 잴 땐 `performance.memory`가 아니라 브라우저 프로세스(봇의 `real_mb`)를 본다.
 - 그림을 만들 땐 `Texture.from(캔버스)`를 쓴다 (`texweak320.ts`가 안 쓰는 것을 놓아준다). 업로드 뒤 캔버스를 비우면(width = 0) 다시 보일 때 빈 그림이 된다 — 비우지 않는다. RenderTexture는 손으로 부순다.
 
+## 그리기 · 렉 (323차~)
+
+- 재 보고 정한 것: 렉은 NPC 수 · 도시 넓이가 아니었다 (NPC를 반으로 줄여도 · 마흔다섯을 한곳에 몰아도 한 장면 0.3ms 안팎). 늘어나는 건 `objects`에 **매달린 조각 수**다 — 화면 밖의 것은 떼어 둔다.
+  - 건물 · 장식: `cullViews()` (화면 + 150 다는 여백 / 260 떼는 여백). 새로 세우는 가만히 있는 것은 `cullAdd()`로 등록한다. `drawInfo().miss`는 늘 0이어야 한다.
+- 지옥 바닥은 일꾼(워커)이 그린다: 셈은 `hellground.ts` 하나(화면 · Zone을 부르지 않는다), `groundpool.ts`가 맡기고 받는다. 일꾼을 못 쓰면 예전 길(`gjob`). 무늬를 고칠 땐 `hellground.ts`만.
+- 장면마다 도형(Graphics)을 지우고 다시 그리지 않는다 — 많이 움직이는 것은 Sprite 조각을 옮기고(`drawLiquid` · `drawEmbers`), 빈 도형은 `wipe()`로.
+- 거리 사람(passer · vendor)은 걷기 · 서기 · 앉기만 먼저 합친다 (`LITE_POSES`). 그들에게 다른 장면을 쓰려면 `dressFull(w)`.
+- 재는 법: `app.ticker.update` 안의 시간 (이 기계엔 GPU가 없어 fps는 못 믿는다).
+
 ## 전투 (322차~)
 
 - 공식은 `packages/shared/src/rules.ts` (guardOf · guardDR · hitP · rollHit · enhDef), 층마다의 값은 `apps/web/src/hell.ts` (FIELD_ACC · HIT_322 · HP_DEEP), 장신구는 `apps/web/src/acc322.ts`.

@@ -688,7 +688,9 @@ function computeHost() {
 export function hostId() { return curHost; }
 /** 134차: 내 창을 내렸다(true) · 돌아왔다(false) — 돌아올 때는 renewSince()를 먼저 */
 /** 250차: 창을 내린 채(연결은 살아 있는) 지옥 전투 필드의 몸을 서버 자동 사냥에 맡긴다 · 돌아오면 거둔다 */
-export function huntHide(on: boolean) { const co = channel as unknown as { __coly?: boolean; hh?: (v: boolean) => void } | null; if (co?.__coly) co.hh?.(on); }
+/** 323차: 창을 내린 채 서버가 다시 켜져(배포) 새로 이어졌으면 '맡아 달라'를 다시 — 예전엔 한 번만 말해, 다시 이어진 뒤엔 얼어 있는 기기의 몸이 받아치지 못하고 맞기만 했다 */
+let hideOn = false;
+export function huntHide(on: boolean) { hideOn = on; const co = channel as unknown as { __coly?: boolean; hh?: (v: boolean) => void } | null; if (co?.__coly) co.hh?.(on); }
 export function setAway(v: boolean) { if (meAway === v) return; meAway = v; if (channel) computeHost(); }
 /** 134차: 창을 내려 둔 뒤 돌아왔다 — 들어온 때를 지금으로 (그 사이 다른 기기가 맡은 방장 자리를 되찾지 않는다). 곧바로 presence에 싣는다 */
 export function renewSince() {
@@ -899,7 +901,7 @@ export function setNetCfg(c: { mode?: unknown; url?: unknown; srvmobs?: unknown 
   if ((prev !== netMode || wasSim !== simNow()) && channel) netModeHook?.(); // 135차: 하는 중에 바뀌었다 — 지금 구역을 새 길로 다시 들어간다 (다음 구역까지 기다리면 서로 안 보인다) · 144차: 이 층의 서버 몹 스위치도
 }
 /** 144차: 지금 들어 있는 방이 서버 몹 방이어야 하는가 (지옥 들판이 아니면 null) */
-function simNow(): boolean | null { const m = /^hell-(\d+)(?:~sim|nave~.+)?$/.exec(joinedZone); if (m) return srvSimFor(Number(m[1])); const r = /^((?:bkk|seoul|hk|paris|nyc)-[a-z0-9-]+)(?:~sim)?$/.exec(joinedZone); return r ? srvStreetFor(r[1]) : null; } // 145차 대회당 안쪽 방도 · 166차 현실 거리
+function simNow(): boolean | null { const m = /^hell-(\d+)(?:~sim|nave~.+)?$/.exec(joinedZone); if (m) return srvSimFor(Number(m[1])); const r = /^((?:bkk|seoul|hk|paris|nyc|dubai|baba)-[a-z0-9-]+)(?:~sim)?$/.exec(joinedZone); return r ? srvStreetFor(r[1]) : null; } // 145차 대회당 안쪽 방도 · 166차 현실 거리
 /** 지금 들어 있는 구역 방 이름 (joinZone 에 넘긴 그대로) */
 let joinedZone = '';
 let netModeHook: (() => void) | null = null;
@@ -1004,9 +1006,10 @@ function colyChannel(key: string, id: string) {
         setTimeout(() => { if (!closed) void connect(() => undefined); }, Math.min(15000, 1500 * ++tries));
       });
       // 잠깐 끊겼다 다시 이어지면(서버가 20초 자리를 잡아 둔다) 방 안 사람들을 다시 받고 나를 다시 알린다
-      r.onReconnect?.(() => { try { r.send('hello', { a: 1 }); if (mine) r.send('t', mine); } catch { /* 무시 */ } });
+      r.onReconnect?.(() => { try { r.send('hello', { a: 1 }); if (mine) r.send('t', mine); if (hideOn) r.send('hh', { on: 1 }); } catch { /* 무시 */ } });
       r.send('hello', { a: 1 });
       if (mine) r.send('t', mine);
+      if (hideOn) r.send('hh', { on: 1 });
       cb('SUBSCRIBED');
     } catch {
       if (closed) return;

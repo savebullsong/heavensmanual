@@ -74,14 +74,24 @@ export const BOSS_PAY: Record<string, number> = { ashgal: 1.95, gurma: 1.85, /* 
 /**
  * 322차 악마의 명중 — 층마다 하나 (예전엔 괴물마다 [영격, 공격력]을 적어 d20에 더했다).
  * 1 ~ 9층은 그 층에 갓 온 사람이 두 대에 한 대쯤 맞게(3층은 가장 쉽게), 10 ~ 15층은 잘 갖춘 사람(영격 43 · 방어구 +8)이 17 → 30% 맞게 맞췄다.
- * 16층부터는 그 층에 어울리는 방어력을 기준으로 맞을 확률이 30%에서 144층 75%까지 곧게 오른다. 층주 · 필드 보스 1.35배 · 경비병 1.15배
+ * 16층부터는 그 층에 어울리는 방어력을 기준으로 피격확률이 30%에서 144층 75%까지 곧게 오른다. 층주 · 필드 보스 1.35배 · 경비병 1.15배
  */
 const FIELD_ACC = [15, 38, 33, 15, 33, 38, 44, 51, 55, 60, 69, 74, 81, 88, 92, 100];
 /** 그 층에 어울리는 사람: 영격 43 + 6.1씩 · 방어구 +8 한 벌 (15층 = 잘 갖춘 지금의 꼭대기) */
 export function floorGuard(f: number): number { const d = Math.max(0, f - 15); return guardOf(120 + 2.23 * d, 43 + 6.1 * d); }
-/** 그 층에 어울리는 사람이 보통 악마에게 맞을 확률 (16층부터) */
+/** 그 층에 어울리는 사람이 보통 악마에게 맞는 피격확률 (16층부터) */
 export function deepHit(f: number): number { return 0.3 + (0.45 * Math.min(129, Math.max(0, f - 15))) / 129; }
 export function fieldAcc(f: number): number { const k = Math.max(1, Math.round(f)); if (k <= 15) return FIELD_ACC[k]; const h = deepHit(k); return Math.round(floorGuard(k) * Math.sqrt(h / (1 - h))); }
+/**
+ * 323차 영혼 창 '피격확률'의 잣대: 내 영격에 어울리는 층의 악마 (영격 1 = 1층 · 23 = 15층 · 43까지 15층 · 그 뒤로 6.1마다 한 층) — 어디에 서 있든 같은 값이다.
+ * 예전엔 서 있는 층의 악마와 견줘 층을 오르내릴 때마다 숫자가 바뀌었다. 3층은 일부러 쉽게 둔 층이라 잣대에서는 곁의 층과 고르게 잇는다. 실제로 맞는 셈은 그대로 — 깊은 층의 악마일수록 자주 맞힌다
+ */
+const PEER_ACC = [33, 33, 33, 33, 34, 38, 44, 51, 55, 60, 69, 74, 81, 88, 92, 100];
+export function peerAcc(rank: number): number {
+  const r = Math.max(1, rank), f = r <= 43 ? Math.min(15, 1 + (r - 1) / 1.6) : 15 + (r - 43) / 6.1, a = Math.floor(f), t = f - a;
+  const at = (k: number) => (k <= 15 ? PEER_ACC[k] : fieldAcc(k));
+  return at(a) * (1 - t) + at(a + 1) * t;
+}
 export const BOSS_ACC = 1.35, GUARD_ACC = 1.15;
 /** 괴물 하나의 명중: 제가 사는 층의 것 (도우러 온 층주 · 다른 층에서 몰려온 것도 제 층만큼) · 길목의 두 층주는 그 무게의 층만큼 */
 export function monsterAcc(key: string, floor: number): number { const h = homeOf(key); return fieldAcc(BOSS_FEEL[key] ?? h?.f ?? floor) * (h?.boss || BOSS_KEYS.has(key) ? BOSS_ACC : 1); }
@@ -93,7 +103,7 @@ export function guardAcc(floor: number): number { return fieldAcc(floor) * GUARD
  * 층주 · 필드 보스는 1.25배. 영격 2로 내려온 영혼은 13층에서 둘에 하나가 헛방 (160차의 뜻 그대로)
  */
 export function monsterEvade(floor: number, boss: boolean, key?: string): number { const f = (key && BOSS_FEEL[key]) || (boss ? floor : FLOOR_FEEL[floor]?.ac ?? floor); return (f <= 15 ? 11 + 29 * Math.pow((Math.max(1, f) - 1) / 14, 1.15) : 40 + 2.2 * (f - 15)) * (boss ? 1.25 : 1); } // 259차: 위쪽 세 층 · 길목의 두 층주는 그 무게의 층만큼
-/** 그 층 보통 악마에게 맞을 확률 (영혼 창 '맞을 확률') */
+/** 그 층 보통 악마에게 맞는 실제 피격확률 (영혼 창의 값은 peerAcc로 잰다) */
 export function fieldHitP(floor: number, evade: number): number { return hitP(fieldAcc(floor), evade); }
 /** 필드 보스 · 인시토르 (FLOORS에 없는 보스급) */
 const BOSS_KEYS = new Set(['harden', 'rokk', 'gulon', 'merk', 'ferron', 'manette', 'irene', 'varg', 'ornel', 'temrok', 'molden', 'nomel', 'argon', 'nullmaw', 'ovenboar', 'bucketcat', 'insitor']);

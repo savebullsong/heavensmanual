@@ -63,7 +63,11 @@ export interface CharSet {
   masks: Map<Dir, { w: number; h: number; ox: number; oy: number; solid: Uint8Array }>;
   /** 19차: 양손 무기 — 서 있을 때·걸을 때도 두 손으로 쥔다 (idle2 · walk2 장면이 모든 층에 있을 때) */
   hold2?: boolean;
+  /** 323차 거리 사람: 걷기 · 서기 · 앉기만 먼저 합친 묶음 (counts는 온전한 것과 같다 — 나머지 장면이 필요해지면 온전한 것으로 갈아입힌다) */
+  lite?: boolean;
 }
+/** 323차: 거리에서 그냥 지나다니는 사람에게 필요한 장면 — 합칠 점의 열에 넷이면 된다 (나머지는 맞기 · 쓰러지기 · 주먹 · 졸기) */
+export const LITE_POSES: ReadonlySet<string> = new Set(['idle', 'walk', 'idle2', 'walk2', 'sit', 'lotus', 'rest', 'bench', 'ledge']);
 
 /** 미스 황의 겉모습 (우주새 카운터 뒤, 관리자 페이지 도트 칸에서도 쓴다) */
 /** 39차: 미스 황 전용 몸 — 웨이브 긴 머리와 노란 깃털 핀 · 흰 블라우스와 목 리본 · 짙은 앞치마(유황앵무 볏 자수 · 이름표) · 종아리 치마 · 발목 부츠 */
@@ -535,9 +539,11 @@ function buildPump() {
 }
 if (typeof window !== 'undefined' && import.meta.env.DEV) (globalThis as { __art?: () => unknown }).__art = () => ({ layers: layerSize.size, layerMB: Math.round(layerSum / 1e6), sets: sets.size, queue: buildQ.length, building: buildN, busy: csBusy, made: made.size, up: [...made.keys()].filter((s) => (s._gcLastUsed ?? -1) >= 0).length });
 /** prio = 주인공·가게 주인처럼 바로 보여야 하는 사람 — 쉬어 가지 않고 한 번에 합친다 (31차: 3배 그림은 거리 사람들 뒤로 밀려 늦게 나타나던 것) · want = 아직 그 그림을 기다리는가 (320차) */
-export function charSet(look: Look, weapon: string | null = null, armor: string[] = [], prio = false, want?: () => boolean): Promise<CharSet> {
+export function charSet(look: Look, weapon: string | null = null, armor: string[] = [], prio = false, want?: () => boolean, lite = false): Promise<CharSet> {
   const keys = layerKeys(look, weapon, armor);
-  const id = JSON.stringify([keys, look.skin, look.hairColor, look.top, look.bottom, look.outfit ?? 'casual', look.cols ?? null, look.fabric ?? null]);
+  const id0 = JSON.stringify([keys, look.skin, look.hairColor, look.top, look.bottom, look.outfit ?? 'casual', look.cols ?? null, look.fabric ?? null]);
+  if (lite && sets.has(id0)) lite = false; // 323차: 온전한 한 벌이 이미 있으면 그것을
+  const id = lite ? id0 + '|lite' : id0;
   let p = sets.get(id);
   if (import.meta.env.DEV) { const st = ((globalThis as { __sets?: { hit: number; miss: number; size: number; keys: string[] } }).__sets ??= { hit: 0, miss: 0, size: 0, keys: [] }); if (p) st.hit++; else { st.miss++; st.keys.push((look.outfit ?? 'casual') + (weapon ? ':' + weapon : '')); } st.size = sets.size; }
   if (p) {
@@ -555,7 +561,7 @@ export function charSet(look: Look, weapon: string | null = null, armor: string[
       if (mine.rush) buildN++; else await new Promise<void>((go) => { buildQ.push({ w: mine, go, drop: () => { if (sets.get(id) === p) sets.delete(id); fin(); } }); buildPump(); });
     }
     try {
-    const cs = await build(look, keys, P, prio);
+    const cs = await build(look, keys, P, prio, lite);
     // 괴물 몸을 아직 굽지 않았으면 실밥 터진 대식자 몸에 색만 입혀 쓴다
     if (!cs.frames.size && ['ash', 'pret', 'yak', 'ashgal', 'gurma', 'cinder', 'bloat', 'glutton', 'hawker', 'debtor', 'broker', 'forgeknight'].includes(look.outfit ?? '')) return await build({ ...look, outfit: 'stitched' }, layerKeys({ ...look, outfit: 'stitched' }, 'needle'));
     return cs;
@@ -570,14 +576,14 @@ export function charSet(look: Look, weapon: string | null = null, armor: string[
   return p;
 }
 
-async function build(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, prio = false): Promise<CharSet> {
+async function build(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, prio = false, lite = false): Promise<CharSet> {
   const t0 = performance.now();
-  const r = await build0(look, keys, P, prio);
+  const r = await build0(look, keys, P, prio, lite);
   const perf = ((globalThis as { __perf?: Record<string, [number, number, number]> }).__perf ??= {});
   const e = (perf.charset ??= [0, 0, 0]); e[0]++; const dd = performance.now() - t0; e[1] += dd; e[2] = Math.max(e[2], dd);
   return r;
 }
-async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, prio = false): Promise<CharSet> {
+async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, prio = false, lite = false): Promise<CharSet> {
   const dir = P === 3 && P !== PX ? 'sprites3x' : 'sprites';
   const [base, hair, weap, ...arms] = await Promise.all([loadLayer(keys.base, dir), keys.hair ? loadLayer(keys.hair, dir) : null, keys.weapon ? loadLayer(keys.weapon, dir) : null, ...keys.armor.map((a) => loadLayer(a.key, dir))]);
   // 318차: 머릿수건(구트라 · 샤일라) · 밀짚모자 · 전립에는 앉은 · 조는 장면이 없어, 두르고 앉으면 옷까지 벗겨진 채 서 있었다 — 같은 몸의 머리카락이 옮겨 간 만큼 서 있는 장면을 옮겨 쓴다
@@ -618,10 +624,12 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
   const metaOf = (L: Layer, n: string) => (n in L.meta ? L.meta[n] : n.startsWith('bow-') ? L.meta[`shoot-${n.split('-')[1]}-0`] : n.startsWith('shoot2-') && L !== base ? L.meta[`shoot-${n.slice(7)}`] : undefined); // 254차: 권총 두 손 쥐기는 팔이 없는 층(머리카락 · 모자 · 다른 총)엔 굽지 않았다 — 같은 장의 쏘기를 쓴다 (몸통 · 머리는 같다) // null = 그 장면에 그 층이 안 보인다 (있는 장면)
   // 모든 층에 있는 장면만 (1배·2배가 섞여 어느 층에 상하좌우 공격 장면이 없으면 대각선 장면을 쓴다)
   const names = base ? Object.keys(base.meta).filter((n) => (bowOK || !n.startsWith('bow-')) && order.every(({ L }) => !L || metaOf(L, n) !== undefined)) : [];
+  const all: string[] = names; // 323차: 장면 수 · 8방향 여부는 온전한 목록으로 센다
+  const pick = lite ? names.filter((n) => LITE_POSES.has(n.slice(0, n.indexOf('-')))) : names;
   // 장면마다 겹친 테두리 상자 (발 기준)
   type Box = { name: string; x0: number; y0: number; x1: number; y1: number };
   const boxes: Box[] = [];
-  for (const name of names) {
+  for (const name of pick) {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const { L } of order) {
       const r = L ? metaOf(L, name) : undefined;
@@ -727,7 +735,9 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
     const w = b.x1 - b.x0, h = b.y1 - b.y0;
     const tex = new Texture({ source: src, frame: new Rectangle(px, py, w, h) });
     frames.set(b.name, { tex, ax: -b.x0 / w, ay: -b.y0 / h, w, h, k: 1 / P });
-    const [an, , idx] = b.name.split('-');
+  }
+  for (const nm of lite ? all : boxes.map((b) => b.name)) {
+    const [an, , idx] = nm.split('-');
     const n = Number(idx) + 1;
     if ((counts[an as Anim] ?? 0) < n) counts[an as Anim] = n;
   }
@@ -735,7 +745,7 @@ async function build0(look: Look, keys: ReturnType<typeof layerKeys>, P = PX, pr
   let attack: Anim | null = keys.two && counts.heavy ? 'heavy' : keys.stab && counts.stab ? 'stab' : keys.mode === 'u' ? 'punch' : keys.mode === 'm' ? 'swing' : keys.mode === 'g' ? (bowOK && counts.bow ? 'bow' : /-pistol$/.test(keys.weapon ?? '') && counts.shoot2 ? 'shoot2' : 'shoot') : null; /* 254차: 권총은 두 손으로 모아 쥐고 */ // 39차 · 121차 활은 당겨 쏜다: 단검류는 찌르기
   // 그 몸에 그 공격 장면이 없으면 (아직 굽지 않은 차림 등) 있는 공격 장면으로 — 서 있는 그대로 때리지 않게
   if (attack && !counts[attack]) attack = (['punch', 'swing', 'heavy', 'shoot'] as Anim[]).find((a) => counts[a]) ?? attack;
-  return { px: P, mode: keys.mode, attack, frames, counts, masks, eight: frames.has('hit-s-0'), hold2: !!keys.two && !!counts.idle2 && !!counts.walk2 };
+  return { px: P, mode: keys.mode, attack, frames, counts, masks, eight: lite ? all.includes('hit-s-0') : frames.has('hit-s-0'), hold2: !!keys.two && !!counts.idle2 && !!counts.walk2, ...(lite ? { lite: true } : {}) };
 }
 
 /** 장면 하나 (없으면 서 있는 장면) */
@@ -754,7 +764,7 @@ export function frameOf(cs: CharSet, anim: Anim, dir: Dir, i: number): Frame | u
     const m = cs.counts.swing ?? 1;
     return cs.frames.get(`swing-${dir}-${Math.min(m - 1, Math.round((k / Math.max(1, n - 1)) * (m - 1)))}`);
   }
-  return cs.frames.get(`${anim}-${dir}-${k}`) ?? cs.frames.get(`${anim}-${DIAG[dir] ?? dir}-${k}`);
+  return cs.frames.get(`${anim}-${dir}-${k}`) ?? cs.frames.get(`${anim}-${DIAG[dir] ?? dir}-${k}`) ?? (cs.lite ? cs.frames.get(`idle-${dir}-0`) ?? cs.frames.get(`idle-${DIAG[dir] ?? dir}-0`) : undefined); // 323차: 온전한 것이 올 때까지 (잠깐) 서 있는 장면
 }
 /**
  * 29차 맨손 주먹을 양손 번갈아: 거울 방향의 장면을 좌우로 뒤집으면 같은 쪽을 보며 다른 손으로 친다.

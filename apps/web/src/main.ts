@@ -140,7 +140,8 @@ import { X200 } from './i200.ts';
 import { lodgeTier, LODGE_FEE, LUX_REST_MIN } from './lodge.ts';
 import { peek } from './safearea.ts';
 import { X157 } from './i157.ts';
-import { gateOpenMs, bossReturnAt, CLOUD_NAP_MS, weakOf, staffGuardKey } from './hell.ts';
+import { groundOn, groundStat } from './groundpool.ts'; // 323차
+import { peerAcc, gateOpenMs, bossReturnAt, CLOUD_NAP_MS, weakOf, staffGuardKey } from './hell.ts';
 import { fieldHpMul, cashFloorMul, hellZone, hymnNave, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS, FLOOR_PAIN, wellSite, wellDay, wellMoveIn, setWellForce } from './hell.ts';
 import type { HellVendor } from './zone.ts';
 import { interiorZone, roomKind as roomKindOf, canEnter, setInstOpen, voidZone, drawFurn, setAdminVisit, setOwnerVisit, setHeavenVisit, streetSeller, MALL_FLOORS, setMallFloor, getMallFloor, isMall, deptName } from './interior.ts';
@@ -227,7 +228,7 @@ import { ecEx, ecHourly, ecInherit, ecYear } from './ec315.ts'; // 315차
 import { floorTrack, makeMusicPicker, type MusicSpot } from './bgmtracks.ts'; // 313차
 import { startHymn, stopHymn } from './hymn.ts';
 import { glog, wearTick, glogPending, glogFlush, wearFlush } from './gearlog272.ts';
-import { guardOf, guardDR, healRoll, CRIT_MULTIPLIER, karmaDropChance, enhDmgMul, enhOddsFor, hellEntryShare, rebirthShare, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, statDamage, applyDeed, karmaPoints, fmtKarma, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, ROUND_DMG, GUN_RESALE, addBodyExp, bodyNeed, bodyNeedOld, BODY_LV_MAX, bodyPoints, jobFoeMul, soulExpToNextOld, partyXpMul, BODY_HP, BODY_HIT, BODY_CARRY, BODY_LABOR, stainTier, atoneApply, RED_NAME, DONATE_UNIT_BKK, ATONE_UNIT, HELP_EVERY, DEVOTE_PCT, DEVOTE_MIN, type DeedKey, type StatKey, type Stats } from '../../../packages/shared/src/rules.ts';
+import { hitP, accFrom, evadeOf, guardOf, guardDR, healRoll, CRIT_MULTIPLIER, karmaDropChance, enhDmgMul, enhOddsFor, hellEntryShare, rebirthShare, faithDropMul, hellSaveChance, HELL_SAVE_COOLDOWN_MIN, critChance, statDamage, applyDeed, karmaPoints, fmtKarma, addSoulExp, judge, evilRatio, HELL_START, prayerAnswerChance, restRegenPerMinute, isDanger, DEED_TABLE, newStats, soulExpToNext, maxHp as maxHpFor, enhOdds, fmtOdds, resurrectionChance, RESURRECTION_COOLDOWN_H, POINTS_PER_RANK, STAT_KEYS, STAT_MAX, ROUND_DMG, GUN_RESALE, addBodyExp, bodyNeed, bodyNeedOld, BODY_LV_MAX, bodyPoints, jobFoeMul, soulExpToNextOld, partyXpMul, BODY_HP, BODY_HIT, BODY_CARRY, BODY_LABOR, stainTier, atoneApply, RED_NAME, DONATE_UNIT_BKK, ATONE_UNIT, HELP_EVERY, DEVOTE_PCT, DEVOTE_MIN, type DeedKey, type StatKey, type Stats } from '../../../packages/shared/src/rules.ts';
 import { accSum, accLine, isAcc, isDeco, ACC_CAP, type AccSum } from './acc322.ts'; // 322차 장신구
 import { X322 } from './i322.ts';
 
@@ -1316,8 +1317,11 @@ function seatGone() {
   try { save(state); } catch { /* 무시 */ } try { net.leaveZone(); } catch { /* 무시 */ }
   app.ticker.stop(); void dupPage(X308[lang()].dupWait).then(() => location.reload());
 }
+/** 323차: 지난번에 느려서 낮춘 화면 밀도 (사흘 · 같은 화면일 때만) — 사흘 뒤엔 다시 온전한 밀도로 시도한다 */
+const RES_KEY = 'heavensmanual.res';
+function savedRes(full: number): number { try { const o = JSON.parse(lsGet(RES_KEY) ?? 'null') as { r?: number; dpr?: number; at?: number } | null; if (o && o.dpr === (window.devicePixelRatio || 1) && Date.now() - (o.at ?? 0) < 3 * 864e5 && typeof o.r === 'number' && o.r >= 1.5 && o.r < full) return o.r; } catch { /* 무시 */ } return full; }
 async function boot() {
-  await app.init({ width: window.innerWidth, height: window.innerHeight, background: '#14110f', antialias: false, ...TEX_GC, autoDensity: true, resolution: Math.min(DOT3 ? 3 : 2, window.devicePixelRatio || 1) }); // 31차: 도트 3배 시험 중에는 3배 화면까지
+  await app.init({ width: window.innerWidth, height: window.innerHeight, background: '#14110f', antialias: false, ...TEX_GC, autoDensity: true, resolution: savedRes(Math.min(DOT3 ? 3 : 2, window.devicePixelRatio || 1)) }); // 31차: 도트 3배 시험 중에는 3배 화면까지
   // 61차 후속: 빛 효과 단순하게 — 영혼 설정에서 고른 값, 고르지 않았으면 이 기기 그래픽 시험 결과(슬림젯 등에서 화면이 하얗게 번쩍이던 것)
   // 198차: 슬림젯은 보통 이름을 UA에 넣지 않아(크롬과 같은 UA) 이름으로는 잘 안 잡힌다 — 브랜드 목록도 보고, 한 번 하얀 화면이 잡힌 기기(compatAuto)는 처음부터 단순하게
   { const pref = lsGet(COMPAT_KEY); const brands = ((navigator as unknown as { userAgentData?: { brands?: { brand: string }[] } }).userAgentData?.brands ?? []).map((x) => x.brand).join(' ');
@@ -1325,22 +1329,28 @@ async function boot() {
   whiteWatch();
   // 144차 후속: 그래픽 가속 없이(캔버스) 켜졌으면 한 번 알린다 — 느리고 빛 · 그림자가 빠진다 (다른 브라우저 · 탭을 닫고 새로 고치면 대개 돌아온다)
   if ((app.renderer as { name?: string }).name === 'canvas') setTimeout(() => toast(({ ko: '이 기기에서 그래픽 가속을 얻지 못해 느린 화면으로 켜졌습니다. 다른 브라우저 · 탭을 닫고 새로 고쳐 주세요.', th: 'อุปกรณ์นี้ใช้การเร่งกราฟิกไม่ได้ เกมจึงเปิดในโหมดช้า ปิดเบราว์เซอร์หรือแท็บอื่นแล้วรีเฟรชหน้าอีกครั้ง', en: 'Graphics acceleration is unavailable, so the game started in slow mode. Close other browsers or tabs and reload.' } as Record<string, string>)[lang()] ?? 'Graphics acceleration is unavailable — close other browsers or tabs and reload.', 'evil'), 2500);
-  // 느린 기기: 처음 몇 초 평균이 40fps 아래면 화면 밀도를 1로 낮춘다 (한 번만, 고해상도 휴대폰의 버벅임 줄이기)
+  // 느린 기기: 평균이 40fps 아래면 화면 밀도를 한 단계 낮춘다 (고해상도 휴대폰의 버벅임 줄이기)
+  // 104차: 느려도 1까지는 내리지 않는다 — 고해상도 휴대폰에서 1로 내리면 그림판이 두세 배로 늘어나 세상 속 글씨(이름 · 떠오르는 글자 · 말풍선)가 뭉개졌다.
+  //   3배 기기 → 2 · 2배 기기 → 1.5 (화소 수는 절반 안팎으로 줄어 가벼움은 남는다)
+  // 323차: 예전엔 켠 뒤 처음 몇 초만 보고 그만두어, 조용한 방에서 켠 뒤 붐비는 곳에서 느려지면 그대로 버벅였다 — 이제 계속 본다 (불러오는 덮개 · 내려 둔 창은 세지 않는다).
+  //   한 번 낮춘 밀도는 사흘 동안 기억해 켤 때마다 다시 느리다가 바뀌지 않게 하고 · 3배 기기는 그래도 28fps가 안 되면(두 번 잇달아) 1.5까지
   {
-    let acc = 0, n = 0, skip = 360; // 불러오는 동안(처음 몇 초)은 세지 않는다
+    let acc = 0, n = 0, skip = 360, bad = 0; // 불러오는 동안(처음 몇 초)은 세지 않는다
+    const dpr = window.devicePixelRatio || 1, lowRes = Math.max(1.5, Math.min(2, dpr * 0.75)), floor = dpr >= 2.5 ? 1.5 : lowRes;
     const watch = () => {
       if (skip > 0) { skip--; return; }
+      if (document.hidden || document.querySelector('.zl.show')) { acc = n = 0; skip = 120; return; }
       acc += app.ticker.FPS; n++;
       if (n < 240) return;
-      const avg = acc / n; acc = 0; n = 0;
-      // 104차: 느려도 1까지는 내리지 않는다 — 고해상도 휴대폰에서 1로 내리면 그림판이 두세 배로 늘어나 세상 속 글씨(이름 · 떠오르는 글자 · 말풍선)가 뭉개졌다.
-      //   3배 기기 → 2 · 2배 기기 → 1.5 (화소 수는 절반 안팎으로 줄어 가벼움은 남는다)
-      const lowRes = Math.max(1.5, Math.min(2, (window.devicePixelRatio || 1) * 0.75));
-      if (avg < 40 && app.renderer.resolution > lowRes + 0.01) {
-        app.renderer.resolution = lowRes;
-        app.renderer.resize(window.innerWidth, window.innerHeight);
-        app.ticker.remove(watch);
-      }
+      const avg = acc / n, now = app.renderer.resolution; acc = 0; n = 0;
+      const next = now > lowRes + 0.01 ? (avg < 40 ? lowRes : 0) : now > floor + 0.01 ? (avg < 28 ? floor : 0) : 0;
+      bad = next ? bad + 1 : 0;
+      if (!next || (next === floor && next !== lowRes && bad < 2)) return;
+      bad = 0; skip = 240;
+      const vw = Math.round(app.screen.width), vh = Math.round(app.screen.height); // 바꾸기 전 크기 (밀도를 바꾸면 잠깐 다르게 읽힌다)
+      app.renderer.resolution = next;
+      app.renderer.resize(vw, vh);
+      lsSet(RES_KEY, JSON.stringify({ r: next, dpr, at: Date.now() }));
     };
     app.ticker.add(watch);
   }
@@ -1654,7 +1664,7 @@ async function boot() {
     miracle: () => { const f = deathMiracle; f?.(); return !!f; }, dead: () => state.dead315 ?? null,
     ec: (ms: number) => ({ ...ecYear(ms), hourly: ecHourly(ms), inh100k: ecInherit(100_000, ms), inh1m: ecInherit(1_000_000, ms) }),
     now: () => ({ rate: rateOf('baba'), int: TAX.baba.int, free: TAX.baba.exemptLocal, wage: babaWage(), txt: ecEx(X156b[lang()].natNone.baba), sev: [364, 365, 729, 730, 1095].map((d) => Math.round(sevPay('baba', 2 / USD_RATE, d, 999) * USD_RATE)) }),
-  }, k322: { gear: () => gear(), acc: () => accNow(), dust: () => openEthylaUse(), line: (k: string) => gearDesc(itemByKey(k)), hint: (k: string) => itemHint(itemByKey(k), lang()), heal: (k: string) => healOf(itemByKey(k)), fix: (k: string) => repairPts(itemByKey(k), duraMax(itemByKey(k))), equip: (k: string) => equipItem(k) }, k313: { spot: () => musicSpot(), state: () => bgm.musicState(), mode: (m: BgmMode) => setBgmMode(m), shop: () => enterShop(true), duck: (on: boolean) => bgm.duckBgm(on) }, k312: { baht: (n: number) => usdToBaht(n), tile: (x: number, y: number) => { const z = world!.zone; return TYPES[z.tiles[Math.floor(y) * z.W + Math.floor(x)]]; } }, k308: { use: (k: string) => qUse(k), futZone: () => futureSpot(Q_FUT_ZONES), need: () => [bodyNeed(bodyLv()), soulExpToNext(soulRank())], lines: (k: string) => (qT() as unknown as Record<string, string[]>)[k], gearNow: () => { const w = world!; w.setGear(gear()); const n = (w as unknown as { atkNet(): number[] | undefined }).atkNet(); renderSoul(); const el = document.querySelector('.soul-panel .spd-row em'); const shown = parseFloat(el?.textContent ?? '0'); document.querySelector('.soul-panel')?.remove(); return { shown, fight: n ? Math.round((ATK_INTERVAL * 1000 / n[3]) * 1000) / 1000 : 0 }; }, dreamW: () => dreamW, post: (k: number) => openJobPost(k), posts: () => { const z = world?.zone; return z ? z.buildings.map((b, k) => { const p = jobTarget(k); return p ? [k, p.name('ko'), p.po.kind, p.po.role.name.ko, p.po.role.need ?? '', Math.round(p.po.lo), Math.round(p.po.hi)] : null; }).filter(Boolean) : []; }, isle: () => flyHome(), palace: () => { const w = world; if (!w) return; const k = w.zone.buildings.findIndex((b) => b.cat === 'palace'); const f = buildingFront(w.zone, w.zone.buildings[k]); if (f) adminTpEnter(f[0], f[1]); }, hen: () => qHenTap(), dream: () => qPill(), don: (n: number) => qDonated(n), tick: () => qTick(), pashar: () => talkToPashar(), dusk: () => duskTalk(), twins: () => qTwins(), zero: () => qZeroTalk(), page: () => recordPage(), phone: (w: PhoneWho) => phoneCallOut(w), staff: () => staffGuardTalk('test'), news: () => phoneNews(), spd: () => { const g = gear(); return { spd: g.spd, haste: g.haste, fHaste: g.fHaste }; }, turn: qtyTurn }, k307: { hands: (ms: number) => { handAt = Date.now() - ms; }, clog: () => openCombatLog(), deaths: () => (state.clog ?? []).filter((e) => e.k === 'death'), red: () => ({ red: redOf(), name: isRedName(), fill: myNameFill() }), deeds: (good: number, evil: number) => { state.deeds = { good, evil }; renderHud(); }
+  }, k323: { ground: () => ({ ...groundStat, on: groundOn() }), soul: () => { document.querySelector('.soul-panel')?.remove(); renderSoul(); } }, k322: { gear: () => gear(), acc: () => accNow(), dust: () => openEthylaUse(), line: (k: string) => gearDesc(itemByKey(k)), hint: (k: string) => itemHint(itemByKey(k), lang()), heal: (k: string) => healOf(itemByKey(k)), fix: (k: string) => repairPts(itemByKey(k), duraMax(itemByKey(k))), equip: (k: string) => equipItem(k) }, k313: { spot: () => musicSpot(), state: () => bgm.musicState(), mode: (m: BgmMode) => setBgmMode(m), shop: () => enterShop(true), duck: (on: boolean) => bgm.duckBgm(on) }, k312: { baht: (n: number) => usdToBaht(n), tile: (x: number, y: number) => { const z = world!.zone; return TYPES[z.tiles[Math.floor(y) * z.W + Math.floor(x)]]; } }, k308: { use: (k: string) => qUse(k), futZone: () => futureSpot(Q_FUT_ZONES), need: () => [bodyNeed(bodyLv()), soulExpToNext(soulRank())], lines: (k: string) => (qT() as unknown as Record<string, string[]>)[k], gearNow: () => { const w = world!; w.setGear(gear()); const n = (w as unknown as { atkNet(): number[] | undefined }).atkNet(); renderSoul(); const el = document.querySelector('.soul-panel .spd-row em'); const shown = parseFloat(el?.textContent ?? '0'); document.querySelector('.soul-panel')?.remove(); return { shown, fight: n ? Math.round((ATK_INTERVAL * 1000 / n[3]) * 1000) / 1000 : 0 }; }, dreamW: () => dreamW, post: (k: number) => openJobPost(k), posts: () => { const z = world?.zone; return z ? z.buildings.map((b, k) => { const p = jobTarget(k); return p ? [k, p.name('ko'), p.po.kind, p.po.role.name.ko, p.po.role.need ?? '', Math.round(p.po.lo), Math.round(p.po.hi)] : null; }).filter(Boolean) : []; }, isle: () => flyHome(), palace: () => { const w = world; if (!w) return; const k = w.zone.buildings.findIndex((b) => b.cat === 'palace'); const f = buildingFront(w.zone, w.zone.buildings[k]); if (f) adminTpEnter(f[0], f[1]); }, hen: () => qHenTap(), dream: () => qPill(), don: (n: number) => qDonated(n), tick: () => qTick(), pashar: () => talkToPashar(), dusk: () => duskTalk(), twins: () => qTwins(), zero: () => qZeroTalk(), page: () => recordPage(), phone: (w: PhoneWho) => phoneCallOut(w), staff: () => staffGuardTalk('test'), news: () => phoneNews(), spd: () => { const g = gear(); return { spd: g.spd, haste: g.haste, fHaste: g.fHaste }; }, turn: qtyTurn }, k307: { hands: (ms: number) => { handAt = Date.now() - ms; }, clog: () => openCombatLog(), deaths: () => (state.clog ?? []).filter((e) => e.k === 'death'), red: () => ({ red: redOf(), name: isRedName(), fill: myNameFill() }), deeds: (good: number, evil: number) => { state.deeds = { good, evil }; renderHud(); }
   }, k275: { // 275차 시험용: 휴대전화 메모
     meet: (slot: string, name: string) => memoMeet(slot, name), note: (id: string, title: string, body: string) => memoNote(id, title, body),
     memo: () => JSON.parse(JSON.stringify(state.phone?.memo ?? null)), isNew: () => memoNew(),
@@ -25401,14 +25411,13 @@ function renderSoul() {
   // 78차: 공격력(힘 · 민첩 포함)을 방어 위에, 치명타율을 아래에
   const atRows: HTMLElement[] = [];
   const sc = bodyMode ? cutStats(s, sickCut()) : livingBody() ? combatStats() : s, cFai = sc.fai; // 238차: 현실은 몸의 것 (고르는 중인 몫 · 아픈 몫까지 미리) · 217차
-  // 322차: 방어력(덜 맞고 · 덜 아프다) · 곁에 받는 피해가 줄어드는 몫 — 그 아래 '맞을 확률' (지옥은 이 층 악마 · 거리는 불량배). 민첩은 맞을 확률에만
+  // 322차: 방어력(덜 맞고 · 덜 아프다) · 곁에 받는 피해가 줄어드는 몫 — 그 아래 '피격확률' (323차: 서 있는 곳과 상관없이 같은 값 — 영혼은 제 영격에 어울리는 악마 · 산 몸은 거리에서 시비 거는 사람). 민첩은 피격확률에만
   const Y22 = X322[lang()], small = (el: Element, s: string) => { const m = document.createElement('small'); m.textContent = s; el.appendChild(m); };
   ac.classList.add('guard-row'); ac.querySelector('em')!.textContent = String(Math.round(g.def));
   small(ac.querySelector('em')!, Y22.drSmall.replace('{n}', String(Math.round(guardDR(g.def) * 100))));
   ac.title = livingBody() ? Y22.guardTipReal : Y22.guardTip;
   const ho = document.createElement('div'); ho.className = 'stat-row soft guard-row'; ho.innerHTML = '<b></b><em></em>';
-  const hitOn = !!world && (inHell() ? !!world.zone.hell : realm() === 'real'); // 지옥의 건물 안에서는 견줄 악마가 없어 감춘다
-  if (hitOn) { ho.querySelector('b')!.textContent = Y22.hitRow; ho.querySelector('em')!.textContent = `${Math.round(world!.hitOdds(sc.agi) * 100)}%`; small(ho.querySelector('em')!, inHell() ? Y22.hitHell : Y22.hitReal); ho.title = Y22.hitTip; }
+  ho.querySelector('b')!.textContent = Y22.hitRow; ho.querySelector('em')!.textContent = `${Math.round(hitP(livingBody() ? accFrom(3) : peerAcc(soul.rank), evadeOf(g.def, sc.agi)) * 100)}%`; ho.title = livingBody() ? Y22.hitTipReal : Y22.hitTip;
   { const wpn = state.equip?.weapon ? itemByKey(state.equip.weapon) : null, two = !g.ranged && TWO.has(g.weapon ?? '');
     // 257차: 싸울 때의 셈 그대로 — 근접은 힘 · 활은 민첩 · 총은 어떤 스탯도 타지 않는다 (현실의 총: 총의 공격력만 · 지옥의 총: 탄 × 총의 배수) · 현실의 맨주먹은 힘이 반만 · 한 대도 약하게
     const realNow = realm() === 'real', fistNow = !g.ranged && (!g.weapon || !!g.fist), hg = g.ranged ? g.gun : undefined, gunNow = !!hg || (g.ranged && !!g.realGun);
@@ -25467,7 +25476,7 @@ function renderSoul() {
     tr.title = `${d.name[lang()]} — ${d.desc[lang()]}\n${TT.tip}`; tr.onclick = () => tr.classList.toggle('open'); kd.appendChild(tr);
   } }
   { const bh = document.createElement('div'); bh.className = 'stat-row soft born-hp'; bh.innerHTML = '<b></b><em></em>'; bh.querySelector('b')!.textContent = L.bornHpRow; bh.querySelector('em')!.textContent = String(bornHp()); bh.title = L.bornHpTip; kd.appendChild(bh); } // 62차: 타고난 체력
-  kd.append(...atRows); kd.appendChild(ac); if (hitOn) kd.appendChild(ho); kd.appendChild(cr); // 타고난 체력 · 공격 · 방어 · 치명타
+  kd.append(...atRows); kd.appendChild(ac); kd.appendChild(ho); kd.appendChild(cr); // 타고난 체력 · 공격 · 방어 · 치명타
   // 238차 카르마: '제 N 여정의 카르마' — 다시 태어나면 0에서 · 빛깔은 고정(온도계처럼 바뀌지 않는다) · 눈금 하나가 (악업 − 선업)의 자리
   //   아래에 이번 여정의 선업 · 악업 · 그 밑에 '누적 카르마'(모든 여정의 합)
   const life = state.deeds ?? { good: 0, evil: 0 }, all = state.deedsAll ?? life;
