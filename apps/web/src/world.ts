@@ -1162,6 +1162,7 @@ export interface WorldHooks {
   henTap?(): boolean;
   q308Ev?(ev: string, n?: number): void;
   /** 332차 온사가 볼 만한 것 · 건네기 (하루 한 번, 건넬 때 하는 말) · 쓰러진 자리의 상 · 모라가 누워 있나 */
+  /** 332차: 하나만 가질 수 있는 물건을 이미 갖고 있나 */ hasOne?(key: string): boolean;
   onsaNeed?(): '' | 'hunger' | 'thirst' | 'sick' | 'hurt'; onsaGive?(): Promise<string | false>; onsaMeal?(): { f: number; x: number; y: number; at: number } | null; moraDown?(): boolean;
   /** 312차 시내버스: 세운 버스 곁에 닿았다 · 타고 내렸다 (n 번호 · stop 다음 정류장) */
   /** 312차 강변의 물결을 살폈다 (k번째) · 할 일의 싸움이 끝났다 */
@@ -15835,7 +15836,7 @@ export class WorldScene {
       l.sprite.children[1].y = Math.sin(this.time * 3 + k) * 1.5;
       const dp = Math.hypot(l.x - p.x, l.y - p.y);
       if (l.hold && dp > 1.6) l.hold = false; // 44차: 방금 버린 물건은 한 번 멀어졌다 와야 다시 줍는다
-      const close = !this.dead && !l.hold && (dp < 1.0 || this.famAt(l) || this.escAt(l)); // 183차: 줍기를 켠 권속이 닿아도 · 259차 경호원 · 조직원도
+      const close = !this.dead && !l.hold && !(l.key.startsWith('moradim') && this.hooks.hasOne?.(l.key)) /* 332차: 한 사람이 하나만 */ && (dp < 1.0 || this.famAt(l) || this.escAt(l)); // 183차: 줍기를 켠 권속이 닿아도 · 259차 경호원 · 조직원도
       if (l.pid !== undefined) { // 69차 나눔 더미 (물건)
         this.freePile(l);
         this.pileStep(l, close, dt);

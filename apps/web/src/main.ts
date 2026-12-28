@@ -3050,7 +3050,7 @@ const hooks: WorldHooks = {
   insitorDue() { return inHell() && !!world?.zone.hell?.nave && !insitorPassOk() && !state.crusade && !naveEmpty; }, // 148차: 14층 사다리로 올라온 빈 대회당은 조용하다 // 145차: 찬송의 대회당 안쪽에서만 · 이번 주에 이겼으면 조용하다
   insitorPassed() { return insitorPassOk(); },
   wellRope() { void wellOut(); }, // 206차 15층 우물 밑바닥의 두레박줄
-  onsaNeed: () => onsaNeed(), onsaGive: () => onsaGive() as Promise<string | false>, moraDown: () => moraDown(), onsaMeal: () => { const m = state.onsaMeal; if (m && Date.now() - m.at > 10 * 60e3) { delete state.onsaMeal; return null; } return m ?? null; }, // 332차
+  hasOne: (k) => (state.bag?.[k] ?? 0) > 0, onsaNeed: () => onsaNeed(), onsaGive: () => onsaGive() as Promise<string | false>, moraDown: () => moraDown(), onsaMeal: () => { const m = state.onsaMeal; if (m && Date.now() - m.at > 10 * 60e3) { delete state.onsaMeal; return null; } return m ?? null; }, // 332차
   wellNpc(kind) { if (kind === 'chansaem') void chansaemTalk(); else void duskTalk(); },
   insitorEvent() { void insitorEvent(); },
   insitorUp() { void insitorLines(); },
@@ -7402,7 +7402,7 @@ function reflPotions(): [string, number, number][] {
   const out: [string, number, number][] = [];
   for (const [k, n] of Object.entries(state.bag ?? {})) {
     const it = itemByKey(k);
-    if (!it || !(n > 0) || !it.heal || (it.use && it.use !== 'letter') || !worldOk(it) || k.startsWith('moradim')) continue; // 332차: 모라의 딤섬은 무엇이 들었는지 모르니 저절로 먹지 않는다
+    if (!it || !(n > 0) || !it.heal || (it.use && it.use !== 'letter') || !worldOk(it)) continue; // 332차: 모라의 딤섬(use 'dimsum')도 저절로 먹지 않는다
     if (it.use === 'letter' && state.letterDay === dayKey()) continue;
     out.push([k, it.heal, it.one ? 1 : n]);
   }
@@ -17897,7 +17897,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
     if (gearTab) return c.it.clothes ? L.wearIt : L.equip;
     const it = c.it, slot = slotOf(c.k), on = !!slot && Object.values(state.equip ?? {}).includes(c.k);
     if (it.quest) return X308[lang()].qUse;
-    return it.use === 'birdfeed' ? L.eat : it.use === 'ethyla' ? L.ethSprinkle : it.use === 'marionette' ? L.pullString : it.use === 'throw' ? X218[lang()].throwLabel.replace('{item}', '').replace(' · {n}', '').replace('{n}', '').trim() : it.use === 'tame' ? L.tameUse : it.use ? L.readBook : it.heal ? (it.key === 'bandage' || it.key === 'hbandage' ? L.use : L.eat) : slot ? (on ? L.unequip : L.equip) : '';
+    return it.use === 'birdfeed' || it.use === 'dimsum' ? L.eat : it.use === 'ethyla' ? L.ethSprinkle : it.use === 'marionette' ? L.pullString : it.use === 'throw' ? X218[lang()].throwLabel.replace('{item}', '').replace(' · {n}', '').replace('{n}', '').trim() : it.use === 'tame' ? L.tameUse : it.use ? L.readBook : it.heal ? (it.key === 'bandage' || it.key === 'hbandage' ? L.use : L.eat) : slot ? (on ? L.unequip : L.equip) : '';
   };
   /** 두 번 눌렀을 때 */
   const act = (c: BagCell) => {
@@ -18105,7 +18105,7 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
       const ds = document.createElement('span');
       if (bagInsp === 'purse') { ds.className = 'insp'; ds.textContent = P.look[purseLook % P.look.length]; foot.appendChild(ds); return; }
       ds.textContent = P.desc; foot.appendChild(ds);
-      const am3 = document.createElement('div'); am3.className = 'purse-amt'; for (const ln of moneyLines(purseText(pk, purseHave(pk)))) { const s = document.createElement('span'); s.textContent = ln; am3.appendChild(s); } foot.appendChild(am3);
+      const am3 = document.createElement('div'); am3.className = 'purse-amt'; const all3 = purseText(pk, purseHave(pk)); for (const ln of all3.length > 20 ? moneyLines(all3) : [all3]) { /* 332차: 아래 칸은 넓다 — 아주 큰 돈만 여러 줄 */ const s = document.createElement('span'); s.textContent = ln; am3.appendChild(s); } foot.appendChild(am3);
       const h = document.createElement('small'); h.className = 'hint'; h.textContent = X.purseHint; foot.appendChild(h);
       return;
     }
@@ -21311,7 +21311,7 @@ function pickSell(o: { title: string; note?: string; fee?: boolean; vault?: bool
   type Src = 'bag' | 'real' | 'hell';
   const here: 'real' | 'hell' = inHell() ? 'hell' : 'real';
   // 228차: 천국 물건은 현실 · 지옥에서 팔리지 않는다. 값의 돈(과 팔리지 않았을 때 돌아갈 우리)은 내가 선 세계가 아니라 물건이 정한다 — 지옥 물건은 노전 · 현실 물건은 이 도시 돈
-  const okKey = (k: string) => !k.startsWith('ammo:') && k !== 'arrows20' && !!itemByKey(k) && !itemByKey(k)!.one && !itemByKey(k)!.heaven;
+  const okKey = (k: string) => !k.startsWith('ammo:') && k !== 'arrows20' && !!itemByKey(k) && !itemByKey(k)!.one && !itemByKey(k)!.heaven && itemByKey(k)!.use !== 'dimsum'; // 332차: 모라의 딤섬은 사람끼리 마주 보고만
   const cageOf = (k: string): 'real' | 'hell' => (itemByKey(k)?.hell ? 'hell' : 'real');
   /** 292차: 가방에서 내놓을 수 있는 수 — 입고 있는 것 · 잠근 것은 빼고 (예전엔 가방 수 그대로라 착용 장비 · 잠근 장비까지 판매가판에 올라갔다) */
   const bagFree = (k: string) => (isLocked(k) ? 0 : Math.max(0, (state.bag?.[k] ?? 0) - wornN(k) - lockedStack(k)));

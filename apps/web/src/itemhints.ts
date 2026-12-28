@@ -84,8 +84,9 @@ const FX: Record<'haste' | 'steal' | 'carry' | 'slow' | 'burn' | 'dr' | 'enhW' |
   smug: { ko: '다른 세계에서 몰래 건너온 물건이다. 현실이든 지옥이든 쓸 수 있지만, 천국에서는 안 될 것 같다.', th: 'ของที่ลักลอบข้ามมาจากอีกโลก ใช้ได้ทั้งโลกจริงและนรก แต่ในสวรรค์คงใช้ไม่ได้', en: 'Smuggled over from another world. It works on Earth or in Hell, but likely not in Heaven.' },
   costume: { ko: '입으면 차림 전체가 바뀐다. 몸을 지켜 주지는 않을 것 같다.', th: 'สวมแล้วการแต่งกายจะเปลี่ยนทั้งชุด แต่คงไม่ได้ช่วยป้องกันร่างกาย', en: 'Putting it on changes your whole look. It will not protect you.' },
 };
-const USE: Record<NonNullable<ItemDef['use']>, L3> = {
-  hpharm: { ko: '천국의 약이다. 아픈 데를 낫게 하는 게 아니라, 아팠던 기분을 잠깐 빌려준다.', th: 'ยาของสวรรค์ ไม่ได้รักษาอาการเจ็บ แต่ให้ยืมความรู้สึกตอนเคยเจ็บอยู่ครู่หนึ่ง', en: 'A heavenly medicine. It doesn’t cure what hurts — it lends you the feeling of having hurt, for a moment.' }, // 246차
+export const USE: Record<NonNullable<ItemDef['use']>, L3> = {
+  dimsum: { ko: '모라가 찐 것. 셋 중 무엇인지는 먹어 봐야 안다. 한 사람이 하나만 가질 수 있다.', th: 'โมรานึ่งเอง จะเป็นอันไหนในสามอย่างต้องกินดูถึงรู้ คนหนึ่งมีได้ชิ้นเดียว', en: 'Steamed by Mora. You only find out which of the three it is by eating it. One person can hold only one.' }, // 332차
+    hpharm: { ko: '천국의 약이다. 아픈 데를 낫게 하는 게 아니라, 아팠던 기분을 잠깐 빌려준다.', th: 'ยาของสวรรค์ ไม่ได้รักษาอาการเจ็บ แต่ให้ยืมความรู้สึกตอนเคยเจ็บอยู่ครู่หนึ่ง', en: 'A heavenly medicine. It doesn’t cure what hurts — it lends you the feeling of having hurt, for a moment.' }, // 246차
   scent: { ko: '몸에 바르거나 연기를 쐬는 향이다. 숨이 고르게 쉬어지고 피로가 조금 풀릴 것 같다.', th: 'เป็นน้ำหอมสำหรับทาตัวหรืออบควัน น่าจะช่วยให้หายใจสม่ำเสมอและหายเหนื่อยลงบ้าง', en: 'A scent to dab on or to smoke your clothes in. It might even your breathing and ease a little fatigue.' }, // 230차 두바이 향
   throw: { ko: '핀을 뽑고 세 걸음 앞으로 던지면 되는 물건이다. 가까이 붙은 무리에게 던져야 값을 한다.', th: 'ดึงสลักแล้วขว้างไปข้างหน้าสามก้าวก็พอ ต้องขว้างใส่ฝูงที่เกาะกันอยู่ถึงจะคุ้ม', en: 'Pull the pin and throw it three steps ahead. Worth it only when they bunch up.' }, // 218차
   cloud: { ko: '포실포실 구름 냄새가 난다. 2층의 그 덩치라면 한입에 곯아떨어질 것 같다 — 아주 잠깐.', th: 'มีกลิ่นเมฆฟู ๆ ตัวโตชั้นสองคงหลับปุ๋ยในคำเดียว — แค่ครู่เดียว', en: 'It smells fluffy, like a cloud. That lump on the second floor would drop off in one bite — for a moment.' },

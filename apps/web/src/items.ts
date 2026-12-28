@@ -62,7 +62,7 @@ export interface ItemDef {
   costume?: 'patient' | 'parrot' | 'raincoat';
   /** 98차 처음 옷 (새 생을 시작할 때 고르는 상의 · 하의) */
   starter?: boolean;
-  use?: 'cloud' | 'tear' | 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla' | 'birdfeed' | 'throw' | 'scent' | 'hpharm'; // 246차 hpharm: 천국 은하 약국의 장난 약 // 230차 scent: 두바이 향 (쓰면 피로가 조금 풀린다) // 127차 birdfeed: 앵무새 먹이 (174차: 사람이 먹으면 값만큼 체력이 차고 머리 위로 하트) // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
+  use?: 'cloud' | 'tear' | 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla' | 'birdfeed' | 'throw' | 'scent' | 'hpharm' | 'dimsum'; // 332차 dimsum: 모라의 딤섬 (무엇이 들었는지 몰라 자동 회복 · 권속이 쓰지 않는다) // 246차 hpharm: 천국 은하 약국의 장난 약 // 230차 scent: 두바이 향 (쓰면 피로가 조금 풀린다) // 127차 birdfeed: 앵무새 먹이 (174차: 사람이 먹으면 값만큼 체력이 차고 머리 위로 하트) // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
   /** 88차: 근접 무기에 불이 붙어 있다 — 맞은 상대가 3초 동안 탄다 (노을의 냄비) */
   burn?: boolean;
   /** 88차: 세는 단위 (g = 그램 — 미정제 에틸라 파우더) */
@@ -472,9 +472,9 @@ export const ITEMS: ItemDef[] = [
   { key: 'dewshirt', cat: 'armor', price: 900_000, def: 3, hell: true, floor: 15, store: 'drop', clothes: { part: 'top', col: '#9ab4b6' }, icon: 'tee', tint: '#9ab4b6', heatRes: 0.3, thirstSlow: 0.2, name: { ko: '응로복', th: 'เสื้อน้ำค้างเกาะ', en: 'Dewbound shirt' } }, // 216차 15층 드문 상의 (凝露服 · 이슬이 맺힌 듯 엷은 회청빛)
   { key: 'foulwater', cat: 'goods', price: 40, heal: 300, hell: true, floor: 15, store: 'drop', icon: 'water', tint: '#8a9a5a', foul: true, name: { ko: '오염된 물', th: 'น้ำปนเปื้อน', en: 'Fouled water' } }, // 216차 15층: 갈증은 풀리지만 1분 동안 중독
   // 332차 모라의 공짜 딤섬 세 가지 (가게 · 노점에는 없다 — 사람끼리만, 같은 것을 가진 사람과는 거래되지 않는다) · 온사의 보리죽
-  { key: 'moradim1', cat: 'goods', price: 10, heal: 1, hell: true, store: 'gift', icon: 'dimsum1', name: { ko: '모라의 새우 딤섬', th: 'ติ่มซำกุ้งของโมรา', en: 'Mora’s shrimp dim sum' } },
-  { key: 'moradim2', cat: 'goods', price: 10, heal: 1, hell: true, store: 'gift', icon: 'dimsum2', name: { ko: '모라의 돼지 딤섬', th: 'ติ่มซำหมูของโมรา', en: 'Mora’s pork dim sum' } },
-  { key: 'moradim3', cat: 'goods', price: 10, heal: 1, hell: true, store: 'gift', icon: 'dimsum3', name: { ko: '모라의 부추 딤섬', th: 'ติ่มซำกุยช่ายของโมรา', en: 'Mora’s chive dim sum' } },
+  { key: 'moradim1', cat: 'goods', price: 10, heal: 1, hell: true, use: 'dimsum', store: 'gift', icon: 'dimsum1', name: { ko: '모라의 새우 딤섬', th: 'ติ่มซำกุ้งของโมรา', en: 'Mora’s shrimp dim sum' } },
+  { key: 'moradim2', cat: 'goods', price: 10, heal: 1, hell: true, use: 'dimsum', store: 'gift', icon: 'dimsum2', name: { ko: '모라의 돼지 딤섬', th: 'ติ่มซำหมูของโมรา', en: 'Mora’s pork dim sum' } },
+  { key: 'moradim3', cat: 'goods', price: 10, heal: 1, hell: true, use: 'dimsum', store: 'gift', icon: 'dimsum3', name: { ko: '모라의 부추 딤섬', th: 'ติ่มซำกุยช่ายของโมรา', en: 'Mora’s chive dim sum' } },
   { key: 'onsaporridge', cat: 'goods', price: 60, heal: 1700, hell: true, store: 'gift', icon: 'porridge', name: { ko: '온사의 보리죽', th: 'โจ๊กข้าวบาร์เลย์ของออนซา', en: 'Onsa’s barley porridge' } },
   // 331차 16층 지워진 문패길: 저항 · 특수 효과가 붙은 것은 방어력이 그때까지의 가장 좋은 것보다 낮다 (방패 6 · 장갑 4 가 가장 높다)
   { key: 'coldbun', cat: 'goods', price: 180, heal: 2000, hell: true, floor: 16, store: 'drop', icon: 'cake', name: { ko: '식은 이사떡', th: 'ขนมขึ้นบ้านใหม่เย็นชืด', en: 'Cold moving-day rice cake' } },
@@ -1242,7 +1242,7 @@ const WEAPON_GROUP: Record<string, [number, string]> = {
 const ARMOR_GROUP: Record<string, [number, string]> = { head: [30, '투구 · 머리'], body: [31, '갑옷'], hands: [32, '장갑 · 손'], legs: [33, '다리'], shins: [34, '정강이'], feet: [35, '신발'], offhand: [36, '방패'] };
 export function itemGroup(it: ItemDef): [number, string] {
   if (it.note === 'arrows' || it.note === 'ammo' || it.note === 'rifleammo' || it.key === 'gkshells') return [20, '화살 · 탄약'];
-  if (it.use && it.use !== 'ethyla' && it.use !== 'birdfeed') return [50, '쓰는 물건'];
+  if (it.use && it.use !== 'ethyla' && it.use !== 'birdfeed' && it.use !== 'dimsum') return [50, '쓰는 물건'];
   if (it.heal) return [0, '소모품'];
   if (it.wear === 'ring') return [1, '반지'];
   if (it.wear === 'ear') return [2, '귀걸이'];

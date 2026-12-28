@@ -1,9 +1,9 @@
 {
  "game": "Heaven's Manual",
  "round": 332,
- "made": "2026-12-28T07:39:26.831Z",
+ "made": "2026-12-28T08:16:08.680Z",
  "counts": {
-  "added": 334,
+  "added": 347,
   "changed": 0,
   "removed": 0
  },
@@ -19,6 +19,155 @@
   "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
  ],
  "rows": [
+  {
+   "id": "itemhints.ts:USE.dimsum",
+   "kind": "added",
+   "ko": "모라가 찐 것. 셋 중 무엇인지는 먹어 봐야 안다. 한 사람이 하나만 가질 수 있다.",
+   "th": "โมรานึ่งเอง จะเป็นอันไหนในสามอย่างต้องกินดูถึงรู้ คนหนึ่งมีได้ชิ้นเดียว",
+   "en": "Steamed by Mora. You only find out which of the three it is by eating it. One person can hold only one.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "itemhints.ts:USE.hpharm",
+   "kind": "added",
+   "ko": "천국의 약이다. 아픈 데를 낫게 하는 게 아니라, 아팠던 기분을 잠깐 빌려준다.",
+   "th": "ยาของสวรรค์ ไม่ได้รักษาอาการเจ็บ แต่ให้ยืมความรู้สึกตอนเคยเจ็บอยู่ครู่หนึ่ง",
+   "en": "A heavenly medicine. It doesn’t cure what hurts — it lends you the feeling of having hurt, for a moment.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "itemhints.ts:USE.scent",
+   "kind": "added",
+   "ko": "몸에 바르거나 연기를 쐬는 향이다. 숨이 고르게 쉬어지고 피로가 조금 풀릴 것 같다.",
+   "th": "เป็นน้ำหอมสำหรับทาตัวหรืออบควัน น่าจะช่วยให้หายใจสม่ำเสมอและหายเหนื่อยลงบ้าง",
+   "en": "A scent to dab on or to smoke your clothes in. It might even your breathing and ease a little fatigue.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "itemhints.ts:USE.throw",
+   "kind": "added",
+   "ko": "핀을 뽑고 세 걸음 앞으로 던지면 되는 물건이다. 가까이 붙은 무리에게 던져야 값을 한다.",
+   "th": "ดึงสลักแล้วขว้างไปข้างหน้าสามก้าวก็พอ ต้องขว้างใส่ฝูงที่เกาะกันอยู่ถึงจะคุ้ม",
+   "en": "Pull the pin and throw it three steps ahead. Worth it only when they bunch up.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "itemhints.ts:USE.cloud",
+   "kind": "added",
+   "ko": "포실포실 구름 냄새가 난다. 2층의 그 덩치라면 한입에 곯아떨어질 것 같다 — 아주 잠깐.",
+   "th": "มีกลิ่นเมฆฟู ๆ ตัวโตชั้นสองคงหลับปุ๋ยในคำเดียว — แค่ครู่เดียว",
+   "en": "It smells fluffy, like a cloud. That lump on the second floor would drop off in one bite — for a moment.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "itemhints.ts:USE.tear",
+   "kind": "added",
+   "ko": "눅눅하고 짜다. 아무도 없는 곳에서 먹어야 할 것 같다. 하루에 한 번이면 족하다.",
+   "th": "ชื้นและเค็ม ดูเหมือนต้องกินในที่ที่ไม่มีใคร วันละครั้งก็พอแล้ว",
+   "en": "Soggy and salty. It feels like something to eat where no one can see. Once a day is enough.",
+   "issues": [
+    "하루 단위 확인(현실 하루 = 윤회력 12일)"
+   ],
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "itemhints.ts:USE.diary",
+   "kind": "added",
+   "ko": "펼쳐 읽으면 가장 가까운 우주새로 데려다줄 것 같다.",
+   "th": "เปิดอ่านแล้วน่าจะพาไปยังร้านนกจักรวาลที่ใกล้ที่สุด",
+   "en": "Read it and it might carry you to the nearest Cosmic Bird.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "itemhints.ts:USE.marionette",
+   "kind": "added",
+   "ko": "줄을 당기면 곁에서 함께 싸워 줄 것 같다. 실이 끊기기 전까지는.",
+   "th": "ดึงเชือกแล้วน่าจะมาสู้อยู่ข้าง ๆ จนกว่าด้ายจะขาด",
+   "en": "Pull the strings and it might fight at your side — until the thread snaps.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "itemhints.ts:USE.wear",
+   "kind": "added",
+   "ko": "몸에 걸치는 물건이다.",
+   "th": "เป็นของสำหรับสวมใส่",
+   "en": "Something to wear.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "itemhints.ts:USE.tame",
+   "kind": "added",
+   "ko": "주문을 읽으면 사나운 것 하나쯤은 길들일 수 있을 것 같다.",
+   "th": "อ่านคาถาแล้วน่าจะทำให้สัตว์ดุร้ายเชื่องได้สักตัว",
+   "en": "Read the spell and you might tame one wild thing.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "itemhints.ts:USE.letter",
+   "kind": "added",
+   "ko": "봉투가 이상하게 무겁다. 보내려면 내 쪽에서 무언가를 크게 내줘야 할 것 같다. 하루에 한 번이 고작이겠다.",
+   "th": "ซองหนักอย่างประหลาด ถ้าจะส่งคงต้องเสียอะไรไปมากโข วันละครั้งก็คงมากแล้ว",
+   "en": "The envelope is strangely heavy. Sending it would cost you dearly — once a day at most.",
+   "issues": [
+    "하루 단위 확인(현실 하루 = 윤회력 12일)"
+   ],
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "itemhints.ts:USE.birdfeed",
+   "kind": "added",
+   "ko": "우주새 앵무새가 좋아하는 먹이다. 사람이 먹으면 기분만 조금 좋아진다.",
+   "th": "อาหารที่นกแก้วของร้านนกจักรวาลชอบ คนกินแล้วก็แค่อารมณ์ดีขึ้นนิดหน่อย",
+   "en": "Food the Cosmic Bird parrot loves. A person who eats it only feels a little happier.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "itemhints.ts:USE.ethyla",
+   "kind": "added",
+   "ko": "장비를 더스팅하면 무언가 달라질 것 같다. 맨손으로 만지면 안 될 것 같은 빛이다.",
+   "th": "ดัสติ้งอุปกรณ์แล้วน่าจะมีอะไรเปลี่ยนไป แสงแบบนี้ไม่น่าเอามือเปล่าแตะ",
+   "en": "Dust gear with it and something might change. Not a glow you should touch bare-handed.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
   {
    "id": "items.ts:ITEMS[moradim1].name",
    "kind": "added",
