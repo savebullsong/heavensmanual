@@ -179,7 +179,7 @@ const COSTUME_BARE = new Set(['raincoat', 'patient', 'parrot']);
 export const ANIM_FPS: Record<Anim, number> = { idle: 1, walk: 9, hit: 16, fall: 11, punch: 22, swing: 19, shoot: 16, shoot2: 16, bow: 13, heavy: 15, sit: 1, lotus: 1, idle2: 1, walk2: 9, stab: 20, gest: 6, kick: 14, ledge: 1, doze: 1, sdoze: 1, sleep: 1, bench: 1, rest: 1 };
 export const IMPACT: Partial<Record<Anim, number>> = { punch: 2, swing: 3, shoot: 1, shoot2: 1, bow: 3, heavy: 3, stab: 2, kick: 2 };
 /** 39차: 찌르는 무기 (단검 · 식칼 · 레이피어) — 휘두르지 않고 찌른다 */
-export const STABBERS = new Set(['dagger', 'knife', 'rapier']);
+export const STABBERS = new Set(['dagger', 'knife', 'rapier', 'hoekal']);
 
 /** 칸 좌표로 움직이는 방향(di, dj) → 바라보는 쪽.
  *  +i = 화면 오른쪽 아래(se), +i+j = 아래(s), +j = 왼쪽 아래(sw), -i+j = 왼쪽(w) … (칸 각도 45°마다 한 방향)
@@ -378,6 +378,7 @@ function palette(look: Look): Uint8ClampedArray[] {
 // ───────────────────────── 어떤 층을 쓰나 ─────────────────────────
 export function layerKeys(look: Look, weapon: string | null, armorIn0: string[] = []): { base: string; hair: string | null; weapon: string | null; armor: { key: string; piece: string; tint?: string }[]; mode: Mode; two?: boolean; stab?: boolean; wtint?: string } {
   // 45차: 'wtint#쇠빛#나무빛' — 무기의 빛 (방어구 목록에 실려 온다)
+  if (weapon === 'hoekal') { weapon = 'knife'; if (!armorIn0.some((a) => a.startsWith('wtint#'))) armorIn0 = [...armorIn0, 'wtint#eef4f8#d8b888']; } // 328차 회칼: 식칼 자세 · 흰 날 · 나무 자루
   const wt = armorIn0.find((a) => a.startsWith('wtint#'));
   const armorIn = wt ? armorIn0.filter((a) => a !== wt) : armorIn0;
   const r0 = layerKeys0(look, weapon, armorIn);

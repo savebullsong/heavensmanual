@@ -3521,3 +3521,16 @@ body.dreaming .stance, body.dreaming .store-panel { display: none !important; }
 .phone-panel.low .sp-thead { padding-top: 2px; padding-bottom: 2px; margin-bottom: 6px; }
 .phone-panel.low .sp-thead b { font-size: 14px; }
 .stat-row.soul-in-life { grid-template-columns: auto 1fr; gap: 14px; } .stat-row.soul-in-life .xpbar { width: auto; }
+/* 328차 지갑 · 화면의 돈 끄기 · 무게를 깃털 탭 오른쪽으로 */
+.hud-money.off { display: none !important; }
+.bag-panel .menu-head .bg-wt { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 4px; margin: 0 4px 4px auto; padding: 3px 6px; background: none; border: 0; box-shadow: none; font-size: 11.5px; line-height: 1; color: #b8a888; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.bag-panel .menu-head .bg-wt.over { color: #ffb07a; } .bag-panel .menu-head .bg-wt.crawl { color: #ff7a6a; }
+.bag-panel .menu-head .menu-tabs { flex: 0 1 auto; }
+.bg-bar { justify-content: flex-end; }
+.bg-tile.purse { background: radial-gradient(circle at 50% 34%, #4a3a26, #17110b 74%); }
+.bg-tile.purse.p-hell { background: radial-gradient(circle at 50% 34%, #4a1c18, #160807 74%); }
+.bg-tile.purse.p-heaven { background: radial-gradient(circle at 50% 34%, #5a5a6e, #1c1c28 74%); }
+.bg-tile.purse .icon { opacity: 0.92; transform: translateY(-3px) scale(0.92); }
+.bg-tile .pamt { position: absolute; left: 1px; right: 1px; bottom: 1px; display: flex; flex-direction: column; align-items: center; font-style: normal; font-size: 9px; line-height: 1.02; font-weight: 800; letter-spacing: -0.2px; color: #ffe9b0; text-shadow: 0 1px 1px #000, 0 0 3px #000, 0 0 5px #000; font-variant-numeric: tabular-nums; pointer-events: none; }
+.bg-tile .pamt span { white-space: nowrap; }
+.bg-info .purse-amt { display: flex; flex-direction: column; font-size: 15px; line-height: 1.2; font-weight: 700; color: #f2d27a; font-variant-numeric: tabular-nums; }

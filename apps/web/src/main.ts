@@ -3,6 +3,7 @@
 import { TEX_GC } from './texweak320.ts'; // 320차: 다른 파일보다 먼저 (그림이 메모리에 남지 않게)
 import { X318 } from './i318.ts';
 import { X319A } from './i319a.ts';
+import { X328, moneyLines, type PurseK } from './i328.ts'; // 328차 지갑 · 조폭 · 접근 코드
 import { X326, X326S, type WornPart } from './i326.ts'; // 326차 닳은 자리마다의 혼잣말
 import { X319 } from './i319.ts';
 import { X321 } from './i321.ts'; // 321차 두미
@@ -820,6 +821,8 @@ const PAD_KEY = 'heavensmanual.movepad'; // 48차: 휴대폰 이동 패드 (기�
 const BUB_KEY = 'heavensmanual.bubbles'; // 50차: 머리 위 말풍선 보기 (기본 켬)
 // 88차 화면 꺼짐 막기 (Screen Wake Lock): 게임을 보고 있는 동안 휴대폰 화면이 저절로 꺼지지 않게 — 다른 앱에 갔다 오면 다시 건다 · 설정에서 끈다
 const WAKE_KEY = 'heavensmanual.wake';
+const MONEYHUD_KEY = 'heavensmanual.moneyhud'; // 328차: 화면에 가진 돈 보이기 (기본 켬 — 끄면 가방의 지갑에서만)
+const moneyHudOn = () => lsGet(MONEYHUD_KEY) !== '0';
 // 222차: 진동 (화면 설정에서 끈다 · 기본 켬) — 휴대폰을 울리는 곳은 모두 buzz() 를 거친다
 const VIB_KEY = 'heavensmanual.vibrate';
 let vibCache: boolean | null = null;
@@ -2232,6 +2235,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
   else if (how === 'up' && f === 13) { const hb = zone.buildings.find((b) => b.cat === 'hymnhall'), fr = hb ? buildingFront(zone, hb) : null; if (fr) w.placeNear(fr[0], fr[1], hp); else w.placeNear(zh.down.i, zh.down.j - 1, hp); } // 147차: 14층 사다리로 올라오면 대회당 문 앞 (계단은 대회당이 덮었다)
   else if (how === 'up' && f === 14) { const wb = zone.buildings.find((b) => b.hk === 'well14'), fr = wb ? buildingFront(zone, wb) : null; if (fr) w.placeNear(fr[0], fr[1], hp); else w.placeNear(zh.down.i, zh.down.j - 1, hp); } // 208차: 15층 우물에서 뛰어 14층 북쪽 우물로 나온다
   else if (how === 'up') w.placeNear(zh.down.i, zh.down.j - 1, hp); // 아래층에서 올라오면: 남쪽 끝 계단 머리
+  else if (how === 'down' && viaBunker && zh.staffOut) { w.placeNear(zh.staffOut.i, zh.staffOut.j, hp); setTimeout(() => { if (world === w) w.bunkerArrive(); }, 900); } // 328차
   else if (how === 'down') w.placeNear(zh.up.i, zh.up.j + (zh.exit === 'ford' ? 6 : f === 14 ? -2 : 2), hp); // 위층에서 내려오면: 이 층의 위층 길 들머리 · 148차 14층은 남북이 뒤집혀 사다리 북쪽
   else if (how === 'nave' && zh.nave) w.placeNear(zh.nave.enter.i, zh.nave.enter.j, hp); // 145차 대회당 안쪽: 남쪽 큰 문 안
   else if (how === 'naveUp' && zh.nave) w.placeNear(zh.nave.ladder.i, zh.nave.ladder.j + 1, hp); // 148차: 14층 사다리로 올라오면 제단 뒤 사다리 문 앞
@@ -2366,6 +2370,7 @@ function openAdminTp() {
       head(X285[lang()].tpBoss); // 285차 층주 자리 앞 (칩: 층 · 층주 이름)
       const gb = grid();
       for (let f = 1; f <= OPEN_FLOORS; f++) gb.appendChild(chip(`${f} · ${MONSTERS[floorDef(f).boss].name[lang()]}`, () => adminTpBoss(f), 'dark'));
+      for (const [at, lb] of [['up', X328[lang()].tpUp], ['down', X328[lang()].tpDown]] as const) { head(lb); const gs = grid(); gs.classList.add('floors'); for (let f = 1; f <= OPEN_FLOORS; f++) gs.appendChild(chip(X.tpFloor.replace('{n}', String(f)), () => adminTpBoss(f, at), 'dark')); } // 328차 층계 대기소
     } else {
       const spots = world && scene === 'world' ? world.adminSpots() : [];
       if (!spots.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = X.tpNone; list.appendChild(p); }
@@ -2403,8 +2408,13 @@ function openAdminTp() {
   panelAt(el);
 }
 /** 285차 관리자: 그 층 층주 자리 앞(남쪽 몇 칸)으로 — 지옥 밖이면 그 층으로 내려가서 */
-function adminTpBoss(f: number) {
-  const go = () => { const w = world, b = w?.zone.hell?.boss; if (!w || !b || w.zone.interior || w.zone.hell?.floor !== f) return; w.placeNear(b.i, b.j + 6, state.hp ?? maxHp()); };
+function adminTpBoss(f: number, at: 'boss' | 'up' | 'down' = 'boss') { // 328차: 층계 대기소 둘도 (위층 길 앞 · 아래층 길 앞)
+  const go = () => {
+    const w = world, h = w?.zone.hell, b = h?.boss; if (!w || !h || w.zone.interior || h.floor !== f) return;
+    if (at === 'up') w.placeNear(h.up.i, h.up.j + (h.exit === 'ford' ? 6 : f === 14 ? -2 : 3), state.hp ?? maxHp());
+    else if (at === 'down') { const s = h.staff ?? { i: h.down.i, j: h.down.j - 2 }; w.placeNear(s.i, s.j + 1, state.hp ?? maxHp()); }
+    else if (b) w.placeNear(b.i, b.j + 6, state.hp ?? maxHp());
+  };
   if (inHell() && world && !world.zone.interior && hellState().floor === f) { go(); return; }
   adminTeleport(f); // 층을 옮기면 그 층이 다 그려진 뒤에 자리를 옮긴다
   let n = 0; const iv = setInterval(() => { if (++n > 60) { clearInterval(iv); return; } if (scene === 'world' && world?.zone.hell?.floor === f && !world.zone.interior) { clearInterval(iv); setTimeout(go, 300); } }, 250);
@@ -3254,6 +3264,7 @@ const hooks: WorldHooks = {
     const d = new Date(at), tm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     toast(pick(X213[lang()].bossBackAt)(tm, Math.max(1, Math.ceil((at - now) / 60000))));
   },
+  cashBack(n, notes) { if (notes) hellState().notes += n; else state.wallet = (state.wallet ?? 0) + n; save(state); updateHud(); }, // 328차: 내가 버린 돈을 되줍는다 (벌이가 아니다)
   shareOn: () => net.shareOn(), // 79차 나눔 검증
   sharePut: (rows) => { void net.sharePut('pile', rows); },
   shareTake: (sid) => net.shareTake(sid),
@@ -3280,6 +3291,7 @@ const hooks: WorldHooks = {
   wanted(why) { wantedSet(why); }, // 220차 감찰국 수배
   lowerGate(until, join) { const left = Math.max(1, Math.round((until - Date.now()) / 1000)), tt = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; const W14 = inHell() && hellState().floor === 14; toast((W14 ? (join ? X222[lang()].wellOpenJoin : X222[lang()].wellOpen) : join ? X221[lang()].openJoin : X221[lang()].open).replace('{t}', tt), 'good', 5200); if (!join) sfx.gateOpen(); }, // 221차: 아래층 문이 열렸다
   staffPass() { return staffPassNow(); },
+  staffOpen() { return staffClearedHere(); }, // 328차
   wantedNow() { return !!state.hell?.wanted && inHell(); },
   noise(lv) { if (lv !== noiseNow) { noiseNow = lv; lawPaint(); } },
   partyMates() { if (realm() === 'real') return []; const p = partyNow(), me = net.myId(); // 251차: 현실에서는 결속이 쉬어 간다 (돌아가면 다시)
@@ -6813,12 +6825,14 @@ async function well14Go() {
   await well14Jump(k, true);
 }
 /** 직원 전용 통로로 아래층에 — 녹슨 사다리 (위층 문 앞 마당에서 깬다) · 222차: 14층은 우물로 뛰어내린다 */
+/** 328차: 직원 통로로 내려가는 중 (위층 문이 아니라 벙커 출구에 선다) */
+let viaBunker = false;
 function staffGoDown(to: number) {
   if (!inHell() || hellState().floor !== to - 1) return;
   if (to === 15) { void well14Go(); return; }
   sfx.doorSlide();
   toast(t().sgGoBtn);
-  setTimeout(() => { if (inHell() && hellState().floor === to - 1 && !busy) enterHell(to, 'down'); }, 500);
+  setTimeout(() => { if (inHell() && hellState().floor === to - 1 && !busy) { viaBunker = true; void enterHell(to, 'down').finally(() => { viaBunker = false; }); } }, 500); // 328차: 아래층의 숨은 벙커로 나온다
 }
 /** 결투가 끝났다: 이기면 경비병이 약속대로 문을 연다 (갈지 묻는다) · 지면 쫓겨난다 */
 async function staffDuelEnd(won: boolean, hard = false) {
@@ -7792,6 +7806,20 @@ function bodyUpShow(lv: number) {
 }
 /** 위조 (Forgery) — 영혼마다 씨앗 하나 (세 후보가 늘 같게) */
 function forgeState() { return (state.forge ??= { has: {}, spent: 0, seed: Math.floor(Math.random() * 2 ** 31) }); }
+/** 328차 윤회 시스템 접근 코드: 위조를 모두 지우고 처음부터 다시 고른다 (고를 수 있는 줄 수 · 나오는 후보는 그대로) */
+async function useAccessCode() {
+  const X = X328[lang()], fs = forgeState();
+  if (livingBody()) { toast(X.codeDead); return; } // 위조는 영혼의 서류 — 산 몸의 창에는 보이지 않는다
+  if (fs.spent <= 0) { toast(X.codeNone); return; }
+  if (!(await confirmBox(X.codeAsk.replace('{n}', String(fs.spent)), X.codeGo))) return;
+  const r = await fUse('code');
+  if (!r.ok) { toast(fErr(r, 'code')); return; }
+  state.forge = { has: {}, spent: 0, seed: fs.seed };
+  save(state); pushStats(); applyLoad(); renderHud();
+  sfx.sift(); setTimeout(() => sfx.sparkle(), 420);
+  bagShut(); toast(X.codeDone.replace('{n}', String(forgeLeft())), 'good');
+  openForge();
+}
 const forgeLeft = () => Math.max(0, forgeSlots(soulRank()) - (state.forge?.spent ?? 0));
 function openForge(fromSoul = false) {
   document.querySelector('.forge-panel')?.remove();
@@ -8548,7 +8576,13 @@ async function talkToTempo() {
     (tp.letters ??= []).push({ city: cities[ci], usd: TEMPO_USD }); tp.at = Date.now();
     save(state); renderHud();
     sfx.sparkle();
-    await dlg.say(pick(Y.tpThanks));
+    { // 328차: 보냈다는 것이 보이게 — 부치는 모습 · 어디로 얼마 · 영수증(알림에도 남는다)
+      const Z = X328[lang()], ct = L.cityShort[cities[ci]] ?? cities[ci], am = cashText(usdToBaht(TEMPO_USD), cities[ci]), fill = (s: string) => s.replace('{city}', ct).replace('{a}', am).replace('{p}', pp).replace('{d}', String(Math.max(1, Math.round(CYCLE12_MS / GDAY_MS))));
+      await dlg.say(pick(Z.tpDo)); sfx.chime();
+      await dlg.say(fill(pick(Z.tpSaid)));
+      toast(fill(Z.tpSlip), 'good', 7000);
+      await dlg.say(pick(Y.tpThanks));
+    }
   }
   await dlg.say(pick(L.tempoFarewell));
   endTalk();
@@ -13112,7 +13146,7 @@ function escHirePanel(mode: 'pg' | 'maf', city: string): Promise<void> {
     const kBtns = ks.map((kk) => {
       const b = document.createElement('button'); b.className = 'esc-kind';
       b.innerHTML = '<i></i><span></span><small></small>';
-      (b.querySelector('span') as HTMLElement).textContent = mode === 'pg' ? Y.tag[kk as GuardK] : Y.maf[kk as 'bat' | 'gun'];
+      (b.querySelector('span') as HTMLElement).textContent = mode === 'pg' ? Y.tag[kk as GuardK] : kk === 'gun' && hereCity() === 'seoul' ? X328[lang()].kr.crew : Y.maf[kk as 'bat' | 'gun']; // 328차: 한국의 조직원은 총이 아니라 회칼
       (b.querySelector('small') as HTMLElement).textContent = Y.perDay.replace('{p}', moneyText(escFee(city, kk)));
       b.onclick = () => { k = kk; draw(); };
       kinds.appendChild(b); return [kk, b] as const;
@@ -14774,9 +14808,9 @@ function openDiscard(name: string) {
 }
 /** 짧은 고르기 (단추 몇 개) — 고르지 않으면 -1 */
 /** 246차 천국 돈 버리기: 액수를 적는 창 (보이는 돈 단위로 적고 · 단추로 더하고 · 전부) → 바트 (취소 0) */
-function moneyPick(max: number): Promise<number> {
+function moneyPick(max: number, hell = false, goText = t().discardMoney): Promise<number> { // 328차: 노전도 · 단추 말을 따로
   return new Promise((resolve) => {
-    const L = t(), u = Math.max(1e-9, wonRate());
+    const L = t(), u = hell ? 1 : Math.max(1e-9, wonRate());
     const wrap = document.createElement('div'); wrap.className = 'qty-overlay';
     const el = document.createElement('div'); el.className = 'shop-menu qty-panel money-pick';
     el.innerHTML = '<div class="qty-body"><div class="bank-amt"><input class="b-amt" type="number" inputmode="numeric" min="1" step="1"></div><div class="qty-quick"></div><div class="qty-go"></div></div>';
@@ -14785,10 +14819,10 @@ function moneyPick(max: number): Promise<number> {
     const typed = () => { const v = Number(inp.value); return v > 0 ? Math.min(max, v / u) : 0; };
     const quick = el.querySelector('.qty-quick')!;
     const qs = (u >= 10 ? [10_000, 100_000, 1_000_000] : u < 0.5 ? [100, 1000, 10_000] : [1000, 10_000, 100_000]);
-    for (const dv of qs) { const b = document.createElement('button'); b.textContent = `+${priceText(dv / u, false)}`; b.onclick = () => { inp.value = String(Math.round(Math.min(max, typed() + dv / u) * u)); }; quick.appendChild(b); }
+    for (const dv of qs) { const b = document.createElement('button'); b.textContent = `+${priceText(dv / u, hell)}`; b.onclick = () => { inp.value = String(Math.round(Math.min(max, typed() + dv / u) * u)); }; quick.appendChild(b); }
     { const b = document.createElement('button'); b.textContent = L.discardAll; b.onclick = () => { inp.value = String(Math.floor(max * u)); }; quick.appendChild(b); }
     const go = el.querySelector('.qty-go')!;
-    { const b = document.createElement('button'); b.className = 'primary'; b.textContent = L.discardMoney; b.onclick = () => { const n = typed(); if (!(n > 0)) { inp.focus(); return; } done(n >= max - 1e-6 ? max : n); }; go.appendChild(b); }
+    { const b = document.createElement('button'); b.className = 'primary'; b.textContent = goText; b.onclick = () => { const n = typed(); if (!(n > 0)) { inp.focus(); return; } done(n >= max - 1e-6 ? max : n); }; go.appendChild(b); }
     { const b = document.createElement('button'); b.textContent = t().qtyBack; b.onclick = () => done(0); go.appendChild(b); }
     wrap.onpointerdown = (e) => { if (e.target === wrap) done(0); };
     wrap.appendChild(el); document.body.appendChild(wrap);
@@ -16415,6 +16449,7 @@ function featherShopList(list: HTMLElement, s: FState | null, err: string, pick:
   const pr = s?.price ?? F_PRICE;
   for (const g of FGOODS) {
     if (g === 'immig' && realm() !== 'real') continue; // 203차 이민 패스트 트랙은 현실 우주새 가게에서만
+    if (g === 'code' && !(s?.price.code ?? (fMock() ? F_PRICE.code : undefined))) continue; // 328차 윤회 시스템 접근 코드: 장부(r328_code)가 값을 알려 줘야 판다
     if (g === 'exo' && !(s?.price.exo ?? (fMock() ? F_PRICE.exo : undefined))) continue; // 279차 테카 외골격: 장부(r279_exo)가 값을 알려 줘야 판다
     if (g === 'feather') {
       const admin = !!s?.admin, soon = !admin && !s?.sale;
@@ -16454,7 +16489,7 @@ function askFeatherQty(g: FGood, unit: number, max: number, have: number, hell =
         <button class="primary q-go"></button></div>`;
     el.querySelector('.menu-head b')!.textContent = X.qtyTitle;
     const back = el.querySelector('.q-back') as HTMLButtonElement; back.textContent = X.qtyBack;
-    const st = fCache(), own = g === 'lift' ? st?.lift ?? 0 : g === 'miracle' ? st?.miracle ?? 0 : g === 'rebirth' ? st?.rebirth ?? 0 : g === 'immig' ? st?.immig ?? 0 : null;
+    const st = fCache(), own = g === 'lift' ? st?.lift ?? 0 : g === 'miracle' ? st?.miracle ?? 0 : g === 'rebirth' ? st?.rebirth ?? 0 : g === 'immig' ? st?.immig ?? 0 : g === 'code' ? st?.code ?? 0 : null;
     const row = fgRow(g, own === null ? '' : X.owned.replace('{n}', (g === 'miracle' ? X.have : X.sheets).replace('{n}', String(own))), () => undefined); row.disabled = true; // 값은 아래 결제 단추에 한 번만 — 여기엔 지금 가진 수
     el.querySelector('.qty-item')!.appendChild(row);
     const out = el.querySelector('.q-n') as HTMLOutputElement, go = el.querySelector('.q-go') as HTMLButtonElement;
@@ -16541,7 +16576,7 @@ function parrotSay(k: ParrotKey, vars: Record<string, string | number> = {}): st
 /** 289차: 이 깃털 상품을 이미 가졌나 — 가졌으면 '가진 것' 한 줄 (없으면 빈 글) */
 function fgDupHave(g: FGood, s: FState): string {
   const Y = X289[lang()];
-  if (g === 'lift' || g === 'rebirth' || g === 'immig') return s[g] > 0 ? Y.haveSheets.replace('{n}', String(s[g])) : '';
+  if (g === 'lift' || g === 'rebirth' || g === 'immig' || g === 'code') return s[g] > 0 ? Y.haveSheets.replace('{n}', String(s[g])) : '';
   if (g === 'miracle') return s.miracle > 0 ? Y.haveN.replace('{n}', String(s.miracle)) : '';
   if (g === 'exo') { const parts: string[] = []; if (exoOn()) parts.push(Y.haveWorn.replace('{d}', String(daysLeft(exoUntil())))); if ((s.exoN ?? 0) > 0) parts.push(Y.havePass.replace('{n}', String(s.exoN))); return parts.join(' · '); }
   if (isMerc(g)) { const n = contractsOf(g).length; return n ? Y.haveMerc.replace('{n}', String(n)) : ''; }
@@ -17170,7 +17205,7 @@ function featherBagPanel(el: HTMLElement) {
       }
     }
   }
-  const passes: [FGood, number, () => void][] = [['lift', s.lift, () => useLift()], ['rebirth', s.rebirth, () => void useRebirth()], ['miracle', s.miracle, () => useMiracle()], ['immig', s.immig, () => openImmigFast('item')]]; // 203차 이민 패스트 트랙
+  const passes: [FGood, number, () => void][] = [['lift', s.lift, () => useLift()], ['rebirth', s.rebirth, () => void useRebirth()], ['miracle', s.miracle, () => useMiracle()], ['immig', s.immig, () => openImmigFast('item')], ['code', s.code, () => void useAccessCode()]]; // 203차 이민 패스트 트랙 · 328차 윤회 시스템 접근 코드
   if (passes.some(([, n]) => n > 0)) {
     if (!passHead) { const h = document.createElement('h4'); h.className = 'fg-sec'; h.textContent = X.secPass; body.appendChild(h); }
     for (const [g, n, fn] of passes) {
@@ -17238,7 +17273,7 @@ async function discardFg(what: string) {
   if (!s || busy || dlg.isOpen) return;
   const cid = isCid(what) ? what : null, m = cid ? s.mercs[cid] : null;
   if (cid && state.mercOut === cid) return; // 곁의 권속은 먼저 돌려보낸다 (단추도 없다)
-  const have = what === 'lift' || what === 'miracle' || what === 'rebirth' || what === 'immig' ? s[what] : what === 'exo' ? s.exoN ?? 0 : m ? 1 : 0; // 289차 외골격 30일권
+  const have = what === 'lift' || what === 'miracle' || what === 'rebirth' || what === 'immig' || what === 'code' ? s[what] : what === 'exo' ? s.exoN ?? 0 : m ? 1 : 0; // 289차 외골격 30일권
   if (have <= 0) return;
   const label = m ? `${X.merc[m.kind].kind} · ${m.name}` : what === 'lift' ? X.liftOne : what === 'exo' ? X289[lang()].passName : X.name[what as FGood];
   closeMenus(); bagShut();
@@ -17723,6 +17758,56 @@ function campToggle(bk: string, el: HTMLElement) {
   if (r === 'ok') { el.remove(); toast(withItem(realm() === 'real' ? L.campOnReal : L.campOn, bi.name[lang()]), 'good'); }
   else toast(r === 'fight' ? L.campFight : L.campHere);
 }
+// ───────── 328차 지갑: 가방 칸의 첫 자리. 물건이 아니라 가진 돈을 보여 주는 칸이다 (무게 없음 · 팔기 · 맡기기 · 거래 목록에는 나오지 않는다) ─────────
+const purseKind = (): PurseK | null => { const r = realm(); return r === 'hell' ? (hellState().notes > 0 ? 'hell' : null) : r === 'heaven' ? 'heaven' : r === 'real' ? 'real' : null; };
+const purseHave = (k: PurseK) => Math.max(0, Math.floor((k === 'hell' ? hellState().notes : state.wallet ?? 0) * (k === 'hell' ? 1 : 1e4)) / (k === 'hell' ? 1 : 1e4));
+const purseText = (k: PurseK, n: number) => priceText(n, k === 'hell');
+const PURSE_ICON = new Map<PurseK, HTMLCanvasElement>();
+/** 지갑 그림: 현실 = 밤색 반지갑 · 지옥 = 끈으로 조인 검붉은 주머니 · 천국 = 금실로 꿰맨 흰 천 지갑 */
+function purseIcon(k: PurseK): HTMLCanvasElement {
+  let c = PURSE_ICON.get(k);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d')!;
+    const grad = (a: string, b: string, x0 = 20, y0 = 20, x1 = 76, y1 = 80) => { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    if (k === 'hell') {
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(48, 84, 27, 6, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = grad('#8a2a22', '#3a0e0c'); g.strokeStyle = '#1c0605'; g.lineWidth = 2.6;
+      g.beginPath(); g.moveTo(36, 34); g.bezierCurveTo(14, 46, 12, 82, 34, 84); g.lineTo(62, 84); g.bezierCurveTo(84, 82, 82, 46, 60, 34); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = grad('#a23a2c', '#5a1612', 30, 14, 66, 34); g.beginPath(); g.moveTo(30, 16); g.quadraticCurveTo(38, 22, 48, 16); g.quadraticCurveTo(58, 22, 66, 16); g.lineTo(60, 34); g.lineTo(36, 34); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#d9b45a'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(35, 34); g.lineTo(61, 34); g.moveTo(60, 35); g.quadraticCurveTo(72, 44, 66, 54); g.moveTo(58, 36); g.quadraticCurveTo(62, 48, 56, 56); g.stroke();
+      g.strokeStyle = 'rgba(255,170,140,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(26, 52); g.quadraticCurveTo(22, 66, 30, 77); g.stroke();
+      g.fillStyle = '#e0b040'; g.strokeStyle = '#5a3a0c'; g.lineWidth = 1.6; g.beginPath(); g.arc(45, 65, 10, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = '#5a3a0c'; g.fillRect(42, 62, 6, 6);
+    } else {
+      const hv = k === 'heaven', A = hv ? '#ffffff' : '#8a5a34', B = hv ? '#d6dbe8' : '#4a2c18', E = hv ? '#9aa4bc' : '#26140a', S = hv ? '#d9b45a' : '#c99a62';
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(48, 80, 34, 6, 0, 0, Math.PI * 2); g.fill();
+      for (const [q, y, col] of (hv ? [[0, 20, '#fff6d8'], [1, 25, '#f2e2a8']] : [[0, 19, '#b9d2a0'], [1, 24, '#e4c890']]) as [number, number, string][]) { g.fillStyle = col; g.strokeStyle = 'rgba(40,40,30,.45)'; g.lineWidth = 1.4; g.beginPath(); g.roundRect(22 + q * 5, y, 48, 30, 2); g.fill(); g.stroke(); }
+      g.fillStyle = grad(A, B); g.strokeStyle = E; g.lineWidth = 2.6; g.beginPath(); g.roundRect(13, 32, 70, 46, 7); g.fill(); g.stroke();
+      g.strokeStyle = hv ? 'rgba(217,180,90,.9)' : 'rgba(224,178,120,.75)'; g.lineWidth = 1.6; g.setLineDash([4, 3.4]); g.beginPath(); g.roundRect(18, 37, 60, 36, 4); g.stroke(); g.setLineDash([]);
+      g.fillStyle = grad(hv ? '#f7f9ff' : '#9a683e', hv ? '#c8d0e2' : '#57351e', 60, 46, 86, 64); g.strokeStyle = E; g.lineWidth = 2.2; g.beginPath(); g.moveTo(84, 45); g.lineTo(66, 45); g.quadraticCurveTo(57, 45, 57, 55); g.quadraticCurveTo(57, 65, 66, 65); g.lineTo(84, 65); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = S; g.strokeStyle = E; g.lineWidth = 1.4; g.beginPath(); g.arc(67, 55, 4.6, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.strokeStyle = hv ? 'rgba(255,255,255,.95)' : 'rgba(255,220,170,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(20, 35.5); g.lineTo(66, 35.5); g.stroke();
+    }
+    PURSE_ICON.set(k, c);
+  }
+  const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d')!.drawImage(c, 0, 0); return o;
+}
+/** 지갑을 살펴본 말 (고를 때마다 하나 — 다시 그려도 바뀌지 않게) */
+let purseLook = 0;
+/** 328차 천국에서는 쓰레기장에서만 버린다: 막았으면 true (곁의 황색날개 · 노을이 말리거나 · 혼자면 스스로) */
+function heavenNoDrop(): boolean { if (realm() !== 'heaven') return false; if (scene === 'world' && world?.dumpHere()) return false; if (scene === 'world' && world) world.dumpScold(); else toast(pick(X328[lang()].hvSelf)); return true; }
+async function purseDrop(k: PurseK, redraw: () => void) {
+  const X = X328[lang()], have = purseHave(k);
+  if (have <= 0) { toast(X.purseEmpty); return; }
+  if (heavenNoDrop()) return;
+  if (!world || scene !== 'world' || world.isDead) { toast(t().dropPickFirst); return; }
+  const n0 = await moneyPick(have, k === 'hell', X.purseGo);
+  if (!(n0 > 0) || purseKind() !== k || !world || scene !== 'world' || world.isDead || heavenNoDrop()) return;
+  const n = Math.min(n0, purseHave(k)); if (!(n > 0)) return;
+  if (k === 'hell') hellState().notes = Math.max(0, hellState().notes - n); else state.wallet = Math.max(0, (state.wallet ?? 0) - n);
+  world.dropMoney(n, k === 'hell');
+  save(state); updateHud(); toast(X.purseDone.replace('{p}', purseText(k, n))); redraw();
+}
 function bagGrid(el: HTMLElement, info: HTMLElement) {
   const L = t(), bag = state.bag ?? {}, equip = state.equip ?? {}, gearTab = bagTab === 'gear';
   const worn = (k: string) => Object.values(state.equip ?? {}).filter((x) => x === k).length;
@@ -17745,7 +17830,6 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
   const byOrder = <T,>(xs: T[], id: (x: T) => string, ord: string[] | undefined) => { const o = ord ?? []; const at = (x: T, k: number) => { const i = o.indexOf(id(x)); return i < 0 ? 1e6 + k : i; }; return xs.map((x, k) => [x, at(x, k)] as const).sort((a, b) => a[1] - b[1]).map((p) => p[0]); };
   // ── 위 줄: 무게 · 🗑 ──
   const bar = document.createElement('div'); bar.className = 'bg-bar';
-  { const e = loadEffect(); const wt = document.createElement('span'); wt.className = 'bg-wt' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); wt.textContent = L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())) + (e.crawl ? ` · ${L.loadCrawlShort}` : e.r > 1 ? ` · ${L.loadHeavyShort}` : ''); wt.title = capNoteText(); wt.onclick = () => toast(capNoteText()); bar.appendChild(wt); } // 279차: 누르면 한도가 어디서 늘었나 (가방 하나 · 수레 · 외골격)
   let keys = Object.keys(bag).filter((k) => bag[k] > 0 && itemByKey(k) && isGearItem(itemByKey(k)) === gearTab && (!gearTab || bag[k] - worn(k) > 0));
   if (!gearTab) keys = byOrder(keys, (k) => k, state.useOrder);
   const trash = document.createElement('button'); trash.className = 'bg-trash' + (bagAsk ? ' on' : ''); trash.title = L.dropItem; trash.textContent = '🗑';
@@ -17933,10 +18017,23 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
     list = out;
   }
   const g2 = document.createElement('div'); g2.className = 'bg-grid';
+  const pk = gearTab || bagFeed ? null : purseKind(); // 328차 지갑: 가방 칸의 첫 자리
+  if (pk) {
+    const b = document.createElement('button'); b.className = 'bg-tile purse p-' + pk + (bagSel === 'purse' ? ' sel' : ''); b.dataset.id = 'purse'; b.title = `${X328[lang()].purse[pk].name} · ${purseText(pk, purseHave(pk))}`;
+    const ic = purseIcon(pk); ic.className = 'icon'; b.appendChild(ic);
+    const am2 = document.createElement('i'); am2.className = 'pamt'; for (const ln of moneyLines(purseText(pk, purseHave(pk)))) { const s = document.createElement('span'); s.textContent = ln; am2.appendChild(s); } b.appendChild(am2);
+    b.onclick = () => {
+      bagAsk = false; bagSplit = false; trash.classList.remove('on'); split.classList.remove('on');
+      if (lensOn()) { bagLens = false; if (world?.inspecting) inspectToggle(false); lens.classList.remove('on'); el.classList.remove('lens-on'); purseLook = Math.floor(Math.random() * 99); bagInsp = 'purse'; bagSel = null; mark(); paint(); return; }
+      bagInsp = null; bagSel = bagSel === 'purse' ? null : 'purse'; mark(); paint();
+    };
+    b.oncontextmenu = (e) => e.preventDefault();
+    g2.appendChild(b);
+  }
   for (const c of list) g2.appendChild(tile(c));
-  blanks(g2, list.length, 6, gearTab ? 12 : 18);
+  blanks(g2, list.length + (pk ? 1 : 0), 6, gearTab ? 12 : 18);
   body.appendChild(g2);
-  if (!list.length) { const p = document.createElement('p'); p.className = 'bag-empty bg-empty'; p.textContent = gearTab ? L.bagEmptyGear : L.bagEmpty; body.appendChild(p); }
+  if (!list.length && !pk) { const p = document.createElement('p'); p.className = 'bag-empty bg-empty'; p.textContent = gearTab ? L.bagEmptyGear : L.bagEmpty; body.appendChild(p); }
   // ── 창 아래: 고른 물건의 정보 / 버리기 ──
   const dropN = (c: BagCell, n: number) => {
     if (c.it.keep) return; // 107차
@@ -17960,6 +18057,15 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
   };
   const paint = () => {
     foot.innerHTML = '';
+    if (pk && (bagSel === 'purse' || bagInsp === 'purse')) { // 328차 지갑
+      const X = X328[lang()], P = X.purse[pk], nm = document.createElement('b'); nm.textContent = P.name; foot.appendChild(nm);
+      const ds = document.createElement('span');
+      if (bagInsp === 'purse') { ds.className = 'insp'; ds.textContent = P.look[purseLook % P.look.length]; foot.appendChild(ds); return; }
+      ds.textContent = P.desc; foot.appendChild(ds);
+      const am3 = document.createElement('div'); am3.className = 'purse-amt'; for (const ln of moneyLines(purseText(pk, purseHave(pk)))) { const s = document.createElement('span'); s.textContent = ln; am3.appendChild(s); } foot.appendChild(am3);
+      const h = document.createElement('small'); h.className = 'hint'; h.textContent = X.purseHint; foot.appendChild(h);
+      return;
+    }
     if (bagInsp) { // 99차: 살펴본 물건 — 이름과 힌트 한두 마디
       const ci = cells.get(bagInsp);
       if (ci) { const nm = document.createElement('b'); nm.textContent = ci.ammo || ci.slot === 'ammo' ? (ci.n > 0 ? `${ammoPlain(ci.it)} ×${ci.n}` : ammoPlain(ci.it)) : ci.it.name[lang()]; foot.appendChild(nm); const hs = document.createElement('span'); hs.className = 'insp'; hs.textContent = itemHint(ci.it, lang()); foot.appendChild(hs); return; }
@@ -18001,10 +18107,6 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
     const row = document.createElement('div'); row.className = 'acts';
     const al = actLabel(c);
     if (al) { const h = document.createElement('small'); h.className = 'hint'; h.textContent = L.bagDbl.replace('{act}', al); row.appendChild(h); }
-    if (gearTab && c.slot === 'back' && worldOk(c.it) && !broken(c.k)) { // 76차: 걸친 망토 · 담요를 고르면 바로 깔고 쉬기
-      const cb = document.createElement('button'); cb.className = 'bg-camp'; cb.textContent = campLabel(c.it.name[lang()]);
-      cb.onclick = () => campToggle(c.k, el); row.appendChild(cb);
-    }
     if (!gearTab && c.it.heal) { // 빠른 칸 (화면 오른쪽 아래, 누르면 바로 먹기)
       const quick = state.quick === c.k;
       const q = document.createElement('button'); q.className = 'bg-qk' + (quick ? ' on' : ''); q.textContent = (quick ? '★ ' : '☆ ') + (quick ? L.quickOff : L.quickOn);
@@ -18034,8 +18136,10 @@ function bagGrid(el: HTMLElement, info: HTMLElement) {
   };
   trash.onclick = () => {
     bagSplit = false; split.classList.remove('on');
+    if (bagSel === 'purse' && pk) { void purseDrop(pk, redraw); return; } // 328차
     const c = bagSel ? cells.get(bagSel) : null;
     if (!c) { toast(L.dropPickFirst); return; }
+    if (heavenNoDrop()) return; // 328차: 천국에서는 쓰레기장에서만
     if (c.it.keep) { toast(withItem(L.keepNoDrop, c.it.name[lang()])); return; } // 107차 우주새 깃털: 버릴 수 없다
     if (cellLocked(c) && (c.slot || sellFree(c.k) <= 0)) { toast(X234[lang()].lockDrop); return; } // 234차 잠근 물건 · 247차 그 칸만
     bagAsk = !bagAsk; trash.classList.toggle('on', bagAsk); paint();
@@ -18089,23 +18193,19 @@ function renderBag() {
   close.className = 'menu-close';
   close.textContent = '✕';
   close.onclick = () => shut(() => el.remove());
-  head.append(tabs, close);
+  { // 328차: 짐 무게는 깃털 탭 오른쪽에 (어느 칸에서나) — 누르면 한도가 어디서 늘었나 · 짓눌렸으면 그 말도
+    const e = loadEffect(), wt = document.createElement('button'), st = e.crawl ? L.loadCrawlShort : e.r > 1 ? L.loadHeavyShort : '';
+    wt.type = 'button'; wt.className = 'bg-wt' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); wt.setAttribute('aria-label', L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())));
+    wt.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="3.4" r="1.9" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 5.4h8l2.2 8.6H1.8Z" fill="currentColor"/></svg><span></span>';
+    wt.querySelector('span')!.textContent = `${Math.round(loadNow() * 10) / 10}/${loadCap()}`;
+    wt.title = capNoteText(); wt.onclick = () => toast((st ? `${st} · ` : '') + capNoteText());
+    head.append(tabs, wt, close);
+  }
   if (bagTab === 'feather') { el.append(head); featherBagPanel(el); document.body.appendChild(el); bagPlace(el, prevW); return; } // 173차 깃털 상품 (서버 장부) · 183차: 다른 칸과 같은 꼴
-  // 47차: 짐 무게 (들 수 있는 만큼 · 넘으면 붉게)
-  if (bagSortMode()) { const e = loadEffect(); const wl = document.createElement('p'); wl.className = 'bag-weight' + (e.crawl ? ' crawl' : e.r > 1 ? ' over' : ''); wl.textContent = L.bagWeight.replace('{n}', String(loadNow())).replace('{m}', String(loadCap())) + (e.crawl ? ` · ${L.loadCrawlShort}` : e.r > 1 ? ` · ${L.loadHeavyShort}` : ''); head.after(wl); setTimeout(() => el.querySelector('.menu-head')?.after(wl), 0); }
   const info = document.createElement('div');
   info.className = 'bag-info';
   info.hidden = true; // 23차: 화살·탄약은 장비 몸 그림의 칸과 공격 버튼 위에만 (같은 것을 두 번 보이지 않게)
-  // 52차: 등 칸(망토 · 외투 · 판초 · 담요)을 걸쳤으면 들판에 깔고 쉬기
-  { const bk = state.equip?.back, bi = bk ? itemByKey(bk) : null;
-    if (bi && bagTab === 'use' && worldOk(bi) && !broken(bk!)) {
-      const cb = document.createElement('button');
-      cb.className = 'bag-kerberos bag-camp';
-      cb.textContent = campLabel(bi.name[lang()]);
-      cb.onclick = () => campToggle(bk!, el);
-      info.hidden = false;
-      info.appendChild(cb);
-    } }
+  // 328차: 망토 덮고 쉬기는 장비 활용에만 (가방에 있던 단추 둘을 뺐다)
   // 19차 켈베로스 호출 (지옥 로비에서 사 온 것): 현실에서만 부를 수 있다
   if ((state.kerberos ?? 0) > 0 && bagTab === 'use') {
     const kb = document.createElement('button');
@@ -18227,7 +18327,7 @@ function renderBag() {
     del.className = 'b-drop';
     del.title = L.dropItem;
     del.textContent = '🗑';
-    del.onclick = () => { if (it.keep) { toast(withItem(L.keepNoDrop, it.name[lang()])); return; } bagDrop = bagDrop === k ? null : k; renderBag(); }; // 107차
+    del.onclick = () => { if (it.keep) { toast(withItem(L.keepNoDrop, it.name[lang()])); return; } if (bagDrop !== k && heavenNoDrop()) return; bagDrop = bagDrop === k ? null : k; renderBag(); }; // 107차 · 328차
     side.appendChild(del);
     wrap.appendChild(side);
     list.appendChild(wrap);
@@ -24518,7 +24618,7 @@ function renderSettings() {
   el.innerHTML = `<div class="menu-head"><b></b><button class="menu-close" aria-label="${L.close}">✕</button></div>
     <section class="set-sec set-acc"><h4 class="h-acc"></h4><div class="acc"></div></section>
     <section class="set-sec set-lang"><h4 class="h-lang"></h4><div class="seg s-lang wide"></div></section>
-    <section class="set-sec"><h4 class="h-screen"></h4><div class="set-row"><span class="lbl l-zoom"></span><div class="seg s-zoom"></div></div><div class="set-row"><span class="lbl l-ping"></span><div class="seg s-ping"></div></div><div class="set-row"><span class="lbl l-wake"></span><div class="seg s-wake"></div></div><div class="set-row"><span class="lbl l-vib"></span><div class="seg s-vib"></div></div><div class="set-row"><span class="lbl l-pad"></span><div class="seg s-pad"></div></div><div class="set-row"><span class="lbl l-bub"></span><div class="seg s-bub"></div></div><div class="set-row"><span class="lbl l-low"></span><div class="seg s-low"></div></div><div class="set-row"><span class="lbl l-myid"></span><div class="seg s-myid"></div></div><div class="set-row"><span class="lbl l-glow"></span><div class="seg s-glow"></div></div><p class="note n-glow"></p></section>
+    <section class="set-sec"><h4 class="h-screen"></h4><div class="set-row"><span class="lbl l-zoom"></span><div class="seg s-zoom"></div></div><div class="set-row"><span class="lbl l-money"></span><div class="seg s-money"></div></div><div class="set-row"><span class="lbl l-ping"></span><div class="seg s-ping"></div></div><div class="set-row"><span class="lbl l-wake"></span><div class="seg s-wake"></div></div><div class="set-row"><span class="lbl l-vib"></span><div class="seg s-vib"></div></div><div class="set-row"><span class="lbl l-pad"></span><div class="seg s-pad"></div></div><div class="set-row"><span class="lbl l-bub"></span><div class="seg s-bub"></div></div><div class="set-row"><span class="lbl l-low"></span><div class="seg s-low"></div></div><div class="set-row"><span class="lbl l-myid"></span><div class="seg s-myid"></div></div><div class="set-row"><span class="lbl l-glow"></span><div class="seg s-glow"></div></div><p class="note n-glow"></p></section>
     <section class="set-sec"><h4 class="h-fight"></h4><div class="set-row"><span class="lbl l-counter"></span><div class="seg s-counter"></div></div><p class="note n-counter"></p>
       <div class="set-row"><span class="lbl l-heal"></span><div class="seg s-heal"></div></div><div class="set-row"><span class="lbl l-healpct"></span><div class="seg s-healpct"></div></div><p class="note n-heal"></p>
       <div class="set-row"><span class="lbl l-clog"></span><div class="seg s-clog"><button class="on"></button></div></div><p class="note n-clog"></p></section>
@@ -24592,6 +24692,8 @@ function renderSettings() {
   // 38차: 화면 — 상점 알림 화살표 · 건물 1층으로 줄이기 (오른쪽 아래 단추에서 옮겨 왔다)
   el.querySelector('.h-screen')!.textContent = L.setScreen;
   el.querySelector('.l-ping')!.textContent = L.setShopPing;
+  el.querySelector('.l-money')!.textContent = X328[lang()].setMoney; // 328차
+  seg(el.querySelector('.s-money')!, ['on', 'off'], L.onOff, () => (moneyHudOn() ? 'on' : 'off'), (v) => { lsSet(MONEYHUD_KEY, v === 'on' ? '1' : '0'); updateHud(); requestAnimationFrame(placeChatKey); });
   el.querySelector('.l-wake')!.textContent = L.setWake; // 88차 화면 켜 두기
   el.querySelector('.l-vib')!.textContent = X222G[lang()].setVib; // 222차 진동
   el.querySelector('.l-pad')!.textContent = L.setMovePad;
@@ -25202,7 +25304,7 @@ function updateHud() {
   { // 61차 후속: 노전은 바탕 없이 동전과 숫자만 · 61차 후속(3): 그 노전을 소지품 단추 바로 왼쪽으로
     const money = hud.querySelector('.hud-money') as HTMLElement | null, menu = hud.querySelector('.hud-menu'), bagBtn = hud.querySelector('.to-bag');
     const bare = inHell() && !border;
-    money?.classList.toggle('bare', bare);
+    money?.classList.toggle('bare', bare); money?.classList.toggle('off', !moneyHudOn()); // 328차
     if (money && menu && bagBtn) {
       if (bare && money.parentElement !== menu) (hud.querySelector('.to-tp') ?? hud.querySelector('.to-fn') ?? hud.querySelector('.to-phone') ?? bagBtn).before(money); // 319차: 노전 · 장비활용 · 휴대전화 · 소지품 · 설정
       else if (!bare && money.parentElement === menu) menu.before(money);
@@ -25220,12 +25322,12 @@ function updateHud() {
 /** 177차: 우주새 깃털(가방에 남은 낱개까지)은 거래할 수 없다 */
 const tradable = (k: string) => k !== 'ujufeather' && !isLocked(k); // 234차: 잠근 물건은 거래 목록에도 없다
 /** 177차 거래 창의 깃털 상품 (서버 장부 · 로그인한 사람만) — 우주새 깃털 자체는 넣지 않는다 */
-const FG_TRADE = ['lift', 'miracle', 'rebirth', 'immig', 'exo'] as const; // 204차 이민 패스트 트랙도 · 289차 테카 외골격 30일권 (장부의 exoN)
+const FG_TRADE = ['lift', 'miracle', 'rebirth', 'immig', 'exo', 'code'] as const; // 204차 이민 패스트 트랙도 · 289차 테카 외골격 30일권 (장부의 exoN)
 /** 289차: 거래 · 가방의 낱장 수 — 외골격은 끝나는 때(exo)가 아니라 30일권 수(exoN) */
 const fgCount = (s: FState, g: (typeof FG_TRADE)[number]): number => (g === 'exo' ? s.exoN ?? 0 : s[g]);
 /** 179차: 권속 계약도 거래 창에 · 181차: 계약 번호마다 ('fg:gate~a1b2c3' · 한 칸에 하나 — 남은 기간 · 체력 몫 · 숨은 성능을 그대로 넘긴다) */
 const fgMerc = (g: string): boolean => isCid(g);
-function fgHave(key: string): number { const s = fCache(), g = key.slice(3); if (!s) return 0; if (fgMerc(g)) return mercLive(g) && state.mercOut !== g ? 1 : 0; return g === 'lift' || g === 'miracle' || g === 'rebirth' || g === 'immig' || g === 'exo' ? fgCount(s, g) : 0; }
+function fgHave(key: string): number { const s = fCache(), g = key.slice(3); if (!s) return 0; if (fgMerc(g)) return mercLive(g) && state.mercOut !== g ? 1 : 0; return g === 'lift' || g === 'miracle' || g === 'rebirth' || g === 'immig' || g === 'exo' || g === 'code' ? fgCount(s, g) : 0; }
 function fgBag(): { key: string; n: number; name: string }[] { const s = fCache(); if (!s || (!net.account() && !fMock())) return []; return [...FG_TRADE.filter((g) => fgCount(s, g) > 0).map((g) => ({ key: 'fg:' + g, n: fgCount(s, g), name: fgUnitName('fg:' + g) })), ...contractsOf().filter(([k]) => mercLive(k) && state.mercOut !== k).map(([k]) => ({ key: 'fg:' + k, n: 1, name: fgUnitName('fg:' + k) }))]; } // 곁의 권속은 돌려보낸 뒤에
 /** 181차 거래 창: 상대가 올린 계약 (내 장부에 없는 번호) — 서버에서 종류 · 이름 · 남은 기간만 읽어 와 둔다 */
 const peekMem = new Map<string, { kind: MercKind; name: string; until: number } | 'wait' | 'none'>();
@@ -25242,7 +25344,7 @@ function fgUnitName(key: string): string {
     if (!m) return X181[lang()].peekWait.replace('{kind}', t173().merc[kd].kind);
     return T.contract.replace('{kind}', t173().merc[kd].kind).replace('{name}', m.name).replace('{d}', String(daysLeft(m.until)));
   }
-  return g === 'lift' ? t173().liftOne : g === 'exo' ? X289[lang()].passName : g === 'miracle' || g === 'rebirth' || g === 'immig' ? t173().name[g] : '';
+  return g === 'lift' ? t173().liftOne : g === 'exo' ? X289[lang()].passName : g === 'miracle' || g === 'rebirth' || g === 'immig' || g === 'code' ? t173().name[g] : '';
 }
 /** 179차: 거래로 권속 계약을 넘겼다 — 곁의 권속은 돌아가고 이 기기에 적어 둔 그 계약의 것(체력 · 태도 · 첫 소환 · 본 계약 · 회복 선)은 지운다 */
 function fgMercGone(k: string) {
@@ -25280,7 +25382,7 @@ initSocial({
   take: (key, n) => { if (key.startsWith('fg:')) { const g = key.slice(3); if (fgMerc(g)) fgMercGone(g); void fMe(); return true; } const b = state.bag ?? {}; if ((b[key] ?? 0) < n) return false; b[key] -= n; if (b[key] <= 0) delete b[key]; bagSoon(); renderQuick(); return true; },
   has: (key, n) => { if (key.startsWith('fg:')) return fgHave(key) >= n; return ((state.bag ?? {})[key] ?? 0) - wornN(key) - lockedStack(key) >= n; }, // 262차: 낀 수만큼 (반지 둘을 끼면 둘)
   itemName: (key) => (key.startsWith('fg:') ? fgUnitName(key) : itemByKey(key)?.name[lang()] ?? ''),
-  icon: (key) => { if (key.startsWith('fg:')) { const g = key.slice(3); return g === 'exo' ? fgIcon('exopass') : g === 'lift' || g === 'miracle' || g === 'rebirth' || g === 'immig' ? fgIcon(g) : fgMerc(g) ? fgIcon(kindOf(g)) : null; } const it = itemByKey(key); try { return it ? iconFor(it) : null; } catch { return null; } }, // 170차 거래 창
+  icon: (key) => { if (key.startsWith('fg:')) { const g = key.slice(3); return g === 'exo' ? fgIcon('exopass') : g === 'lift' || g === 'miracle' || g === 'rebirth' || g === 'immig' || g === 'code' ? fgIcon(g) : fgMerc(g) ? fgIcon(kindOf(g)) : null; } const it = itemByKey(key); try { return it ? iconFor(it) : null; } catch { return null; } }, // 170차 거래 창
   lang: () => lang(),
   toast: (s, tone) => toast(s, tone ?? ''),
   feed: (s, tone) => feed(s, 'party', tone ?? ''),
@@ -26934,7 +27036,7 @@ function bossLockNote(w: WorldScene) {
 const PROF_THEMES = ['gold', 'rose', 'sky', 'ink', 'jade', 'violet'];
 const PROF_FRAMES = ['plain', 'wing', 'thorn', 'cloud', 'chain'];
 type PeerWorld = 'real' | 'hell' | 'heaven';
-interface PeerFg { n: number; lift: number; miracle: number; rebirth: number; immig: number; exo?: number; m: [string, string][] }
+interface PeerFg { n: number; lift: number; miracle: number; rebirth: number; immig: number; code?: number; exo?: number; m: [string, string][] }
 interface PeerCard { v: 1; pub: 0 | 1; nm: string; lv: number; g: number; e: number; t?: string; msg?: string; sns?: string; link?: string; th?: string; fr?: string; w?: PeerWorld; eq?: [string, string][]; bag?: [string, number][]; fg?: PeerFg; st?: number }
 /** 내 소개 글 (말풍선) · 내 프로필 (살펴보기 답에 싣는다) */
 let myIntro = '';
@@ -26961,7 +27063,7 @@ function peerCard(): PeerCard {
   const wornN = new Map<string, number>(); for (const [, k] of eq) wornN.set(k, (wornN.get(k) ?? 0) + 1);
   c.bag = Object.entries(state.bag ?? {}).map(([k, n]) => [k, Math.floor(n) - (wornN.get(k) ?? 0)] as [string, number]).filter(([, n]) => n > 0).slice(0, 150);
   const f = fCache();
-  if (f) c.fg = { n: f.n, lift: f.lift, miracle: f.miracle, rebirth: f.rebirth, immig: f.immig ?? 0, exo: exoOn() ? exoUntil() : undefined, m: Object.values(f.mercs).filter((m) => m.until > Date.now()).map((m) => [m.kind, m.name] as [string, string]).slice(0, 30) };
+  if (f) c.fg = { n: f.n, lift: f.lift, miracle: f.miracle, rebirth: f.rebirth, immig: f.immig ?? 0, code: f.code ?? 0, exo: exoOn() ? exoUntil() : undefined, m: Object.values(f.mercs).filter((m) => m.until > Date.now()).map((m) => [m.kind, m.name] as [string, string]).slice(0, 30) };
   return c;
 }
 /** 받은 답을 믿을 만한 모양으로 (글은 모두 글자로만 쓴다 — 그림 · 링크는 여기서 거른다) */
@@ -26982,7 +27084,7 @@ function normPeer(o: unknown): PeerCard | null {
   c.eq = Array.isArray(r.eq) ? (r.eq as unknown[]).filter((x): x is [string, string] => Array.isArray(x) && typeof x[0] === 'string' && keyOk(x[1])).slice(0, 16) : [];
   c.bag = Array.isArray(r.bag) ? (r.bag as unknown[]).filter((x): x is [string, number] => Array.isArray(x) && keyOk(x[0]) && Number.isFinite(Number(x[1]))).map(([k, n]) => [k, Math.max(0, Math.floor(Number(n)))] as [string, number]).filter(([, n]) => n > 0).slice(0, 150) : [];
   const f = r.fg as Record<string, unknown> | undefined;
-  if (f && typeof f === 'object') c.fg = { n: num(f.n), lift: num(f.lift), miracle: num(f.miracle), rebirth: num(f.rebirth), immig: num(f.immig), exo: f.exo ? num(f.exo) : undefined, m: Array.isArray(f.m) ? (f.m as unknown[]).filter((x): x is [string, string] => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'string').map(([k, n]) => [k.slice(0, 10), n.slice(0, 12)] as [string, string]).slice(0, 30) : [] };
+  if (f && typeof f === 'object') c.fg = { n: num(f.n), lift: num(f.lift), miracle: num(f.miracle), rebirth: num(f.rebirth), immig: num(f.immig), code: num(f.code), exo: f.exo ? num(f.exo) : undefined, m: Array.isArray(f.m) ? (f.m as unknown[]).filter((x): x is [string, string] => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'string').map(([k, n]) => [k.slice(0, 10), n.slice(0, 12)] as [string, string]).slice(0, 30) : [] };
   return c;
 }
 const peerAsked = new Map<string, number>(), peerWait = new Map<string, (c: PeerCard | null) => void>(), peerLast = new Map<string, PeerCard>();
@@ -27087,7 +27189,7 @@ async function openInspect(username: string, ri?: RemoteInfo | null) {
       const fl = document.createElement('div'); fl.className = 'is-fg';
       const chip = (txt: string) => { const s2 = document.createElement('span'); s2.textContent = txt; fl.appendChild(s2); };
       chip(`${X.fg.feather} ${f.n}`);
-      if (f.lift) chip(`${X.fg.lift} ${f.lift}`); if (f.rebirth) chip(`${X.fg.rebirth} ${f.rebirth}`); if (f.miracle) chip(`${X.fg.miracle} ${f.miracle}`); if (f.immig) chip(`${X.fg.immig} ${f.immig}`);
+      if (f.lift) chip(`${X.fg.lift} ${f.lift}`); if (f.rebirth) chip(`${X.fg.rebirth} ${f.rebirth}`); if (f.miracle) chip(`${X.fg.miracle} ${f.miracle}`); if (f.immig) chip(`${X.fg.immig} ${f.immig}`); if (f.code) chip(`${t173().name.code} ${f.code}`);
       if (f.exo && f.exo > Date.now()) chip(`${F.name.exo.replace(/\s*\(.*\)$/, '')} · ${Math.ceil((f.exo - Date.now()) / 86400e3)}d`);
       for (const [k, n] of f.m) chip(`${X.fgMerc} · ${n} (${(F.name as Record<string, string>)[k] ?? k})`);
       box.appendChild(fl);

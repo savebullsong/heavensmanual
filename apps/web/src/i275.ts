@@ -49,7 +49,7 @@ export const X275: Record<Lang, Tx275> = {
     metAt: '{place}에서 처음 만남',
     hellFloor: '지옥 {n}층', heaven: '천국',
     who: {
-      'miss-hwang': '우주새 가게 직원. 유황앵무를 기른다.',
+      'miss-hwang': '우주새 가게 직원. 앵무새를 기른다.',
       hwanghon: '지옥 유황새 가게 직원. 말수가 적고 셈이 빠르다.',
       'yellow-wing': '천국 가게를 지키는 천사. 영혼들을 돌본다.',
       parrot: '가게의 앵무새. 가끔 사람처럼 말을 한다.',

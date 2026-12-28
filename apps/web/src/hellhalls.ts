@@ -672,30 +672,50 @@ export function drawUpGate(b: Building, floor: number, open: boolean) {
   return finish(true);
 }
 
-/** 93차 아래층 계단 대기소의 직원 전용 문: 낮은 돌 창고 · 녹슨 쇠문 · 노란 줄무늬 · '직원 전용' 팻말 · 열쇠 구멍 위 작은 등 */
-export function drawStaffDoor(b: Building, floor: number, sign: string) {
-  const Hw = b.h;
-  const k = cv(b, Hw + 24);
-  const { g, P, poly, R, qL, qR, walls, finish, i0, i1, j0, j1, w } = k;
-  const seed = i0 * 13 + j0 * 29;
-  walls(Hw, stoneWall(floor, seed, Hw));
-  const ST = STONE[floor] ?? STONE[1];
-  poly([P(i0, j0, Hw), P(i1, j0, Hw), P(i1, j1, Hw), P(i0, j1, Hw)], shade(ST, 0.55));
-  qL(i0, i1, Hw - 4, Hw, shade(ST, 0.4)); qR(j0, j1, Hw - 4, Hw, shade(ST, 0.3));
-  const m = i0 + w / 2;
-  // 쇠문 (녹 · 리벳 · 손잡이)
-  qL(m - 0.42, m + 0.42, 0, 44, '#3a3230', 1, 0.02);
-  qL(m - 0.38, m + 0.38, 2, 42, '#5a4a40', 1, 0.03);
-  for (const z of [8, 22, 36]) for (let x = m - 0.32; x <= m + 0.33; x += 0.16) { const [rx, ry] = P(x, j1 + 0.04, z); R(rx, ry, 1, 1, '#8a7a6a'); }
-  for (let t = 0; t < 18; t++) { const x = m - 0.36 + Math.random() * 0.72, z = 3 + Math.random() * 38; const [rx, ry] = P(x, j1 + 0.04, z); R(rx, ry, 2, 1, '#7a3a1e', 0.8); }
-  { const [hx, hy] = P(m + 0.26, j1 + 0.05, 20); R(hx - 1, hy - 3, 2, 6, '#c9a23e'); }
-  // 노란 · 검은 줄무늬 문틀
-  for (let z = 0; z < 46; z += 4) for (const x of [m - 0.5, m + 0.42]) qL(x, x + 0.08, z, z + 2, (z / 4) % 2 ? '#e8c43a' : '#1a1410', 1, 0.03);
-  // 팻말은 96차부터 건물 그림에 넣지 않고 world가 고해상도로 따로 붙인다 (staffSignArt) — 건물 그림 해상도로 비스듬히 그린 글자가 화면 배율만큼 늘어나 흐렸다
-  void sign;
-  // 문 위 작은 등 (붉은 빛)
-  { const [lx, ly] = P(m, j1 + 0.08, 48); R(lx - 2, ly - 2, 4, 3, '#ff5a3a'); }
-  return finish();
+/**
+ * 328차 직원 통로 — 절벽에 붙은 낮은 벙커. 안으로 내려가는 계단이 있다 (예전 93차 돌 창고와 쇠문은 '아래로 내려가는 문'으로 보이지 않았다).
+ *   shut 평소: 바위 색 쇠 덮개 둘이 비스듬히 닫혀 있고 발치에 돌이 쌓여 있다 — 경비병이 서 있어야 문인 줄 안다
+ *   open 경비병을 치웠다: 덮개가 양옆으로 젖혀지고 계단 밑에서 불빛이 올라온다 · 노란 줄무늬가 드러난다
+ *   exit 아래층의 출구: 바위와 덩굴에 덮여 틈만 보인다 (밖에서는 열리지 않는다)
+ */
+export function drawStaffDoor(b: Building, floor: number, mode: 'shut' | 'open' | 'exit') {
+  const flat = b.n === 1; // 절벽 면에 그대로 파 넣은 문 — 바위 등은 그리지 않는다 (산이 곧 벽이다)
+  const H = b.h, k = cv(b, H + 26, 22), { c, g, P, poly, R, line, i0, i1, j0, j1 } = k, seed = i0 * 13 + j0 * 29 + floor;
+  const ST = STONE[floor] ?? '#3e3a40', m = i0 + 1, N = (q: number) => hash(q, seed, 7);
+  // 바위 등 — 앞면이 안쪽으로 기운 덩어리
+  const A = P(i0 + 0.02, j1 - 0.02, 0), B2 = P(i1 - 0.02, j1 - 0.02, 0), C2 = P(i1 - 0.02, j0 + 0.05, 0);
+  const tA = P(i0 + 0.34, j1 - 0.42, H * 0.86), tM = P(m - 0.1, j1 - 0.5, H), tB = P(i1 - 0.36, j1 - 0.46, H * 0.9), tC = P(i1 - 0.4, j0 + 0.3, H * 0.8), tD = P(i0 + 0.44, j0 + 0.42, H * 0.9), tK = P(m + 0.1, j0 + 0.5, H * 1.02);
+  g.save(); g.lineJoin = 'round';
+  if (!flat) { poly([A, B2, tB, tM, tA], shade(ST, 0.86)); poly([B2, C2, tC, tB], shade(ST, 0.52)); poly([tA, tM, tB, tC, tK, tD], shade(ST, 0.68)); poly([tM, tK, tD, tA], shade(ST, 0.8), 0.6); }
+  // 결 · 금 · 이끼
+  g.globalCompositeOperation = 'source-atop';
+  for (let q = 0; q < 340; q++) { const x = N(q) * c.width, y = N(q + 999) * c.height, d = N(q + 5000); R(x, y, 1 + Math.floor(d * 3), 1 + (d > 0.7 ? 1 : 0), d > 0.5 ? shade(ST, 1.12) : '#120e0c', d > 0.5 ? 0.35 : 0.4); }
+  for (let q = 0; q < 7; q++) { let x = N(q + 40) * c.width, y = N(q + 80) * c.height; g.strokeStyle = 'rgba(8,6,5,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); for (let z = 0; z < 4; z++) { x += (N(q * 9 + z) - 0.4) * 12; y += 3 + N(q * 7 + z) * 6; g.lineTo(x, y); } g.stroke(); }
+  if (floor === 2 || floor === 8 || floor === 10 || mode === 'exit') for (let q = 0; q < 60; q++) { const x = N(q + 300) * c.width, y = N(q + 340) * c.height * 0.62; R(x, y, 3 + N(q) * 5, 2, mode === 'exit' ? shade(ST, 0.42) : '#3a4626', 0.5); }
+  g.globalCompositeOperation = 'source-over';
+  // 입구: 앞면(왼쪽 아래)에 판 구멍 — 구멍 안쪽 벽 · 내려가는 디딤 여섯
+  const w = mode === 'exit' ? 0.42 : 0.52, top = mode === 'exit' ? 21 : 25, y1 = j1 - 0.04, hole = (a: number, z: number, y = y1) => P(m + a, y - z * 0.012, z);
+  poly([hole(-w - 0.09, 0), hole(w + 0.09, 0), hole(w + 0.09, top + 4), hole(-w - 0.09, top + 4)], mode === 'exit' ? shade(ST, 0.38) : '#4a4642'); // 콘크리트 테
+  if (mode !== 'exit') { line(hole(-w - 0.09, top + 4), hole(w + 0.09, top + 4), 1.4, '#7a746c'); line(hole(-w - 0.09, 0), hole(-w - 0.09, top + 4), 1.2, '#6a645e'); }
+  poly([hole(-w, 0), hole(w, 0), hole(w, top), hole(-w, top)], '#060405');
+  const lit = mode === 'open';
+  for (let q = 0; q < 6; q++) { const z0 = q * (top / 7.2), a = 1 - q * 0.15, ww = w * (1 - q * 0.075); poly([hole(-ww, z0), hole(ww, z0), hole(ww, z0 + top / 11), hole(-ww, z0 + top / 11)], lit ? `rgb(${Math.round(196 * a)},${Math.round(142 * a)},${Math.round(78 * a)})` : `rgb(${Math.round(74 * a)},${Math.round(68 * a)},${Math.round(62 * a)})`); poly([hole(-ww, z0 + top / 11), hole(ww, z0 + top / 11), hole(ww, z0 + top / 7.2), hole(-ww, z0 + top / 7.2)], '#0a0706', 0.9); }
+  if (mode === 'shut') { // 비스듬히 닫힌 쇠 덮개 둘 (바위 색으로 칠했다 벗겨진)
+    for (const [a0, a1, sh] of [[-w - 0.05, -0.02, 0.62], [0.02, w + 0.05, 0.54]] as const) { poly([hole(a0, 1), hole(a1, 1), hole(a1, top + 2), hole(a0, top + 2)], shade(ST, sh)); line(hole(a0, top + 1), hole(a1, top + 1), 1, shade(ST, 0.95)); for (let q = 0; q < 9; q++) { const [x, y] = hole(a0 + N(q + a0 * 10) * (a1 - a0), 3 + N(q + 60) * (top - 5)); R(x, y, 2 + N(q) * 3, 1, '#6e3a22', 0.75); } for (const z of [5, 12, 19]) for (const e of [a0 + 0.06, a1 - 0.06]) { const [x, y] = hole(e, z); R(x, y, 1, 1, '#8a8078'); } }
+    line(hole(0, 1), hole(0, top + 2), 1.4, '#0a0808'); const [hx, hy] = hole(0.09, 13); R(hx - 1, hy - 2, 2, 5, '#a8842e');
+    for (let q = 0; q < 7; q++) { const [x, y] = P(i0 + 0.2 + N(q + 3) * 1.6, j1 + 0.04 + N(q + 11) * 0.1, 0); g.fillStyle = shade(ST, 0.5 + N(q) * 0.5); g.beginPath(); g.ellipse(x, y - 2, 3 + N(q + 5) * 4, 2.4 + N(q + 9) * 2, 0, 0, Math.PI * 2); g.fill(); } // 발치의 돌
+  } else if (lit) {
+    for (const s of [-1, 1]) { const a0 = s * (w + 0.03), a1 = s * (w + 0.3); poly([P(m + a0, y1 + 0.02, 0), P(m + a1, y1 + 0.24, 0), P(m + a1, y1 + 0.2, top), P(m + a0, y1, top + 1)], s < 0 ? '#5c544c' : '#3e3832'); line(P(m + a0, y1, top + 1), P(m + a1, y1 + 0.2, top), 1, '#8a8076'); } // 젖혀진 덮개
+    for (let z = 0; z < top; z += 4) for (const s of [-1, 1]) poly([hole(s * (w + 0.02), z), hole(s * (w + 0.09), z), hole(s * (w + 0.09), z + 2.4), hole(s * (w + 0.02), z + 2.4)], (z / 4) % 2 ? '#f0c83a' : '#17120d');
+    for (let q = 0; q < 9; q++) { const a = -w - 0.09 + (q / 9) * (w * 2 + 0.18); poly([hole(a, top), hole(a + (w * 2 + 0.18) / 9, top), hole(a + (w * 2 + 0.18) / 9, top + 3.4), hole(a, top + 3.4)], q % 2 ? '#f0c83a' : '#17120d'); }
+    const [gx, gy] = hole(0, 7), gl = g.createRadialGradient(gx, gy, 0, gx, gy, 40); gl.addColorStop(0, 'rgba(255,196,110,.62)'); gl.addColorStop(1, 'rgba(255,170,80,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = gl; g.fillRect(gx - 42, gy - 42, 84, 84); g.globalCompositeOperation = 'source-over';
+    const [lx, ly] = hole(0, top + 8); R(lx - 2, ly - 2, 4, 3, '#9aff7a'); R(lx - 1, ly - 1, 2, 1, '#ffffff');
+  } else { // 숨은 출구: 큰 돌 셋과 늘어진 뿌리가 구멍을 반쯤 가린다
+    for (const [a, z, r, s] of [[-0.44, 0, 9.5, 0.74], [0.46, 0, 11, 0.6], [0.1, 0, 6.5, 0.88], [-0.14, 19, 6.5, 0.7]] as const) { const [x, y] = hole(a, z, y1 + 0.1); g.fillStyle = '#0c0908'; g.beginPath(); g.ellipse(x, y - r * 0.5 + 1, r + 1, r * 0.74 + 1, 0.1, 0, Math.PI * 2); g.fill(); g.fillStyle = shade(ST, s); g.beginPath(); g.ellipse(x, y - r * 0.5, r, r * 0.72, 0.1, 0, Math.PI * 2); g.fill(); g.fillStyle = shade(ST, s * 1.3); g.beginPath(); g.ellipse(x - r * 0.25, y - r * 0.75, r * 0.5, r * 0.26, 0.1, 0, Math.PI * 2); g.fill(); }
+    for (let q = 0; q < 8; q++) { const [x, y] = hole(-0.36 + q * 0.1, top + 4 + N(q) * 3), L = 7 + N(q + 20) * 9; g.strokeStyle = q % 2 ? '#2c2418' : '#3a3020'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (N(q + 4) - 0.5) * 6, y + L * 0.5, x + (N(q + 6) - 0.5) * 4, y + L); g.stroke(); }
+  }
+  g.restore();
+  return k.finish(true);
 }
 
 

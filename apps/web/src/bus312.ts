@@ -126,11 +126,8 @@ export function busPart(line: BusLine, a: number, part: 0 | 1 | 2, night: boolea
   const roof = [P(u0, -w, HT), P(u1, -w, HT), P(u1, w, HT), P(u0, w, HT)] as [number, number][]; poly(roof, lit(liv.b, 0.97)); poly([P(u0, -w * 0.86, HT + 2.4), P(u1 - (part === 0 ? 0.06 : 0), -w * 0.86, HT + 2.4), P(u1 - (part === 0 ? 0.06 : 0), w * 0.86, HT + 2.4), P(u0, w * 0.86, HT + 2.4)], lit(liv.b, 1.03));
   quad(u0, u1, vS, HT - 1.2, HT + 0.6, lit(liv.a, ks * 1.05));
   const RZ = HT + 2.6;
-  if (part === 1) { // 지붕에 칠한 번호 (위에서 보는 화면이라 멀리서도 읽힌다)
-    const o0 = P(0, 0, 0), eu = P(1, 0, 0), ev = P(0, 1, 0), U: [number, number] = [(eu[0] - o0[0]) / T, (eu[1] - o0[1]) / T], V: [number, number] = [(ev[0] - o0[0]) / T, (ev[1] - o0[1]) / T];
-    let ex = U, ey = V; if (Math.abs(V[0]) > Math.abs(U[0]) + 0.2) { ex = V; ey = U; } if (ex[0] < 0) ex = [-ex[0], -ex[1]]; if (ey[1] < 0) ey = [-ey[0], -ey[1]];
-    g.save(); poly([P(-0.62, -w * 0.72, RZ), P(0.62, -w * 0.72, RZ), P(0.62, w * 0.72, RZ), P(-0.62, w * 0.72, RZ)], lit(liv.a, 1)); g.restore(); text(String(line.n), P(0, 0, RZ), ex, ey, 27, '#fffaf0', 30);
-  } else { const m = part === 0 ? -0.2 : 0.1; poly([P(m - 0.3, -w * 0.5, RZ), P(m + 0.3, -w * 0.5, RZ), P(m + 0.3, w * 0.5, RZ), P(m - 0.3, w * 0.5, RZ)], '#3a3e44'); poly([P(m - 0.25, -w * 0.42, RZ + 1.6), P(m + 0.25, -w * 0.42, RZ + 1.6), P(m + 0.25, w * 0.42, RZ + 1.6), P(m - 0.25, w * 0.42, RZ + 1.6)], '#555b62'); }
+  { const m = part === 0 ? -0.2 : part === 1 ? 0 : 0.1; // 328차: 지붕에 칠한 번호와 앞지붕의 번호 깃발을 뺐다 — 번호는 앞유리 위 행선판 · 옆구리 · 뒤에만
+    poly([P(m - 0.3, -w * 0.5, RZ), P(m + 0.3, -w * 0.5, RZ), P(m + 0.3, w * 0.5, RZ), P(m - 0.3, w * 0.5, RZ)], '#3a3e44'); poly([P(m - 0.25, -w * 0.42, RZ + 1.6), P(m + 0.25, -w * 0.42, RZ + 1.6), P(m + 0.25, w * 0.42, RZ + 1.6), P(m - 0.25, w * 0.42, RZ + 1.6)], '#555b62'); }
   // 앞 · 뒤
   if (part === 0 && front) {
     cross(u1, -w, w, HB, 22.6, lit(liv.a, kf)); cross(u1, -w, w, 22.6, HT, lit(liv.b, kf)); cross(u1, -w * 0.92, w * 0.92, 21.5, 40.5, '#1c2228'); cross(u1, -w * 0.86, w * 0.86, 22.6, 39.6, night ? '#d8b468' : lit('#56707e', kf));
@@ -143,9 +140,6 @@ export function busPart(line: BusLine, a: number, part: 0 | 1 | 2, night: boolea
     cross(u0, -w, w, HB, 24, lit(liv.a, kf)); cross(u0, -w, w, 24, HT, lit(liv.b, kf)); cross(u0, -w * 0.78, w * 0.78, 29, 42, '#1c2228'); cross(u0, -w * 0.72, w * 0.72, 30, 41, night ? '#c8a660' : lit('#4c5f6b', kf)); cross(u0, -w, w, HB, 8.6, '#2a2a2e');
     { const o0 = P(u0, 0, 0), ev = P(u0, 1, 0), sg = ev[0] >= o0[0] ? 1 : -1, ex: [number, number] = [((ev[0] - o0[0]) / T) * sg, ((ev[1] - o0[1]) / T) * sg]; if (Math.abs(ex[0]) > 0.2) text(String(line.n), P(u0, 0, 18.4), ex, [0, 1], 13, '#fffaf0', 26); }
     for (const v of [-w * 0.8, w * 0.8]) { const [x, y] = P(u0, v, 13); g.fillStyle = '#e23a2a'; g.fillRect(x - 1.8, y - 3, 3.6, 5.4); }
-  }
-  if (part === 0) { // 앞지붕 위의 번호판 — 늘 화면을 본다 (어느 쪽으로 돌아도 읽힌다)
-    const [x, y] = P(u1 - 0.3, 0, RZ); g.fillStyle = '#2a2622'; g.fillRect(x - 0.9, y - 7, 1.8, 7); g.beginPath(); g.roundRect(x - 12, y - 21, 24, 15, 3); g.fillStyle = '#fff3d0'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = liv.a; g.stroke(); text(String(line.n), [x, y - 13], [1, 0], [0, 1], 12, '#1c1814', 20);
   }
   return { canvas: c, ax: ox / Wd, ay: oy / Hd };
 }

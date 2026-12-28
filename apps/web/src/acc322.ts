@@ -66,7 +66,7 @@ const LINE: Record<AccFx, Record<Lang, string>> = {
   pierce: { ko: '악마의 방어 {n}% 무시', th: 'เจาะเกราะปีศาจ {n}%', en: 'Ignores {n}% of demon armour' },
   crit: { ko: '치명타 +{n}%', th: 'คริติคอล +{n}%', en: 'Critical +{n}%' },
   critdmg: { ko: '치명타 피해 +{n}%', th: 'ความเสียหายคริติคอล +{n}%', en: 'Critical damage +{n}%' },
-  bossdr: { ko: '층주 · 필드 보스에게 받는 피해 −{n}%', th: 'ความเสียหายจากเจ้าชั้น · บอสสนาม −{n}%', en: 'Damage from floor lords · field bosses −{n}%' },
+  bossdr: { ko: '층주 · 기사 악마에게 받는 피해 −{n}%', th: 'ความเสียหายจากเจ้าชั้น · อัศวินปีศาจ −{n}%', en: 'Damage from floor lords · demon knights −{n}%' },
   twin: { ko: '둘을 함께 끼면 {n}초마다 치명타', th: 'สวมครบคู่ คริติคอลทุก {n} วินาที', en: 'Wear both: a sure critical every {n} s' },
   bond: { ko: '결속한 이가 곁에 있으면 받는 피해 −{n}%', th: 'มีผู้ร่วมพันธะอยู่ใกล้ ความเสียหาย −{n}%', en: 'Damage taken −{n}% beside a bonded soul' },
   repair: { ko: '지옥 수리비 −{n}%', th: 'ค่าซ่อมในนรก −{n}%', en: 'Hell repair cost −{n}%' },

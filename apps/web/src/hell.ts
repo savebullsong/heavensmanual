@@ -1214,6 +1214,26 @@ export function hellZone(floor: number, site?: number): Zone {
     buildings.push({ i0: U.i - 1, j0: U.j - 1, w: 3, d: 1, h: 150, cat: 'upgate', color: '#1a1414' });
     for (let j = U.j; j <= U.j + 2; j++) for (let i = U.i - 2; i <= U.i + 2; i++) if (at(i, j) !== TI.water) set(i, j, 'walk'); // 문 앞 마당
   }
+  /**
+   * 328차 벙커 자리: (ci, cj)에서 rMin~rMax 칸 · 네모 둘 × 둘과 앞마당 두 줄은 걸을 수 있고 · 뒤(−j)나 왼쪽(−i) 면이 절벽에 닿은 곳.
+   * 길을 막지 않게 앞 · 옆은 비워 둔다. 절벽에 닿은 곳이 없으면 null (부르는 쪽이 예전 자리를 쓴다)
+   */
+  const bunkerAt = (ci: number, cj: number, rMin: number, rMax: number, ok: (i: number, j: number) => boolean, bare = false, jMax = H): [number, number] | null => {
+    let hit: [number, number] | null = null, hd = Infinity;
+    const wk = (i: number, j: number) => { const q = at(i, j); return q !== TI.block && q !== TI.water && q >= 0; }, wall = (i: number, j: number) => { const q = at(i, j); return q === TI.block || q < 0; };
+    for (let j0 = cj - rMax; j0 <= cj + rMax; j0++) for (let i0 = ci - rMax; i0 <= ci + rMax; i0++) {
+      const d = Math.hypot(i0 + 1 - ci, j0 + 1 - cj); if (d < rMin || d > rMax || d >= hd + 3 || j0 + 4 > jMax) continue;
+      let free = true; for (let j = j0; j <= j0 + 3 && free; j++) for (let i = i0; i <= i0 + 2 && free; i++) if (!wk(i, j)) free = false; // 몸 · 앞마당 두 줄 · 오른쪽 한 줄
+      if (!free) continue;
+      const back = wall(i0, j0 - 1) && wall(i0 + 1, j0 - 1), side = wall(i0 - 1, j0) && wall(i0 - 1, j0 + 1);
+      if (!back && !side && !(bare && ok(i0, j0))) continue;
+      if (buildings.some((b) => i0 - 1 < b.i0 + b.w && i0 + 3 > b.i0 && j0 - 1 < b.j0 + b.d && j0 + 4 > b.j0)) continue;
+      if (shop && Math.hypot(i0 - shop.i0, j0 - shop.j0) < 6) continue;
+      if (Math.abs(i0 + 1 - D.i) + Math.abs(j0 + 2 - D.j) <= 3 || Math.abs(i0 + 1 - U.i) + Math.abs(j0 + 2 - U.j) <= 4) continue;
+      const score = d + (back && side ? -2.5 : back ? -1 : side ? 0 : 6); if (score < hd) { hd = score; hit = [i0, j0]; }
+    }
+    return hit;
+  };
   // 93차: 아래층 계단 대기소 — 직원 전용 문과 그 앞을 지키는 경비병 (내려가려면 경비병에게 말을 건다)
   let staff: { i: number; j: number; door: { i: number; j: number } } | undefined;
   if (floor < OPEN_FLOORS && floor !== 13 && floor !== 14) { // 206차: 14층 아래는 우물로 뛰어내린다 (직원 문 없음) · 145차: 가장 깊은 층(13층)엔 직원 전용 문이 없다 — 봉인된 계단 위의 찬송의 대회당으로 들어간다
@@ -1226,8 +1246,11 @@ export function hellZone(floor: number, site?: number): Zone {
     let best: [number, number] | null = null, bd = Infinity;
     for (let j0 = SD.j - 6; j0 <= SD.j + 1; j0++) for (let i0 = SD.i + 1; i0 <= SD.i + 8; i0++) { if (!okS(i0, j0)) continue; const d = Math.hypot(i0 - (SD.i + 3), j0 - (SD.j - 3)); if (d < bd) { bd = d; best = [i0, j0]; } }
     if (!best) for (let j0 = SD.j - 6; j0 <= SD.j + 1; j0++) for (let i0 = SD.i - 8; i0 <= SD.i - 2; i0++) { if (!okS(i0, j0)) continue; const d = Math.hypot(i0 - (SD.i - 4), j0 - (SD.j - 3)); if (d < bd) { bd = d; best = [i0, j0]; } }
+    { // 328차: 직원 통로는 벙커 — 가까이에 절벽(막힌 땅)이 있으면 그 벽에 등을 붙인다 (없으면 예전 자리)
+      const c0 = bunkerAt(SD.i, SD.j - 4, 3, 16, okS, false, D.j - 1); // 남쪽 끝 낭떠러지(아래층 길)에 걸치지 않게 if (c0) best = c0;
+    }
     if (best) {
-      buildings.push({ i0: best[0], j0: best[1], w: 2, d: 2, h: 82, cat: 'staffdoor', color: '#2a2422' }); // 95차: 62 → 82 (팻말 자리)
+      buildings.push({ i0: best[0], j0: best[1], w: 2, d: 2, h: 40, cat: 'staffdoor', color: '#2a2422' }); // 328차: 82 → 40 (낮은 벙커 · 팻말은 열렸을 때만)
       const dr = { i: best[0] + 1, j: best[1] + 2 };
       set(dr.i, dr.j, 'walk'); set(dr.i - 1, dr.j, 'walk'); set(dr.i, dr.j + 1, 'walk');
       staff = { i: dr.i - 1, j: dr.j + 1, door: dr };
@@ -1862,6 +1885,35 @@ export function hellZone(floor: number, site?: number): Zone {
     if (hit) buildings.splice(n, 1);
   }
   for (let n = spawns.length - 1; n >= 0; n--) { const [i, j] = spawns[n]; if (inUp(i, j) || inDown(i, j)) spawns.splice(n, 1); }
+  if (staff) { const sd = staff.door; for (let n = props.length - 1; n >= 0; n--) { const p = props[n]; if (p.i >= sd.i - 2 && p.i <= sd.i + 1 && p.j >= sd.j - 3 && p.j <= sd.j + 2) props.splice(n, 1); } } // 328차: 벙커 입구를 가리던 나무 · 뼈를 치운다
+  // 328차: 위층 직원 통로로 내려오면 여기로 나온다 — 위층 길 곁 절벽 면에 파 넣은 숨은 벙커 출구 (밖에서는 열리지 않는다)
+  //   문이 산으로 난 층(gate)은 산의 앞면에 그대로 박고(n 1), 바다 · 늪 너머에 산이 있는 층은 가까운 막힌 땅에 붙인다
+  let staffOut: { i: number; j: number } | undefined;
+  if (floor >= 2 && floor !== 14 && floor !== 15) {
+    const wk = (i: number, j: number) => { const q = at(i, j); return q !== TI.block && q !== TI.water && q >= 0; };
+    const seen = new Set<number>(), q0: [number, number][] = []; // 위층 길 들머리에서 걸어서 닿는 칸 (둘레 26칸)
+    for (let j = U.j; j <= U.j + 6 && !q0.length; j++) if (wk(U.i, j)) q0.push([U.i, j]);
+    for (const [i, j] of q0) seen.add(j * W + i);
+    for (let h = 0; h < q0.length; h++) { const [i, j] = q0[h]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const x = i + a, y = j + b, k = y * W + x; if (!wk(x, y) || seen.has(k) || Math.abs(x - U.i) > 26 || Math.abs(y - U.j) > 26) continue; if (buildings.some((bb) => x >= bb.i0 && x < bb.i0 + bb.w && y >= bb.j0 && y < bb.j0 + bb.d)) continue; seen.add(k); q0.push([x, y]); } }
+    const reach = (i: number, j: number) => seen.has(j * W + i);
+    let s0: [number, number] | null = null, cliff = false;
+    if (exit === 'gate') {
+      const edge = (i: number) => vistaUp.at - (vistaUp.wob[i - vistaUp.ci + vistaUp.rx] ?? 0);
+      for (const loose of [false, true]) for (let c = loose ? 4 : 6; c <= 22 && !s0; c++) for (const i of [U.i + c, U.i - c - 1]) {
+        const e = edge(i); if (edge(i + 1) !== e || edge(i + 2) > e || (!loose && edge(i - 1) > e)) continue; // 두 칸이 한 면이고 옆 산이 앞을 가리지 않게
+        let ok = reach(i + 1, e + 1) && reach(i, e + 1); for (let y = e + 1; y <= e + (loose ? 2 : 3) && ok; y++) for (let x = i - (loose ? 0 : 1); x <= i + (loose ? 1 : 2) && ok; x++) if (!reach(x, y)) ok = false;
+        if (!ok || buildings.some((b) => i - 1 < b.i0 + b.w && i + 3 > b.i0 && e - 2 < b.j0 + b.d && e + 4 > b.j0)) continue;
+        s0 = [i, e - 1]; cliff = true; break;
+      }
+    }
+    if (!s0) { const q = bunkerAt(U.i, U.j + 3, 5, 20, () => true, false) ?? bunkerAt(U.i, U.j + 3, 6, 16, () => true, true); if (q && reach(q[0] + 1, q[1] + 2)) s0 = q; }
+    if (s0) {
+      const fj = s0[1] + 2;
+      buildings.push({ i0: s0[0], j0: s0[1], w: 2, d: 2, h: 34, cat: 'staffdoor', color: '#2a2422', hk: 'bunkerout', ...(cliff ? { n: 1 } : {}) }); staffOut = { i: s0[0] + 1, j: fj };
+      for (const [i, j] of [[s0[0] + 1, fj], [s0[0], fj], [s0[0] + 1, fj + 1]]) set(i, j, 'walk');
+      for (let n = props.length - 1; n >= 0; n--) { const p = props[n]; if (p.i >= s0[0] - 1 && p.i <= s0[0] + 2 && p.j >= fj - 1 && p.j <= fj + 2) props.splice(n, 1); }
+    }
+  }
   // 145차 13층 찬송의 대회당: 아래로 가는 계단 머리를 덮고 선다 (속죄의 회당을 닮았지만 훨씬 크다) — 문은 동쪽(+i) 면, 계단 대기소에서 오른쪽으로 돌아 들어간다.
   //   문을 열면 인시토르가 기다리는 안쪽(인스턴트 · hymnNave)으로. 혼자 들어가고, 파티면 파티원끼리 같은 안쪽
   if (floor === 13) { // 147차: 13층에만 (14층이 열려도)
@@ -2127,7 +2179,7 @@ export function hellZone(floor: number, site?: number): Zone {
   }
   const z = finalize({
     id: `hell-${floor}`, W, H, tiles, buildings, props, lanes: [], door, spawn: door, ...(T === 'bakery' || WELL ? { shop: false } : {}), // 206차 15층도 유황새가 없다 // 150차: 14층엔 유황새가 없다 — 마을 문(빵집 문)이 유황새 가게로 열리던 것
-    hell: { floor, ...(capsules.length ? { capsules } : {}), rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, ...(staff ? { staff } : {}), shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}), vista: { up: vistaUp, down: vistaDown }, ...(wellInfo ? { well: wellInfo } : {}) },
+    hell: { floor, ...(capsules.length ? { capsules } : {}), rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, ...(staff ? { staff } : {}), ...(staffOut ? { staffOut } : {}), shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}), vista: { up: vistaUp, down: vistaDown }, ...(wellInfo ? { well: wellInfo } : {}) },
   });
   // 50차 물에 들어가기: 뭍에서 몇 칸째인지 (물가 1칸은 다치며 건너고, 그 너머는 죽음 — 지옥인들이 가까운 마을로 가려고 일부러 뛰어든다)
   z.hell!.deep = deepOf(z, T === 'prison');

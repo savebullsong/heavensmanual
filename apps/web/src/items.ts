@@ -539,6 +539,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'prajioud', cat: 'armor', price: 28_000, wear: 'wrist', fist: 4, kg: 0.1, store: 'drop', sprite: 'prajioud', icon: 'prajioud', tint: '#b8242c', metal: '#f0c63c', name: { ko: '쁘라찌앗', th: 'ประเจียด', en: 'Prajioud armbands' } },
   { key: 'goldchain', cat: 'armor', price: 10500, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#e0b437', name: { ko: '끊어진 금목걸이', th: 'สร้อยทองขาด', en: 'Snapped gold chain' } },
   { key: 'amulet', cat: 'armor', price: 18000, wear: 'neck', store: 'drop', icon: 'amulet', tint: '#c8a060', name: { ko: '낡은 부적 목걸이', th: 'สร้อยพระเครื่องเก่า', en: 'Worn amulet necklace' } },
+  { key: 'hoekal', cat: 'weapon', price: 3_200, atk: 6, store: 'drop', sprite: 'knife', icon: 'hoekal', wtint: '#eef4f8#d8b888', name: { ko: '회칼', th: 'มีดแล่ปลา', en: 'Sashimi knife' } }, // 328차 서울의 조폭이 떨군다 (총 대신)
   { key: 'signetring', cat: 'armor', price: 36000, wear: 'ring', store: 'drop', icon: 'ring', tint: '#d8b048', name: { ko: '두목의 인장 반지', th: 'แหวนตราของหัวหน้าแก๊ง', en: "Boss's signet ring" } },
   { key: 'kevlar', cat: 'armor', price: 27000, def: 6, store: 'drop', sprite: 'vest', icon: 'vest', tint: '#22262a', name: { ko: '낡은 방탄조끼', th: 'เสื้อเกราะกันกระสุนเก่า', en: 'Worn bulletproof vest' } },
   { key: 'goldbat', cat: 'weapon', price: 15000, atk: 7, store: 'drop', sprite: 'bat', icon: 'bat', wtint: '#e0b437#8a6a1a', name: { ko: '금칠한 야구방망이', th: 'ไม้เบสบอลพ่นทอง', en: 'Gold-painted bat' } },
@@ -1097,7 +1098,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
       : ({ ko: `지옥에서 던진다 · 반경 ${THROW_RAD[it.thr]}칸 모두에게 ${THROW_DMG[it.thr].toLocaleString()}${it.thr === 'fire' ? ' · 불이 붙는다' : ''}`, th: `ขว้างในนรก · ทุกตัวในรัศมี ${THROW_RAD[it.thr]} ช่องโดน ${THROW_DMG[it.thr].toLocaleString()}${it.thr === 'fire' ? ' · ติดไฟ' : ''}`, en: `Thrown in hell · ${THROW_DMG[it.thr].toLocaleString()} to everything within ${THROW_RAD[it.thr]} tiles${it.thr === 'fire' ? ' · sets them alight' : ''}` } as Record<Lang, string>)[l]);
     if (it.gun || it.rnd || it.thr) parts.push(({ ko: '지옥 상인은 산 값의 15%만 쳐준다', th: 'พ่อค้านรกรับซื้อแค่ 15% ของราคาซื้อ', en: 'Hell merchants pay only 15% of the price' } as Record<Lang, string>)[l]);
   }
-  if (it.arrowFx) parts.push(({ pierce: { ko: '꿰뚫기: 층주·필드 보스·경비병에게 1.3배', th: 'ทะลวง: แรงขึ้น 1.3 เท่ากับเจ้าชั้น บอสสนาม และยาม', en: 'Pierce: ×1.3 vs floor lords, field bosses, guards' },
+  if (it.arrowFx) parts.push(({ pierce: { ko: '꿰뚫기: 층주 · 기사 악마 · 경비병에게 1.3배', th: 'ทะลวง: แรงขึ้น 1.3 เท่ากับเจ้าชั้น อัศวินปีศาจ และยาม', en: 'Pierce: ×1.3 vs floor lords, demon knights, guards' },
     fire: { ko: '불붙이기: 3초 동안 타오른다', th: 'ติดไฟ: ไหม้ 3 วินาที', en: 'Ignite: burns for 3s' },
     slow: { ko: '붙잡기: 2.5초 동안 느려진다', th: 'ตรึง: ช้าลง 2.5 วินาที', en: 'Bind: slows for 2.5s' },
     drain: { ko: '거머리: 준 피해의 2할을 되찾는다', th: 'ปลิง: ดูดคืน 20% ของความเสียหาย', en: 'Leech: regain 20% of damage dealt' } } as Record<string, Record<Lang, string>>)[it.arrowFx][l]); // 44차

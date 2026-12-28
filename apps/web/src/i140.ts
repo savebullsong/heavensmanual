@@ -44,7 +44,7 @@ export const X140: Record<Lang, Tx140> = {
       '숨이 쇳물처럼 무겁다. 어깨가 내려앉는다. (누적 피로 20%)',
       '팔이 내 것 같지 않다. 더 지칠 수도 없을 만큼 지쳤다. (누적 피로 30%)',
     ],
-    nestName: '알 둥지',
+    nestName: '둥지침대',
     nestOn: [
       '둥지에 몸을 말았다. 알 두 개가 아직 따뜻하다. (누르면 일어난다)',
       '깃털 냄새, 유황 냄새. 알 사이에 끼어 눈을 감는다. (누르면 일어난다)',
@@ -60,9 +60,8 @@ export const X140: Record<Lang, Tx140> = {
       '일어나실 때 깃털은 털고 가세요.',
     ],
     nestBird: [
-      '(유황앵무가 고개를 갸웃하더니, 알 하나를 부리로 슬쩍 밀어 준다)',
-      '(유황앵무가 둥지 곁에 서서 한쪽 날개를 반쯤 편다)',
-      '(유황앵무가 낮게 꾸르륵거린다. 화가 난 건지 자장가인지 모르겠다)',
+      '(앵무새가 고개를 갸웃하더니, 알 하나를 부리로 슬쩍 밀어 준다)',
+      '(앵무새가 둥지 곁에 서서 한쪽 날개를 반쯤 편다)',
     ],
     restNearly: '몸이 거의 다 풀렸다. 마지막 한 줌은 누가 다독여 줘야 풀릴 것 같다.',
     lastHw: ['…아직 조금 남았네요. 가만히 계세요.', '됐어요. 이제 다 풀렸어요. 다음엔 덜 싸우세요.'],
@@ -83,7 +82,7 @@ export const X140: Record<Lang, Tx140> = {
       'ลมหายใจหนักเหมือนเหล็กหลอม ไหล่ทรุดลง (ความล้าสะสม 20%)',
       'แขนไม่เหมือนของตัวเอง ล้าจนล้ากว่านี้ไม่ได้แล้ว (ความล้าสะสม 30%)',
     ],
-    nestName: 'รังนกที่มีไข่',
+    nestName: 'เตียงรังนก',
     nestOn: [
       'ขดตัวลงในรัง ไข่สองฟองยังอุ่นอยู่ (แตะเพื่อลุก)',
       'กลิ่นขนนก กลิ่นกำมะถัน ซุกตัวระหว่างไข่แล้วหลับตา (แตะเพื่อลุก)',
@@ -99,9 +98,8 @@ export const X140: Record<Lang, Tx140> = {
       'ลุกแล้วปัดขนนกออกด้วยนะคะ',
     ],
     nestBird: [
-      '(นกแก้วกำมะถันเอียงคอ แล้วเอาจะงอยปากดันไข่ฟองหนึ่งมาให้)',
-      '(นกแก้วกำมะถันยืนข้างรัง กางปีกข้างหนึ่งครึ่งหนึ่ง)',
-      '(นกแก้วกำมะถันครางต่ำ ๆ ไม่รู้ว่าโกรธหรือกล่อมนอน)',
+      '(นกแก้วเอียงคอ แล้วเอาจะงอยปากดันไข่ฟองหนึ่งมาให้)',
+      '(นกแก้วยืนข้างรัง กางปีกข้างหนึ่งครึ่งหนึ่ง)',
     ],
     restNearly: 'ร่างกายแทบหายล้าแล้ว เหลืออีกนิดเดียวที่ต้องมีใครปลอบถึงจะหาย',
     lastHw: ['…ยังเหลืออีกนิดนะคะ อยู่นิ่ง ๆ', 'เรียบร้อยค่ะ หายหมดแล้ว คราวหน้าสู้ให้น้อยลงนะ'],
@@ -122,7 +120,7 @@ export const X140: Record<Lang, Tx140> = {
       'Your breath is heavy as molten iron. Your shoulders sag. (Built-up fatigue 20%)',
       'Your arms no longer feel like yours. Too tired to get any more tired. (Built-up fatigue 30%)',
     ],
-    nestName: 'Egg nest',
+    nestName: 'Nest bed',
     nestOn: [
       'You curl up in the nest. The two eggs are still warm. (Tap to get up.)',
       'Feathers and sulphur. You squeeze between the eggs and close your eyes. (Tap to get up.)',
@@ -138,9 +136,8 @@ export const X140: Record<Lang, Tx140> = {
       'Shake the feathers off when you get up.',
     ],
     nestBird: [
-      '(The sulphur parrot tilts its head, then nudges an egg toward you with its beak.)',
-      '(The sulphur parrot stands by the nest and half-opens one wing.)',
-      '(The sulphur parrot gurgles low. Angry or a lullaby, you can’t tell.)',
+      '(The parrot tilts its head, then nudges an egg toward you with its beak.)',
+      '(The parrot stands by the nest and half-opens one wing.)',
     ],
     restNearly: 'You are almost fully rested. The last little bit needs someone to soothe it away.',
     lastHw: ['…There’s a little left. Hold still.', 'There. All gone. Fight a little less next time.'],

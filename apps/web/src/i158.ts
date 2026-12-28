@@ -78,7 +78,7 @@ const ko: T158 = {
   edge: ['난간이 허리께밖에 오지 않는다.', '바람이 세다. 발밑을 조심해야 한다.', '아래를 보면 다리가 풀린다.', '여기서 떨어지면…', '난간 너머로 몸을 내밀면 위험하다.'],
   diceTitle: '발밑', diceSafe: '버텼다', diceSlip: '미끄러졌다!', slipFall: '발이 미끄러졌다—',
   slipLive: ['…살았다. 온몸이 부서질 듯 아프다.', '병원에 가야 한다.'], slipDead: '바닥이 너무 빨리 다가왔다.',
-  viewTitle: '도심 내려다보기', viewLooking: '내려다보는 중…', viewSome: '지금 이 구역에 {n}명', viewNobody: '지금은 아무도 보이지 않는다', viewBoss: '필드 보스', viewYou: '이 건물', viewHint: '끌어서 둘러보기', viewClose: '닫기',
+  viewTitle: '도심 내려다보기', viewLooking: '내려다보는 중…', viewSome: '지금 이 구역에 {n}명', viewNobody: '지금은 아무도 보이지 않는다', viewBoss: '우두머리', viewYou: '이 건물', viewHint: '끌어서 둘러보기', viewClose: '닫기',
 };
 
 const th: T158 = {
@@ -129,7 +129,7 @@ const th: T158 = {
   edge: ['ราวกั้นสูงแค่เอว', 'ลมแรง ต้องระวังเท้า', 'มองลงไปแล้วขาอ่อน', 'ถ้าตกจากตรงนี้…', 'ชะโงกตัวพ้นราวไปอันตราย'],
   diceTitle: 'ใต้เท้า', diceSafe: 'ทรงตัวไว้ได้', diceSlip: 'ลื่น!', slipFall: 'เท้าลื่น—',
   slipLive: ['…รอดมาได้ ปวดไปทั้งตัวเหมือนจะแหลก', 'ต้องไปโรงพยาบาล'], slipDead: 'พื้นเข้ามาใกล้เร็วเกินไป',
-  viewTitle: 'มองเมืองจากที่สูง', viewLooking: 'กำลังมองลงไป…', viewSome: 'ตอนนี้ในย่านนี้มี {n} คน', viewNobody: 'ตอนนี้ไม่เห็นใครเลย', viewBoss: 'บอสสนาม', viewYou: 'ตึกนี้', viewHint: 'ลากเพื่อมองรอบ ๆ', viewClose: 'ปิด',
+  viewTitle: 'มองเมืองจากที่สูง', viewLooking: 'กำลังมองลงไป…', viewSome: 'ตอนนี้ในย่านนี้มี {n} คน', viewNobody: 'ตอนนี้ไม่เห็นใครเลย', viewBoss: 'ตัวหัวหน้า', viewYou: 'ตึกนี้', viewHint: 'ลากเพื่อมองรอบ ๆ', viewClose: 'ปิด',
 };
 
 const en: T158 = {
@@ -180,7 +180,7 @@ const en: T158 = {
   edge: ['The railing only comes up to your waist.', 'The wind is strong. Watch your feet.', 'Looking down makes your legs go weak.', 'If you fell from here…', 'Leaning over the railing is dangerous.'],
   diceTitle: 'Footing', diceSafe: 'Steady', diceSlip: 'You slipped!', slipFall: 'Your foot slipped—',
   slipLive: ['…Alive. Every bone feels broken.', 'You need a hospital.'], slipDead: 'The ground came up too fast.',
-  viewTitle: 'Looking down on the city', viewLooking: 'Looking down…', viewSome: '{n} people in this district now', viewNobody: 'Nobody in sight right now', viewBoss: 'Field boss', viewYou: 'This building', viewHint: 'Drag to look around', viewClose: 'Close',
+  viewTitle: 'Looking down on the city', viewLooking: 'Looking down…', viewSome: '{n} people in this district now', viewNobody: 'Nobody in sight right now', viewBoss: 'Local terror', viewYou: 'This building', viewHint: 'Drag to look around', viewClose: 'Close',
 };
 
 export const X158: Record<Lang, T158> = { ko, th, en };

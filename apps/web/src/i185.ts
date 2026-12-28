@@ -9,7 +9,7 @@ export interface T185 {
   /** 다른 권속은 앞 권속을 부른 지 30초 뒤 */
   callWait: string;
   /** 깃털 상품을 고르면 가게 주인이 설명한다 [현실 미스 황 · 지옥 황혼] */
-  fgTalk: Record<'feather' | 'lift' | 'exo' | 'gate' | 'ration' | 'acubus' | 'magwi' | 'rebirth' | 'miracle' | 'immig', [string, string]>;
+  fgTalk: Record<'feather' | 'lift' | 'exo' | 'gate' | 'ration' | 'acubus' | 'magwi' | 'rebirth' | 'miracle' | 'immig' | 'code', [string, string]>;
   /** 클라비스 직접 입력 */
   clavisCustom: string; clavisAsk: string; clavisMax: string; clavisBad: string; clavisOk: string;
 }
@@ -30,6 +30,7 @@ export const X185: Record<Lang, T185> = {
       miracle: ['부활의 기적이에요. 쓰러진 다른 분이나 권속, 인형, 길들인 짐승을 곁에서 다시 일으켜 드려요. 자기 자신에게는 쓸 수 없어요. 현실과 지옥에서 쓰실 수 있어요.', '부활의 기적이에요. 쓰러진 동료나 권속, 인형, 길들인 짐승을 곁에서 일으켜요. 자기 자신한테는 안 돼요. 그건 기적이 아니라 욕심이거든요. 현실이랑 지옥에서 써요.'],
       exo: ['테카 외골격이에요. 천국 쪽에서 들여온 강화 프레임인데, 등에 붙이면 들 수 있는 무게가 50kg 늘어요. 이승이든 아래든 위든 어디서나요. 30일 쓰시고, 늘리실 땐 가방에서 하시면 돼요. 입고 계실 때 또 사시면 30일권이 가방에 들어가요 — 선물하셔도, 파셔도 돼요.', '테카 외골격이에요. 위에서 내려온 물건이라 여기선 귀해요. 등에 매면 짐을 50kg 더 지실 수 있어요 — 이 아래에서도, 올라가서도요. 30일짜리고, 연장은 가방에서 해요. 입고 있을 때 또 사면 30일권으로 가방에 들어가요 — 남한테 줘도, 팔아도 되고요.'],
       immig: ['이민 패스트 트랙이에요. 몇 장 사 두셨다가 가방에서 쓰시면 돼요. 쓰실 때 옮겨 갈 도시와 국적, 가져가실 예금을 고르시면, 예금은 수수료 없이 옮겨 드리고 공항에서는 전용 심사대로 바로 나가실 수 있어요. 참, 국적이 어디든 어느 도시에서나 사실 수 있어요. 국적은 일당과 이자, 입국 수수료에만 영향을 줘요.', '이민 패스트 트랙이에요. 몇 장 사 두고 가방에서 쓰면 돼요. 쓸 때 갈 도시랑 국적, 들고 갈 예금을 고르고요. 예금은 수수료 없이 옮겨 주고, 공항에선 전용 심사대로 바로 빠져나가요. 국적이 어디든 어느 도시에서나 살 수 있어요.'],
+      code: ['윤회 시스템 접근 코드예요. 어디서 흘러나온 번호인지는 저도 몰라요. 가방에서 쓰시면 위조해 두신 줄이 전부 지워지고, 지워진 만큼 처음부터 다시 고르실 수 있어요. 번호는 한 번 쓰면 타 버려요.', '지옥 서류함을 딱 한 번 여는 번호예요. 고쳐 쓴 줄을 전부 지우고 처음부터 다시 고르세요. 누가 물으면 어디서 샀는지는 잊어버리시고요. 저도 잊을 거예요.'],
     },
     clavisCustom: '감옥문 열쇠 · 개수 직접 입력', clavisAsk: '열쇠 몇 개를 살까. (1 ~ {max}개)', clavisMax: '최대 {max}개', clavisBad: '1개에서 {max}개 사이로 적어야 한다.', clavisOk: '사기',
   },
@@ -48,6 +49,7 @@ export const X185: Record<Lang, T185> = {
       miracle: ['ปาฏิหาริย์คืนชีพค่ะ ปลุกคนอื่น บริวาร หุ่นเชิด หรือสัตว์ที่เลี้ยงไว้ที่ล้มอยู่ให้ลุกขึ้นอยู่ข้าง ๆ ใช้กับตัวเองไม่ได้ ใช้ได้ในโลกจริงและนรกค่ะ', 'ปาฏิหาริย์คืนชีพค่ะ ปลุกเพื่อน บริวาร หุ่นเชิด หรือสัตว์ที่เลี้ยงไว้ที่ล้มอยู่ให้ลุกขึ้นข้าง ๆ ใช้กับตัวเองไม่ได้ เพราะแบบนั้นไม่ใช่ปาฏิหาริย์ แต่เป็นความโลภค่ะ ใช้ได้ในโลกจริงกับนรก'],
       exo: ['โครงเสริมเทกาค่ะ เป็นโครงเสริมจากฝั่งสวรรค์ ติดไว้ที่หลังแล้วแบกของได้เพิ่ม 50kg ใช้ได้ทุกที่ ทั้งโลกนี้ ข้างล่าง และข้างบนเลยค่ะ ใช้ได้ 30 วัน จะต่ออายุก็ทำในกระเป๋าได้ค่ะ ถ้าสวมอยู่แล้วซื้ออีก จะได้บัตร 30 วันใส่กระเป๋า เอาไปให้หรือขายก็ได้ค่ะ', 'โครงเสริมเทกาค่ะ ของที่ลงมาจากข้างบน ที่นี่หายากนะคะ ติดหลังแล้วแบกเพิ่มได้ 50kg ทั้งข้างล่างนี่และตอนขึ้นไป ใบละ 30 วัน ต่ออายุในกระเป๋านะคะ ถ้าสวมอยู่แล้วซื้ออีก จะเป็นบัตร 30 วันในกระเป๋า ให้หรือขายต่อได้ค่ะ'],
       immig: ['ฟาสต์แทร็กย้ายถิ่นค่ะ ซื้อเก็บไว้หลายใบแล้วใช้จากกระเป๋าได้เลย ตอนใช้ให้เลือกเมืองที่จะย้ายไป สัญชาติ และเงินฝากที่จะนำไปด้วย เงินฝากโอนให้โดยไม่เสียค่าธรรมเนียม แล้วที่สนามบินก็ออกทางช่องตรวจพิเศษได้ทันที อ้อ ถือสัญชาติไหนก็อยู่เมืองไหนก็ได้นะคะ สัญชาติมีผลแค่กับค่าแรงรายวัน ดอกเบี้ย และค่าธรรมเนียมเข้าประเทศค่ะ', 'ฟาสต์แทร็กย้ายถิ่นค่ะ ซื้อเก็บไว้แล้วใช้จากกระเป๋า ตอนใช้ก็เลือกเมือง สัญชาติ และเงินฝากที่จะเอาไป เงินฝากโอนให้ไม่เสียค่าธรรมเนียม ที่สนามบินออกทางช่องตรวจพิเศษได้เลย ถือสัญชาติไหนก็อยู่เมืองไหนก็ได้ค่ะ'],
+      code: ['รหัสเข้าถึงระบบเวียนว่ายค่ะ หลุดมาจากไหนฉันก็ไม่ทราบ ใช้จากกระเป๋าแล้วรายการที่ปลอมไว้จะถูกลบทั้งหมด แล้วเลือกใหม่ได้เท่าที่ลบไป ใช้ครั้งเดียวรหัสก็ไหม้หมดค่ะ', 'เลขที่เปิดตู้เอกสารนรกได้ครั้งเดียวค่ะ ลบบรรทัดที่แก้ไว้ให้หมดแล้วเลือกใหม่ตั้งแต่ต้น ใครถามว่าซื้อจากไหนก็ลืมไปซะ ฉันก็จะลืมเหมือนกัน'],
     },
     clavisCustom: 'กุญแจประตูคุก · ใส่จำนวนเอง', clavisAsk: 'จะซื้อกุญแจกี่ดอก (1 ~ {max} ดอก)', clavisMax: 'สูงสุด {max} ดอก', clavisBad: 'ต้องใส่ระหว่าง 1 ถึง {max} ดอก', clavisOk: 'ซื้อ',
   },
@@ -66,6 +68,7 @@ export const X185: Record<Lang, T185> = {
       miracle: ['The Miracle of Resurrection. It raises someone else who has fallen — or a familiar, a puppet, a tamed beast — back up beside you. It can’t be used on yourself. It works in the real world and in Hell.', 'The Miracle of Resurrection. It lifts a fallen friend, familiar, puppet or tamed beast back to their feet beside you. Not on yourself — that wouldn’t be a miracle, just greed. The real world and Hell only.'],
       exo: ['It’s the Teka exoskeleton — a reinforced frame brought in from heaven’s side. Strap it to your back and you can carry 50kg more, up here, down below or above. It lasts 30 days — extend it from your bag. Buy another while you’re wearing one and a 30-day pass goes into your bag, to give or sell.', 'The Teka exoskeleton. It came down from above, so it’s rare here. Strap it on and you can bear 50kg more — down here and after you climb back up. Thirty days each; extend it in your bag. Buy again while you wear one and you get a 30-day pass in your bag — give it away or sell it.'],
       immig: ['The Immigration Fast Track. Buy a few and use them from your bag. When you do, choose the city, the nationality and the savings you’ll take along — the savings move with no fee, and at the airport you walk straight through the dedicated lane. Oh, and whatever your nationality, you can live in any city. Nationality only affects day wages, interest and entry fees.', 'The Immigration Fast Track. Buy some, use them from your bag. Pick the city, the nationality and the savings to bring — the savings move without a fee, and at the airport you slip through the dedicated lane. Any nationality can live in any city.'],
+      code: ['A Samsara system access code. I couldn’t tell you where it leaked from. Use it from your bag and every line you forged is wiped, then you choose again from the start, as many as you had. The number burns up after one use.', 'This opens Hell’s filing cabinet exactly once. Wipe every line you’ve rewritten and choose again from the top. If anyone asks where you got it, you’ve forgotten. So have I.'],
     },
     clavisCustom: 'Prison-gate keys · enter amount', clavisAsk: 'How many keys? (1 – {max})', clavisMax: 'Max {max}', clavisBad: 'Enter between 1 and {max} keys.', clavisOk: 'Buy',
   },

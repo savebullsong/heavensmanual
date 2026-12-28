@@ -1,0 +1,1426 @@
+{
+ "game": "Heaven's Manual",
+ "round": 328,
+ "made": "2026-12-28T05:25:51.290Z",
+ "counts": {
+  "added": 95,
+  "changed": 22,
+  "removed": 1
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i140.ts:X140.nestName",
+   "kind": "changed",
+   "ko": "둥지침대",
+   "th": "เตียงรังนก",
+   "en": "Nest bed",
+   "old": {
+    "ko": "알 둥지",
+    "th": "รังนกที่มีไข่",
+    "en": "Egg nest"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i140.ts:X140.nestBird[0]",
+   "kind": "changed",
+   "ko": "(앵무새가 고개를 갸웃하더니, 알 하나를 부리로 슬쩍 밀어 준다)",
+   "th": "(นกแก้วเอียงคอ แล้วเอาจะงอยปากดันไข่ฟองหนึ่งมาให้)",
+   "en": "(The parrot tilts its head, then nudges an egg toward you with its beak.)",
+   "old": {
+    "ko": "(유황앵무가 고개를 갸웃하더니, 알 하나를 부리로 슬쩍 밀어 준다)",
+    "th": "(นกแก้วกำมะถันเอียงคอ แล้วเอาจะงอยปากดันไข่ฟองหนึ่งมาให้)",
+    "en": "(The sulphur parrot tilts its head, then nudges an egg toward you with its beak.)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i140.ts:X140.nestBird[1]",
+   "kind": "changed",
+   "ko": "(앵무새가 둥지 곁에 서서 한쪽 날개를 반쯤 편다)",
+   "th": "(นกแก้วยืนข้างรัง กางปีกข้างหนึ่งครึ่งหนึ่ง)",
+   "en": "(The parrot stands by the nest and half-opens one wing.)",
+   "old": {
+    "ko": "(유황앵무가 둥지 곁에 서서 한쪽 날개를 반쯤 편다)",
+    "th": "(นกแก้วกำมะถันยืนข้างรัง กางปีกข้างหนึ่งครึ่งหนึ่ง)",
+    "en": "(The sulphur parrot stands by the nest and half-opens one wing.)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i158.ts:X158.viewBoss",
+   "kind": "changed",
+   "ko": "우두머리",
+   "th": "ตัวหัวหน้า",
+   "en": "Local terror",
+   "old": {
+    "ko": "필드 보스",
+    "th": "บอสสนาม",
+    "en": "Field boss"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i185.ts:X185.fgTalk.code[0]",
+   "kind": "added",
+   "ko": "윤회 시스템 접근 코드예요. 어디서 흘러나온 번호인지는 저도 몰라요. 가방에서 쓰시면 위조해 두신 줄이 전부 지워지고, 지워진 만큼 처음부터 다시 고르실 수 있어요. 번호는 한 번 쓰면 타 버려요.",
+   "th": "รหัสเข้าถึงระบบเวียนว่ายค่ะ หลุดมาจากไหนฉันก็ไม่ทราบ ใช้จากกระเป๋าแล้วรายการที่ปลอมไว้จะถูกลบทั้งหมด แล้วเลือกใหม่ได้เท่าที่ลบไป ใช้ครั้งเดียวรหัสก็ไหม้หมดค่ะ",
+   "en": "A Samsara system access code. I couldn’t tell you where it leaked from. Use it from your bag and every line you forged is wiped, then you choose again from the start, as many as you had. The number burns up after one use.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i185.ts:X185.fgTalk.code[1]",
+   "kind": "added",
+   "ko": "지옥 서류함을 딱 한 번 여는 번호예요. 고쳐 쓴 줄을 전부 지우고 처음부터 다시 고르세요. 누가 물으면 어디서 샀는지는 잊어버리시고요. 저도 잊을 거예요.",
+   "th": "เลขที่เปิดตู้เอกสารนรกได้ครั้งเดียวค่ะ ลบบรรทัดที่แก้ไว้ให้หมดแล้วเลือกใหม่ตั้งแต่ต้น ใครถามว่าซื้อจากไหนก็ลืมไปซะ ฉันก็จะลืมเหมือนกัน",
+   "en": "This opens Hell’s filing cabinet exactly once. Wipe every line you’ve rewritten and choose again from the top. If anyone asks where you got it, you’ve forgotten. So have I.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.fbTitle.budaryah",
+   "kind": "changed",
+   "ko": "우두머리 · 익사자의 목소리를 흉내 내는 바다의 군주",
+   "th": "ตัวหัวหน้า · เจ้าแห่งทะเลผู้เลียนเสียงคนจมน้ำ",
+   "en": "Local terror · lord of the sea who mimics the drowned",
+   "old": {
+    "ko": "필드 보스 · 익사자의 목소리를 흉내 내는 바다의 군주",
+    "th": "บอสสนาม · เจ้าแห่งทะเลผู้เลียนเสียงคนจมน้ำ",
+    "en": "Field boss · lord of the sea who mimics the drowned"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.fbTitle.altantal",
+   "kind": "changed",
+   "ko": "우두머리 · 야자수 숲의 그림자를 늘리는 거인",
+   "th": "ตัวหัวหน้า · ยักษ์ผู้ยืดเงาในสวนอินทผลัม",
+   "en": "Local terror · the giant who stretches the palm-grove shadows",
+   "old": {
+    "ko": "필드 보스 · 야자수 숲의 그림자를 늘리는 거인",
+    "th": "บอสสนาม · ยักษ์ผู้ยืดเงาในสวนอินทผลัม",
+    "en": "Field boss · the giant who stretches the palm-grove shadows"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.fbTitle.gator",
+   "kind": "changed",
+   "ko": "우두머리 · 맨홀에서 기어 나온 하얀 악어",
+   "th": "ตัวหัวหน้า · จระเข้ขาวที่คลานออกมาจากท่อระบายน้ำ",
+   "en": "Local terror · a white alligator crawled out of a manhole",
+   "old": {
+    "ko": "필드 보스 · 맨홀에서 기어 나온 하얀 악어",
+    "th": "บอสสนาม · จระเข้ขาวที่คลานออกมาจากท่อระบายน้ำ",
+    "en": "Field boss · a white alligator crawled out of a manhole"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.fbTitle.locust",
+   "kind": "changed",
+   "ko": "우두머리 · 하루 한 번 30분, 샹젤리제에 내려앉는다",
+   "th": "ตัวหัวหน้า · ลงมาที่ช็องเซลีเซวันละครั้ง 30 นาที",
+   "en": "Local terror · lands on the Champs-Élysées for 30 minutes a day",
+   "old": {
+    "ko": "필드 보스 · 하루 한 번 30분, 샹젤리제에 내려앉는다",
+    "th": "บอสสนาม · ลงมาที่ช็องเซลีเซวันละครั้ง 30 นาที",
+    "en": "Field boss · lands on the Champs-Élysées for 30 minutes a day"
+   },
+   "issues": [
+    "하루 단위 확인(현실 하루 = 윤회력 12일)"
+   ],
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.fbTitle.loting",
+   "kind": "changed",
+   "ko": "우두머리 · 바다에서 올라온 물고기 인간",
+   "th": "ตัวหัวหน้า · มนุษย์ปลาที่ขึ้นมาจากทะเล",
+   "en": "Local terror · Fish-man risen from the sea",
+   "old": {
+    "ko": "필드 보스 · 바다에서 올라온 물고기 인간",
+    "th": "บอสสนาม · มนุษย์ปลาที่ขึ้นมาจากทะเล",
+    "en": "Field boss · Fish-man risen from the sea"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.fbTitle.mafiaboss",
+   "kind": "changed",
+   "ko": "우두머리 · 먼저 덤비지 않는다",
+   "th": "ตัวหัวหน้า · ไม่โจมตีก่อน",
+   "en": "Local terror · won't strike first",
+   "old": {
+    "ko": "필드 보스 · 먼저 덤비지 않는다",
+    "th": "บอสสนาม · ไม่โจมตีก่อน",
+    "en": "Field boss · won't strike first"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.fbTitle.rokk",
+   "kind": "changed",
+   "ko": "기사 악마 · 재등짐승",
+   "th": "อัศวินปีศาจ · สัตว์หลังเถ้า",
+   "en": "Demon knight · Ashback",
+   "old": {
+    "ko": "필드 보스 · 재등짐승",
+    "th": "บอสสนาม · สัตว์หลังเถ้า",
+    "en": "Field boss · Ashback"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.fbTitle.gulon",
+   "kind": "changed",
+   "ko": "기사 악마 · 빈배의 포식자",
+   "th": "อัศวินปีศาจ · ผู้กลืนกินท้องกลวง",
+   "en": "Demon knight · Hollow Maw",
+   "old": {
+    "ko": "필드 보스 · 빈배의 포식자",
+    "th": "บอสสนาม · ผู้กลืนกินท้องกลวง",
+    "en": "Field boss · Hollow Maw"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.fbTitle.merk",
+   "kind": "changed",
+   "ko": "기사 악마 · 계약포식자",
+   "th": "อัศวินปีศาจ · ผู้กลืนสัญญา",
+   "en": "Demon knight · Contract Eater",
+   "old": {
+    "ko": "필드 보스 · 계약포식자",
+    "th": "บอสสนาม · ผู้กลืนสัญญา",
+    "en": "Field boss · Contract Eater"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.fbTitle.ferron",
+   "kind": "changed",
+   "ko": "기사 악마 · 용광로의 심장",
+   "th": "อัศวินปีศาจ · หัวใจเตาหลอม",
+   "en": "Demon knight · Furnace Heart",
+   "old": {
+    "ko": "필드 보스 · 용광로의 심장",
+    "th": "บอสสนาม · หัวใจเตาหลอม",
+    "en": "Field boss · Furnace Heart"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.fbDown",
+   "kind": "changed",
+   "ko": "기사 악마 처치",
+   "th": "ปราบอัศวินปีศาจ",
+   "en": "Demon knight down",
+   "old": {
+    "ko": "필드 보스 처치",
+    "th": "ปราบบอสสนาม",
+    "en": "Field boss down"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.namelessCount",
+   "kind": "changed",
+   "ko": "싸우다 죽은 기록 {d}줄. 기사 악마를 쓰러뜨린 기록 {fb}줄. 층주를 쓰러뜨린 기록 {fl}줄. 모두 {n}줄.",
+   "th": "บันทึกการตายในการต่อสู้ {d} บรรทัด บันทึกการล้มอัศวินปีศาจ {fb} บรรทัด บันทึกการล้มเจ้าชั้น {fl} บรรทัด รวม {n} บรรทัด",
+   "en": "Died fighting: {d} lines. Demon knights brought down: {fb}. Floor lords brought down: {fl}. {n} lines in all.",
+   "old": {
+    "ko": "싸우다 죽은 기록 {d}줄. 필드 보스를 쓰러뜨린 기록 {fb}줄. 층주를 쓰러뜨린 기록 {fl}줄. 모두 {n}줄.",
+    "th": "บันทึกการตายในการต่อสู้ {d} บรรทัด บันทึกการล้มบอสสนาม {fb} บรรทัด บันทึกการล้มเจ้าชั้น {fl} บรรทัด รวม {n} บรรทัด",
+    "en": "Died fighting: {d} lines. Field bosses brought down: {fb}. Floor lords brought down: {fl}. {n} lines in all."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.recFb",
+   "kind": "changed",
+   "ko": "기사 악마 {name}. 쓰러뜨림.",
+   "th": "ปราบฟิลด์บอส {name} แล้ว",
+   "en": "Defeated demon knight {name}.",
+   "old": {
+    "ko": "필드 보스 {name}. 쓰러뜨림.",
+    "th": "ปราบฟิลด์บอส {name} แล้ว",
+    "en": "Defeated field boss {name}."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.craftLine",
+   "kind": "changed",
+   "ko": "기사 악마에게서 얻은 재료를 가져오면 두드려 준다. 품삯은 노전으로.",
+   "th": "เอาวัตถุดิบจากอัศวินปีศาจมา เดี๋ยวตีให้ ค่าแรงจ่ายเป็นโอบอล",
+   "en": "Bring what you took from the demon knights and I will hammer it into shape. Fee in obols.",
+   "old": {
+    "ko": "필드 보스에게서 얻은 재료를 가져오면 두드려 준다. 품삯은 노전으로.",
+    "th": "เอาวัตถุดิบจากบอสสนามมา เดี๋ยวตีให้ ค่าแรงจ่ายเป็นโอบอล",
+    "en": "Bring what you took from the field bosses and I will hammer it into shape. Fee in obols."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "items.ts:ITEMS[hoekal].name",
+   "kind": "added",
+   "ko": "회칼",
+   "th": "มีดแล่ปลา",
+   "en": "Sashimi knife",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i252.ts:X252.lastHwMore[1][0]",
+   "kind": "changed",
+   "ko": "앵무새 알 껍데기를 달인 물이에요. 냄새는 참으세요. 효과는 확실해요.",
+   "th": "น้ำต้มเปลือกไข่นกแก้วค่ะ อดทนกับกลิ่นหน่อยนะ แต่ได้ผลแน่",
+   "en": "Water boiled with sulfur-parrot eggshell. Bear the smell. It works, I promise.",
+   "old": {
+    "ko": "유황앵무 알 껍데기를 달인 물이에요. 냄새는 참으세요. 효과는 확실해요.",
+    "th": "น้ำต้มเปลือกไข่นกแก้วกำมะถันค่ะ อดทนกับกลิ่นหน่อยนะ แต่ได้ผลแน่",
+    "en": "Water boiled with sulfur-parrot eggshell. Bear the smell. It works, I promise."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i252.ts:X252.lastHwMore[8][0]",
+   "kind": "changed",
+   "ko": "(앵무새가 고개를 들이민다) 얘가 걱정하네요. 머리 좀 숙여 보세요. 부리로 한 번 콕 해 줄 거예요.",
+   "th": "(นกแก้วยื่นหัวเข้ามา) มันเป็นห่วงค่ะ ก้มหัวหน่อยนะ เดี๋ยวมันจะจิกให้ทีนึง",
+   "en": "(the sulfur parrot pokes its head in) It’s worried about you. Lower your head — it’ll give you one peck.",
+   "old": {
+    "ko": "(유황앵무가 고개를 들이민다) 얘가 걱정하네요. 머리 좀 숙여 보세요. 부리로 한 번 콕 해 줄 거예요.",
+    "th": "(นกแก้วกำมะถันยื่นหัวเข้ามา) มันเป็นห่วงค่ะ ก้มหัวหน่อยนะ เดี๋ยวมันจะจิกให้ทีนึง",
+    "en": "(the sulfur parrot pokes its head in) It’s worried about you. Lower your head — it’ll give you one peck."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i252.ts:X252.nearHell[4]",
+   "kind": "changed",
+   "ko": "앵무새가 고개를 갸웃한다. 이제 일어나서 주인에게 가 보라는 뜻인 것 같다.",
+   "th": "นกแก้วเอียงคอมอง เหมือนบอกให้ลุกไปหาเจ้าของร้าน",
+   "en": "The sulfur parrot tilts its head — as if telling you to get up and see the owner.",
+   "old": {
+    "ko": "유황앵무가 고개를 갸웃한다. 이제 일어나서 주인에게 가 보라는 뜻인 것 같다.",
+    "th": "นกแก้วกำมะถันเอียงคอมอง เหมือนบอกให้ลุกไปหาเจ้าของร้าน",
+    "en": "The sulfur parrot tilts its head — as if telling you to get up and see the owner."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i275.ts:X275.who.miss-hwang",
+   "kind": "changed",
+   "ko": "우주새 가게 직원. 앵무새를 기른다.",
+   "th": "พนักงานร้านนกจักรวาล เลี้ยงนกกระตั้วกำมะถัน",
+   "en": "Clerk at the Cosmic Bird shop. Keeps a sulphur-crested cockatoo.",
+   "old": {
+    "ko": "우주새 가게 직원. 유황앵무를 기른다.",
+    "th": "พนักงานร้านนกจักรวาล เลี้ยงนกกระตั้วกำมะถัน",
+    "en": "Clerk at the Cosmic Bird shop. Keeps a sulphur-crested cockatoo."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "feather173.ts:X173.name.code",
+   "kind": "added",
+   "ko": "윤회 시스템 접근 코드",
+   "th": "รหัสเข้าถึงระบบเวียนว่าย",
+   "en": "Samsara system access code",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "feather173.ts:X173.desc.code",
+   "kind": "added",
+   "ko": "가방에서 쓴다. 영혼의 이력서에 고쳐 쓴 위조를 모두 지우고, 지운 줄 수만큼 처음부터 다시 고른다. 나오는 후보는 그대로다. 쓰지 않은 것은 사람끼리 거래할 수 있다.",
+   "th": "ใช้จากกระเป๋า ลบรายการปลอมแปลงทั้งหมดในประวัติวิญญาณ แล้วเลือกใหม่ตั้งแต่ต้นเท่าจำนวนที่ลบ ตัวเลือกที่ขึ้นยังเป็นชุดเดิม ที่ยังไม่ใช้แลกเปลี่ยนกันได้",
+   "en": "Used from your bag. Wipes every forged line from your soul’s record and lets you choose again from the start, as many lines as you had. The choices offered stay the same. Unused codes can be traded.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.wait",
+   "kind": "added",
+   "ko": "아직 남의 몫 · {s}초",
+   "th": "ยังเป็นส่วนของคนอื่น · {s} วิ",
+   "en": "Still theirs · {s}s",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.setMoney",
+   "kind": "added",
+   "ko": "화면에 가진 돈 보이기",
+   "th": "แสดงเงินที่มีบนหน้าจอ",
+   "en": "Show my money on screen",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.real.name",
+   "kind": "added",
+   "ko": "지갑",
+   "th": "กระเป๋าสตางค์",
+   "en": "Wallet",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.real.desc",
+   "kind": "added",
+   "ko": "현실에서 들고 다니는 현금",
+   "th": "เงินสดที่พกในโลกจริง",
+   "en": "Cash you carry in the living world",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.real.look[0]",
+   "kind": "added",
+   "ko": "모서리가 닳은 반지갑. 카드 칸에 오래된 영수증이 끼어 있다. 언제 산 건지는 글씨가 지워졌다.",
+   "th": "กระเป๋าพับมุมสึก มีใบเสร็จเก่าเสียบอยู่ในช่องบัตร ตัวหนังสือเลือนจนไม่รู้ว่าซื้อเมื่อไหร่",
+   "en": "A bifold with worn corners. An old receipt is stuck in the card slot; the ink has faded past reading.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.real.look[1]",
+   "kind": "added",
+   "ko": "뒷주머니에 앉은 자국이 남은 지갑. 두꺼울 때보다 얇을 때 더 자주 열어 보게 된다.",
+   "th": "กระเป๋าสตางค์ที่มีรอยนั่งทับ ตอนบางกลับเปิดดูบ่อยกว่าตอนหนา",
+   "en": "A wallet shaped by the back pocket. You open it more often when it is thin.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.real.look[2]",
+   "kind": "added",
+   "ko": "접힌 데가 해진 가죽 지갑. 사람 많은 데서는 앞주머니로 옮겨 둔다.",
+   "th": "กระเป๋าหนังรอยพับเปื่อย เวลาอยู่ในที่คนเยอะต้องย้ายมาไว้กระเป๋าหน้า",
+   "en": "Leather gone soft at the fold. In a crowd you move it to the front pocket.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.hell.name",
+   "kind": "added",
+   "ko": "지옥지갑",
+   "th": "ถุงเงินนรก",
+   "en": "Hell purse",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.hell.desc",
+   "kind": "added",
+   "ko": "지옥에서 쓰는 노전",
+   "th": "เงินโอบอลที่ใช้ในนรก",
+   "en": "Obols spent in Hell",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.hell.look[0]",
+   "kind": "added",
+   "ko": "검붉은 가죽 주머니. 끈을 당기면 안쪽에서 누가 세는 소리가 난다.",
+   "th": "ถุงหนังสีแดงคล้ำ ดึงเชือกแล้วได้ยินเสียงใครสักคนนับเงินอยู่ข้างใน",
+   "en": "A dark red leather pouch. Pull the cord and something inside starts counting.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.hell.look[1]",
+   "kind": "added",
+   "ko": "무엇의 가죽인지는 묻지 않는 게 좋다. 동전이 들어오면 조금 따뜻해진다.",
+   "th": "อย่าถามเลยว่าหนังอะไร พอมีเหรียญเข้ามามันจะอุ่นขึ้นนิดหนึ่ง",
+   "en": "Better not to ask whose hide it was. It warms a little when coins go in.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.hell.look[2]",
+   "kind": "added",
+   "ko": "넣은 기억은 없는데 어느새 허리에 매여 있었다. 노전이 생기면 이것도 따라 생긴다.",
+   "th": "จำไม่ได้ว่าเอามาผูกไว้ตอนไหน พอมีเงินโอบอล ถุงนี้ก็โผล่มาเอง",
+   "en": "You never put it on. When the obols came, so did this.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.heaven.name",
+   "kind": "added",
+   "ko": "천국지갑",
+   "th": "กระเป๋าสวรรค์",
+   "en": "Heaven wallet",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.heaven.desc",
+   "kind": "added",
+   "ko": "천국에서 쓰는 돈",
+   "th": "เงินที่ใช้บนสวรรค์",
+   "en": "Money spent in Heaven",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.heaven.look[0]",
+   "kind": "added",
+   "ko": "흰 천으로 된 납작한 지갑. 떨어뜨려도 소리가 나지 않는다.",
+   "th": "กระเป๋าผ้าขาวแบนๆ ทำตกก็ไม่มีเสียง",
+   "en": "A flat wallet of white cloth. It makes no sound when it falls.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.heaven.look[1]",
+   "kind": "added",
+   "ko": "도착하던 날부터 안주머니에 들어 있었다. 이름은 새겨져 있는데 필체가 낯익다.",
+   "th": "อยู่ในกระเป๋าเสื้อด้านในตั้งแต่วันแรกที่มาถึง มีชื่อปักไว้ ลายมือคุ้นตา",
+   "en": "It was in your inside pocket the day you arrived. Your name is stitched in, in a hand you almost know.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purse.heaven.look[2]",
+   "kind": "added",
+   "ko": "열 때마다 깨끗하다. 채운 사람도 비운 사람도 없는 것처럼.",
+   "th": "เปิดทีไรก็สะอาด เหมือนไม่เคยมีใครเติม และไม่เคยมีใครหยิบออก",
+   "en": "Clean every time you open it, as if no one ever filled it or emptied it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purseHint",
+   "kind": "added",
+   "ko": "돈을 꺼내 버리려면 🗑",
+   "th": "จะหยิบเงินทิ้งให้กด 🗑",
+   "en": "Press 🗑 to take money out and drop it",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purseAsk",
+   "kind": "added",
+   "ko": "얼마를 버릴까요?",
+   "th": "จะทิ้งเท่าไหร่",
+   "en": "How much will you drop?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purseGo",
+   "kind": "added",
+   "ko": "버린다",
+   "th": "ทิ้ง",
+   "en": "Drop it",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purseEmpty",
+   "kind": "added",
+   "ko": "지갑이 비어 있다.",
+   "th": "กระเป๋าว่างเปล่า",
+   "en": "The wallet is empty.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purseDone",
+   "kind": "added",
+   "ko": "바닥에 {p} 내려놓았다.",
+   "th": "วาง {p} ลงบนพื้นแล้ว",
+   "en": "You set {p} down on the ground.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.purseAll",
+   "kind": "added",
+   "ko": "모두",
+   "th": "ทั้งหมด",
+   "en": "All of it",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.hvYw[0]",
+   "kind": "added",
+   "ko": "앗, 거기 두시면 안 돼요! 버리실 건 쓰레기장으로 부탁드려요.",
+   "th": "อ๊ะ วางตรงนั้นไม่ได้นะคะ! ของที่จะทิ้งรบกวนไปที่ลานขยะค่ะ",
+   "en": "Oh, please don’t leave that there! Anything you’re throwing out goes to the dump.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.hvYw[1]",
+   "kind": "added",
+   "ko": "여기 바닥은 누군가의 하늘이에요. 떨어지면 아래에 있는 분이 맞거든요. 쓰레기장으로 가 주세요.",
+   "th": "พื้นตรงนี้คือท้องฟ้าของใครสักคนค่ะ ตกลงไปโดนคนข้างล่างนะคะ ไปที่ลานขยะเถอะค่ะ",
+   "en": "This floor is somebody’s sky. It would land on whoever is underneath. The dump, please.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.hvYw[2]",
+   "kind": "added",
+   "ko": "저기, 죄송하지만 이 구역은 버리는 곳이 아니에요. 쓰레기장 천사님이 받아 주실 거예요.",
+   "th": "ขอโทษนะคะ ตรงนี้ไม่ใช่ที่ทิ้งของ เทวดาลานขยะรับไว้ให้ค่ะ",
+   "en": "I’m sorry, this isn’t the place for that. The dump angel will take it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.hvYw[3]",
+   "kind": "added",
+   "ko": "들고 계시기 무거우시죠. 조금만 참고 쓰레기장까지만 부탁드려요.",
+   "th": "ถือหนักใช่ไหมคะ อดทนอีกนิด ไปให้ถึงลานขยะนะคะ",
+   "en": "It must be heavy. Just a little further, to the dump, please.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.hvNoeul[0]",
+   "kind": "added",
+   "ko": "주워. 아직 안 떨어졌으면 다행이고.",
+   "th": "เก็บขึ้นมา ถ้ายังไม่ตกก็ดีไป",
+   "en": "Pick it up. If it hasn’t landed yet, lucky you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.hvNoeul[1]",
+   "kind": "added",
+   "ko": "천국 바닥에 뭘 버리려고. 쓰레기장 있잖아.",
+   "th": "จะทิ้งอะไรบนพื้นสวรรค์ ลานขยะก็มี",
+   "en": "Littering in Heaven? We have a dump.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.hvNoeul[2]",
+   "kind": "added",
+   "ko": "그 손 그대로 들고 쓰레기장까지 걸어가. 내가 볼 거야.",
+   "th": "ถือไว้อย่างนั้นแล้วเดินไปลานขยะ ฉันดูอยู่",
+   "en": "Keep that hand closed and walk to the dump. I’m watching.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.hvNoeul[3]",
+   "kind": "added",
+   "ko": "너 지옥에서도 그렇게 아무 데나 버렸지. 여기선 안 돼.",
+   "th": "ตอนอยู่นรกก็ทิ้งไปทั่วสินะ ที่นี่ไม่ได้",
+   "en": "You threw things everywhere in Hell too, didn’t you. Not here.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.hvSelf[0]",
+   "kind": "added",
+   "ko": "…여긴 천국이다. 아무 데나 버리지 말자. 쓰레기장까지만 들고 가자.",
+   "th": "…นี่มันสวรรค์ อย่าทิ้งไปทั่วเลย ถือไปถึงลานขยะก็พอ",
+   "en": "…This is Heaven. Not just anywhere. Carry it to the dump.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.hvSelf[1]",
+   "kind": "added",
+   "ko": "바닥이 너무 깨끗해서 손이 펴지지 않는다. 쓰레기장에 가서 버리자.",
+   "th": "พื้นสะอาดจนแบมือไม่ออก ไปทิ้งที่ลานขยะดีกว่า",
+   "en": "The ground is so clean my hand won’t open. I’ll do it at the dump.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.hvSelf[2]",
+   "kind": "added",
+   "ko": "여기서 놓으면 누군가의 머리 위로 떨어지겠지. 쓰레기장으로 가자.",
+   "th": "ปล่อยตรงนี้คงตกใส่หัวใครสักคน ไปลานขยะเถอะ",
+   "en": "If I let go here it falls on someone’s head. To the dump, then.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.hvSelf[3]",
+   "kind": "added",
+   "ko": "아무도 안 보는데 왜 눈치가 보일까. …쓰레기장이 어느 쪽이었더라.",
+   "th": "ไม่มีใครมองแต่ทำไมรู้สึกผิด …ลานขยะไปทางไหนนะ",
+   "en": "No one is looking, so why do I feel watched? …Which way was the dump?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.hvSelf[4]",
+   "kind": "added",
+   "ko": "버리려던 손을 도로 넣었다. 이런 건 쓰레기장에서 하는 거다.",
+   "th": "ดึงมือกลับมา เรื่องแบบนี้ต้องไปทำที่ลานขยะ",
+   "en": "I put it back in my pocket. That’s what the dump is for.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.codeDead",
+   "kind": "added",
+   "ko": "영혼의 서류는 지옥이나 천국에서만 펼쳐진다.",
+   "th": "เอกสารของวิญญาณเปิดได้เฉพาะในนรกหรือสวรรค์",
+   "en": "A soul’s papers only open in Hell or Heaven.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.codeNone",
+   "kind": "added",
+   "ko": "아직 고쳐 쓴 줄이 없다. 지울 것도 없다.",
+   "th": "ยังไม่มีบรรทัดที่ปลอมไว้ ไม่มีอะไรให้ลบ",
+   "en": "You haven’t forged a line yet. There is nothing to wipe.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.codeAsk",
+   "kind": "added",
+   "ko": "위조해 둔 {n}줄을 모두 지우고 처음부터 다시 고를까요? 코드 한 장이 타서 없어집니다.",
+   "th": "จะลบ {n} บรรทัดที่ปลอมไว้ทั้งหมดแล้วเลือกใหม่ตั้งแต่ต้นไหม รหัสหนึ่งใบจะไหม้หายไป",
+   "en": "Wipe all {n} forged lines and choose again from the start? One code burns up.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.codeGo",
+   "kind": "added",
+   "ko": "코드를 입력한다",
+   "th": "ป้อนรหัส",
+   "en": "Enter the code",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.codeDone",
+   "kind": "added",
+   "ko": "영혼의 이력서가 백지로 돌아갔다. {n}줄을 다시 고를 수 있다.",
+   "th": "ประวัติวิญญาณกลับเป็นหน้าว่าง เลือกใหม่ได้ {n} บรรทัด",
+   "en": "Your soul’s record is blank again. Choose {n} lines anew.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.name",
+   "kind": "added",
+   "ko": "조폭",
+   "th": "โจพก",
+   "en": "Jopok",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.sub",
+   "kind": "added",
+   "ko": "폭력조직원 · 품에 회칼을 넣고 다닌다",
+   "th": "อันธพาลแก๊งเกาหลี · ซ่อนมีดแล่ปลาไว้ในเสื้อ",
+   "en": "Korean gangster · keeps a sashimi knife inside his jacket",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.look",
+   "kind": "added",
+   "ko": "몸에 붙는 검은 양복, 단추 하나가 금방이라도 튈 것 같다. 안주머니 자리에 신문지로 만 길쭉한 것이 꽂혀 있다.",
+   "th": "สูทดำรัดตัวจนกระดุมแทบกระเด็น ตรงกระเป๋าในมีของยาวๆ ห่อหนังสือพิมพ์เสียบอยู่",
+   "en": "A black suit so tight one button is about to go. Something long, rolled in newspaper, sits where the inside pocket is.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.lines[0]",
+   "kind": "added",
+   "ko": "뭘 봐.",
+   "th": "มองอะไร",
+   "en": "What are you looking at.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.lines[1]",
+   "kind": "added",
+   "ko": "형님 지나가신다. 비켜라.",
+   "th": "ลูกพี่จะผ่าน หลบไป",
+   "en": "Boss coming through. Move.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.lines[2]",
+   "kind": "added",
+   "ko": "이 골목 우리가 관리한다. 알고는 있어라.",
+   "th": "ซอยนี้พวกเราดูแล รู้ไว้ด้วย",
+   "en": "We look after this alley. Just so you know.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.lines[3]",
+   "kind": "added",
+   "ko": "밥은 먹고 다니냐? 난 아직이다.",
+   "th": "กินข้าวหรือยัง ฉันยังเลย",
+   "en": "Eaten yet? I haven’t.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.lines[4]",
+   "kind": "added",
+   "ko": "여기서 장사하려면 인사를 해야지, 인사를.",
+   "th": "จะขายของแถวนี้ก็ต้องรู้จักทักทายสิ",
+   "en": "You want to sell here, you say hello first.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.taunt[0]",
+   "kind": "added",
+   "ko": "야, 이리 와 봐.",
+   "th": "เฮ้ย มานี่หน่อย",
+   "en": "Hey. Come here.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.taunt[1]",
+   "kind": "added",
+   "ko": "너 어디 식구냐?",
+   "th": "แกคนของใคร",
+   "en": "Whose crew are you?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.taunt[2]",
+   "kind": "added",
+   "ko": "우리 막내 건드린 게 너냐?",
+   "th": "แกใช่ไหมที่ไปยุ่งกับน้องเล็กของเรา",
+   "en": "You the one who touched our youngest?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.taunt[3]",
+   "kind": "added",
+   "ko": "한 번만 물을게. 누가 보냈어.",
+   "th": "ถามครั้งเดียว ใครส่งมา",
+   "en": "I’ll ask once. Who sent you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.taunt[4]",
+   "kind": "added",
+   "ko": "눈 깔아. 두 번 말 안 한다.",
+   "th": "หลบตา ไม่พูดซ้ำ",
+   "en": "Eyes down. I don’t repeat myself.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.demand[0]",
+   "kind": "added",
+   "ko": "자릿세. 이번 달 거.",
+   "th": "ค่าที่ ของเดือนนี้",
+   "en": "Rent for the spot. This month’s.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.demand[1]",
+   "kind": "added",
+   "ko": "지갑 열어. 세지 말고 다 꺼내.",
+   "th": "เปิดกระเป๋า ไม่ต้องนับ เอาออกมาให้หมด",
+   "en": "Open the wallet. Don’t count, just take it all out.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.demand[2]",
+   "kind": "added",
+   "ko": "계좌 말고 현금. 영수증 없다.",
+   "th": "ไม่เอาโอน เอาเงินสด ไม่มีใบเสร็จ",
+   "en": "Cash, not transfer. No receipts.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.demand[3]",
+   "kind": "added",
+   "ko": "형님 병원비가 모자란다. 보태라.",
+   "th": "ค่ารักษาลูกพี่ยังขาด ช่วยหน่อย",
+   "en": "Boss’s hospital bill came up short. Chip in.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.demand[4]",
+   "kind": "added",
+   "ko": "좋게 말할 때 놓고 가라.",
+   "th": "พูดดีๆ อยู่ วางไว้แล้วไป",
+   "en": "I’m asking nicely. Leave it and go.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.giveUp[0]",
+   "kind": "added",
+   "ko": "오늘은 형님 기일이라 봐준다.",
+   "th": "วันนี้วันครบรอบลูกพี่ จะปล่อยไป",
+   "en": "It’s the old boss’s memorial day. You get a pass.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.giveUp[1]",
+   "kind": "added",
+   "ko": "얼굴 외웠다. 가라.",
+   "th": "จำหน้าไว้แล้ว ไปซะ",
+   "en": "I’ve got your face. Go.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.giveUp[2]",
+   "kind": "added",
+   "ko": "야, 접어. 짭새 온다.",
+   "th": "เฮ้ย เก็บ ตำรวจมา",
+   "en": "Hey, wrap it up. Cops.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.giveUp[3]",
+   "kind": "added",
+   "ko": "다음에 보면 인사부터 해라.",
+   "th": "เจอกันคราวหน้าไหว้ก่อนนะ",
+   "en": "Next time, bow first.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.rally[0]",
+   "kind": "added",
+   "ko": "야! 애들 불러!",
+   "th": "เฮ้ย! เรียกพวกมา!",
+   "en": "Oi! Get the boys!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.rally[1]",
+   "kind": "added",
+   "ko": "형님, 여기 이 새끼입니다!",
+   "th": "ลูกพี่ ไอ้นี่แหละครับ!",
+   "en": "Boss, it’s this one!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.rally[2]",
+   "kind": "added",
+   "ko": "골목 막아. 하나도 못 나가게.",
+   "th": "ปิดซอย อย่าให้ออกไปสักคน",
+   "en": "Block the alley. Nobody leaves.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.rally[3]",
+   "kind": "added",
+   "ko": "어디 우리 구역에서!",
+   "th": "กล้าดียังไงในถิ่นเรา!",
+   "en": "On our turf?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.rally[4]",
+   "kind": "added",
+   "ko": "연장 챙겨!",
+   "th": "หยิบของมา!",
+   "en": "Get your tools!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.crew",
+   "kind": "added",
+   "ko": "조직원 · 회칼",
+   "th": "ลูกน้อง · มีดแล่ปลา",
+   "en": "Crew · Sashimi knife",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.blade",
+   "kind": "added",
+   "ko": "칼잡이",
+   "th": "มือมีด",
+   "en": "Knife man",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.bladeBark[0]",
+   "kind": "added",
+   "ko": "신문지 풀어라. 이제 시작이다.",
+   "th": "แกะหนังสือพิมพ์ออก เริ่มแล้ว",
+   "en": "Unroll the newspaper. We’re starting.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.bladeBark[1]",
+   "kind": "added",
+   "ko": "회 뜨는 건 손목이다. 잘 봐라.",
+   "th": "แล่ปลาอยู่ที่ข้อมือ ดูให้ดี",
+   "en": "Slicing fish is all wrist. Watch.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.bladeBark[2]",
+   "kind": "added",
+   "ko": "배만 안 맞으면 산다. 배로 갈 거지만.",
+   "th": "ไม่โดนท้องก็รอด แต่ฉันจะแทงท้อง",
+   "en": "Stay off the belly and you live. I’m going for the belly.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.kr.bladeBark[3]",
+   "kind": "added",
+   "ko": "뒤로 빠져. 좁은 데선 내가 낫다.",
+   "th": "ถอยไป ที่แคบฉันถนัดกว่า",
+   "en": "Back up. I’m better in tight spaces.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.bunkerOut[0]",
+   "kind": "added",
+   "ko": "바위 틈으로 기어 나왔다. 돌아보니 문이 어디였는지 모르겠다.",
+   "th": "คลานออกมาจากซอกหิน หันกลับไปก็ไม่รู้แล้วว่าประตูอยู่ตรงไหน",
+   "en": "You crawl out between the rocks. Looking back, you can’t tell where the door was.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.bunkerOut[1]",
+   "kind": "added",
+   "ko": "흙냄새. 등 뒤에서 쇠가 잠기는 소리가 났다.",
+   "th": "กลิ่นดิน ข้างหลังมีเสียงเหล็กล็อก",
+   "en": "The smell of earth. Behind you, iron locks itself.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.bunkerOut[2]",
+   "kind": "added",
+   "ko": "직원들은 이런 데로 다니는구나. 아무도 못 찾을 만하다.",
+   "th": "พนักงานเขาเดินทางแบบนี้เอง มิน่าไม่มีใครหาเจอ",
+   "en": "So this is how the staff get around. No wonder nobody finds it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.bunkerOut[3]",
+   "kind": "added",
+   "ko": "덩굴을 걷고 나왔다. 들키지 않은 것 같다.",
+   "th": "แหวกเถาวัลย์ออกมา ดูเหมือนไม่มีใครเห็น",
+   "en": "You push the vines aside. No one seems to have noticed.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.bunkerIn[0]",
+   "kind": "added",
+   "ko": "안쪽에서만 열리는 문이다.",
+   "th": "ประตูนี้เปิดได้จากข้างในเท่านั้น",
+   "en": "This one only opens from the inside.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.bunkerIn[1]",
+   "kind": "added",
+   "ko": "돌 틈에 쇠가 보인다. 밀어도 꿈쩍하지 않는다.",
+   "th": "เห็นเหล็กในซอกหิน ผลักก็ไม่ขยับ",
+   "en": "There is iron behind the stones. It won’t budge.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.bunkerIn[2]",
+   "kind": "added",
+   "ko": "손을 넣어 보니 찬바람이 올라온다. 이쪽에서는 못 들어간다.",
+   "th": "สอดมือเข้าไปมีลมเย็นพัดขึ้นมา เข้าจากทางนี้ไม่ได้",
+   "en": "Cold air rises over your hand. No way in from here.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.tpUp",
+   "kind": "added",
+   "ko": "층계 대기소 · 위층 길",
+   "th": "จุดพักบันได · ทางขึ้น",
+   "en": "Stair landing · way up",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.tpDown",
+   "kind": "added",
+   "ko": "층계 대기소 · 아래층 길",
+   "th": "จุดพักบันได · ทางลง",
+   "en": "Stair landing · way down",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.tpDo[0]",
+   "kind": "added",
+   "ko": "(템포가 봉투에 돈을 넣고 귀퉁이를 두 번 접는다. 시계들 가운데 하나가 멈추고, 그 시각이 우표 자리에 찍힌다.)",
+   "th": "(เท็มโปใส่เงินลงซองแล้วพับมุมสองครั้ง นาฬิกาเรือนหนึ่งหยุด แล้วเวลานั้นก็ถูกประทับตรงที่ติดแสตมป์)",
+   "en": "(Tempo slips the money into an envelope and folds the corner twice. One of the clocks stops, and its hour is stamped where the postage goes.)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.tpDo[1]",
+   "kind": "added",
+   "ko": "(템포가 밀랍을 녹여 봉투를 붙인다. 벽의 우편함이 저 혼자 열렸다 닫힌다. 안쪽은 비어 있다.)",
+   "th": "(เท็มโปละลายครั่งปิดซอง ตู้ไปรษณีย์บนผนังเปิดแล้วปิดเอง ข้างในว่างเปล่า)",
+   "en": "(Tempo seals the envelope with melted wax. The mailbox on the wall opens and shuts by itself. There is nothing inside.)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.tpDo[2]",
+   "kind": "added",
+   "ko": "(템포가 봉투를 발끝 높이의 홈에 밀어 넣는다. 아주 한참 뒤에, 아주 먼 데서 떨어지는 소리가 난다.)",
+   "th": "(เท็มโปสอดซองลงร่องระดับปลายเท้า นานมากกว่าจะได้ยินเสียงตกจากที่ไกลมาก)",
+   "en": "(Tempo slides the envelope into a slot at floor height. After a long while, from very far away, you hear it land.)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.tpSaid[0]",
+   "kind": "added",
+   "ko": "떠났어요. {city} 은행 앞으로 {a}. 받는 사람 칸에는 다음 생의 당신이라고 적었어요.",
+   "th": "ออกไปแล้วครับ ถึงธนาคาร{city} {a} ช่องผู้รับผมเขียนว่าคุณในชาติหน้า",
+   "en": "It’s gone. {a}, care of the bank in {city}. Under recipient I wrote: you, next time.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.tpSaid[1]",
+   "kind": "added",
+   "ko": "접수됐어요. 다음 생에 {city} 은행에 들르시면 {a}가 먼저 와 있을 거예요.",
+   "th": "รับเรื่องแล้วครับ ชาติหน้าแวะธนาคาร{city} {a} จะไปรออยู่ก่อน",
+   "en": "Accepted. Stop by the bank in {city} in your next life and {a} will be there before you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.tpSaid[2]",
+   "kind": "added",
+   "ko": "{city} 가는 자루에 넣었어요. {a}, 한 푼도 안 빠지게 두 번 셌어요.",
+   "th": "ใส่ถุงที่ไป{city}แล้วครับ {a} นับสองรอบไม่ให้ขาดสักสตางค์",
+   "en": "It’s in the {city} sack. {a}. I counted twice so not a coin is missing.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.tpSlip",
+   "kind": "added",
+   "ko": "부친 영수증 — {city} 은행 앞 {a} · 낸 돈 {p}닢 · 환생하면 통장으로 들어온다 · 다음 편지는 윤회력 {d}일 뒤",
+   "th": "ใบรับฝากส่ง — ถึงธนาคาร{city} {a} · จ่าย {p} โอบอล · เกิดใหม่แล้วเข้าบัญชี · ฉบับต่อไปอีก {d} วันปฏิทินวัฏสงสาร",
+   "en": "Receipt — {a} to the bank in {city} · paid {p} obols · lands in your account when you are reborn · next letter in {d} days of the wheel",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": [
+  "i140.ts:X140.nestBird[2]"
+ ]
+}
