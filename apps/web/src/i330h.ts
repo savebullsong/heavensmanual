@@ -470,4 +470,5 @@ export const HINT330: Record<string, Record<Lang, string>> = {
   flamer: { ko: "등에 진 통이 출렁일 때마다 바람의 방향을 확인하게 된다. 불은 앞에 있는 사람을 가리지 않는다.", th: "ทุกครั้งที่ถังบนหลังกระเพื่อม ต้องเช็กทิศลม ไฟไม่เลือกว่าใครอยู่ข้างหน้า", en: "Each time the tank on your back sloshes, you check the wind. Fire does not care who stands in front of it." },
   arrows: { ko: "백 대를 한 단으로 묶었다. 깃이 반듯한 것부터 쓰게 된다.", th: "มัดรวมกันหนึ่งร้อยดอก มักจะหยิบดอกที่ขนตรงก่อน", en: "A hundred tied in one bundle. You reach for the ones with straight feathers first." },
   harrows: { ko: "검은 유리를 깨뜨려 만든 촉. 만진 줄도 모르고 손끝이 베인다.", th: "หัวลูกศรทำจากแก้วดำที่ทุบให้แตก นิ้วโดนบาดโดยไม่รู้ตัว", en: "Heads chipped from black glass. Your fingertip is cut before you know you touched it." },
+  goldwatch: { ko: "뒷면에 '늦지 않은 사람에게'라고 새겨져 있다. 시간은 두 시간 느리다. 섬의 시간인 모양이다.", th: "ด้านหลังสลักว่า 'แด่คนที่ไม่เคยสาย' แต่เดินช้าไปสองชั่วโมง คงเป็นเวลาของเกาะ", en: "The back is engraved 'To one who is never late'. It runs two hours slow. Island time, apparently." },
 };

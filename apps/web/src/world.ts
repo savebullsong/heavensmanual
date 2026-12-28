@@ -177,6 +177,8 @@ const cityOfZone = (z: { city?: string } | null | undefined): 'bkk' | 'seoul' | 
 import { bangkokClock, nightFactor, seasonDate, gameClock } from './clock.ts';
 import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cuisineOf, storeOf, kindOf as bKindOf, mainPoi, signName, signNameZh2, type Poi, type StoreKind } from './names.ts';
 import { elemMul, ELEC_DR, type Elem, type ResSum } from './resist.ts'; // 330차 공격의 갈래 · 저항
+import { X329, type GazeRole } from './i329.ts'; // 329차 거리의 눈길
+import { VILLA_ID, VILLA_CASH, VILLA_RARE, ISLE_CASH, ISLE_POSTS, ISLE_WARN_S, VILLA_WARN_S, X329V } from './villa329.ts'; // 329차 물방울 섬의 별장
 import { X328 } from './i328.ts'; // 328차
 import * as sfx from './sfx.ts';
 import { X139 } from './i139.ts';
@@ -1368,6 +1370,7 @@ export interface WorldHooks {
   /** 35차 아큐버스에게 말을 건다 */
   accubus(name: string): void;
   /** 21차 천국: 천사·요리사가 권하는 음식 (먹어도 아무 효과 없다) */
+  /** 329차: 비싼 가방을 메고 있나 (길에서 사람들이 본다) */ richBag?(): boolean;
   heavenFood(from: string, cart?: (typeof HCART_KINDS)[number]): void;
   /** 21차: 안내천사 황색날개를 놓쳤다 */
   ywLost(): void;
@@ -7475,6 +7478,42 @@ export class WorldScene {
     sfx.doorCreak();
     return new Promise((res) => { const t0 = this.time, iv = window.setInterval(() => { const all = I.gw.every((w) => w.sprite.destroyed || (Math.hypot(w.x - w.home[0] - 0.5, w.y - w.home[1] - 0.5) < 1 && !w.path.length)); if (this.isle !== I || this.dead || (all && this.time - t0 > 2.4) || this.time - t0 > 6) { clearInterval(iv); for (const w of I.gw) if (!w.sprite.destroyed) { w.path = []; w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir); } res(); } }, 120); });
   }
+  // ───────── 329차 다시 찾은 섬 · 별장 1층: 나가라 → 기다린다 → 싸움 ─────────
+  private vl: { home: boolean; end: number; total: number; stage: number; fight: boolean } | null = null;
+  /** 다시 찾은 섬: 경호원 다섯이 제자리에 서 있다 (killed = 아직 눕혀 둔 이들) · hot = 별장에서 이미 싸움이 났다 */
+  isleAgain(killed: Record<string, number>, hot: boolean) {
+    const d = ciOf(ISLE_ID), I = this.isle; if (!d || !I) return;
+    this.isleStage(2); I.hole.visible = false; I.gw = []; I.hold = true;
+    ISLE_POSTS.forEach(([key, i, j], k) => { const id = `A${k}`; if (killed[id]) return; const w = this.ciFoe(d, { id, key, i, j }, {}); if (w) { w.wait = 1e9; I.gw.push(w); } });
+    this.vl = { home: false, end: 0, total: ISLE_WARN_S, stage: 0, fight: false };
+    if (hot && I.gw.length) this.vlFight();
+  }
+  villaStart() { this.vl = { home: true, end: this.time + 1.6 + VILLA_WARN_S, total: VILLA_WARN_S, stage: 0, fight: false }; }
+  vlHot() { return !!this.vl?.fight && this.vlLive().length > 0; }
+  private vlLive() { return (this.vl?.home ? this.blWs.filter((w) => w.instId?.startsWith('v')) : this.isle?.gw ?? []).filter((w) => w.down <= 0 && !w.sprite.destroyed); }
+  private vlSay(pool: string[]) {
+    const p = this.player, l = this.vlLive(), w = l.find((q) => q.ciKey === 'vlowner') ?? l.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    if (!w) return; w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir); if (w.bubble) w.bubbleT = 0; this.bubble(w, pool[Math.floor(Math.random() * pool.length)], true);
+    for (const o of l) if (o !== w && Math.hypot(o.x - p.x, o.y - p.y) < 9) o.dir = dirFromTile(p.x - o.x, p.y - o.y, o.dir);
+  }
+  private vlFight(hit = false) {
+    const v = this.vl; if (!v || v.fight) return; const X = X329V[lang()]; v.fight = true;
+    if (hit) this.hooks.notice?.(X.hitToast); else this.vlSay(v.home ? X.homeLast : X.isleLast);
+    if (!v.home) { this.isleFight(); return; }
+    const p = this.player, w = this.vlLive().filter((q) => q.ciKey !== 'vlowner').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0] ?? this.vlLive()[0]; if (w) this.miAggro(w, false);
+  }
+  private vlTick(dt: number) {
+    const v = this.vl, p = this.player; if (!v || !p || this.dead || this.invisible) return;
+    const all = v.home ? this.blWs.filter((w) => w.instId?.startsWith('v')) : this.isle?.gw ?? [], live = this.vlLive(), X = X329V[lang()];
+    if (v.fight) { if (v.home && this.miRoom() > 0) { const w = live.filter((q) => !q.target).sort((a, b) => Number(a.ciKey === 'vlowner') - Number(b.ciKey === 'vlowner') || Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (w) this.miAggro(w, false); } return; }
+    if (!live.length) return;
+    if (all.some((w) => w.down > 0 || w.hp < w.maxHp)) { this.vlFight(true); return; } // 먼저 쳤다
+    if (!v.home) { if (p.x > 37.6) { if (v.end) v.end += dt; return; } if (!v.end) v.end = this.time + v.total; } // 잔교 위에서는 재촉하지 않는다
+    const left = v.end - this.time;
+    if (v.stage === 0 && left <= v.total) { v.stage = 1; this.vlSay(v.home ? X.homeWarn : X.isleWarn); this.hooks.notice?.((v.home ? X.homeToast : X.isleToast).replace('{s}', String(v.total))); }
+    else if (v.stage === 1 && left < v.total * 0.45) { v.stage = 2; this.vlSay(v.home ? X.homeHalf : X.isleHalf); }
+    else if (left <= 0) this.vlFight();
+  }
   isleChiefSay(s: string) { const w = this.isle?.gw.find((q) => q.ciKey === 'islec'); if (w) this.bubble(w, s, true); }
   /** 말은 끝났다 — 먼저 넷, 그 뒤로 4초마다 · 하나가 누울 때마다 하나씩 (팀장은 맨 나중). 한꺼번에 아홉이 덤비면 갓 태어난 사람은 십 초를 못 버텼다 */
   isleFight() { const I = this.isle; if (!I) return; I.hold = false; I.at = this.time + 4; for (let k = 0; k < 4; k++) this.isleNext(); }
@@ -10165,6 +10204,10 @@ export class WorldScene {
       this.bubble(w, L.bump[Math.floor(Math.random() * L.bump.length)]);
       return;
     }
+    if (Math.random() < 0.62) { // 329차: 나를 보고 하는 몸짓 · 말 (신분 · 도시 · 내 몸집 · 내 꼴)
+      const r = this.gazeLine(w);
+      if (r) { if (!r.pass) { w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir); w.wait = Math.max(w.wait, 0.7 + Math.random() * 0.7); } this.bubble(w, r.s); return; }
+    }
     const pool0 = w.civ && Math.random() < 0.7 ? L.civ[w.civ].jab : L.jab;
     // 259차: 몸짓 말((장바구니로 툭 친다) · (아슬아슬하게 스치고 지나간다) · (길을 막는다) …)은 정말 곁(1.4칸 안)에 붙었을 때만 — 멀리서 '툭 쳤다'고 뜨던 것
     const act = (x: string) => /^[(（]/.test(x.trim()), pool = d <= 1.4 ? pool0 : pool0.filter((x) => !act(x));
@@ -10173,6 +10216,29 @@ export class WorldScene {
     w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir);
     if (act(line) && /툭|치고|부딪|밀치|bump|shoves?|knocks?|brush|ชน|กระแทก|เบียด/i.test(line)) { const dx = p.x - w.x, dy = p.y - w.y, n = Math.hypot(dx, dy) || 1; p.kb = { dx: (dx / n) * 0.25, dy: (dy / n) * 0.25, t: 0.12 }; w.squashT = 0.1; } // 닿는 몸짓은 정말 살짝 밀린다
     this.bubble(w, line);
+  }
+  /** 329차 거리의 눈길: 지금 나를 보고 이 사람이 할 만한 것 하나 (최근에 나온 것은 빼고) · pass = 지나가며 (서지도 돌아보지도 않는다) */
+  private bodySaidAt = -1e9;
+  private gazeRole(w: Walker): GazeRole { return w.look.child ? 'kid' : w.tour ? 'tour' : w.civ ?? 'passer'; }
+  private gazeLine(w: Walker): { s: string; pass?: boolean } | null {
+    const X = X329[lang()], p = this.player, role = this.gazeRole(w), lk = p.look;
+    const fresh = (a?: string[]) => { const f = (a ?? []).filter((x) => !this.saidRecent.includes(x)); return f.length ? f[Math.floor(Math.random() * f.length)] : null; };
+    const said = (s: string | null, pass = false) => { if (!s) return null; this.saidRecent.push(s); if (this.saidRecent.length > 14) this.saidRecent.shift(); return { s, pass }; };
+    const r = Math.random();
+    if (lk && !lk.child && (lk.build === 0 || lk.build === 2) && r < 0.2 && this.time - this.bodySaidAt > 75) { // 몸집 한마디는 드문드문 (같은 말로 계속 놀리지 않게)
+      this.bodySaidAt = this.time; return said(fresh(role === 'kid' ? (lk.build === 2 ? X.bigkid : X.thinkid) : lk.build === 2 ? X.big : X.thin), true);
+    }
+    if (r < 0.42) { // 내 꼴
+      const c: string[][] = [];
+      if (p.weapon && p.weapon !== 'fist') c.push(X.armed);
+      if (p.hp / Math.max(1, p.maxHp) < 0.5) c.push(X.hurt);
+      if (this.hooks.richBag?.()) c.push(X.rich);
+      if (lk?.outfit && ['patient', 'parrot', 'raincoat', 'leotard', 'galsoe', 'bucketcat'].includes(lk.outfit)) c.push(X.odd);
+      if (c.length) return said(fresh(c[Math.floor(Math.random() * c.length)]));
+    }
+    if (r < 0.7) return said(fresh(Math.random() < 0.7 ? X.gaze[role] : role === 'kid' || role === 'tour' ? X.gaze[role] : X.gaze.passer));
+    if (r < 0.85 && role !== 'kid' && role !== 'tour') return said(fresh(X.city[this.zone.city ?? 'bkk'] ?? X.say.passer));
+    return said(fresh(X.say[role] ?? X.say.passer));
   }
   /** 45차 싸움 중의 말: 시민은 시민답게, 불량배·강도·마피아·무에타이·행동대장은 저마다 — 때렸을 때와 맞았을 때가 다르다 */
   private fightBark(w: Walker, hitter: boolean) {
@@ -12862,6 +12928,7 @@ export class WorldScene {
     if (isWalled(I.id)) this.walledPlaneTick(dt, I.floor); // 294차 흑월채 옥상의 비행기
     if (I.id === OSS_ID) this.ossTick(dt); // 295차 파리 납골당의 어둠
     if (I.id === JAIL_ID) this.jailTick(dt, I.floor); // 296차 뉴욕 사설 교도소의 탐조등
+    if (this.vl) this.vlTick(dt); // 329차
     if (I.id === ISLE_ID) this.isleTick(dt); // 319차 마지막 진주의 섬
     if (I.id === FUN_ID) this.funTick(dt); // 311차 산타마리아 장례식장의 관 · 로메로의 무덤
     if (I.marks) this.ciMarkTick(I.marks);
@@ -12870,7 +12937,8 @@ export class WorldScene {
       const near = this.walkers.filter((w) => w.instId && w.down <= 0 && !w.bubble && Math.hypot(w.x - p.x, w.y - p.y) < 9);
       const w = near[Math.floor(Math.random() * near.length)];
       const lines = w?.yKey ? XY[lang()].bark[w.yKey] : w?.wlKey ? XW[lang()].bark[w.wlKey] : w?.ciKey ? ciOf(I.id)?.X[lang()].bark[w.ciKey] : w?.pitKey ? XPIT[lang()].bark[w.pitKey] : w?.miKey === 'gunman' && w.weapon === 'hoekal' ? X328[lang()].kr.bladeBark : w?.miKey ? (this.miTmRaid() ? X294[lang()].bark[w.miKey] : undefined) ?? XMI[lang()].bark[w.miKey] : w?.mdef ? X277[lang()].bark[w.mdef.key as keyof typeof GHOSTS] : undefined; // 287차 장부회 인스턴스의 적도
-      if (w && lines?.length) this.bubble(w, lines[Math.floor(Math.random() * lines.length)]);
+      const l2 = this.vl ? (this.vl.fight ? lines?.filter((x) => !/삽|พลั่ว|shovel/i.test(x)) : undefined) : lines; // 329차: 나가라고 말하는 동안은 조용히 · 다시 찾은 섬에는 삽이 없다
+      if (w && l2?.length) this.bubble(w, l2[Math.floor(Math.random() * l2.length)]);
     }
     const vt = I.vault; // 287차 사채 금고 앞
     if (vt) { const on = Math.floor(p.x) === vt.i && Math.floor(p.y) === vt.j; if (!on) this.vaultArmed = true; else if (this.vaultArmed && !p.path.length && this.time > 0.6) { this.vaultArmed = false; if (this.hooks.miVault?.() === false) this.vaultArmed = true; } } // 말을 걸 수 없는 때(다른 대화 중)면 다시 기다린다
@@ -14775,7 +14843,7 @@ export class WorldScene {
       if (w.bl === 'dues' && w.down <= 0) { if (w.target && !this.duesFought) this.blDuesFight(); else this.duesStep(w, dt); } // 236차 수금원 (하나를 치면 모두 덤빈다)
       if (w.bl === 'minst') { // 287차 장부회 인스턴스의 적: 쓰러지면 층 장부에 · 서 있으면 나를 보거나 맞을 때 덤빈다
         if (w.down > 0) { if (!w.blDone) { w.blDone = true; if (w.instId) this.hooks.instKill?.(w.instId); } continue; }
-        const p = this.player; if (this.isle) { if (this.isle.hold) { w.target = null; continue; } if (!w.target && w.hp >= w.maxHp) continue; } // 319차 섬의 경호원: 말이 끝날 때까지는 서 있다
+        const p = this.player; if (this.vl && !this.vl.fight) { w.target = null; continue; } /* 329차: 나가라고 말하는 동안 */ if (this.isle) { if (this.isle.hold) { w.target = null; continue; } if (!w.target && w.hp >= w.maxHp) continue; } // 319차 섬의 경호원: 말이 끝날 때까지는 서 있다
         if (!w.target && p && !this.dead && !this.invisible && (w.hp < w.maxHp || (Math.hypot(p.x - w.x, p.y - w.y) <= (this.wDeafT > 0 ? WALLED_DEAF_NOTICE : MI_NOTICE) && this.miRoom() > 0))) this.miAggro(w, w.hp >= w.maxHp);
         continue;
       }
@@ -24425,7 +24493,7 @@ export class WorldScene {
     if (pd.kind === 'look' && w.elderGone) { this.hooks.say(this.npcName(w), X159[lang()].goneLook); return; } // 159차 홀로 쓰러진 노인
     if (pd.kind === 'look') {
       const cond = L.hpWords[r > 0.85 ? 0 : r > 0.5 ? 1 : r > 0.25 ? 2 : 3];
-      this.hooks.say(this.npcName(w), `${kind === 'suturer' ? L.suturerLook : w.nyGun ? X210[lang()].nyGunLook : w.gang === 'robber' ? L.robberLook : w.gang === 'mafia' ? (this.mafT('look') as string) : w.gang ? (this.gangText(w.gang, 'Look') as string) : this.cityLook(w) ?? (w.tour ? L.touristLook : w.civ ? L.civ[w.civ].look : L.inspect[kind as 'passer' | 'thug'])} ${cond}`); // 210차: 도시마다 다른 차림
+      this.hooks.say(this.npcName(w), `${kind === 'suturer' ? L.suturerLook : w.nyGun ? X210[lang()].nyGunLook : w.gang === 'robber' ? L.robberLook : w.gang === 'mafia' ? (this.mafT('look') as string) : w.gang ? (this.gangText(w.gang, 'Look') as string) : this.cityLook(w) ?? (w.tour ? L.touristLook : w.civ ? L.civ[w.civ].look : L.inspect[kind as 'passer' | 'thug'])}${kind === 'passer' && !w.gang && this.realm === 'real' && w.down <= 0 ? ' ' + X329[lang()].look[Math.floor(Math.random() * X329[lang()].look.length)] : ''} ${cond}`); // 210차: 도시마다 다른 차림
       return;
     }
     const tl = w.tour ? this.localL(L.touristLines) : null; // 201차: 다른 도시 관광객은 나나 플라자 · 툭툭을 묻지 않는다
@@ -26010,6 +26078,7 @@ export class WorldScene {
         const rc = realDropCfg(cityOfZone(this.zone)); // 122차: 도시마다 관리자가 고친 확률
         if (first || (!srvDrop && w.gang !== 'bodega' && w.gang !== 'jefe' && Math.random() < (w.weapon === 'pistol' ? rc.gun : rc.weapon))) this.dropLoot(w.x + 0.4, w.y + 0.2, w.weapon, first ? 300 : 240);
       }
+      if (w.ciKey === 'vlowner') for (const [k, pr] of VILLA_RARE) if (Math.random() < pr) this.dropLoot(w.x + (k === 'goldwatch' ? 0.5 : -0.4), w.y + 0.3, k, 300); // 329차 별장 주인: 드물게 진주 목걸이 · 금시계
       // 59차 현실의 드랍 전용 물건 (가게에서 팔지 않는다): 거리의 적이 아주 드물게 — 마피아 · 해결사는 두 배, 인장 반지 · 방탄조끼가 잘 나온다
       if (this.realm === 'real' && w.kind === 'thug' && !w.stiffBoss && !w.sevCrew && !srvDrop) { const big = w.gang === 'mafia' || w.gang === 'enforcer' || w.gang === 'singsi' || w.gang === 'jefe' || w.gang === 'bodega', rc = realDropCfg(cityOfZone(this.zone)); if (Math.random() < (big ? rc.rareBig : rc.rare)) this.dropLoot(w.x - 0.3, w.y + 0.4, rollRealRare(big, Math.random, rc.items), 300); } // 122차: 도시마다
     }
@@ -26114,7 +26183,8 @@ export class WorldScene {
     if (w.runUp) return; // 212차: 뛰쳐나가다 쓰러진 영혼은 아무것도 떨구지 않는다 (장면일 뿐)
     if (this.zone.hell) { const f = this.zone.hell.floor; this.dropCoin(w.x, w.y, Math.max(1, Math.round(rand(2, 6) * (1 + f * 0.5))), false, true); return; }
     if (this.realm === 'heaven') return;
-    const amount = w.sevB ? Math.round((w.owed ?? 50) * (0.4 + Math.random() * 0.4)) /* 299차: 금고에 있던 만큼만 */ : w.stiffBoss ? Math.round((w.owed ?? 50) * (1.5 + Math.random())) : w.kind === 'thug' ? (w.gang && BB_GANGS_SET.has(w.gang) ? rand(BABA_FOES[w.gang].cash[0], BABA_FOES[w.gang].cash[1]) : w.gang === 'singsi' ? rand(60, 130) : w.gang === 'mafia' ? rand(15, 35) : w.gang === 'robber' ? rand(7, 16) : w.gang === 'enforcer' ? rand(24, 50) : w.gang === 'boxer' || w.gang === 'apache' ? rand(12, 25) : w.gang === 'heir' ? rand(40, 110) : w.gang === 'guard' ? rand(16, 34) : w.gang === 'scammer' ? rand(20, 60) + (w.pick?.stolen ?? 0) : w.gang === 'yachtthug' ? rand(14, 32) : w.gang === 'goldthief' ? rand(18, 45) + (w.pick?.stolen ?? 0) : w.gang === 'broke' ? rand(1, 4) : w.gang === 'crew' ? rand(14, 30) : w.gang === 'vigil' ? rand(10, 22) : w.gang === 'agitator' || w.gang === 'zealot' || w.gang === 'psycho' ? rand(6, 15) : w.gang === 'pickpocket' ? rand(3, 8) + (w.pick?.stolen ?? 0) : w.gang === 'collector' ? rand(18, 40) + (w.pick?.stolen ?? 0) : w.weak === 'drunk' ? rand(1, 3) : rand(3, 7)) : w.tour ? touristCash() : passerCash();
+    const vlc = w.ciKey && VILLA_CASH[w.ciKey] ? VILLA_CASH[w.ciKey] : this.vl && w.instId?.startsWith('A') ? ISLE_CASH : null; // 329차 별장 · 섬: 주머니가 조금 두둑하다
+    const amount = vlc ? rand(vlc[0], vlc[1]) : w.sevB ? Math.round((w.owed ?? 50) * (0.4 + Math.random() * 0.4)) /* 299차: 금고에 있던 만큼만 */ : w.stiffBoss ? Math.round((w.owed ?? 50) * (1.5 + Math.random())) : w.kind === 'thug' ? (w.gang && BB_GANGS_SET.has(w.gang) ? rand(BABA_FOES[w.gang].cash[0], BABA_FOES[w.gang].cash[1]) : w.gang === 'singsi' ? rand(60, 130) : w.gang === 'mafia' ? rand(15, 35) : w.gang === 'robber' ? rand(7, 16) : w.gang === 'enforcer' ? rand(24, 50) : w.gang === 'boxer' || w.gang === 'apache' ? rand(12, 25) : w.gang === 'heir' ? rand(40, 110) : w.gang === 'guard' ? rand(16, 34) : w.gang === 'scammer' ? rand(20, 60) + (w.pick?.stolen ?? 0) : w.gang === 'yachtthug' ? rand(14, 32) : w.gang === 'goldthief' ? rand(18, 45) + (w.pick?.stolen ?? 0) : w.gang === 'broke' ? rand(1, 4) : w.gang === 'crew' ? rand(14, 30) : w.gang === 'vigil' ? rand(10, 22) : w.gang === 'agitator' || w.gang === 'zealot' || w.gang === 'psycho' ? rand(6, 15) : w.gang === 'pickpocket' ? rand(3, 8) + (w.pick?.stolen ?? 0) : w.gang === 'collector' ? rand(18, 40) + (w.pick?.stolen ?? 0) : w.weak === 'drunk' ? rand(1, 3) : rand(3, 7)) : w.tour ? touristCash() : passerCash();
     this.dropCoin(w.x, w.y, w.stiffBoss ? amount : Math.max(1, Math.round(amount * realDropCfg(cityOfZone(this.zone)).cashMul)), w.kind === 'passer' && !w.bl && w.firstBy === this.player); // 275차: 장부회 표적의 돈은 강도로 치지 않는다 (덮친 지령을 해내면 그때 한 번) · 122차: 도시마다 돈 배수 (떼인 일당은 그대로) · 275차: 강도(rob)는 내가 먼저 친 피해자의 돈 — 먼저 덤빈 이 · 범죄자 표적의 돈은 아니다
   }
 
@@ -29505,6 +29575,7 @@ export class WorldScene {
         // 209차: 뉴욕 푸드트럭은 트럭마다 제 말을 (예전엔 방콕 노점의 '망고 찹쌀밥!') · 서울 · 홍콩 호객원은 그 도시 말로
         const c0 = w.nyTruck !== undefined ? Z.truckCalls[w.nyTruck] ?? L.streetCalls : w.vend === 'massage' ? pr?.massageCalls ?? L.massageCalls : w.cowboy ? X124[lang()].cowboyCalls : w.vend === 'bar' ? pr?.barCalls ?? L.barCalls : w.cart ? L.hcartCalls : w.vend === 'heaven' ? L.heavenVendorCalls : L.streetCalls;
         const own = w.cowboy || w.nyTruck !== undefined || (!!pr && (w.vend === 'massage' || w.vend === 'bar'));
+        if (w.vend === 'street' && !w.cart && this.realm === 'real' && w.nyTruck === undefined && Math.random() < 0.65) { const P = X329[lang()].pitch, a = [...(P[this.zone.city ?? 'bkk'] ?? []), ...P.any].filter((x) => !this.saidRecent.includes(x)); if (a.length) { const s = a[Math.floor(Math.random() * a.length)]; this.saidRecent.push(s); if (this.saidRecent.length > 14) this.saidRecent.shift(); this.bubble(w, s); return; } } // 329차 도시마다 영업 멘트
         const lc = own ? c0 : this.localL(c0), c = lc.length ? lc : c0; // 201차: 다른 도시 노점은 팟타이를 외치지 않는다
         this.bubble(w, c[Math.floor(Math.random() * c.length)]);
       }

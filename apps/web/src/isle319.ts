@@ -32,7 +32,8 @@ const onLand = (x: number, y: number, m = 0) => { const [a, b] = ab(x, y); retur
 const VILLA = { i0: 15, j0: 16, i1: 24, j1: 23 }, POOL = { i0: 26, j0: 17, i1: 31, j1: 21 }, JETTY = { i0: 38, i1: 48, j0: 24, j1: 25 };
 const inR = (r: { i0: number; j0: number; i1: number; j1: number }, i: number, j: number) => i >= r.i0 && i < r.i1 && j >= r.j0 && j < r.j1;
 
-export function farIsleZone(name: string, from: { b: number; out: { i: number; j: number } }): Zone {
+/** again: 329차 다시 찾은 섬 — 빛나는 곳은 없고 별장 문으로 들어갈 수 있다 */
+export function farIsleZone(name: string, from: { b: number; out: { i: number; j: number } }, again = false): Zone {
   const V = { block: TYPES.indexOf('block'), water: TYPES.indexOf('water'), lot: TYPES.indexOf('lot') }, tiles = new Uint8Array(N * N).fill(V.water);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = i + 0.5, y = j + 0.5, k = j * N + i;
@@ -45,7 +46,7 @@ export function farIsleZone(name: string, from: { b: number; out: { i: number; j
   const P = (i: number, j: number, kind: string, o = 0) => props.push({ i, j, kind, o } as unknown as Prop);
   P(26, 22, 'sunbed'); P(28, 22, 'sunbed'); P(27, 22, 'parasol'); P(30, 22, 'sunbed');
   const info: InteriorInfo = { kind: ISLE_KIND, rest: false, name, floor: 'sand', wall: '#e8d8b0', trim: '#c9a23e', exit: { i: -9, j: -9 }, furn: [], from, seats: [],
-    inst: { id: ISLE_ID, floor: 0, up: undefined, marks: [{ id: 'glow', i: ISLE.glow.i + 0.5, j: ISLE.glow.j + 0.5, r: 1.2 }], on: [], mobs: [] } } as unknown as InteriorInfo;
+    inst: { id: ISLE_ID, floor: 0, up: undefined, marks: again ? [{ id: 'door', i: ISLE.door.i + 0.9, j: ISLE.door.j + 0.2, r: 1 }] : [{ id: 'glow', i: ISLE.glow.i + 0.5, j: ISLE.glow.j + 0.5, r: 1.2 }], on: [], mobs: [] } } as unknown as InteriorInfo;
   return finalize({ id: 'in-isle319', W: N, H: N, tiles, buildings: [], props, lanes: [], door: { ...ISLE.land }, spawn: { ...ISLE.land }, interior: info });
 }
 /** 야자가 선 자리 (칸 가운데 · 그루 번호) — 길은 막지 않게 물가와 울타리 쪽에 */

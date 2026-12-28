@@ -67,6 +67,7 @@ import { X277, GHOST_FLOORS, instEnterReset, instLeave, floorClear, instDay, typ
 import { ghostFloorZone, ghostMobs } from './ghostbldg.ts';
 import { XP as XPIT, PIT_ID, PIT_ZONE, PIT_FLOORS, PIT_PURSE, PIT_BETS, PIT_BREAK_HEAL, PIT_BREAK_MS, PIT_ROUNDS, pitFloorZone, pitArrive, pitMobs, pitOdds, isPit } from './pit288.ts'; // 288차 방콕 얼음 밑 링
 import { ISLE_ID, ISLE_FARE_USD, farIsleZone } from './isle319.ts'; // 319차 마지막 진주의 섬
+import { VILLA_ID, VILLA_KIND, ISLE_BACK_USD, X329V } from './villa329.ts'; // 329차 물방울 섬의 별장
 import { X319Q } from './i319q.ts';
 import { prayOut, prayHM } from './pray319.ts';
 import { CITY_INSTS, ciOf } from './cityinsts.ts'; // 295차~ 도시 인스턴스의 공통 틀
@@ -1544,7 +1545,7 @@ async function boot() {
     down: (bl: string) => { const w = world as unknown as { blWs: { bl?: string; down: number }[]; player: unknown; knockDown(m: unknown, by: unknown): void } | null; let n = 0; if (w) for (const m of [...w.blWs]) if (m.bl === bl && m.down <= 0) { w.knockDown(m, w.player); n++; } return n; },
     who: () => { const w = world as unknown as { blWs: { bl?: string; down: number; x: number; y: number; hp: number }[] } | null; return (w?.blWs ?? []).filter((m) => m.down <= 0).map((m) => [m.bl, Math.round(m.x), Math.round(m.y), Math.round(m.hp)]); },
   }, q319: { // 319차 두바이의 할 일 시험용
-    go: () => (world ? isleGo(world) : null), kill: () => world?.isleTestKill(), left: () => world?.isleLeft(), look: () => void shoeLook(), leave: () => leaveInterior(true), mark: () => isleMark('glow'), tick: () => world && shoeTick(world, realm()), man: () => world?.shoeMan(true), touch: (w: Parameters<typeof dxTouch>[0]) => dxTouch(w, false, () => undefined), boat: () => pearlBoat('선장'), cap: () => isleCaptain('선장'), qs: () => ({ on: state.q308?.on, done: state.q308?.done, deeds: state.deeds, wallet: state.wallet, bag: state.bag }), age: (h: number) => { const e = qOn('shoe'); if (e?.d) e.d.t = Number(e.d.t) - h * 3600e3; },
+    go: (again = false) => (world ? isleGo(world, again) : null), door: () => villaDoor(), kill: () => world?.isleTestKill(), left: () => world?.isleLeft(), look: () => void shoeLook(), leave: () => leaveInterior(true), mark: () => isleMark('glow'), tick: () => world && shoeTick(world, realm()), man: () => world?.shoeMan(true), touch: (w: Parameters<typeof dxTouch>[0]) => dxTouch(w, false, () => undefined), boat: () => pearlBoat('선장'), cap: () => isleCaptain('선장'), qs: () => ({ on: state.q308?.on, done: state.q308?.done, deeds: state.deeds, wallet: state.wallet, bag: state.bag }), age: (h: number) => { const e = qOn('shoe'); if (e?.d) e.d.t = Number(e.d.t) - h * 3600e3; },
   }, k319: { // 319차 시험용: 할 일 경험치 · 닳은 장비 · 소지품 다시 그리기 · 내구 셈
     exp: (p: number) => qExp(p), mut: () => { mutterAt = 1; gearMutter(true); return (world as unknown as { thoughtF?: { obj: { text?: string } } } | null)?.thoughtF?.obj.text ?? null; }, soon: () => bagSoon(), bag: () => [bagTab, bagPress, bagPend, bagUpAt], cure: () => levelCure(),
     worn: (w: number, a: number) => { const eq = state.equip ?? {}; for (const [sl, k] of Object.entries(eq)) if (k) { const it = itemByKey(k); (state.dura ??= {})[k] = Math.max(1, Math.round(duraMax(it) * (sl === 'weapon' ? w : a))); } return JSON.parse(JSON.stringify(eq)); },
@@ -2883,6 +2884,7 @@ const hooks: WorldHooks = {
     // 157차: 현실의 익사 · 추락 · 더위 · 추위는 싸움 기록(맞아 죽음)을 남기지 않는다 · 지옥에서 치명타에 밀려 떨어진 것은 악마에게 죽은 것 (스스로 뛰어든 것만 씻김에 들지 않는다)
     showDeath(cause === 'ill' ? 'starve' : env ? (inHell() ? (world?.fellFighting || (cause === 'fall' && world?.zone.hell?.floor === 15) ? 'hell' : 'suicide') : 'starve') : cause, why); // 212차 후속: 15층 땅 바깥 낭떠러지는 추락사 (스스로 목숨을 끊은 것이 아니다 — 씻김 · 기록에 든다) // 156차(3): 병사는 싸움 기록 없이 // 156차: 현실의 익사 · 불 · 가시는 현실의 죽음 흐름 그대로 (이유만 다르다)
   },
+  richBag: () => Object.values(state.equip ?? {}).some((k) => !!k && /^lx/.test(k)), // 329차
   heavenFood(from, cart) {
     heavenFood(from, cart);
   },
@@ -4041,7 +4043,8 @@ function ciFloorIn(d: CiDef, fl: number) {
 let ciLeftT = 0;
 function ciKill(d: CiDef, id: string) {
   if (id.startsWith('R')) return;
-  if (d.id === ISLE_ID) { isleKill(); return; } // 319차
+  if (d.id === ISLE_ID && !id.startsWith('A')) { isleKill(); return; } // 319차
+  if (d.id === ISLE_ID || d.id === VILLA_ID) { recordDeed('npcKill'); const s = instSave(d.id); (s.killed ??= {})[id] = Date.now(); save(state); return; } // 329차 별장 · 섬의 사람: 하나마다 악업
   const s = ciSave(d), X = d.X[lang()], fl = world?.zone.interior?.inst?.floor ?? 0;
   (s.killed ??= {})[id] = Date.now(); save(state);
   if (d.plan(fl).mobs.some((m) => m.id === id && m.key === d.boss)) { setTimeout(() => { toast(X.bossDown, 'good', 4600); sfx.chime(); }, 600); return; }
@@ -5090,7 +5093,8 @@ const restSeen = new Set<string>();
 /** 방의 나가는 매트: 거리의 그 건물 앞으로 (쫓던 대식자는 따라 나온다) */
 function leaveInterior(force = false) {
   if (!world?.zone.interior || !street) return;
-  { const I = world.zone.interior.inst, mk = miKindOf(I?.id); if (I && mk) { if (I.floor > 0 && !force) { void miFloor(I.floor - 1, 'down'); return; } } else if (I && isPit(I.id)) { if (I.floor > 0 && !force) { void pitFloor(I.floor - 1, 'down'); return; } pitLeft(); } else if (I && isYacht(I.id)) { if (I.floor > 0 && !force) { void yachtFloor(I.floor - 1, 'down'); return; } yachtLeft(); } else if (I && isWalled(I.id)) { if (I.floor > 0 && !force) { void walledFloor(I.floor - 1, 'down'); return; } walledLeft(); } else if (I && ciOf(I.id)) { const cd = ciOf(I.id)!; if (I.floor > 0 && !force) { void ciFloor(cd, I.floor - 1, 'down'); return; } ciLeft(cd); } else { if (I && I.floor > 0 && !force) { void ghostFloor(I.floor - 1, 'down'); return; } if (I) ghostLeft(); } } // 277차: 2 · 3층의 '문'은 내려가는 계단 · 287차 장부회 인스턴스도
+  if (!force && world.zone.interior.kind === VILLA_KIND) { if (busy) { world.stayInside(); return; } void villaOut(); return; } // 329차 별장을 나서면 섬
+  { const I = world.zone.interior.inst, mk = miKindOf(I?.id); if (I && mk) { if (I.floor > 0 && !force) { void miFloor(I.floor - 1, 'down'); return; } } else if (I && isPit(I.id)) { if (I.floor > 0 && !force) { void pitFloor(I.floor - 1, 'down'); return; } pitLeft(); } else if (I && isYacht(I.id)) { if (I.floor > 0 && !force) { void yachtFloor(I.floor - 1, 'down'); return; } yachtLeft(); } else if (I && isWalled(I.id)) { if (I.floor > 0 && !force) { void walledFloor(I.floor - 1, 'down'); return; } walledLeft(); } else if (I && ciOf(I.id)) { const cd = ciOf(I.id)!; if (I.floor > 0 && !force) { void ciFloor(cd, I.floor - 1, 'down'); return; } if (cd.id === ISLE_ID || cd.id === VILLA_ID) for (const x of [ISLE_ID, VILLA_ID]) instLeave(instSave(x)); /* 329차: 떠난 뒤 30분 */ else ciLeft(cd); } else { if (I && I.floor > 0 && !force) { void ghostFloor(I.floor - 1, 'down'); return; } if (I) ghostLeft(); } } // 277차: 2 · 3층의 '문'은 내려가는 계단 · 287차 장부회 인스턴스도
   if (!force && world.zone.interior.kind === 'rebirth' && boothHas()) { world.stayInside(); world.pawnSay(LB[lang()].pawnShout); toast(LB[lang()].pawnDoor); return; } // 123차: 맡긴 장비를 찾아야 나간다
   if (!force && world.zone.interior.kind === 'cloudisle' && state.heaven?.arr) { world.stayInside(); if (!busy && !dlg.isOpen) void hvYwClick(); return; } // 251차: 처음엔 황색날개의 '천국 구경 가기'로만 내려간다
   if (!force && world.zone.interior.kind === 'cloudisle') { void flyBack(); return; } // 46차: 구름 위 섬은 황색날개가 안고 내려간다
@@ -22302,7 +22306,7 @@ async function dubaiTalk(role: DxRole, name: string) {
   const X = X230[lang()];
   if (role === 'goldsmith') { openStore('dxgold', name); return; }
   if (role === 'perfumer') { openStore('dxperfume', name); return; }
-  if (role === 'boatman') { if (qOn('pearl') && [1, 2].includes(qOn('pearl')!.s)) void pearlBoat(name); else void dxBoat(name); return; } // 319차 먼 바다
+  if (role === 'boatman') { if (qOn('pearl') && [1, 2].includes(qOn('pearl')!.s)) void pearlBoat(name); else if (isleKnown()) void isleBack(name); else void dxBoat(name); return; } // 319차 먼 바다
   if (role === 'broker') { void dxBroker(name); return; }
   const zid = world.zone.id, fb = state.fb ?? {};
   const boss = ['budaryah', 'altantal'].some((k) => fb[k]?.alive?.zone === zid);
@@ -28904,22 +28908,58 @@ async function pearlBoat(name: string) {
   if (go !== 1 || world !== w || w.isDead) return;
   state.wallet = (state.wallet ?? 0) - n; ecoLog('spend', 'travel', n); save(state); renderHud(); await isleGo(w);
 }
-async function isleGo(w: WorldScene) {
+/** 329차: 섬을 한 번 겪었으면(진주 할 일) 언제든 다시 갈 수 있다 — 길을 아는 배라 기름값만 */
+const isleKnown = () => qDone('pearl') || !!state.isleSeen;
+async function isleBack(name: string) {
+  const w = world, Y = X319Q[lang()].pearl, X = X329V[lang()], n = usdToBaht(ISLE_BACK_USD), p = usdText(ISLE_BACK_USD); if (!w || busy || dlg.isOpen) return;
+  if (w.fighting) { toast(t173().inFight); return; }
+  let go = 0 as 0 | 1 | 2;
+  await qTalk({ name }, async () => {
+    const c0 = await dlg.choose([X230[lang()].dock.title, X.boatOpt, X230[lang()].dock.bye]); if (c0 === 0) { go = 2; return; } if (c0 !== 1) return;
+    await dlg.say(X.boatAsk.replace('{p}', p)); if (dlg.cancelled) return;
+    if ((await dlg.choose([X.boatGo.replace('{p}', p), X.boatNo])) !== 0) return;
+    if ((state.wallet ?? 0) < n) { await dlg.say(X.boatPoor); return; } go = 1;
+  });
+  void Y;
+  if (go === 2) { void dxBoat(name); return; }
+  if (go !== 1 || world !== w || w.isDead) return;
+  state.wallet = (state.wallet ?? 0) - n; ecoLog('spend', 'travel', n); save(state); renderHud();
+  for (const id of [ISLE_ID, VILLA_ID]) instEnterReset(instSave(id)); // 30분이 지났으면 모두 다시 서 있다
+  await isleGo(w, true);
+}
+let isleFrom: { b: number; out: { i: number; j: number } } = { b: -9, out: { i: 0, j: 0 } };
+/** 별장 문: 물어보고 들어간다 (안에서 싸움이 난 뒤에도 · 섬에서 싸우는 중에는 열리지 않는다) */
+async function villaDoor() {
+  const w = world, X = X329V[lang()]; if (!w || busy || dlg.isOpen || w.isDead) return;
+  if (w.vlHot() || w.fighting) { w.thought(X.doorShut, 'rest'); return; }
+  let go = false; await qTalk(qMe(), async () => { await dlg.say(X.door); if (dlg.cancelled) return; go = (await dlg.choose([X.doorIn, X.doorNo])) === 0; });
+  if (!go || world !== w || w.isDead || w.vlHot()) return;
+  const d = ciOf(VILLA_ID)!, s = instSave(VILLA_ID); await roomSwap(() => ciFloorZone(d, 0, `${d.X[lang()].bldg} · ${d.X[lang()].floors[0]}`, isleFrom, s.killed ?? {}), { i: 12, j: 12 });
+  if (world?.zone.interior?.inst?.id !== VILLA_ID) return; sfx.doorCreak(); world.villaStart();
+  setTimeout(() => { if (world?.zone.interior?.inst?.id === VILLA_ID) world.thought(d.plan(0).mobs.every((m) => s.killed?.[m.id]) ? X.empty : pick(d.X[lang()].floorIn[0]), 'rest'); }, 600);
+}
+/** 별장에서 나온다 → 섬의 문 앞 (안에서 싸움이 났으면 밖의 경호원도 덤빈다) */
+async function villaOut() {
+  const nm = X319Q[lang()].isle, hot = !!world?.vlHot(); await roomSwap(() => farIsleZone(`${nm.bldg} · ${nm.floors[0]}`, isleFrom, true), { i: 21, j: 26 });
+  if (world?.zone.interior?.inst?.id === ISLE_ID) world.isleAgain(instSave(ISLE_ID).killed ?? {}, hot);
+}
+async function isleGo(w: WorldScene, again = false) {
   const Y = X319Q[lang()].pearl, nm = X319Q[lang()].isle; if (world !== w || w.zone.interior) return;
   busy = true;
   try {
     for (const l of Y.boatRide) { await loadingShow(l); await sleepMs(1050); }
     if (world !== w || w.isDead) { loadingDrop(); return; }
-    const at = w.playerTile(), z = farIsleZone(`${nm.bldg} · ${nm.floors[0]}`, { b: -9, out: { i: at.i, j: at.j } });
-    busy = false; openRoom(z, null, false); busy = true; if (qOn('pearl')?.d?.clear) world?.isleStage(1);
+    const at = w.playerTile(), z = farIsleZone(`${nm.bldg} · ${nm.floors[0]}`, isleFrom = { b: -9, out: { i: at.i, j: at.j } }, again); state.isleSeen = 1; save(state);
+    busy = false; openRoom(z, null, false); busy = true; if (again) world?.isleAgain(instSave(ISLE_ID).killed ?? {}, false); else if (qOn('pearl')?.d?.clear) world?.isleStage(1);
     await loadingHide();
   } catch (x) { loadingDrop(); console.warn('isle', x); } finally { busy = false; }
   setTimeout(() => { if (world?.zone.interior?.inst?.id === ISLE_ID) world.thought(pick(nm.floorIn[0]), 'rest'); }, 900);
 }
+const isleRevisit = () => !!world?.zone.interior?.inst?.marks?.some((m) => m.id === 'door'); // 329차
 /** 섬의 선장: 돌아간다 (싸우는 동안에는 배를 대지 못한다) */
 async function isleCaptain(name: string) {
   const w = world, Y = X319Q[lang()].pearl; if (!w || busy || dlg.isOpen) return;
-  if (w.fighting || w.isleLeft() > 0) { toast(t173().inFight); return; }
+  if (w.fighting || (isleRevisit() ? w.vlHot() : w.isleLeft() > 0)) { toast(t173().inFight); return; }
   let go = false;
   await qTalk({ name }, async () => { await dlg.say(qHave('qjar') ? pick(Y.capWait) : Y.leaveAsk); if (dlg.cancelled) return; go = (await dlg.choose([Y.leaveYes, Y.leaveNo])) === 0; if (go) await dlg.say(Y.capGo); });
   if (!go || world !== w || w.isDead) return;
@@ -28927,6 +28967,7 @@ async function isleCaptain(name: string) {
 }
 /** 빛나는 곳: 판다 → 경호원 → (싸운다 · 사연을 설명한다 — 어느 쪽이든 싸움이 된다) → 다시 판다 → 유리병 */
 function isleMark(id: string): boolean {
+  if (id === 'door') { if (busy || dlg.isOpen) return false; void villaDoor(); return true; } // 329차
   const e = qOn('pearl'), w = world; if (id !== 'glow' || !w) return true; if (busy || dlg.isOpen || w.isDead) return false;
   if (!e || e.s !== 2) return true;
   if (w.isleLeft() > 0) return false;

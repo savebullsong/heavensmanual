@@ -520,6 +520,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'platinumband', cat: 'armor', price: 96_000, wear: 'ring', store: 'jewel', icon: 'ring', tint: '#d6dbe2', name: { ko: '백금 반지', th: 'แหวนแพลทินัม', en: 'Platinum band' } },
   { key: 'diamondring', cat: 'armor', price: 680_000, wear: 'ring', store: 'jewel', icon: 'ring', tint: '#eaf4ff', name: { ko: '1캐럿 다이아몬드 반지', th: 'แหวนเพชร 1 กะรัต', en: '1-carat diamond ring' } },
   { key: 'goldnecklace', cat: 'armor', price: 72_000, wear: 'neck', store: 'jewel', icon: 'amulet', tint: '#e8c040', name: { ko: '18K 금목걸이', th: 'สร้อยคอทองคำ 18K', en: '18K gold necklace' } },
+  { key: 'goldwatch', cat: 'armor', price: 190_000, wear: 'wrist', kg: 0.2, store: 'drop', sprite: 'wristwatch', icon: 'wristwatch', tint: '#e2b84a', name: { ko: '금시계', th: 'นาฬิกาทองคำ', en: 'Gold wristwatch' } }, // 329차 물방울 섬의 별장 주인
   { key: 'pearlnecklace', cat: 'armor', price: 145_000, wear: 'neck', store: 'jewel', icon: 'amulet', tint: '#f4efe4', name: { ko: '진주 목걸이', th: 'สร้อยคอไข่มุก', en: 'Pearl necklace' } },
   { key: 'goldhoops', cat: 'armor', price: 34_000, wear: 'ear', store: 'jewel', icon: 'earring', tint: '#e2b43a', name: { ko: '금 링 귀걸이', th: 'ต่างหูห่วงทอง', en: 'Gold hoop earrings' } },
   { key: 'diamondstuds', cat: 'armor', price: 210_000, wear: 'ear', store: 'jewel', icon: 'earring', tint: '#eef6ff', name: { ko: '다이아몬드 귀걸이', th: 'ต่างหูเพชร', en: 'Diamond stud earrings' } },

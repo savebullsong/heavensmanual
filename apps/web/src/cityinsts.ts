@@ -11,7 +11,10 @@ export const ciOf = (id: string | undefined): CiDef | undefined => (id ? BY_ID.g
 export const ciKind = (kind: string | undefined): CiDef | undefined => (kind ? BY_KIND.get(kind) : undefined);
 export const CI_FLOORS: Record<string, [string, string]> = Object.assign({}, ...CITY_INSTS.map((d) => d.floorsCol));
 export const CI_EXTRA: Record<string, number> = Object.assign({}, ...CITY_INSTS.map((d) => d.extra));
-export const ciDrawFurn = (kind: string, c: Parameters<CiDef['drawFurn']>[1]) => CITY_INSTS.some((d) => d.drawFurn(kind, c));
+export const ciDrawFurn = (kind: string, c: Parameters<CiDef['drawFurn']>[1]) => CITY_INSTS.some((d) => d.drawFurn(kind, c)) || VILLA_DEF.drawFurn(kind, c);
 import { ISLE_DEF } from './isle319.ts';
 /** 319차 마지막 진주의 섬: 찾는 문이 없는 곳이라 목록(CITY_INSTS)에는 올리지 않는다 — 적 · 말은 같은 틀로 */
 BY_ID.set(ISLE_DEF.id, ISLE_DEF); BY_KIND.set(ISLE_DEF.kind, ISLE_DEF);
+import { VILLA_DEF } from './villa329.ts';
+/** 329차 물방울 섬의 별장 1층: 섬에서만 드나든다 */
+BY_ID.set(VILLA_DEF.id, VILLA_DEF); BY_KIND.set(VILLA_DEF.kind, VILLA_DEF); Object.assign(CI_FLOORS, VILLA_DEF.floorsCol); Object.assign(CI_EXTRA, VILLA_DEF.extra);
