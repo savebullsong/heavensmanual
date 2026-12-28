@@ -2687,7 +2687,7 @@ const hooks: WorldHooks = {
   outOfShots() { // 231차: 쏘다가 다 떨어졌다 — 활 · 총을 내리고 주먹으로
     world?.setGear(gear()); renderAmmo();
     const wi = state.equip?.weapon ? itemByKey(state.equip.weapon) : null;
-    if (gear().fist) toast(wi?.note === 'needsArrows' ? X231[lang()].fistArrows : X231[lang()].fistAmmo);
+    if (gear().fist) toast(wi?.note === 'needsArrows' ? X231[lang()].fistArrows : wi?.note === 'fuel' ? X326S[lang()].fistFuel : X231[lang()].fistAmmo);
   },
   noShots() {
     const wi = state.equip?.weapon ? itemByKey(state.equip.weapon) : null;
@@ -15915,7 +15915,7 @@ function gear() {
   // 297차 무에타이 장비: 맨손(무기가 없거나 · 부서졌거나 · 화살이 떨어져 주먹)일 때만 — 둘을 함께 두르면 맨주먹 벌점이 풀리고 발차기가 섞인다
   const muay = Object.entries(eq).map(([, k]) => (k && !broken(k) ? itemByKey(k) : undefined)).filter((x): x is ItemDef => !!x?.fist);
   const muaySet = muay.some((x) => x.sprite === MONGKOL) && muay.some((x) => x.sprite === PRAJIOUD);
-  const bareNow = !w || wBroken || (!!w.ranged && !ranged && !state.unloaded && w.note !== 'fuel');
+  const bareNow = !w || wBroken || (!!w.ranged && !ranged && (!state.unloaded || w.note === 'fuel')); // 327차: 연료도
   const muayAtk = !bareNow || !muay.length ? 0 : muay.reduce((s, x) => s + (x.fist ?? 0), 0) + (waiOn() ? WAI_ATK : 0);
   const aHaste = Object.entries(eq).reduce((s, [slot, k]) => (slot === 'weapon' || !k || broken(k) ? s : s + itemSpd(itemByKey(k)?.haste, dustOff ? 0 : itemByKey(k)?.enh ?? 0)), fx.haste ?? 0); // 79차 멈춘 손목 시계 · 308차: 에틸라를 깊이 입히면 배로
   // 308차 공속: 레벨(10마다 1%) + 무기 강화(문턱마다) + 장비 — 더한 뒤 무기의 기본 빠르기에 곱한다 (한계 2.50). 146차 쌍검은 번갈아 휘둘러 빠르다
@@ -15932,7 +15932,7 @@ function gear() {
   const arrowAtk = arrowIt ? arrowIt.atk ?? 3 : 0;
   const cp = eq.back && !broken(eq.back) ? itemByKey(eq.back)?.cape : undefined; // 50차 등 칸의 특수 기능
   const r0 = hellGun && ranged ? roundsFor(w!.gun!)[0] : undefined; // 다음에 들어갈 탄
-  const fistNow = !!w?.ranged && !wBroken && !ranged && !state.unloaded && w.note !== 'fuel'; // 231차: 화살 · 탄이 떨어지면 활 · 총을 내리고 맨주먹으로 (남에게도 맨손으로 보인다)
+  const fistNow = !!w?.ranged && !wBroken && !ranged && (!state.unloaded || w.note === 'fuel'); // 327차: 연료가 떨어진 방사기도 주먹으로 — 쏠 것이 떨어지면 죽을 때까지 주먹으로 싸운다 (서버의 자리를 비운 몸과 같게) · 231차: 화살 · 탄이 떨어지면 활 · 총을 내리고 맨주먹으로 (남에게도 맨손으로 보인다)
   return { realGun: !!w?.gun && !hellGun && ranged && !wBroken, /* 219차: 이승의 총 — 힘 · 민첩 · 육격과 상관없이 총의 공격력만 */ gun: r0 ? { rd: ROUND_DMG[r0.t] ?? 0, m: w!.gun!.m, c: w!.gun!.c, holy: r0.holy, fire: w!.gun!.f === 'fire' } : undefined, bump: livingBody() ? (bodyLv() - 1) * BODY_HIT : 0, burn: !!w?.burn && !wBroken && !w.ranged, fx, hazard: cp?.hazard, quiet: Math.min(ACC_CAP.quiet!, (cp?.quiet ?? 0) + (fx.quiet ?? 0)) || undefined, arrowFx: ranged && arrowIt ? arrowIt.arrowFx : r0 && w!.gun!.f === 'fire' ? 'fire' : undefined, /* 218차 신호탄총: 맞은 악마가 탄다 */ atk: (wBroken ? 0 : w?.ranged ? (ranged ? eAtk(w) + arrowAtk : 1) : w ? eAtk(w) : 0) + tAtk + muayAtk, kick: (trait() === 'fighter' || muaySet) && (!w || wBroken), fistFull: muaySet || undefined, /* 297차 무에타이 장비 */ wenh: wBroken || dustOff ? 0 : w?.enh ?? 0, def: guardOf(def, livingBody() ? bodyLv() : soulRank()) /* 322차 방어력 = 맨몸 10 + 방어구 + 레벨의 절반 */, dr, ranged: ranged && !wBroken, dry: !!w?.ranged && !wBroken && !ranged, fist: fistNow, flame: w?.note === 'fuel', range: w?.range, rate: w?.rate ?? (w?.note === 'needsArrows' ? BOW_GAP : w?.ranged && w.note !== 'fuel' ? 1.75 : undefined), /* 48차: 총은 가장 느린 무기 · 308차: 활은 양손 무기보다 조금 빠르게 (같은 활을 권속은 1.75배 빨리 쏘고 있었다) */ spd, haste: hs < 1 ? hs : undefined, fHaste: hsF < 1 ? hsF : undefined, /* 286차: 권속에게 얹을 내 공속(강화 · 장신구) — 쌍검처럼 무기 생김새에서 오는 것은 빼고 */ crit: crit || undefined, reach: !wBroken && !w?.ranged ? w?.reach : undefined, weapon: w && !fistNow ? w.sprite ?? w.key : null, armor };
 }
 /** 실시간으로 남에게 보이는 나 */

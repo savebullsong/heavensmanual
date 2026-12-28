@@ -39,19 +39,19 @@ export const X326: Record<Lang, Record<WornPart, string[]>> = {
 /** 326차: 권속이 쓰러진 까닭 (전투 로그) · 빠른 칸의 회복품과 쏠 것이 얼마 남지 않았을 때 */
 export interface T326 {
   famHead: string; famBy: string; famHz: [string, string, string]; famUnknown: string; famAway: string; famPots: string;
-  potLow: string; potFam: string; potOut: string; potOutAuto: string; arrowLow: string; roundLow: string;
+  potLow: string; potFam: string; potOut: string; potOutAuto: string; arrowLow: string; roundLow: string; /** 327차 */ fistFuel: string;
 }
 export const X326S: Record<Lang, T326> = {
   ko: {
     famHead: '권속이 쓰러진 기록 {n}', famBy: '{name} — {who}에게 쓰러졌다', famHz: ['{name} — 화염길 위에서 쓰러졌다', '{name} — 용암 위에서 쓰러졌다', '{name} — 가시밭에서 쓰러졌다'], famUnknown: '{name} — 쓰러졌다', famAway: '자리를 비운 사이', famPots: '그동안 마신 회복품 {n}개',
-    potLow: '빠른 칸의 {item}이(가) {n}개 남았다.', potFam: '여기부터는 권속이 마시지 않는다.', potOut: '빠른 칸의 {item}이(가) 다 떨어졌다.', potOutAuto: '자동 회복이 멈춘다.', arrowLow: '화살이 {n}대 남았다.', roundLow: '탄이 {n}발 남았다.',
+    potLow: '빠른 칸의 {item}이(가) {n}개 남았다.', potFam: '여기부터는 권속이 마시지 않는다.', potOut: '빠른 칸의 {item}이(가) 다 떨어졌다.', potOutAuto: '자동 회복이 멈춘다.', arrowLow: '화살이 {n}대 남았다.', roundLow: '탄이 {n}발 남았다.', fistFuel: '연료가 바닥났다. 방사기를 내리고 주먹을 쥔다.',
   },
   th: {
     famHead: 'บันทึกบริวารล้มลง {n}', famBy: '{name} — ล้มเพราะ{who}', famHz: ['{name} — ล้มลงบนทางไฟ', '{name} — ล้มลงบนลาวา', '{name} — ล้มลงในดงหนาม'], famUnknown: '{name} — ล้มลง', famAway: 'ระหว่างที่ไม่อยู่', famPots: 'ระหว่างนั้นดื่มของฟื้นฟูไป {n} ชิ้น',
-    potLow: '{item} ในช่องด่วนเหลือ {n} ชิ้น', potFam: 'จากตรงนี้บริวารจะไม่ดื่มแล้ว', potOut: '{item} ในช่องด่วนหมดแล้ว', potOutAuto: 'การฟื้นฟูอัตโนมัติจะหยุด', arrowLow: 'ลูกธนูเหลือ {n} ดอก', roundLow: 'กระสุนเหลือ {n} นัด',
+    potLow: '{item} ในช่องด่วนเหลือ {n} ชิ้น', potFam: 'จากตรงนี้บริวารจะไม่ดื่มแล้ว', potOut: '{item} ในช่องด่วนหมดแล้ว', potOutAuto: 'การฟื้นฟูอัตโนมัติจะหยุด', arrowLow: 'ลูกธนูเหลือ {n} ดอก', roundLow: 'กระสุนเหลือ {n} นัด', fistFuel: 'เชื้อเพลิงหมดแล้ว ลดเครื่องพ่นไฟลงแล้วกำหมัดแทน',
   },
   en: {
     famHead: 'Familiar falls {n}', famBy: '{name} — brought down by {who}', famHz: ['{name} — fell on the burning path', '{name} — fell on lava', '{name} — fell in the thorns'], famUnknown: '{name} — fell', famAway: 'while you were away', famPots: 'drank {n} healing items before that',
-    potLow: '{n} left in the quick slot: {item}.', potFam: 'Your familiar stops drinking here.', potOut: 'The quick slot is out of {item}.', potOutAuto: 'Auto-heal stops.', arrowLow: '{n} arrows left.', roundLow: '{n} rounds left.',
+    potLow: '{n} left in the quick slot: {item}.', potFam: 'Your familiar stops drinking here.', potOut: 'The quick slot is out of {item}.', potOutAuto: 'Auto-heal stops.', arrowLow: '{n} arrows left.', roundLow: '{n} rounds left.', fistFuel: 'Out of fuel. You lower the flamethrower and make a fist.',
   },
 };
