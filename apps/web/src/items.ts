@@ -125,6 +125,8 @@ export interface ItemDef {
  * 따로 두는 것: 특별한 힘이 주인인 물건(깃털 모자 · 멈춘 손목 시계 · 식탁보 치마 · 검은 마스크) · 별 세는 이의 선물(별밤 망토 · 별 부스러기 귀걸이 · 은하 목도리) ·
  * 현실의 겉옷(등 칸 · 0~2로 이미 고르다)과 치마. 현실 몸 칸은 보호구 줄(보호 재킷 → 특수부대 방호복)과 옷 줄(우비 → 가죽 롱코트)을 따로 센다
  */
+/** 332차 모라의 딤섬: 셋 중 무엇인지는 아무도 모른다 */
+export const DIMSUM_TX: Record<Lang, string> = { ko: '먹어 봐야 안다', th: 'ต้องกินดูถึงจะรู้', en: 'You find out by eating it' };
 export const ITEMS: ItemDef[] = [
   // 56차 현실 옷 가게: 티셔츠 · 셔츠 · 바지 (입으면 몸에 보인다 · 방어력 없음)
   { key: 'tee_white', cat: 'goods', price: 199, clothes: { part: 'top', col: '#eeeae2' }, icon: 'tee', tint: '#eeeae2', store: 'clothes', name: { ko: '흰 면 티셔츠', th: 'เสื้อยืดคอตตอนสีขาว', en: 'White cotton T-shirt' } },
@@ -1111,6 +1113,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   const E = EFFECT[l];
   const parts: string[] = [];
   if (it.use === 'letter') parts.push(({ ko: '체력이 모두 찬다 · 하루에 한 번', th: 'ฟื้นพลังจนเต็ม · วันละครั้ง', en: 'Restores all HP · once a day' } as Record<Lang, string>)[l]); // 79차
+  else if (it.use === 'dimsum') parts.push(DIMSUM_TX[l]); // 332차
   else if (it.heal) parts.push(E.heal[it.heal <= 30 ? 0 : it.heal <= 80 ? 1 : it.heal <= 160 ? 2 : 3]);
   if (it.atk && !skipStats) parts.push(E.atkN.replace('{n}', String(it.atk)));
   if (it.def && !skipStats) parts.push(E.defN.replace('{n}', String(it.def)));

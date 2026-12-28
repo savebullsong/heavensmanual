@@ -1,9 +1,9 @@
 {
  "game": "Heaven's Manual",
  "round": 332,
- "made": "2026-12-28T08:16:08.680Z",
+ "made": "2026-12-28T08:19:31.250Z",
  "counts": {
-  "added": 347,
+  "added": 348,
   "changed": 0,
   "removed": 0
  },
@@ -163,6 +163,17 @@
    "ko": "장비를 더스팅하면 무언가 달라질 것 같다. 맨손으로 만지면 안 될 것 같은 빛이다.",
    "th": "ดัสติ้งอุปกรณ์แล้วน่าจะมีอะไรเปลี่ยนไป แสงแบบนี้ไม่น่าเอามือเปล่าแตะ",
    "en": "Dust gear with it and something might change. Not a glow you should touch bare-handed.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "items.ts:DIMSUM_TX",
+   "kind": "added",
+   "ko": "먹어 봐야 안다",
+   "th": "ต้องกินดูถึงจะรู้",
+   "en": "You find out by eating it",
    "ko_fix": "",
    "th_fix": "",
    "en_fix": "",
