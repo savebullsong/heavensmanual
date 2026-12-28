@@ -34,7 +34,7 @@ const GROUPS: [string, RegExp][] = [
   ['행인 · 관광객', /^(passer|tourist|help|thanks|street|massage|bar|elder|soul|monk|stiff|other)/],
   ['대식자', /^(suturer|eater)/],
   ['현실의 검은 염소', /^goat/],
-  ['필드 보스', /^fb/],
+  ['기사 악마 · 구역 우두머리', /^fb/],
   ['지옥 · 습격 · 악마', /^(hell|raid|invasion|torture|boss)/],
   ['죽음 · 건너가는 길', /^(death|judge|pass|refuse|life|risingHeaven|fallingHell|karma)/],
 ];

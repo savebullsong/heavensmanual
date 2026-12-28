@@ -979,7 +979,7 @@ interface Coin extends Grab { /** 328차 내가 지갑에서 꺼내 버린 돈 (
 /** 69차 나눔 더미: 쓰러진 괴물 둘레에 기여한 사람마다 떨어지는 몫 (o = 주인 아이디 · c 돈 / i 물건 · n 노전이면 1) */
 /** 312차 방에 맡긴 더미의 표시 (pub 맡긴 번호 · pubAt 그때 · pubN 몇 번 물었나 · at0 떨어진 때) */
 /** 328차 줍는 손길: 밟는 순간 더미가 내 쪽으로 날아온다 (답을 기다리는 사이의 틈을 메운다) · want 남의 몫일 때 밟아 둔 때 */
-interface Grab { fly?: { t: number; w: Walker; x: number; y: number }; want?: number; wantTold?: boolean }
+interface Grab { fly?: { t: number; w: Walker; x: number; y: number }; want?: number; wantTold?: boolean; /** 333차 손에 닿는 순간 '+얼마'를 이미 띄웠다 (방의 답이 늦어도 사라짐과 글씨가 한순간) */ said?: boolean }
 interface PubDrop { x: number; y: number; life: number; pid?: number; owner?: string; until?: number; sv?: boolean; pub?: number; pubAt?: number; pubN?: number; at0?: number }
 interface PileSpec { id: number; x: number; y: number; o: string; c?: number; n?: number; i?: string; /** 130차: 층주 · 필드 보스의 몫 (잠금 열쇠 · 그 판의 번호) — 이번 주기에 다른 판(채널)의 같은 보스 몫을 받은 이는 줍지 못한다 */ b?: string; k?: string; /** 79차: 방장이 서버에 적어 둔 더미 (주운 사람은 서버에 적힌 만큼 한 번만 받는다) */ s?: 1; /** 80차: 주인 없는 더미 (아무나 바로) */ f?: 1; /** 144차 2-2a: 서버가 떨군 더미 (줍기는 서버에게 묻는다) */ sv?: 1; /** 170차: 도둑맞은 돈을 돌려주는 더미 · 312차: 이것도 3초가 지나면 아무나 */ r?: 1; /** 312차 물건 개수 · 떨어진 지 몇 초 · 남은 초 · 가방에서 버린 것 */ q?: number; a?: number; lf?: number; w?: 1 }
 /** 144차 2-2a: 서버가 몹을 알릴 때의 이름 (net.ts SRV와 같다) */
@@ -15771,7 +15771,7 @@ export class WorldScene {
       const c = this.coins[this.coins.length - 1]; c.hold = true; c.self = true; c.claimed = false; c.life = 180;
     }
   }
-  private selfCash(amount: number, notes: boolean) { this.hooks.cashBack?.(amount, notes); this.cashFloat(amount, notes); }
+  private selfCash(amount: number, notes: boolean, said = false) { this.hooks.cashBack?.(amount, notes); if (!said) this.cashFloat(amount, notes); }
   /** 328차 천국에서 버려도 되는 곳인가 (쓰레기장 둘레 · 쓰레기장 안) */
   dumpHere(): boolean {
     if (this.realm !== 'heaven') return true;
@@ -15843,9 +15843,9 @@ export class WorldScene {
         if (l.life <= 0) { l.tag?.destroy(); l.sprite.destroy({ children: true }); this.loots.splice(k, 1); }
         continue;
       }
-      if (close && l.sid) { // 54차: 나눈 물건은 서버가 먼저 준 사람에게만
-        if (l.taking) this.grabFly(l, dt);
-        if (!l.taking) { l.taking = true; this.grabGo(l); const sid = l.sid; void this.hooks.dropTake?.(sid).then((r) => { const k2 = this.loots.indexOf(l); if (r?.ok) { this.hooks.loot(l.key, l.n ?? 1); const it = ITEMS.find((q) => q.key === l.key); if (it) this.float(this.player, `+ ${it.name[lang()]}${(l.n ?? 1) > 1 ? ` ×${l.n}` : ''}`, '#ffd27a'); } else this.float(this.player, t().dropTaken, '#c8c0b0'); if (k2 >= 0) { l.sprite.destroy({ children: true }); this.loots.splice(k2, 1); } }); }
+      if ((close || l.taking) && l.sid) { // 54차: 나눈 물건은 서버가 먼저 준 사람에게만 · 333차: 지나쳐 걸어도 멈추지 않는다
+        if (l.taking) { this.grabFly(l, dt); this.grabSay(l); }
+        if (!l.taking) { l.taking = true; this.grabGo(l); const sid = l.sid; void this.hooks.dropTake?.(sid).then((r) => { const k2 = this.loots.indexOf(l); if (r?.ok) { this.hooks.loot(l.key, l.n ?? 1); const it = ITEMS.find((q) => q.key === l.key); if (it && !(l as Grab).said) this.float(this.player, `+ ${it.name[lang()]}${(l.n ?? 1) > 1 ? ` ×${l.n}` : ''}`, '#ffd27a'); } else this.float(this.player, t().dropTaken, '#c8c0b0'); if (k2 >= 0) { l.sprite.destroy({ children: true }); this.loots.splice(k2, 1); } }); }
         continue;
       }
       if (close) this.pubPicked(l); // 312차
@@ -21805,7 +21805,7 @@ export class WorldScene {
    *  - 답이 없으면(남이 먼저 · 방이 거절) 0.9초 뒤 제자리에 돌려놓고 다시 청한다.
    */
   private pileStep(o: Grab & { x: number; y: number; sprite: Container; pid?: number; owner?: string; until?: number; taking?: boolean; takeT?: number }, close: boolean, dt: number) {
-    if (o.taking) { this.grabFly(o, dt); if (this.time - (o.takeT ?? 0) > 0.9) { o.taking = false; this.grabBack(o); } return; }
+    if (o.taking) { this.grabFly(o, dt); this.grabSay(o); if (this.time - (o.takeT ?? 0) > 0.9) { o.taking = false; this.grabBack(o); } return; }
     const free = o.owner === this.meId() || o.until === undefined;
     if (!free) {
       if (!close) return;
@@ -21829,6 +21829,12 @@ export class WorldScene {
     const k = Math.min(1, q.t / 0.2), e = k * k, [px, py] = iso(q.w.x, q.w.y);
     o.sprite.position.set(q.x + (px - q.x) * e, q.y + (py - 20 - q.y) * e - Math.sin(k * Math.PI) * 9);
     o.sprite.visible = k < 1;
+  }
+  /** 333차: 더미가 손에 닿아 사라지는 바로 그 장면에 '+얼마'를 띄운다. 예전엔 방의 답이 와야 떠서, 돈은 사라졌는데 글씨는 몇 걸음 뒤에 나왔다 */
+  private grabSay(o: Grab & { sprite: Container }) {
+    if (o.said || !o.fly || o.fly.t < 0.2) return;
+    o.said = true;
+    if ('amount' in o) this.cashFloat((o as Coin).amount, !!(o as Coin).notes); else { const l = o as unknown as { key: string; n?: number }; this.lootFloat(l.key, l.n ?? 1); }
   }
   private grabBack(o: Grab & { sprite: Container; tag?: Text }) {
     const q = o.fly; o.fly = undefined;
@@ -21858,14 +21864,17 @@ export class WorldScene {
     const k = this.coins.findIndex((x) => x.pid === pid);
     if (k >= 0) {
       const c = this.coins[k];
-      if (by === me && c.self) this.selfCash(c.amount, !!c.notes); else if (by === me) { if (c.srv && this.hooks.shareTake) { this.cashFloat(c.amount, !!c.notes); this.takeShared(pid, { cash: c.amount, notes: !!c.notes, cb: c.cb }); } else this.creditCash(c.amount, !!c.notes, c.fromVictim, undefined, c.cb); }
+      if (by === me && c.self) this.selfCash(c.amount, !!c.notes, c.said); else if (by === me) { if (c.srv && this.hooks.shareTake) { if (!c.said) this.cashFloat(c.amount, !!c.notes); this.takeShared(pid, { cash: c.amount, notes: !!c.notes, cb: c.cb }); } else this.creditCash(c.amount, !!c.notes, c.fromVictim, undefined, c.cb, c.said); }
+      else if (c.said) this.float(this.player, t().dropTaken, '#c8c0b0'); // 333차: 둘이 함께 밟았고 남이 빨랐다 — 띄운 글씨를 바로잡는다
       c.tag?.destroy(); c.sprite.destroy(); this.coins.splice(k, 1);
       return;
     }
     const j = this.loots.findIndex((x) => x.pid === pid);
     if (j >= 0) {
       const l = this.loots[j];
-      if (by === me) { if (l.srv && this.hooks.shareTake) { this.lootFloat(l.key, l.n ?? 1); this.takeShared(pid, { item: l.key, n: l.n ?? 1 }); } else this.creditLoot(l.key, l.n ?? 1, !l.discard); }
+      const said = (l as Grab).said;
+      if (by === me) { if (l.srv && this.hooks.shareTake) { if (!said) this.lootFloat(l.key, l.n ?? 1); this.takeShared(pid, { item: l.key, n: l.n ?? 1 }); } else this.creditLoot(l.key, l.n ?? 1, !l.discard, undefined, said); }
+      else if (said) this.float(this.player, t().dropTaken, '#c8c0b0'); // 333차
       l.tag?.destroy(); l.sprite.destroy({ children: true }); this.loots.splice(j, 1);
     }
   }
@@ -29439,9 +29448,9 @@ export class WorldScene {
         if (c.life <= 0) { c.tag?.destroy(); c.sprite.destroy(); this.coins.splice(k, 1); }
         continue;
       }
-      if (close && c.sid) { // 54차: 나눈 노전
-        if (c.taking) this.grabFly(c, dt);
-        if (!c.taking) { c.taking = true; this.grabGo(c); void this.hooks.dropTake?.(c.sid).then((r) => { const k2 = this.coins.indexOf(c); if (r?.ok) { this.hooks.notes(c.amount); this.float(this.player, t().notesGain.replace('{n}', String(c.amount)), '#f2a07a'); } else this.float(this.player, t().dropTaken, '#c8c0b0'); if (k2 >= 0) { c.sprite.destroy(); this.coins.splice(k2, 1); } }); }
+      if ((close || c.taking) && c.sid) { // 54차: 나눈 노전 · 333차: 지나쳐 걸어도 날아오던 것이 허공에 멈추지 않는다 (예전엔 한 칸을 벗어나면 멈춰 있다가 답이 온 뒤에야 사라졌다)
+        if (c.taking) { this.grabFly(c, dt); this.grabSay(c); }
+        if (!c.taking) { c.taking = true; this.grabGo(c); void this.hooks.dropTake?.(c.sid).then((r) => { const k2 = this.coins.indexOf(c); if (r?.ok) { this.hooks.notes(c.amount); if (!c.said) this.cashFloat(c.amount, true); } else this.float(this.player, t().dropTaken, '#c8c0b0'); if (k2 >= 0) { c.sprite.destroy(); this.coins.splice(k2, 1); } }); }
         continue;
       }
       if (close || c.life <= 0) {

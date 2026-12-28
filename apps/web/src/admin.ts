@@ -802,7 +802,7 @@ function adminDrops() {
       });
     }
     const gl = h('div', 'drop-grid'); const iFb = numIn(pct(drops.fbShard), `${DROP_DEFAULT.fbShard * 100}`);
-    { const l = h('label', ''); l.append(h('span', '', '필드 보스 파편 하나하나 %'), iFb); gl.append(l); }
+    { const l = h('label', ''); l.append(h('span', '', '기사 악마 · 구역 우두머리의 파편 하나하나 %'), iFb); gl.append(l); }
     const iFe = numIn(drops.ujuFeather === undefined ? undefined : +(drops.ujuFeather * 100).toPrecision(6), `${DROP_DEFAULT.ujuFeather * 100}`, '0.0001'); // 107차
     { const l = h('label', ''); l.append(h('span', '', '우주새 깃털 % (13층 인시토르)'), iFe); gl.append(l); }
     card.append(h('h4', '', '모든 층'), gl);
