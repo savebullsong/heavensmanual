@@ -1225,7 +1225,8 @@ export interface WorldHooks {
   vibOn?(): boolean;
   awayHeal?(hp: number, max: number): number;
   /** 173차 용병이 가방의 회복 물약을 하나 쓴다 — 회복량 (없으면 0) */
-  mercPotion?(need: number): { h: number; cd: number } | null; // 286차 cd = 그 회복품을 내가 쓸 때의 다음 간격(ms)
+  /** live: 곁에서 스스로 마신다 — 326차 주인 몫(빠른 칸의 마지막 스무 개)은 남긴다 */
+  mercPotion?(need: number, live?: boolean): { h: number; cd: number } | null; // 286차 cd = 그 회복품을 내가 쓸 때의 다음 간격(ms)
   /** 173차 용병을 눌렀다 (말 걸기) */
   mercTalk?(): void;
   /** 177차 계약하고 처음 부르는가 (거리에 나와 있을 때만 · 물으면 지운다) */
@@ -13429,6 +13430,7 @@ export class WorldScene {
     if (!o || o === m || o.isPlayer || o.down > 0 || o.sprite.destroyed || o.merc || o.cloak) return false;
     if ((o.kind === 'reflection' || o.kind === 'grete' || o.kind === 'goatking' || o.kind === 'gkwalk') && !o.spar && !o.target) return false; // 285차: 결투가 끝난 거울 속 인간(맞아도 들지 않는다)을 권속이 8초 동안 계속 치던 것
     if ((m.merc?.skip?.get(o) ?? 0) > this.time) return false; // 210차: 닿지 못해 놓은 상대는 한동안 다시 고르지 않는다
+    if (m.merc && this.famHzOn() && this.terrainHz(o.x, o.y) && !this.famBowNow(m) && !this.hzEdge(o, MELEE)) return false; // 326차: 용암 · 불길 · 가시밭 한가운데의 악마는 쫓지 않는다 — 나올 때까지 (서버의 자동 사냥과 같다)
     if (!this.walkers.includes(o)) return false;
     const p = this.player;
     if (Math.hypot(o.x - p.x, o.y - p.y) > range) return false;
@@ -13442,6 +13444,44 @@ export class WorldScene {
     }
     return true;
   }
+  /**
+   * 326차 권속과 위험한 땅 (용암길 1초에 최대 체력의 9% · 화염길 5.5% · 가시밭 1.8%): 접속해 있을 때의 권속만 서버의 자동 사냥과 달리 위험한 땅을 가리지 않고 쫓아 들어가,
+   *   용암 위에서 싸우며 주인의 회복품을 1초에 하나씩 비우다가 약이 떨어지면 그대로 쓰러졌다 (12/28 1층 — 받은 피해의 열에 아홉이 용암). 이제 쫓기 · 서성이기 · 줍기 · 따라오기 모두 밟지 않는다
+   */
+  private famHzOn(): boolean { return !!this.zone.hell?.hazard && !this.zone.interior; }
+  private famBowNow(w: Walker): boolean { return w.merc?.kind === 'magwi' && !w.merc.fist; }
+  /** 이 상대를 칠 수 있는 안전한 칸이 둘레에 있나 */
+  private hzEdge(o: { x: number; y: number }, reach: number): boolean {
+    const i0 = Math.floor(o.x), j0 = Math.floor(o.y);
+    for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) if (walkable(this.zone, i, j) && !this.terrainHz(i + 0.5, j + 0.5) && Math.hypot(i + 0.5 - o.x, j + 0.5 - o.y) <= reach - 0.15) return true;
+    return false;
+  }
+  private hzSeg(x0: number, y0: number, x1: number, y1: number): boolean {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.25) || 1;
+    for (let k = 1; k <= n; k++) if (this.terrainHz(x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n)) return true;
+    return false;
+  }
+  /** 권속의 길: 위험한 땅을 밟지 않는 길 (지금 선 칸은 빼고) — 없으면 null */
+  private famPath(w: Walker, ti: number, tj: number): [number, number][] | null {
+    const si = Math.floor(w.x), sj = Math.floor(w.y);
+    if (!this.famHzOn()) return findPath(this.zone, si, sj, ti, tj);
+    return findPath(this.zone, si, sj, ti, tj, (i, j) => walkable(this.zone, i, j) && (i === si && j === sj || !this.terrainHz(i + 0.5, j + 0.5)));
+  }
+  /** 상대를 치러 가는 길 — 갈 수 없으면 null (놓는다) */
+  private famChase(w: Walker, tg: Walker, reach: number): [number, number][] | null {
+    const p = this.awayChasePath(w, tg, reach);
+    if (p?.length) return p;
+    const i = Math.floor(w.x), j = Math.floor(w.y); // 이미 가장 가까운 안전한 칸 — 그 한가운데에서 닿으면 거기 선다
+    return !this.terrainHz(w.x, w.y) && Math.hypot(i + 0.5 - tg.x, j + 0.5 - tg.y) <= reach ? [[i, j]] : null;
+  }
+  /** 주인 곁의 설 자리 (위험하지 않은 칸) — 주인이 용암 한가운데 서 있으면 그 둘레의 안전한 칸 */
+  private famSpot(r: number): [number, number] | null {
+    const p = this.player;
+    for (let k = 0; k < 8; k++) { const to = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), r, ['walk', 'lot', 'park', 'soi', 'cross']); if (!to) return null; if (!this.famHzOn() || !this.terrainHz(to[0] + 0.5, to[1] + 0.5)) return to; }
+    return this.safeTileNear(p.x, p.y, r + 2);
+  }
+  /** 이 상대를 잠시(3초) 놓는다 */
+  private famDrop(w: Walker, sec = 3) { const m = w.merc, tg = w.target; if (!m || !tg) return; (m.skip ??= new Map()).set(tg, this.time + sec); if (m.hitBy?.w === tg) m.hitBy = undefined; w.target = null; w.path = []; w.pend = null; m.chase = undefined; }
   private thinkMerc(w: Walker, moving: boolean, dt: number) {
     const m = w.merc!, p = this.player;
     if ((w.boundT ?? 0) > this.time) { w.target = null; w.path = []; if (w.act && w.act.anim !== 'hit') w.act = null; return; } // 307차 오르멧의 사슬
@@ -13461,6 +13501,7 @@ export class WorldScene {
       if (far || m.cutN >= 2) {
         m.cutN = 0;
         const to = this.besideMe(2);
+        if (this.famHzOn() && w.down <= 0 && this.terrainHz(to[0] + 0.5, to[1] + 0.5)) return; // 326차: 주인이 용암 한가운데 — 나올 때까지 제자리에서 기다린다
         w.x = to[0] + 0.5; w.y = to[1] + 0.5; w.path = []; w.target = null; w.pend = null; m.fetch = undefined;
         if (w.down <= 0) this.burst(w.x, w.y, 0xb8a8ff, 14);
         return;
@@ -13470,14 +13511,17 @@ export class WorldScene {
     // 222차: 화염길 · 용암길 · 가시밭도 — 주인이 그 위에 서 있지 않으면 비켜서고, 가는 길이 그 위를 지나면 돌아갈 길을 (멀지 않으면)
     if (w.down <= 0 && (m.dodgeT ?? 0) <= 0 && (m.hzT = (m.hzT ?? 0) - dt) <= 0) {
       m.hzT = 0.25;
-      const ownerHz = !!this.terrainHz(p.x, p.y);
-      if (this.hazardAt(w.x, w.y) || (!ownerHz && this.terrainHz(w.x, w.y))) {
-        const s = this.safeTileNear(w.x, w.y, 4), path = s ? findPath(this.zone, Math.floor(w.x), Math.floor(w.y), s[0], s[1]) : null;
+      if (this.hazardAt(w.x, w.y) || this.terrainHz(w.x, w.y)) { // 326차: 주인이 그 위에 서 있어도 권속은 비켜선다 (예전엔 함께 탔다)
+        const s = this.safeTileNear(w.x, w.y, 6), path = s ? findPath(this.zone, Math.floor(w.x), Math.floor(w.y), s[0], s[1]) : null;
         if (path && path.length) { w.path = path.slice(0, 9); w.pend = null; w.act = null; m.dodgeT = 0.35 + path.length * 0.28; }
-      } else if (!ownerHz && w.path.length && w.path.slice(0, 8).some(([i, j]) => this.terrainHz(i + 0.5, j + 0.5))) {
-        const end = w.path[w.path.length - 1];
-        const alt = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), end[0], end[1], (a, b) => walkable(this.zone, a, b) && !this.terrainHz(a + 0.5, b + 0.5));
+      } else if (w.path.length && w.path.slice(0, 8).some(([i, j]) => this.terrainHz(i + 0.5, j + 0.5))) {
+        const end = w.path[w.path.length - 1], alt = this.terrainHz(end[0] + 0.5, end[1] + 0.5) ? null : this.famPath(w, end[0], end[1]);
         if (alt && alt.length && alt.length <= w.path.length * 2 + 8) w.path = alt;
+        else if (w.target) this.famDrop(w); // 326차: 밟지 않고는 갈 수 없다 — 놓는다 (예전엔 그대로 밟고 들어갔다)
+        else { // 따라오다 용암에 막혔다: 가까우면(6칸) 이쪽에서 기다리고, 멀어지면 곁으로 불러온다 (건너다 되돌아서며 타지 않게)
+          w.path = [];
+          if (dp >= 6) { const to = this.besideMe(2); if (!this.terrainHz(to[0] + 0.5, to[1] + 0.5)) { w.x = to[0] + 0.5; w.y = to[1] + 0.5; w.pend = null; m.fetch = undefined; this.burst(w.x, w.y, 0xb8a8ff, 10); } }
+        }
       }
     }
     if ((m.dodgeT ?? 0) > 0) { m.dodgeT! -= dt; if (w.path.length) return; m.dodgeT = 0; }
@@ -13488,8 +13532,8 @@ export class WorldScene {
       if (st.t > 4.5) { m.stuck = undefined; const to = this.besideMe(2); w.x = to[0] + 0.5; w.y = to[1] + 0.5; w.path = []; this.burst(w.x, w.y, 0xb8a8ff, 10); return; }
       if (st.t > 2 && (m.reT = (m.reT ?? 0) - dt) <= 0) {
         m.reT = 0.9;
-        const to = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 2, ['walk', 'lot', 'park', 'soi', 'cross']);
-        const path = to ? findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]) : null;
+        const to = this.famSpot(2);
+        const path = to ? this.famPath(w, to[0], to[1]) ?? findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]) : null;
         if (path) w.path = path.slice(0, 30);
       }
     } else m.stuck = undefined;
@@ -13500,8 +13544,8 @@ export class WorldScene {
       if (w.target) { w.target = null; w.pend = null; w.path = []; w.repathT = 0; if (Math.random() < 0.35 && !w.bubble) this.bubble(w, X179[lang()].back[m.kind][Math.floor(Math.random() * 3)]); }
       if (dp > 1.6 && ((w.repathT -= dt) <= 0 || !w.path.length)) {
         w.repathT = 0.45;
-        const to = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 1, ['walk', 'lot', 'park', 'soi', 'cross']);
-        const path = to ? findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]) : null;
+        const to = this.famSpot(1);
+        const path = to ? this.famPath(w, to[0], to[1]) ?? findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]) : null;
         if (path) w.path = path.slice(0, 30);
       }
       return;
@@ -13537,8 +13581,8 @@ export class WorldScene {
         let best: [number, number][] | null = null;
         for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]] as const) {
           const i = ti + a, j = tj + b;
-          if ((i === Math.floor(w.x) && j === Math.floor(w.y)) || !walkable(this.zone, i, j)) continue;
-          const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), i, j);
+          if ((i === Math.floor(w.x) && j === Math.floor(w.y)) || !walkable(this.zone, i, j) || this.terrainHz(i + 0.5, j + 0.5)) continue;
+          const path = this.famPath(w, i, j);
           if (path && path.length && path.length <= 14 && (!best || path.length < best.length)) best = path;
         }
         if (best) { w.path = best; w.repathT = 0.4 + best.length * 0.3; }
@@ -13619,8 +13663,8 @@ export class WorldScene {
     if (mad && !pRest) { this.madRoam(w, moving, dt); return; } // 183차 미친 성향: 화면 안을 돌아다닌다
     w.path = w.path.length && dp < 2.2 ? [] : w.path;
     if (dp > 2.6 && !moving) {
-      const to = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 1, ['walk', 'lot', 'park', 'soi', 'cross']);
-      const path = to ? findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]) : null;
+      const to = this.famSpot(1);
+      const path = to ? this.famPath(w, to[0], to[1]) ?? findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]) : null;
       if (path) w.path = path.slice(0, 30);
     }
     if (!moving && dp < 3) w.dir = p.dir;
@@ -13705,7 +13749,14 @@ export class WorldScene {
     }
     if ((m.fetchRe = (m.fetchRe ?? 0) - dt) <= 0 || (!moving && !w.path.length)) {
       m.fetchRe = 0.35;
-      const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(o.x), Math.floor(o.y));
+      let gi = Math.floor(o.x), gj = Math.floor(o.y);
+      if (this.terrainHz(o.x, o.y)) { // 326차: 용암 위에 떨어진 것은 손 닿는 안전한 칸에서 집는다 (없으면 두고 간다)
+        let bd = Infinity, got: [number, number] | null = null;
+        for (let j = gj - 1; j <= gj + 1; j++) for (let i = gi - 1; i <= gi + 1; i++) { if (!walkable(this.zone, i, j) || this.terrainHz(i + 0.5, j + 0.5) || Math.hypot(i + 0.5 - o.x, j + 0.5 - o.y) > FAM_REACH - 0.15) continue; const d = Math.hypot(i + 0.5 - w.x, j + 0.5 - w.y); if (d < bd) { bd = d; got = [i, j]; } }
+        if (!got) { (m.noPath ??= new WeakSet()).add(o); m.fetch = undefined; return false; }
+        [gi, gj] = got;
+      }
+      const path = this.famPath(w, gi, gj);
       if (!path) { (m.noPath ??= new WeakSet()).add(o); m.fetch = undefined; return false; } // 257차: 다시 고르지 않는다
       w.path = path.slice(0, 40);
     }
@@ -13720,8 +13771,8 @@ export class WorldScene {
     m.roamT = 2.5 + Math.random() * 3.5;
     for (let k = 0; k < 6; k++) {
       const to = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), away ? 2 : 7, ['walk', 'lot', 'park', 'soi', 'cross']);
-      if (!to || this.inRest(to[0] + 0.5, to[1] + 0.5) !== this.inRest(p.x, p.y) || !this.onScreen(to[0] + 0.5, to[1] + 0.5, 80)) continue;
-      const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]);
+      if (!to || this.inRest(to[0] + 0.5, to[1] + 0.5) !== this.inRest(p.x, p.y) || !this.onScreen(to[0] + 0.5, to[1] + 0.5, 80) || this.terrainHz(to[0] + 0.5, to[1] + 0.5)) continue;
+      const path = this.famPath(w, to[0], to[1]);
       if (path) { w.path = path.slice(0, 30); return; }
     }
   }
@@ -14965,6 +15016,7 @@ export class WorldScene {
   besideMe(r = 1): [number, number] {
     const p = this.player, i0 = Math.floor(p.x), j0 = Math.floor(p.y), c: [number, number][] = [];
     for (let a = i0 - r; a <= i0 + r; a++) for (let b = j0 - r; b <= j0 + r; b++) if ((a !== i0 || b !== j0) && walkable(this.zone, a, b)) c.push([a, b]);
+    { const s = c.filter(([a, b]) => !this.terrainHz(a + 0.5, b + 0.5)); if (s.length) return s[Math.floor(Math.random() * s.length)]; } // 326차: 용암 위로 불러 세우지 않는다
     return c.length ? c[Math.floor(Math.random() * c.length)] : [i0, j0];
   }
   /** 쓰러진 용병을 일으킨다 (나와 함께 · 부활의 기적) — 곁에 없으면 false · 184차: 쓰러진 자리가 아니라 늘 내 곁에서 일어선다 */
@@ -14973,7 +15025,7 @@ export class WorldScene {
     if (!w) return false;
     { const to = this.besideMe(1); w.x = to[0] + 0.5; w.y = to[1] + 0.5; }
     w.down = 0; w.hp = Math.max(1, Math.round(w.maxHp * Math.min(1, frac))); w.act = null; w.pend = null; w.riseT = 0.5; w.sprite.rotation = 0; w.target = null; w.path = []; w.kb = undefined; w.fly = undefined;
-    w.merc!.lowSaid = false;
+    w.merc!.lowSaid = false; this.famW = null; // 326차: 기록은 일어선 때부터 다시
     if (guard) w.riseWard = this.time + RISE_GUARD;
     this.riseFx(w);
     this.bubble(w, this.mercLine(w, 'up'));
@@ -14996,9 +15048,9 @@ export class WorldScene {
     if ((m.potT -= dt) <= 0) {
       m.potT = 0.4; // 286차: 내 자동 회복과 같이 0.4초마다 살핀다
       const at = this.hooks.mercPotAt?.(m.cid) ?? MERC_POT_FIGHT; // 179차: 대화에서 정한 선 (0 = 마시지 않음)
-      if (at > 0 && w.down <= 0 && w.hp < w.maxHp * at) { // 181차: 싸울 때든 아니든 정한 선대로 (싸움 밖 4할 상한을 없앴다)
-        const pt = this.hooks.mercPotion?.(w.maxHp - w.hp), h = pt?.h ?? 0; // 286차: 회복량은 그 회복품 그대로 (정해진 수치의 50~150%)
-        if (h > 0) { w.hp = Math.min(w.maxHp, w.hp + h); this.float(w, `+${Math.round(h)}`, '#8affa0'); this.burst(w.x, w.y, 0x8affa0, 8); if (Math.random() < 0.45 && !w.bubble && !this.famAsleep(w)) this.bubble(w, this.mercLine(w, 'pot')); m.potT = (pt?.cd ?? 1000) / 1000; } // 286차: 다음 병까지는 내가 같은 회복품을 쓸 때와 같은 간격 (0.8~1.4초 — 예전 1.2 · 2.4초라 늦게 마셔 잘 쓰러졌다) else m.potT = 6;
+      if (at > 0 && w.down <= 0 && w.hp < w.maxHp * at && !this.terrainHz(w.x, w.y)) { // 181차: 싸울 때든 아니든 정한 선대로 (싸움 밖 4할 상한을 없앴다) · 326차: 타는 땅 위에서는 마시지 않는다 (먼저 비켜선다)
+        const pt = this.hooks.mercPotion?.(w.maxHp - w.hp, true), h = pt?.h ?? 0; // 286차: 회복량은 그 회복품 그대로 (정해진 수치의 50~150%)
+        if (h > 0) { this.famPots++; this.famNote('@pot'); w.hp = Math.min(w.maxHp, w.hp + h); this.float(w, `+${Math.round(h)}`, '#8affa0'); this.burst(w.x, w.y, 0x8affa0, 8); if (Math.random() < 0.45 && !w.bubble && !this.famAsleep(w)) this.bubble(w, this.mercLine(w, 'pot')); m.potT = (pt?.cd ?? 1000) / 1000; } // 286차: 다음 병까지는 내가 같은 회복품을 쓸 때와 같은 간격 (0.8~1.4초 — 예전 1.2 · 2.4초라 늦게 마셔 잘 쓰러졌다) else m.potT = 6;
       }
     }
     // 175차: 권속의 체력은 주인과 같은 빠르기로 찬다 (주인 · 권속 모두 싸움이 끝나고 잠시 뒤 · 휴식처에선 휴식 빠르기) — 피로 · 굶주림 몫은 없다
@@ -19974,7 +20026,7 @@ export class WorldScene {
   private afTagOff(w: Walker) { w.afTag?.destroy({ children: true }); w.afTag = undefined; }
   /**
    * 131차 나가기 규칙의 '안전한 곳': 건물 안 · 천국 · 지옥 마을(쉼터) · 층계 대기소 · 광산 작업장.
-   * 여기서 게임을 끄면 몸이 바로 사라지고, 밖(현실의 거리 · 지옥 들판)에서 끄면 5초(싸우는 중엔 30초) 그 자리에 남는다
+   * 여기서 게임을 끄면 몸이 맞지 않는다. 밖에서 끄면 지옥 들판은 최대 8시간(240차 자동 사냥) · 현실의 거리는 2분(213차) 그 자리에 남는다
    */
   safeSpot(): boolean {
     const p = this.player;
@@ -20987,7 +21039,7 @@ export class WorldScene {
     if (m && m.down <= 0) { this.hit(m, f, Math.max(1, Math.round(dmg)), crit, k); return; }
     // 거울이 아직 없다(막 들어왔다): 회피만 굴리고 곧장
     if (!rollHit(this.famBar, hitP(this.zone.hell ? fieldAcc(this.zone.hell.floor) : accFrom(4), this.famEvade()))) return;
-    f.hp -= Math.max(1, Math.round(dmg * (1 - this.famDR())) - f.merc!.dr); f.hurtT = 0.18; f.barT = 5; f.merc!.combatT = 0;
+    this.famNote('보이지 않던 악마'); f.hp -= Math.max(1, Math.round(dmg * (1 - this.famDR())) - f.merc!.dr); f.hurtT = 0.18; f.barT = 5; f.merc!.combatT = 0;
     if (f.hp <= 0) this.knockDown(f, f);
   }
   /** 210차: 같은 층의 층주가 내 화면 밖에서 쓰러졌다 — 그 층의 모두에게 같은 큰 글 · 문이 열린다 (그래야 서둘러 위층으로 가거나 환생한다) */
@@ -22229,7 +22281,7 @@ export class WorldScene {
       if (this.dead) break;
       if (e.w) { // 213차 후속: 끊긴 동안 받은 몫 (쓰러지기 전에 받은 것만)
         const w = e.w;
-        if (w.e === 'famdown') { const fw = this.mercWalker(); if (fw && fw.down <= 0) { fw.hp = 0; fw.down = 1e9; fw.path = []; fw.target = null; this.bubble(fw, this.mercLine(fw, 'down')); } this.hooks.mercFell?.(); r.famDown = true; continue; } // 241차: 자동 사냥 중 권속이 쓰러졌다 (쓰러졌다는 알림은 mercFell이 한 번)
+        if (w.e === 'famdown') { const fw = this.mercWalker(); if (fw && fw.down <= 0) { fw.hp = 0; fw.down = 1e9; fw.path = []; fw.target = null; this.bubble(fw, this.mercLine(fw, 'down')); } this.famFellBy = typeof w.by === 'string' && /^[@\w-]{1,32}$/.test(w.by) ? w.by : '@away'; this.hooks.mercFell?.(); r.famDown = true; continue; } // 241차: 자동 사냥 중 권속이 쓰러졌다 (쓰러졌다는 알림은 mercFell이 한 번)
         if (w.e === 'sg') { r.surge += Math.max(0, Math.min(500, Math.floor(Number(w.n) || 0))); continue; } // 307차 몰려온 떼
         if (w.e === 'om') { r.ormet += Math.max(0, Math.min(50, Math.floor(Number(w.n) || 0))); continue; } // 307차 오르멧
         if (w.e === 'fpot') { for (let q = 0; q < Math.min(60, Number(w.n) || 0); q++) this.hooks.mercPotion?.(99999); continue; } // 248차: 끊긴 동안 권속이 마신 물약 — 가방에서 뺀다
@@ -25439,6 +25491,7 @@ export class WorldScene {
     // 174차 용병: 나를 친 것 · 용병을 친 것 (빗나가도 덤빈 것으로) — 용병은 먼저 치지 않고 이것과 주인이 치는 것만 친다
     if (to.isPlayer && from !== to && !from.merc && !from.stallM) this.ownerHit = { w: from, t: this.time }; // 226차: 판매 권속의 반격에는 내 권속이 끼지 않는다 (맞아도 치지 못한다)
     if (to.merc && from !== to && !from.isPlayer) to.merc.hitBy = { w: from, t: this.time };
+    if (to.merc && from !== to) this.famNote(from.mdef?.key ?? from.fb ?? (from.rid ? `사람 ${from.rinfo?.nick || from.rinfo?.name || '?'}` : this.npcName(from))); // 326차
     if (to.merc) to.merc.combatT = 0; if (from.merc) from.merc.combatT = 0; // 175차 권속이 싸우는 중
     if ((to.evadeT ?? 0) > 0 && (to.mdef || to.fb) && from !== to && this.playerSide(from)) {
       // 101차: 돌아가는 악마를 곁에서(3.2칸 안) · 마을 밖에서 치면 돌아서서 맞선다. 멀리서 쏘거나 마을 안에서 친 것만 피한다
@@ -26672,6 +26725,27 @@ export class WorldScene {
     if (e && e[1] === src && this.time - e[0] < 0.6 && Math.sign(e[2]) === Math.sign(d)) { e[0] = this.time; e[2] += Math.round(d); e[3] = Math.round(p.hp); return; }
     l.push([this.time, src.slice(0, 24), Math.round(d), Math.round(p.hp)]); if (l.length > 40) l.shift();
   }
+  /** 326차 권속의 내부 기록: 체력이 오르내린 마지막 예순 번 · 무엇에 얼마나 잃었나 [횟수, 합, 가장 큰 것] · 마신 주인의 회복품 · 그 셈을 시작한 때 (부른 때 · 쓰러졌다 일어난 때) */
+  private famLog: [number, string, number, number][] = [];
+  private famBy: Record<string, [number, number, number]> = {};
+  private famWas = NaN; private famW: Walker | null = null; private famT0 = 0; private famPots = 0; private famHeal = 0;
+  private famCause: { n: string; t: number } | null = null;
+  private famNote(n: string) { this.famCause = { n, t: this.time }; }
+  private famWatch() {
+    const w = this.mercWalker();
+    if (!w) { this.famW = null; return; }
+    if (w !== this.famW) { this.famW = w; this.famWas = w.hp; this.famLog = []; this.famBy = {}; this.famT0 = this.time; this.famPots = 0; this.famHeal = 0; this.famCause = null; return; }
+    const was = this.famWas; this.famWas = w.hp;
+    const d = w.hp - was; if (!Number.isFinite(d) || Math.abs(d) < 1) return;
+    const c = this.famCause, hz = this.terrainHz(w.x, w.y), src = d > 0 ? (c && c.n === '@pot' && this.time - c.t < 0.3 ? '@pot' : '@rest') : c && c.n[0] !== '@' && this.time - c.t < 0.3 ? c.n : c && c.n === '@away' ? '@away' : hz ? `@hz${hz}` : '@?', l = this.famLog, e = l[l.length - 1];
+    if (d < 0) { const b = (this.famBy[src] ??= [0, 0, 0]); b[0]++; b[1] += Math.round(-d); b[2] = Math.max(b[2], Math.round(-d)); } else this.famHeal += d;
+    if (e && e[1] === src && this.time - e[0] < 0.6 && Math.sign(e[2]) === Math.sign(d)) { e[0] = this.time; e[2] += Math.round(d); e[3] = Math.round(w.hp); return; }
+    l.push([this.time, src.slice(0, 24), Math.round(d), Math.round(w.hp)]); if (l.length > 60) l.shift();
+  }
+  /** 자리를 비운 사이 쓰러졌다 — 서버가 적은 까닭 (악마의 열쇠 · '@hz2') */
+  famFellBy: string | null = null;
+  /** 권속의 기록 한 벌 (쓰러질 때 · 시험) */
+  famTrail() { this.famWatch(); /* 쓰러뜨린 마지막 한 대까지 */ const w = this.famW; return { name: w?.merc?.name ?? '', kind: w?.merc?.kind ?? '', st: w?.merc?.stance ?? '', max: Math.round(w?.maxHp ?? 0), hp: Math.round(w?.hp ?? 0), t: Math.round(this.time - this.famT0), pots: this.famPots, heal: Math.round(this.famHeal), hz: w ? this.terrainHz(w.x, w.y) : 0, at: w ? [Math.round(w.x * 10) / 10, Math.round(w.y * 10) / 10] : null, by: this.famBy, l: this.famLog.map(([t, n, d, h]) => [Math.round((this.time - t) * 10) / 10, n, d, h] as [number, string, number, number]) }; }
   hpTrail(): [number, string, number, number][] { return this.hpLog.map(([t, w, d, h]) => [Math.round((this.time - t) * 10) / 10, w, d, h]); }
   /** 자리를 비운 사이 쓰러뜨린 것 (서버가 적은 종류 → 이름) */
   private awayFoe(c: { k: 'pk' | 'mob' | 'hz'; n?: string } | undefined, when?: number) {
@@ -27623,7 +27697,7 @@ export class WorldScene {
     // 228차 마귀 무빙샷: 상대가 붙으면(2.4칸 안) 쏘고 난 틈에 반대쪽으로 두어 칸 물러섰다가 다시 쏜다
     if (w.merc?.kind === 'magwi' && !w.merc.fist && dist < MAGWI_BACK && w.atkT > 0.12 && (!w.act || w.act.anim === 'walk')) {
       const ux = (w.x - tg.x) / (dist || 1), uy = (w.y - tg.y) / (dist || 1);
-      if (!w.path.length) for (const k of [2.8, 2, 1.3]) { const ti = Math.floor(w.x + ux * k), tj = Math.floor(w.y + uy * k); if (walkable(this.zone, ti, tj) && !this.inRest(ti + 0.5, tj + 0.5)) { w.path = [[ti, tj]]; break; } }
+      if (!w.path.length) for (const k of [2.8, 2, 1.3]) { const ti = Math.floor(w.x + ux * k), tj = Math.floor(w.y + uy * k); if (walkable(this.zone, ti, tj) && !this.inRest(ti + 0.5, tj + 0.5) && !this.hzSeg(w.x, w.y, ti + 0.5, tj + 0.5)) { w.path = [[ti, tj]]; break; } }
       w.atkT -= dt;
       if (w.path.length) return;
     }
@@ -27646,11 +27720,16 @@ export class WorldScene {
     if ((dist > reach || veiled) && !kiting && !stall) {
       w.repathT -= dt;
       // 59차: 바로 곁(사거리 + 1.6칸 안)에서는 칸 한가운데로 가지 않고 곧장 다가선다 — 여럿이 같은 칸으로 몰려 겹치던 것 (밀어내기와 함께 둘레에 퍼진다)
-      if (!w.isPlayer && dist < reach + 1.6 && this.straightClear(w, tg)) { w.path = []; this.closeIn(w, tg, dt, reach); return; }
+      const famHz = !!w.merc && this.famHzOn(); // 326차
+      if (!w.isPlayer && dist < reach + 1.6 && this.straightClear(w, tg) && !(famHz && this.hzSeg(w.x, w.y, tg.x, tg.y))) { w.path = []; this.closeIn(w, tg, dt, reach); return; }
       const awayHz = w.isPlayer && !!this.zone.hell?.hazard && (this.awayFight() || this.autoTgt === tg || this.handMs() > 4000); // 242차 후속: 자리를 비운 내 몸도 서버의 자동 사냥처럼 위험한 땅을 밟지 않고 쫓는다 · 317차: 화면을 켜 둔 자동 반격도
       if (w.repathT <= 0 || !w.path.length) {
         w.repathT = 0.45;
-        if (awayHz) {
+        if (famHz) { // 326차: 권속도 위험한 땅을 밟지 않고 쫓는다 — 갈 길이 없으면 놓는다
+          const path = this.famChase(w, tg, reach);
+          if (!path) { this.famDrop(w); return; }
+          w.path = path;
+        } else if (awayHz) {
           const path = this.awayChasePath(w, tg, reach);
           if (!path) { w.path = []; if (!this.awayFight()) { w.target = null; this.autoTgt = null; } return; } // 밟지 않고 갈 길이 없다 — 그 자리에서 기다린다 (317차 화면을 켜 둔 채면 놓는다 — 곁에 다가온 놈과 싸우게)
           w.path = path;
@@ -27659,7 +27738,7 @@ export class WorldScene {
           if (path) w.path = path.length > 1 ? path.slice(0, -1) : path;
         }
       }
-      if (awayHz && !w.path.length && this.terrainHz(tg.x, tg.y)) return; // 적이 위험한 칸 위면 곧장 다가서지 않는다
+      if (!w.path.length && ((awayHz && this.terrainHz(tg.x, tg.y)) || (famHz && this.hzSeg(w.x, w.y, tg.x, tg.y)))) return; // 적이 위험한 칸 위면 곧장 다가서지 않는다
       // 38차: 같은 칸(길이 비어 나온다)이나 막힌 칸에 선 상대에게는 곧장 다가간다 — 둘 다 사거리 밖에서 멈춰 서던 것
       const moved = !w.path.length ? this.closeIn(w, tg, dt, reach) : true;
       // 225차: 내 캐릭터가 막힌 칸 · 모서리 때문에 한 뼘 모자란 채로 더 다가가지 못하면 — 그 자리에서 친다 (치다가 가만히 서 있던 것)
@@ -28014,6 +28093,7 @@ export class WorldScene {
         if (walkable(this.zone, Math.floor(nx), Math.floor(w.y))) w.x = nx; else if (walkable(this.zone, Math.floor(w.x), Math.floor(ny))) w.y = ny;
         return;
       }
+      if (w.merc && this.famHzOn() && this.terrainHz(nx, ny) && !this.terrainHz(w.x, w.y)) return; // 326차: 밀려서 용암으로 들어가지 않는다
       if (w.mdef && !w.raider && this.inRest(nx, ny) && !this.inRest(w.x, w.y)) return; // 76차: 습격 괴물은 결계가 다시 서도 마을 안에 남아 싸운다 · 91차: 이미 안에 갇힌 것은 나갈 수 있게
       w.x = nx; w.y = ny;
     };
@@ -28899,7 +28979,7 @@ export class WorldScene {
         const k = Math.min(1, dt / w.kb.t);
         const nx = w.x + w.kb.dx * k, ny = w.y + w.kb.dy * k;
         const hdk = w.isPlayer && this.zone.hell && !this.zone.interior ? this.zone.hell.deep : undefined; // 157차: 지옥에서 내 몸은 치명타에 밀려 물 · 벼랑 너머로도 간다
-        if ((walkable(this.zone, Math.floor(nx), Math.floor(ny)) || (!!hdk && nx >= 0 && ny >= 0 && nx < this.zone.W && ny < this.zone.H && !!hdk[Math.floor(ny) * this.zone.W + Math.floor(nx)])) && !(w.mdef && !w.raider && this.inRest(nx, ny) && !this.inRest(w.x, w.y))) { w.x = nx; w.y = ny; }
+        if ((walkable(this.zone, Math.floor(nx), Math.floor(ny)) || (!!hdk && nx >= 0 && ny >= 0 && nx < this.zone.W && ny < this.zone.H && !!hdk[Math.floor(ny) * this.zone.W + Math.floor(nx)])) && !(w.mdef && !w.raider && this.inRest(nx, ny) && !this.inRest(w.x, w.y)) && !(w.merc && this.terrainHz(nx, ny) && !this.terrainHz(w.x, w.y))) { w.x = nx; w.y = ny; }
         w.kb.dx *= 1 - k; w.kb.dy *= 1 - k; w.kb.t -= dt;
         if (w.kb.t <= 0) w.kb = undefined;
       }
@@ -28998,7 +29078,7 @@ export class WorldScene {
     if (this.zone.hell && !this.zone.interior) this.updateNpcHazard(dt); // 78차
     if (this.zone.hell && !this.zone.interior) this.vcrimeTick(); // 273차 마을 사람을 친 기억
     if (this.zone.hell && !this.zone.interior) this.updateHazard(dt, p); else if (this.wadeSink || this.hzKind) { this.wadeSink = 0; this.hzKind = 0; this.wadeRing?.destroy(); this.wadeRing = null; }
-    this.hpWatch(); // 325차
+    this.hpWatch(); this.famWatch(); // 325차 · 326차
     const hcap = this.hpCap();
     if (!this.dead && p.hp > hcap + 0.5) { p.hp = Math.max(1, hcap); this.hooks.hp(p.hp, p.maxHp); } // 116차: 피로 · 굶주림 몫은 비워 둔다
     if (!this.dead && !this.hzKind && (resting || this.combatT > OUT_OF_COMBAT_S) && p.hp < hcap && !this.working?.on && !this.workIn) { // 116차: 일하는 동안은 저절로 차지 않는다

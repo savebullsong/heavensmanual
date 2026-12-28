@@ -2964,9 +2964,12 @@ const MAT_KEY: Record<string, ArmorMat> = {
   hvplate: 'plate', sealplate: 'plate', slagplate: 'plate', thornplate: 'plate', headlessplate: 'plate', gildedplate: 'plate', mirrorgreaves: 'plate', gildedboots: 'plate', waxknighthelm: 'plate', ironhelm: 'plate', glasshelm: 'plate', hvhelm: 'plate', hhelm: 'plate', forgegloves: 'plate', sunkgreaves: 'plate', vest4: 'plate',
   hshield: 'plate', hvshield: 'plate', crownlessshield: 'plate', riotshield: 'plate', h12crown: 'plate',
 };
+/** 326차: 강화('+6') · 밀수('sm:') · 천국('hv:') 표를 뗀 바탕 이름 — 재질 · 고치는 사람은 강화해도 바뀌지 않는다 (예전엔 '+6'이 붙은 이름을 표에서 못 찾아 쇠장갑 · 왕관 · 각반이 가죽이 되고, 대장장이의 수리 목록에서 사라졌다) */
+const rootKey = (it: ItemDef) => it.key.replace(/^(?:hv:|sm:)+/, '').replace(/\+\d+$/, '');
 export function armorMat(it: ItemDef | undefined): ArmorMat | null {
   if (!it || it.cat !== 'armor') return null;
-  if (MAT_KEY[it.key]) return MAT_KEY[it.key];
+  const mk = MAT_KEY[rootKey(it)];
+  if (mk) return mk;
   if (isAcc(it)) return null;
   const sp = it.sprite ?? it.key;
   if (/plate|greathelm/.test(sp)) return 'plate';
@@ -2982,8 +2985,8 @@ export type Mend = 'metal' | 'soft' | 'bow';
 export function mendOf(it: ItemDef): Mend {
   if (it.cat === 'weapon') return it.ranged && !it.gun && it.hell ? 'bow' : 'metal';
   const m = armorMat(it);
-  if (it.wear === 'back' || m === 'cloth' || it.key === 'starveil' || (it.clothes && m !== 'chain' && m !== 'plate')) return 'soft'; // 속에 입어도 사슬은 쇠붙이다
-  return m === 'leather' && !HARD_GEAR.has(it.key) ? 'soft' : 'metal';
+  if (it.wear === 'back' || m === 'cloth' || rootKey(it) === 'starveil' || (it.clothes && m !== 'chain' && m !== 'plate')) return 'soft'; // 속에 입어도 사슬은 쇠붙이다
+  return m === 'leather' && !HARD_GEAR.has(rootKey(it)) ? 'soft' : 'metal';
 }
 export function isGurmaFood(k: string): boolean {
   if (HELL_FOOD.includes(k)) return true;

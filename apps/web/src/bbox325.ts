@@ -15,9 +15,10 @@ const KEEP_FELL = 4, KEEP_BACK = 1;
 export function bboxAdd(l: BBox[] | undefined, add: BBox[]): BBox[] {
   const all = [...(l ?? []), ...add.filter((b) => b && b.v === 1 && typeof b.t0 === 'number')], fell = (b: BBox) => b.how === 'live' || b.end?.why === 'fell';
   const uniq = [...new Map(all.map((b) => [b.n, b])).values()];
-  return [...uniq.filter(fell).slice(-KEEP_FELL), ...uniq.filter((b) => !fell(b)).slice(-KEEP_BACK).map((b) => ({ ...b, hit: b.hit?.slice(-8) }))].sort((a, b) => a.t0 - b.t0);
+  const fam = (b: BBox) => b.how === 'fam'; // 326차: 권속의 것은 따로 셋까지 (내가 쓰러진 기록을 밀어내지 않게)
+  return [...uniq.filter(fam).slice(-3), ...uniq.filter((b) => !fam(b)).filter(fell).slice(-KEEP_FELL), ...uniq.filter((b) => !fell(b)).slice(-KEEP_BACK).map((b) => ({ ...b, hit: b.hit?.slice(-8) }))].sort((a, b) => a.t0 - b.t0);
 }
-const HOW: Record<string, string> = { hide: '화면을 내렸다', drop: '연결이 끊겼다', adopt: '서버가 바뀌며 이어받았다', live: '접속 중' };
+const HOW: Record<string, string> = { hide: '화면을 내렸다', drop: '연결이 끊겼다', adopt: '서버가 바뀌며 이어받았다', live: '접속 중', fam: '권속이 쓰러졌다' };
 const WHY: Record<string, string> = { fell: '쓰러졌다', back: '무사히 돌아왔다', out: '여덟 시간이 지났다', down: '서버를 내렸다' };
 const EV: Record<string, string> = { fam: '권속이 쓰러졌다', sg: '떼가 몰려왔다', lull: '둘레가 고요해졌다', fb: '보스 기술에 닿았다', dry: '회복품이 떨어졌다', ammo: '쏠 것이 떨어져 맨손으로 싸운다 — 쏜 수', old: '회피 값이 오지 않아 지난 값을 썼다', adopt: '새 서버가 이어받았다' };
 const who = (k: string) => (k.startsWith('@') ? `사람 ${k.slice(1)}` : MONSTERS[k as keyof typeof MONSTERS]?.name?.ko ?? k);
