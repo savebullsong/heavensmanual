@@ -3,6 +3,7 @@
 import { TEX_GC } from './texweak320.ts'; // 320차: 다른 파일보다 먼저 (그림이 메모리에 남지 않게)
 import { X318 } from './i318.ts';
 import { X319A } from './i319a.ts';
+import { resSum, resRow, RES_CAP, RES_TX, type ResSum } from './resist.ts'; // 330차 저항
 import { X328, moneyLines, type PurseK } from './i328.ts'; // 328차 지갑 · 조폭 · 접근 코드
 import { X326, X326S, type WornPart } from './i326.ts'; // 326차 닳은 자리마다의 혼잣말
 import { X319 } from './i319.ts';
@@ -120,7 +121,7 @@ import { X223 } from './i223.ts';
 import { stallPut, stallTake, stallMine, stallZone, stallBuy, stallHit, consAsk, consList, consAnswer, consPull, marketKnown, stallsOf, boardSlots, isBoard, BOARD_KINDS, type BoardKind, type Stall, type MRes } from './market.ts';
 import { X217, FORGE_FX, FORGE_EVERY, FORGE_TOP, FORGE_MS, FORGE_KEYS, FORGE_MS_KEYS, forgeSlots, forgeOffer, forgeMsV, forgeMaxOf, forgeOpen, forgeTier, isMs, type ForgeMs, weekFloors, REST_PER_GH, REST_CAP, GAME_HOUR_MS, DEX_REVEAL, BODY_GYM_MIN, BODY_LABOR_SEC, BODY_RUN_SEC, BODY_HOME, type ForgeKey, type BodySrc } from './i217.ts';
 import { NATIONS, CITIES, homeNationOf, nationById, nationName, isForeignIn, deviceNation, FOREIGN_WAGE, FOREIGN_INTEREST, VISA_FEE, VAT_RATE, REFUND_SHARE, type City as NatCity } from './nation.ts';
-import { mendOf, type Mend, WON_RATE, AWAKE_MIN, awakeKind, ITEMS, ARMOR_SLOT, STORES, HEAVEN_PHARM, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, AED_RATE, HKD_RATE, EUR_RATE, USD_RATE, ujuPrice, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
+import { gearFx, mendOf, type Mend, WON_RATE, AWAKE_MIN, awakeKind, ITEMS, ARMOR_SLOT, STORES, HEAVEN_PHARM, menuFor, itemByKey, iconFor, itemIcon, itemGroup, effectText, priceText, moneyText, setCurrency, wonify, wonRate, cashText, AED_RATE, HKD_RATE, EUR_RATE, USD_RATE, ujuPrice, HELL_FOOD, isGurmaFood, armorMat, type ArmorMat, rollLoot as rollHellLoot, type ItemDef, type ItemCat } from './items.ts';
 import * as net from './net.ts';
 import { renderAd, fitAdImage, AD_W, AD_H, drawAdGuide, adsRefresh, adNextIn } from './billboard.ts';
 import { startGameCfg, bankRates, livretRateAt, livretNext, dropCfg, xchCfg, xchW, hungerCfg } from './gamecfg.ts';
@@ -7986,17 +7987,22 @@ if (state.w322 === 0) { state.w322 = 1; X322[lang()].notes.forEach((l, i) => set
 if (state.w217 === 0) { state.w217 = 1; X217[lang()].welcome217.forEach((l, i) => setTimeout(() => toast(l, 'good'), 7000 + i * 5600)); }
 // ───────────────────────── 216차 몸: 달리기 · 부상 · 열병 · 중독 · 생존 능력 ─────────────────────────
 /** 입고 있는 것들의 생존 능력 합 (부서진 것은 빼고 · 끝없이 쌓이지 않게 상한) */
-const SURV_CAP = { heatRes: 0.7, thirstSlow: 0.8, sickRes: 0.8, runEff: 0.6 } as const;
+const SURV_CAP = { thirstSlow: 0.8, runEff: 0.6 } as const; // 330차: 질병 저항은 resNow().sick 하나로
 function surv216(k: keyof typeof SURV_CAP): number {
   const r = realm(); if (r !== 'real' && r !== 'hell') return 0;
   let s = 0;
   for (const key of Object.values(state.equip ?? {})) { if (!key || broken(key)) continue; const it = itemByKey(key); if (it && worldOk(it)) s += it[k] ?? 0; }
-  if (k === 'sickRes') s += FORGE_FX.clean * forgeT('clean') + (accNow().sick ?? 0); // 217차 위조 '정화된 피' · 322차 낡은 부적
   if (k === 'thirstSlow') s += accNow().thirst ?? 0; // 322차 이슬 반지
   return Math.min(SURV_CAP[k], s);
 }
 /** 322차: 끼고 있는 장신구가 하는 일의 합 (부서진 것 · 다른 세계의 것은 빼고 — 지옥 밖에서는 강화 몫이 잠든다) */
 function accNow(): AccSum { return accSum(Object.values(state.equip ?? {}).map((k) => (k && !broken(k) && worldOk(itemByKey(k)) ? itemByKey(k) : null)), !inHell()); }
+/** 330차: 몸이 지닌 저항의 합 (resist.ts — 부서진 것 · 다른 세계의 것은 빼고) · 위조 '정화된 피' · 낡은 부적의 질병 저항까지 */
+function resNow(): ResSum {
+  const r = resSum(Object.values(state.equip ?? {}).map((k) => (k && !broken(k) && worldOk(itemByKey(k)) ? itemByKey(k) : null)), !inHell());
+  const s = FORGE_FX.clean * forgeT('clean') + (accNow().sick ?? 0); if (s) r.sick = Math.min(RES_CAP.sick, (r.sick ?? 0) + s);
+  return r;
+}
 const bodyOn216 = () => { const r = realm(); return (r === 'real' || r === 'hell') && scene === 'world' && !!world && !world.isDead && !state.crusade && !!state.look; };
 /** 열병의 앓는 3분 (그 뒤엔 나을 때까지 무거운 몸) */
 const FEVER_HOT_MS = 180_000, POISON_MS = 60_000;
@@ -8066,7 +8072,7 @@ function sick238Tick() {
   else if (e.inside && e.weak && working && e.T >= 29) L += 0.8;
   else L = Math.max(0, L - (e.inside ? 4 : 2));
   if (L >= HEAT_LOAD_SEC * 0.7 && now - heatWarned > 10 * 60e3) { heatWarned = now; toast(pick(X238[lang()].heatWarn), 'evil'); }
-  if (L >= HEAT_LOAD_SEC) { L = HEAT_LOAD_SEC * 0.4; if (Math.random() < HEAT_CATCH * (1 - surv216('heatRes'))) sickStart('heat'); }
+  if (L >= HEAT_LOAD_SEC) { L = HEAT_LOAD_SEC * 0.4; if (Math.random() < HEAT_CATCH * (1 - (resNow().heat ?? 0))) sickStart('heat'); }
   state.heatLoad = Math.round(L);
 }
 /** 238차 근무 하나를 마칠 때마다 — 피로가 다 풀리기 전에 이어 일한 근무가 넷이면 과로 */
@@ -8080,7 +8086,7 @@ function overworkCount() {
 function coldCatchRoll() {
   if (!livingBody() || !state.look) return;
   const eq = state.equip ?? {}, warm = (!!eq.body && !broken(eq.body)) || (!!eq.back && !broken(eq.back)) || itemByKey(eq.top ?? '')?.costume === 'raincoat';
-  if (Math.random() < COLD_CATCH[warm ? 1 : 0]) setTimeout(() => sickStart('cold'), 2400);
+  if (Math.random() < COLD_CATCH[warm ? 1 : 0] * (1 - (resNow().cold ?? 0))) setTimeout(() => sickStart('cold'), 2400);
 }
 function feverCure(quiet = false) { if (!state.ill216) return; delete state.ill216; if (!quiet) toast(X216[lang()].feverCured, 'good'); save(state); paintLock(); }
 function poisonStart() {
@@ -8116,10 +8122,10 @@ const INJ_P = { strong: 0.35, even: 0.12, weak: 0.01 }, SICK_MUL = { strong: 1, 
 function bodyHit216(k: { armed: boolean; beast: boolean; dirty: boolean; venom?: boolean }, dmg: number, mx: number) {
   if (!bodyOn216()) return;
   const tier = foeTier(dmg, mx);
-  if (k.armed && Math.random() < INJ_P[tier]) injAdd(Math.max(0.01, (dmg / Math.max(1, mx)) * 0.7) * (1 - FORGE_FX.bone[forgeT('bone')])); // 217차 위조 '질긴 뼈' · 219차: 걸릴 때 한 번에 깊게
-  const p = (k.dirty ? 0.04 : k.beast ? 0.015 : 0) * SICK_MUL[tier] * (1 - surv216('sickRes'));
+  if (k.armed && Math.random() < INJ_P[tier]) injAdd(Math.max(0.01, (dmg / Math.max(1, mx)) * 0.7) * (1 - FORGE_FX.bone[forgeT('bone')]) * (1 - (resNow().inj ?? 0))); /* 330차 부상 저항 */ // 217차 위조 '질긴 뼈' · 219차: 걸릴 때 한 번에 깊게
+  const p = (k.dirty ? 0.04 : k.beast ? 0.015 : 0) * SICK_MUL[tier] * (1 - (resNow().sick ?? 0));
   if (p > 0 && !state.ill216 && Math.random() < p) feverStart(k.dirty ? 'dirty' : 'beast');
-  if (k.venom && !state.poison && Math.random() < 0.05 * SICK_MUL[tier] * (1 - surv216('sickRes'))) poisonStart(); // 219차: 독 있는 벌레 · 거미 · 구더기
+  if (k.venom && !state.poison && Math.random() < 0.05 * SICK_MUL[tier] * (1 - (resNow().poison ?? 0))) poisonStart(); // 219차: 독 있는 벌레 · 거미 · 구더기
 }
 /** 약 · 붕대: 부상 · 열병 · 중독 */
 function useCure216(it: ItemDef) {
@@ -8163,17 +8169,17 @@ function body216Tick() {
   const mx = maxHp(), now = Date.now();
   if (w.runningNow() && realm() !== 'heaven') { w.bodyDrain(mx * 0.002 * (1 - surv216('runEff')), 0.2, '#e8d8b0'); if (livingBody()) gainBodyBit(BODY_RUN_SEC259, 'run'); } // 217차: 현실에서 달리면 육격도 조금
   if (state.ill216) {
-    if (now - state.ill216.at < FEVER_HOT_MS) w.bodyDrain((mx * 0.3) / (FEVER_HOT_MS / 1000), 0.1, '#ff9a7a');
+    if (now - state.ill216.at < FEVER_HOT_MS) w.bodyDrain(((mx * 0.3) / (FEVER_HOT_MS / 1000)) * (1 - (resNow().sick ?? 0)), 0.1, '#ff9a7a'); // 330차 질병 저항
     else if (!feverBroke) { feverBroke = true; toast(X216[lang()].feverBreak); paintLock(); }
   }
   if (state.poison) {
-    if (now - state.poison.at < POISON_MS) w.bodyDrain((mx * 0.15) / (POISON_MS / 1000), 0.1, '#b8e07a');
+    if (now - state.poison.at < POISON_MS) w.bodyDrain(((mx * 0.15) / (POISON_MS / 1000)) * (1 - (resNow().poison ?? 0)), 0.1, '#b8e07a'); // 330차 독 저항
     else { delete state.poison; toast(X216[lang()].poisonEnd); save(state); paintLock(); }
   }
   const a = w.activity();
   if ((state.inj ?? 0) > 0) injHeal((resting() || a.doze === 2 ? 0.03 : 0.01) / 60); // 219차: 1분에 1%씩 저절로 아문다 (쉬면 세 배) · 216차: 쉬면 게임 한 시간에 5%
   if (!state.ill216 && (state.fatigue ?? 0) >= 0.5 && a.active) {
-    if (++feverRollT >= 600) { feverRollT = 0; if (Math.random() < 0.08 * (1 - surv216('sickRes'))) feverStart('tired'); }
+    if (++feverRollT >= 600) { feverRollT = 0; if (Math.random() < 0.08 * (1 - (resNow().sick ?? 0))) feverStart('tired'); }
   }
 }
 setInterval(body216Tick, 1000);
@@ -11614,7 +11620,7 @@ function medicFixRow(list: Element, redraw: () => void) {
     h.notes -= price; ecoLog('spend', 'shop', price, true);
     delete state.inj; world?.setInjury(0); lockTick(); save(state); updateHud();
     toast(pick(Z.medicFixDone), 'good');
-    if (!state.ill216 && Math.random() < 0.1 * (1 - surv216('sickRes'))) setTimeout(() => { toast(Z.medicFixBad, 'evil'); feverStart('medic'); }, 1400);
+    if (!state.ill216 && Math.random() < 0.1 * (1 - (resNow().sick ?? 0))) setTimeout(() => { toast(Z.medicFixBad, 'evil'); feverStart('medic'); }, 1400);
     redraw();
   };
   list.appendChild(b);
@@ -11957,7 +11963,7 @@ function tempTick() {
     if (busy || dlg.isOpen || !world || world.isDead) { envWin.shots[0] = now + 8000; break; } // 이야기 중에는 미룬다
     if (kind === 'cold' && (chillT || now - chillLast < CHILL_GAP_MS)) { envWin.shots[0] = Math.max(now + 1000, chillLast + CHILL_GAP_MS); envWin.end = Math.max(envWin.end, envWin.shots[0] + 1000); envWin.shots.sort((a, b) => a - b); break; } // 183차: 1분에 한 번까지
     envWin.shots.shift();
-    const sev = kind === 'heat' ? Math.min(1, e.heat + thirstHeat()) : e.cold; // 213차 15층: 갈증 금이 번진 만큼 더위가 더 자주 · 세게
+    const sev = (kind === 'heat' ? Math.min(1, e.heat + thirstHeat()) : e.cold) * (1 - (resNow()[kind] ?? 0) * 0.5); // 330차 내서성 · 내한성: 체온이 더디게 움직인다 (덜 자주 · 덜 세게) · // 213차 15층: 갈증 금이 번진 만큼 더위가 더 자주 · 세게
     if (Math.random() < fireChance(sev)) { if (kind === 'heat') thirstHit(sev); else chillHit(sev); }
   }
 }
@@ -12007,7 +12013,7 @@ function chillEnd() { if (chillT) { chillT.el.remove(); chillT = null; chillLast
 /** 주사위를 굴려 체력이 깎인다: 눈 × (1 + 2 × 세기)% (극한이면 한 눈에 3%) */
 function envDice(kind: 'heat' | 'cold', sev: number) {
   if (!world || world.isDead) return;
-  const roll = 1 + Math.floor(Math.random() * 6), amt = maxHp() * roll * (1 + 2 * sev) / 100 * (kind === 'heat' ? 1 - surv216('heatRes') : 1) * (inHell() ? 1 - FORGE_FX.hellborn * forgeT('hellborn') : 1); // 216차 열기 저항 · 217차 위조 '지옥 체질'
+  const roll = 1 + Math.floor(Math.random() * 6), amt = maxHp() * roll * (1 + 2 * sev) / 100 * (1 - (resNow()[kind] ?? 0)) * /* 330차: 내서성 · 내한성 */ (inHell() ? 1 - FORGE_FX.hellborn * forgeT('hellborn') : 1); // 216차 열기 저항 · 217차 위조 '지옥 체질'
   const el = document.createElement('div'); el.className = `env-dice ${kind}`;
   el.innerHTML = '<i class="dc-cube"></i><b></b>';
   const cube = el.querySelector('.dc-cube') as HTMLElement, lab = el.querySelector('b') as HTMLElement;
@@ -14842,7 +14848,7 @@ function isGearLike(it: ItemDef) { return isGearItem(it) || it.note === 'arrows'
 function twoMelee(it?: ItemDef | null) { return !!it && !it.ranged && (!!it.two || TWO.has(it.sprite ?? it.key)); }
 const twoHanded = (it: ItemDef) => !!it.ranged || twoMelee(it);
 const isHandWeapon = (it: ItemDef) => it.cat === 'weapon' && !['arrows', 'ammo', 'rifleammo', 'fuel'].includes(it.note ?? '');
-function gearDesc(it: ItemDef, w = itemWeight(it)) { const L = t(); const mat = armorMat(it); return [...(dustName(it.enh ?? 0) ? [dustName(it.enh ?? 0) + (inHell() ? '' : ' ' + X219[lang()].dustZz)] : []), /* 219차: 지옥 밖에서는 잠든 더스팅 */ ...(isHandWeapon(it) ? [it.dual ? L.handDual : twoHanded(it) ? L.handTwo : L.handOne] : []), ...(isAmmo(it) ? (it.atk ? [L.statAtk.replace('{n}', String(it.atk))] : []) : it.gun && (it.hell || inHell()) ? [(it.gun.c === 's' ? X219[lang()].gunRowS : X219[lang()].gunRow).replace('{n}', Math.round(ROUND_DMG[it.gun.t] * it.gun.m * enhDmgMul(it.enh ?? 0)).toLocaleString())] : isAcc(it) ? [accLine(it, lang(), !inHell()), ...(it.fist ? [X297[lang()].fist.replace('{n}', String(it.fist))] : [])] /* 322차: 장신구는 하는 일 한 줄 · 없으면 '장식용' */ : [...(it.atk || it.cat === 'weapon' ? [L.statAtk.replace('{n}', String(it.atk ?? 0))] : []), ...(it.def || it.cat !== 'weapon' ? [L.statDef.replace('{n}', String(it.def ?? 0))] : [])] /* 322차: 무기에 '방어력 0' · 방어구에 '공격력 0'은 적지 않는다 */), /* 219차: 지옥의 총은 공격력 대신 한 발 */ ...(it.crit ? [L.statCrit.replace('{n}', String(it.crit))] : []), ...(mat ? [L.armorMat[mat]] : []), L.weightTag.replace('{n}', fmtWeight(w))].join(' · '); } // 216차: 탄 · 화살은 '공격력 0 · 방어력 0'을 적지 않는다 (화살의 공격력만) · 94차: 재질(천 · 가죽 · 사슬 · 판금)
+function gearDesc(it: ItemDef, w = itemWeight(it)) { const L = t(); const mat = armorMat(it); return [...(dustName(it.enh ?? 0) ? [dustName(it.enh ?? 0) + (inHell() ? '' : ' ' + X219[lang()].dustZz)] : []), /* 219차: 지옥 밖에서는 잠든 더스팅 */ ...(isHandWeapon(it) ? [it.dual ? L.handDual : twoHanded(it) ? L.handTwo : L.handOne] : []), ...(isAmmo(it) ? (it.atk ? [L.statAtk.replace('{n}', String(it.atk))] : []) : it.gun && (it.hell || inHell()) ? [(it.gun.c === 's' ? X219[lang()].gunRowS : X219[lang()].gunRow).replace('{n}', Math.round(ROUND_DMG[it.gun.t] * it.gun.m * enhDmgMul(it.enh ?? 0)).toLocaleString())] : isAcc(it) ? [accLine(it, lang(), !inHell()), ...(it.fist ? [X297[lang()].fist.replace('{n}', String(it.fist))] : [])] /* 322차: 장신구는 하는 일 한 줄 · 없으면 '장식용' */ : [...(it.atk || it.cat === 'weapon' ? [L.statAtk.replace('{n}', String(it.atk ?? 0))] : []), ...(it.def || it.cat !== 'weapon' ? [L.statDef.replace('{n}', String(it.def ?? 0))] : [])] /* 322차: 무기에 '방어력 0' · 방어구에 '공격력 0'은 적지 않는다 */), /* 219차: 지옥의 총은 공격력 대신 한 발 */ ...(it.crit ? [L.statCrit.replace('{n}', String(it.crit))] : []), ...((gx) => (gx ? [gx] : []))(gearFx(it, lang(), !inHell())) /* 330차: 싸움에 관계된 효과를 짧게 */, ...(mat ? [L.armorMat[mat]] : []), L.weightTag.replace('{n}', fmtWeight(w))].join(' · '); } // 216차: 탄 · 화살은 '공격력 0 · 방어력 0'을 적지 않는다 (화살의 공격력만) · 94차: 재질(천 · 가죽 · 사슬 · 판금)
 /** 91차: 고르는 목록에서 지금 입고 있는 장비에 작은 '착용' 표 */
 function markWorn(row: HTMLElement, key: string) {
   if (!Object.values(state.equip ?? {}).includes(key)) return;
@@ -15967,7 +15973,7 @@ function gear() {
   const cp = eq.back && !broken(eq.back) ? itemByKey(eq.back)?.cape : undefined; // 50차 등 칸의 특수 기능
   const r0 = hellGun && ranged ? roundsFor(w!.gun!)[0] : undefined; // 다음에 들어갈 탄
   const fistNow = !!w?.ranged && !wBroken && !ranged && (!state.unloaded || w.note === 'fuel'); // 327차: 연료가 떨어진 방사기도 주먹으로 — 쏠 것이 떨어지면 죽을 때까지 주먹으로 싸운다 (서버의 자리를 비운 몸과 같게) · 231차: 화살 · 탄이 떨어지면 활 · 총을 내리고 맨주먹으로 (남에게도 맨손으로 보인다)
-  return { realGun: !!w?.gun && !hellGun && ranged && !wBroken, /* 219차: 이승의 총 — 힘 · 민첩 · 육격과 상관없이 총의 공격력만 */ gun: r0 ? { rd: ROUND_DMG[r0.t] ?? 0, m: w!.gun!.m, c: w!.gun!.c, holy: r0.holy, fire: w!.gun!.f === 'fire' } : undefined, bump: livingBody() ? (bodyLv() - 1) * BODY_HIT : 0, burn: !!w?.burn && !wBroken && !w.ranged, fx, hazard: cp?.hazard, quiet: Math.min(ACC_CAP.quiet!, (cp?.quiet ?? 0) + (fx.quiet ?? 0)) || undefined, arrowFx: ranged && arrowIt ? arrowIt.arrowFx : r0 && w!.gun!.f === 'fire' ? 'fire' : undefined, /* 218차 신호탄총: 맞은 악마가 탄다 */ atk: (wBroken ? 0 : w?.ranged ? (ranged ? eAtk(w) + arrowAtk : 1) : w ? eAtk(w) : 0) + tAtk + muayAtk, kick: (trait() === 'fighter' || muaySet) && (!w || wBroken), fistFull: muaySet || undefined, /* 297차 무에타이 장비 */ wenh: wBroken || dustOff ? 0 : w?.enh ?? 0, def: guardOf(def, livingBody() ? bodyLv() : soulRank()) /* 322차 방어력 = 맨몸 10 + 방어구 + 레벨의 절반 */, dr, ranged: ranged && !wBroken, dry: !!w?.ranged && !wBroken && !ranged, fist: fistNow, flame: w?.note === 'fuel', range: w?.range, rate: w?.rate ?? (w?.note === 'needsArrows' ? BOW_GAP : w?.ranged && w.note !== 'fuel' ? 1.75 : undefined), /* 48차: 총은 가장 느린 무기 · 308차: 활은 양손 무기보다 조금 빠르게 (같은 활을 권속은 1.75배 빨리 쏘고 있었다) */ spd, haste: hs < 1 ? hs : undefined, fHaste: hsF < 1 ? hsF : undefined, /* 286차: 권속에게 얹을 내 공속(강화 · 장신구) — 쌍검처럼 무기 생김새에서 오는 것은 빼고 */ crit: crit || undefined, reach: !wBroken && !w?.ranged ? w?.reach : undefined, weapon: w && !fistNow ? w.sprite ?? w.key : null, armor };
+  return { realGun: !!w?.gun && !hellGun && ranged && !wBroken, /* 219차: 이승의 총 — 힘 · 민첩 · 육격과 상관없이 총의 공격력만 */ gun: r0 ? { rd: ROUND_DMG[r0.t] ?? 0, m: w!.gun!.m, c: w!.gun!.c, holy: r0.holy, fire: w!.gun!.f === 'fire' } : undefined, res: resSum(Object.values(eq).map((k) => (k && !broken(k) ? itemByKey(k) : null)), dustOff), /* 330차 저항 */ bump: livingBody() ? (bodyLv() - 1) * BODY_HIT : 0, burn: !!w?.burn && !wBroken && !w.ranged, fx, hazard: cp?.hazard, quiet: Math.min(ACC_CAP.quiet!, (cp?.quiet ?? 0) + (fx.quiet ?? 0)) || undefined, arrowFx: ranged && arrowIt ? arrowIt.arrowFx : r0 && w!.gun!.f === 'fire' ? 'fire' : undefined, /* 218차 신호탄총: 맞은 악마가 탄다 */ atk: (wBroken ? 0 : w?.ranged ? (ranged ? eAtk(w) + arrowAtk : 1) : w ? eAtk(w) : 0) + tAtk + muayAtk, kick: (trait() === 'fighter' || muaySet) && (!w || wBroken), fistFull: muaySet || undefined, /* 297차 무에타이 장비 */ wenh: wBroken || dustOff ? 0 : w?.enh ?? 0, def: guardOf(def, livingBody() ? bodyLv() : soulRank()) /* 322차 방어력 = 맨몸 10 + 방어구 + 레벨의 절반 */, dr, ranged: ranged && !wBroken, dry: !!w?.ranged && !wBroken && !ranged, fist: fistNow, flame: w?.note === 'fuel', range: w?.range, rate: w?.rate ?? (w?.note === 'needsArrows' ? BOW_GAP : w?.ranged && w.note !== 'fuel' ? 1.75 : undefined), /* 48차: 총은 가장 느린 무기 · 308차: 활은 양손 무기보다 조금 빠르게 (같은 활을 권속은 1.75배 빨리 쏘고 있었다) */ spd, haste: hs < 1 ? hs : undefined, fHaste: hsF < 1 ? hsF : undefined, /* 286차: 권속에게 얹을 내 공속(강화 · 장신구) — 쌍검처럼 무기 생김새에서 오는 것은 빼고 */ crit: crit || undefined, reach: !wBroken && !w?.ranged ? w?.reach : undefined, weapon: w && !fistNow ? w.sprite ?? w.key : null, armor };
 }
 /** 실시간으로 남에게 보이는 나 */
 /** 80차: 내 길드 번호 (PK에서 같은 길드를 치지 않게 · 남에게도 알린다) — 로그인 뒤 한 번, 길드 창을 열 때마다 새로 */
@@ -25661,6 +25667,9 @@ function renderSoul() {
     tr.title = `${d.name[lang()]} — ${d.desc[lang()]}\n${TT.tip}`; tr.onclick = () => tr.classList.toggle('open'); kd.appendChild(tr);
   } }
   { const bh = document.createElement('div'); bh.className = 'stat-row soft born-hp'; bh.innerHTML = '<b></b><em></em>'; bh.querySelector('b')!.textContent = L.bornHpRow; bh.querySelector('em')!.textContent = String(bornHp()); bh.title = L.bornHpTip; kd.appendChild(bh); } // 62차: 타고난 체력
+  { const rs = resNow(), tx = resRow(rs, lang()), rr = document.createElement('div'); // 330차 저항: 있는 것만 · 누르면 무엇을 덜어 주는지
+    rr.className = 'stat-row soft res-row'; rr.innerHTML = '<b></b><em></em>'; rr.querySelector('b')!.textContent = RES_TX[lang()].row; rr.querySelector('em')!.textContent = tx || RES_TX[lang()].none; rr.title = RES_TX[lang()].tip;
+    rr.onclick = () => { const o = rr.nextElementSibling; if (o?.classList.contains('res-tip')) { o.remove(); return; } const p = document.createElement('div'); p.className = 'spd-from res-tip'; p.textContent = RES_TX[lang()].tip; rr.after(p); }; atRows.push(rr); }
   kd.append(...atRows); kd.appendChild(ac); kd.appendChild(ho); kd.appendChild(cr); // 타고난 체력 · 공격 · 방어 · 치명타
   // 238차 카르마: '제 N 여정의 카르마' — 다시 태어나면 0에서 · 빛깔은 고정(온도계처럼 바뀌지 않는다) · 눈금 하나가 (악업 − 선업)의 자리
   //   아래에 이번 여정의 선업 · 악업 · 그 밑에 '누적 카르마'(모든 여정의 합)

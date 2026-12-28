@@ -356,6 +356,8 @@ export interface MonsterDef {
   jit?: number;
   /** 25차: 불을 뿜는다 — 몇 칸 떨어진 곳에서 불길로 공격한다 (불씨귀) */
   flame?: boolean;
+  /** 330차 공격의 갈래 (없으면 물리 · flame 이면 불) · elP 한 대마다 그 갈래일 확률 (기본 1) — resist.ts */
+  el?: 'fire' | 'light' | 'elec' | 'poison'; elP?: number;
   /** 이름 뒤에 붙는 칭호 (살펴보기) */
   title?: Record<Lang, string>;
   /** 26차: 떼로 나온다 — 한 마리가 나타날 때 곁에 몇 마리가 더 (재충) */
