@@ -7,9 +7,10 @@ import type { CiDef, CiWallCtx, CiPlan } from './cityinst.ts';
 import { finalize, TYPES, type Furn, type InteriorInfo, type Zone } from './zone.ts';
 import type { FCtx } from './furn120.ts';
 import type { House16 } from './hell16.ts';
+import type { Inn16 } from './inn334.ts';
 
 export const H16_KIND = 'h16';
-export interface H16Info { role: House16; v: number; k: number }
+export interface H16Info { role: House16; v: number; k: number; /** 334차 빈집에 든 이들 */ inn?: Inn16 }
 const W = 12, H = 9;
 /** 장사꾼이 서는 자리 · 모라의 집에 쓰러진 사람들 */
 export const H16_VEND: [number, number] = [6, 3];
@@ -35,12 +36,12 @@ function furnOf(role: House16, v: number): Furn[] {
   else { F(5, 1, 1, 1, 40, 'h6tv', 2); F(1, 3, 1, 2, 24, 'h6stack', 5); F(7, 3, 2, 2, 11, 'h6meal', 1); F(9, 1, 2, 1, 26, 'h6boxes', 0); }
   return f;
 }
-export function h16Zone(role: House16, v: number, k: number, name: string, from: InteriorInfo['from']): Zone {
+export function h16Zone(role: House16, v: number, k: number, name: string, from: InteriorInfo['from'], inn?: Inn16): Zone {
   const furn = furnOf(role, v), TI = (x: string) => TYPES.indexOf(x as never), tiles = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) tiles[j * W + i] = i === 0 || j === 0 ? TI('block') : i === W - 1 || j === H - 1 ? TI('void') : TI('walk');
   for (const f of furn) if (f.h > 2) for (let j = f.j; j < f.j + f.d; j++) for (let i = f.i; i < f.i + f.w; i++) tiles[j * W + i] = TI('block');
   const exit = { i: 6, j: H - 2 };
-  const info = { kind: H16_KIND, rest: false, name, floor: role === 'empty' || role === 'mora' ? 'h6mudo' : 'h6lino', wall: '#a8946c', trim: '#5a4630', exit, furn, from, seats: [], hellFloor: 16, h16: { role, v, k } } as unknown as InteriorInfo;
+  const info = { kind: H16_KIND, rest: false, name, floor: role === 'empty' || role === 'mora' ? 'h6mudo' : 'h6lino', wall: '#a8946c', trim: '#5a4630', exit, furn, from, seats: [], hellFloor: 16, h16: { role, v, k, inn }, ...(inn ? { mobs: true, hellFight: true } : {}) } as unknown as InteriorInfo;
   return finalize({ id: `in-h16-${k}`, W, H, tiles, buildings: [], props: [], lanes: [], door: exit, spawn: { i: exit.i, j: exit.j - 1 }, interior: info });
 }
 export const h16Of = (info: InteriorInfo | undefined): H16Info | undefined => (info as { h16?: H16Info } | undefined)?.h16;

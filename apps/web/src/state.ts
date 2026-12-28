@@ -262,7 +262,7 @@ export interface Save {
   /** 52차 먹이 주기: 그날 준 횟수 (선업은 하루 세 번까지) */
   feedDay?: string; feedN?: number;
   /** 52차 휴대전화: 오늘 전화를 받아 준 사람 · 인물들이 보낸 문자 · 다음 문자가 올 때 · 유내를 만났나 */
-  phone?: { day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean; /** 170차 후속: 내가 보낸 문자 (휴가 알리기) */ out?: boolean; /** 236차 검은 장부회 일감 목록(목록 id) · 회비 요구(요구한 때) — 문자 안의 단추 */ blo?: string; bld?: number; /** 293차 테메나크 임무 목록(목록 id) */ tmo?: string }[]; nextText?: number; yunae?: boolean; /** 156차(3): 다시 태어나 잊은 번호 — 염소대왕(지옥에 가면) · 노을 · 황색날개(천국에 가면) 다시 생긴다 */ forgot?: { gk?: boolean; hv?: boolean }; /** 61차 후속: 그레테를 만나면 전화번호가 생긴다 */ grete?: boolean; /** 308차: 한 권사가 준 번호 */ kwonsa?: boolean;
+  phone?: { /** 334차 배터리 0~1 (없으면 가득) · 방전되어 꺼졌다 · 꺼진 동안 온 문자 수 */ bat?: number; batOff?: boolean; batMiss?: number; day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean; /** 170차 후속: 내가 보낸 문자 (휴가 알리기) */ out?: boolean; /** 236차 검은 장부회 일감 목록(목록 id) · 회비 요구(요구한 때) — 문자 안의 단추 */ blo?: string; bld?: number; /** 293차 테메나크 임무 목록(목록 id) */ tmo?: string }[]; nextText?: number; yunae?: boolean; /** 156차(3): 다시 태어나 잊은 번호 — 염소대왕(지옥에 가면) · 노을 · 황색날개(천국에 가면) 다시 생긴다 */ forgot?: { gk?: boolean; hv?: boolean }; /** 61차 후속: 그레테를 만나면 전화번호가 생긴다 */ grete?: boolean; /** 308차: 한 권사가 준 번호 */ kwonsa?: boolean;
     /** 275차 메모 탭: 아는 사람(초상 칸 → 이름 · 처음 만난 곳 · 때 · 본 적) · 적어 둔 것(이야기가 남기는 쪽지). 다시 태어나면 지워진다 */
     memo?: { people?: Record<string, { n: string; p: string; at: number; seen?: boolean }>; notes?: { id: string; title: string; body: string; at: number; seen?: boolean }[] };
     /** 275차 부재중 전화 (거절한 전화 · 연락처 이름 · 때 · 본 적) — 전화 탭에 붉게 · 소지품 단추에 점 */
@@ -446,6 +446,9 @@ export interface Save {
   jobOff?: number; jobBan?: Record<string, number>; jobTry?: Record<string, number>;
   /** 116차 피로 누적 구간(일) · 굶주림 구간 (0~1, 체력 막대의 위쪽 몫) · 마지막으로 먹은 뒤 접속한 초 */
   fatigue?: number; hunger?: number; mealT?: number;
+  /** 334차: 16층 돌벽 속의 유황새를 한 번 열어 봤다 */ crack16?: boolean;
+  /** 334차 모라의 딤섬 게임: 받은 판 (번호 · 꽝 차례 · 꽝의 갈래 · 사람들 · 먹은 것) · 마지막으로 먹은 때 */ dimg?: { g: string; n: number; bad: number; kind: 1 | 2; who: string[]; ate: number[]; at: number }; dimgAt?: number;
+  /** 334차 소금 매실: 이때까지 갈증 금이 더디게 번진다 */ plumUntil?: number;
   /** 332차: 내가 쓰러진 자리에 온사가 차려 둔 상 (층 · 자리 · 때) */ onsaMeal?: { f: number; x: number; y: number; at: number };
   /** 214차 서큐버스 곁에서 쉰 횟수 (생을 넘어 · 444번마다 서큐버스의 레오타드) */
   succRest?: number;

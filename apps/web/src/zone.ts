@@ -93,7 +93,7 @@ export interface Building {
   movedFrom?: [number, number];
 }
 /** 지옥: 초가집 · 감옥 · 뼈집 · 대형 짐승 시체 · 뼈 무더기 · 내장 더미 */
-export type HellBuildKind = 'h16house' | 'h16wall' | 'h16pole' | 'h16tap' | 'h16room' /* 331차 16층 지워진 문패길 */ | 'bunkerout' /* 328차 숨은 벙커 출구 */ | 'upwell' | 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bonepile' | 'guts' | 'butcher' | 'stall' | 'burnt' | 'idol' | 'smithy' | 'maskhouse' | 'puppetshop' | 'mineshaft' | 'puppetidol' | 'mirrorhall' | 'cellblock' | 'chaingiant' | 'hunthut' | 'clockhouse' | 'kennel' | 'oldpost' | 'junkyard' | 'library' | 'flaghall' | 'demontemple' | 'judgeseat' | 'dragonbones' | 'edgeseat' | 'rothall' | 'bookstack' | 'palaceruin' | 'abyssshard' | 'sealstair' | 'navewall' | 'navepillar' | 'pew' | 'hymnorgan' | 'navedoor' | 'bakehouse' | 'ration' | 'ovenrow' | 'naveladder' | 'well14' | 'capsule' | 'bigwell' | 'drywell' | 'cistern' | 'watertax'; // 206차 15층: 네 우물 터의 큰 우물 · 들판의 마른 우물 · 깨진 물탱크 · 재정국 물세 출장소 // 145차 찬송의 대회당 안쪽 (무너진 벽 · 기둥 · 신도석 · 확성기 오르간 · 나가는 문) · // 34차 smithy = 4층 칼드렉의 대장간 · 43차 5층: 안과 밖이 다른 집 · 인형술사 마리의 공방
+export type HellBuildKind = 'h16house' | 'h16wall' | 'h16crack' /* 334차 돌벽 문 */ | 'h16pole' | 'h16tap' | 'h16room' /* 331차 16층 지워진 문패길 */ | 'bunkerout' /* 328차 숨은 벙커 출구 */ | 'upwell' | 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bonepile' | 'guts' | 'butcher' | 'stall' | 'burnt' | 'idol' | 'smithy' | 'maskhouse' | 'puppetshop' | 'mineshaft' | 'puppetidol' | 'mirrorhall' | 'cellblock' | 'chaingiant' | 'hunthut' | 'clockhouse' | 'kennel' | 'oldpost' | 'junkyard' | 'library' | 'flaghall' | 'demontemple' | 'judgeseat' | 'dragonbones' | 'edgeseat' | 'rothall' | 'bookstack' | 'palaceruin' | 'abyssshard' | 'sealstair' | 'navewall' | 'navepillar' | 'pew' | 'hymnorgan' | 'navedoor' | 'bakehouse' | 'ration' | 'ovenrow' | 'naveladder' | 'well14' | 'capsule' | 'bigwell' | 'drywell' | 'cistern' | 'watertax'; // 206차 15층: 네 우물 터의 큰 우물 · 들판의 마른 우물 · 깨진 물탱크 · 재정국 물세 출장소 // 145차 찬송의 대회당 안쪽 (무너진 벽 · 기둥 · 신도석 · 확성기 오르간 · 나가는 문) · // 34차 smithy = 4층 칼드렉의 대장간 · 43차 5층: 안과 밖이 다른 집 · 인형술사 마리의 공방
 /** fence o: 0 = i 방향, 1 = j 방향, 2 = 모서리 기둥 */
 export interface Prop { i: number; j: number; kind: 'tree' | 'lamp' | 'pillar' | 'cart' | 'fence' | 'pole' | 'spirit' | 'moto' | 'plant' | 'bin' | 'stools' | 'pushcart' | HellDecorKind | 'sunbed' | 'parasol' | 'giraffe' | 'elephant' | 'lion' | 'zebra' | 'flamingo' | 'panda' | 'fountain' | 'balloons' | 'icecream' | 'zoobar' | 'zoogate' | 'hcafe' | 'hcart' | 'swimmer' | 'ktree' | 'klamp' | 'kbusstop' | 'kmetro' | 'kplanter' | 'kbench' | 'kbollard' | 'dwall' | 'xbarrier' | 'xhedge' | 'xhedgek' | 'treefr' | 'lampfr' | 'morris' | 'kiosk' | 'cafetable' | 'carburnt' | 'scootpile' | 'barricade' | 'lampce' | 'benchfr' | 'vauban' | 'policevan' | 'carflip' | 'dumpfire' | 'rubble' | 'sandbag'; o?: number; /** 167차 불붙은 바리케이드 */ fire?: number }
 /** 지옥 소품: 경계 바위·성벽, 뼈, 해골 더미, 꼬챙이, 가마솥, 철창, 마을 불빛, 고문 장면(움직임) */
@@ -167,6 +167,7 @@ export interface InteriorInfo {
   rest: boolean; // 쉬는 곳 (싸움 불가 · 빠른 회복)
   /** 257차: 지옥 들판(유황새 마을 밖)의 건물 — 안에서도 싸울 수 있다 (결속끼리 · PK면 점원도) */
   hellFight?: boolean;
+  /** 334차: 안에 악마 · 불법주거자가 있다 (지옥 들판의 싸움 규칙) */ mobs?: boolean;
   /** 200차 임대 상가 열쇠 ('구역:i0,j0') · 계약된 가게면 주인 기기 아이디 · 직원 모습 (주인이 고른) */
   rent?: string; rentOwner?: string | null; staffLook?: import('./character.ts').Look;
   name: string;
@@ -235,7 +236,7 @@ export interface HellInfo {
   /** 44차 마을들 (첫째가 rest · 깊은 층엔 둘째 마을). 쓰러지면 가장 가까운 마을에서 일어난다 */
   villages?: { i: number; j: number; r: number }[];
   /** 44차 보호구역: 층계 대기소(위층 길 앞 · 아래층 계단 머리) · 광산 작업장 — 괴물이 못 들어오고 영혼끼리 싸울 수 없다 */
-  safes?: { i: number; j: number; r: number; kind: 'stairUp' | 'stairDown' | 'mine' | 'mirror' | 'stoop' }[]; // 332차 stoop = 16층 모라의 문간
+  safes?: { i: number; j: number; r: number; kind: 'stairUp' | 'stairDown' | 'mine' | 'mirror' | 'stoop' | 'crack' }[]; // 332차 stoop = 16층 모라의 문간
   /** 50차 위험한 길 (칸마다): 0 없음 · 1 화염길 · 2 용암길(식은 껍질) · 3 가시밭길 — 걸을 수 있지만 걸을수록 다친다 */
   hazard?: Uint8Array;
   /** 50차 물(용암 강 · 늪 · 핏물 · 쇳물 바다)에 들어갈 수 있다: 뭍에서 몇 칸째인지 (1 물가 · 2 이상 깊은 곳 = 죽음). 0 = 들어갈 수 없음 */

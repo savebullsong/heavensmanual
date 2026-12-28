@@ -2,6 +2,7 @@
 // 경계: 1층 현무암 기둥과 용암 · 2층 안개 낀 바위산 · 3층 핏물 해자 위 가시 성벽
 // 바닥: 흩어진 뼈 · 해골 더미 · 꼬챙이에 꿰인 해골 · 끓는 가마솥 · 해골 든 철창
 // 마을: 층마다 다른 울타리(그을린 말뚝 · 갈대 · 돌담)와 불빛(모닥불 · 도깨비불 등 · 붉은 등롱)
+import { TENT_CLOTH } from './stay334.ts';
 import type { Theme } from './hell.ts';
 
 export interface HPic { canvas: HTMLCanvasElement; ax: number; ay: number; glow?: [number, number]; glowTint?: number; flat?: boolean; /** 104차 살아 움직이는 불꽃 자리 (화면 점 · 발밑 기준) + 불꽃 종류 */ fires?: [number, number, string][]; /** 150차: 그림 배율 (기본 1) · 빛 번짐 크기 */ big?: number; glowScale?: number }
@@ -455,7 +456,7 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     const K = 1.4;
     const p = pen(68, 84);
     const cx = 68, by = 146, rx = 40 * K, ry = 13 * K, top = by - 84 * K;
-    const F: Record<Theme, [string, string, string]> = { alley: ['#6a2432', '#481622', '#c83a4e'], ash: ['#6a1a2e', '#4a1020', '#c8384e'], swamp: ['#4a2a5a', '#30183e', '#9a5ac8'], market: ['#8a1432', '#5e0a20', '#e83a5e'], forge: ['#5a1a1a', '#3a0e10', '#d84a2a'], mask: ['#5a4a7e', '#3a2e56', '#b8a2ea'], mirror: ['#4a5a7a', '#2e3a56', '#a8c0ea'], prison: ['#2a3a3a', '#1a2626', '#6aa0a0'], forest: ['#3a4a2a', '#24301a', '#8aaa5a'], clock: ['#5a4a3a', '#3a3026', '#d8b048'], rot: ['#4a3a4a', '#2e2430', '#a87aa8'], archive: ['#5a4a3a', '#3a3026', '#e8dcc0'], palace: ['#5a1a2a', '#3a0e1a', '#d8b048'], abyss: ['#2a2040', '#160e28', '#9a7aff'], bakery: ['#4a2a1a', '#2e1a10', '#c8783a'], well: ['#6a4a2e', '#4a321e', '#c8945a'] };
+    const F = TENT_CLOTH; // 334차: 천막 안(stay334)과 같은 천
     const [f1, f2, f3] = F[theme];
     p.E(cx, by + 5, rx + 10, ry + 5, '#120a0c');
     const N = 10;

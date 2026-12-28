@@ -11,7 +11,7 @@ export const ciOf = (id: string | undefined): CiDef | undefined => (id ? BY_ID.g
 export const ciKind = (kind: string | undefined): CiDef | undefined => (kind ? BY_KIND.get(kind) : undefined);
 export const CI_FLOORS: Record<string, [string, string]> = Object.assign({}, ...CITY_INSTS.map((d) => d.floorsCol));
 export const CI_EXTRA: Record<string, number> = Object.assign({}, ...CITY_INSTS.map((d) => d.extra));
-export const ciDrawFurn = (kind: string, c: Parameters<CiDef['drawFurn']>[1]) => CITY_INSTS.some((d) => d.drawFurn(kind, c)) || VILLA_DEF.drawFurn(kind, c) || H16_DEF.drawFurn(kind, c);
+export const ciDrawFurn = (kind: string, c: Parameters<CiDef['drawFurn']>[1]) => CITY_INSTS.some((d) => d.drawFurn(kind, c)) || VILLA_DEF.drawFurn(kind, c) || H16_DEF.drawFurn(kind, c) || LODGE_DEF.drawFurn(kind, c);
 import { ISLE_DEF } from './isle319.ts';
 /** 319차 마지막 진주의 섬: 찾는 문이 없는 곳이라 목록(CITY_INSTS)에는 올리지 않는다 — 적 · 말은 같은 틀로 */
 BY_ID.set(ISLE_DEF.id, ISLE_DEF); BY_KIND.set(ISLE_DEF.kind, ISLE_DEF);
@@ -21,3 +21,6 @@ BY_ID.set(VILLA_DEF.id, VILLA_DEF); BY_KIND.set(VILLA_DEF.kind, VILLA_DEF); Obje
 import { H16_DEF } from './house16.ts';
 /** 331차 지옥 16층의 집 안: 벽 · 가구 그림만 (inst 가 없는 방) */
 BY_KIND.set(H16_DEF.kind, H16_DEF); Object.assign(CI_FLOORS, H16_DEF.floorsCol); Object.assign(CI_EXTRA, H16_DEF.extra);
+import { LODGE_DEF, TENT_DEF } from './stay334.ts';
+/** 334차 묵는 방: 호텔 객실 · 서큐버스의 천막 안 — 벽 · 가구 그림만 */
+BY_KIND.set(LODGE_DEF.kind, LODGE_DEF); BY_KIND.set(TENT_DEF.kind, TENT_DEF); Object.assign(CI_FLOORS, LODGE_DEF.floorsCol); Object.assign(CI_EXTRA, LODGE_DEF.extra);

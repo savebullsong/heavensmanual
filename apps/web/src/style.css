@@ -3534,3 +3534,28 @@ body.dreaming .stance, body.dreaming .store-panel { display: none !important; }
 .bg-tile .pamt { position: absolute; left: 1px; right: 1px; bottom: 1px; display: flex; flex-direction: column; align-items: center; font-style: normal; font-size: 9px; line-height: 1.02; font-weight: 800; letter-spacing: -0.2px; color: #ffe9b0; text-shadow: 0 1px 1px #000, 0 0 3px #000, 0 0 5px #000; font-variant-numeric: tabular-nums; pointer-events: none; }
 .bg-tile .pamt span { white-space: nowrap; }
 .bg-info .purse-amt { display: flex; flex-direction: column; font-size: 15px; line-height: 1.2; font-weight: 700; color: #f2d27a; font-variant-numeric: tabular-nums; }
+
+/* 334차: 둥근 닫기 단추의 X — 글자(✕)는 글꼴마다 옆으로 치우쳐, 두 줄을 그려 정가운데에 놓는다 */
+.char-card .cc-x, .dlg-exit, .lock-chip .lc-x, .sp-x, .cam-big > button.cb-x, .prof-card .menu-close, .land-card .ld-x { --xs: 12px; --xw: 0.95px; padding: 0; font-size: 0 !important; line-height: 0; }
+.lock-chip .lc-x, .sp-x { position: relative; }
+.lock-chip .lc-x { --xs: 8px; --xw: 0.8px; }
+.sp-x { --xs: 10px; --xw: 0.85px; }
+.dlg-exit { --xw: 1.15px; }
+.char-card .cc-x::before, .dlg-exit::before, .lock-chip .lc-x::before, .sp-x::before, .cam-big > button.cb-x::before, .prof-card .menu-close::before, .land-card .ld-x::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: var(--xs); height: var(--xs); margin: calc(var(--xs) / -2) 0 0 calc(var(--xs) / -2); pointer-events: none;
+  background:
+    linear-gradient(45deg, transparent calc(50% - var(--xw)), currentColor calc(50% - var(--xw) + 0.3px) calc(50% + var(--xw) - 0.3px), transparent calc(50% + var(--xw))),
+    linear-gradient(-45deg, transparent calc(50% - var(--xw)), currentColor calc(50% - var(--xw) + 0.3px) calc(50% + var(--xw) - 0.3px), transparent calc(50% + var(--xw)));
+}
+
+/* 334차 휴대전화 배터리 */
+#hud .to-phone .bat-bolt { position: absolute; left: calc(50% - 19px); top: calc(50% - 17px); width: 10px; height: 14px; display: block; pointer-events: none; animation: bat-chg 1.8s ease-in-out infinite; }
+#hud .hud-menu > button.to-phone .bat-bolt svg { width: 10px; height: 14px; display: block; filter: drop-shadow(0 0 3px rgba(255, 200, 60, 0.7)); }
+@keyframes bat-chg { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+#hud .to-phone.bat-off > small { opacity: 0.5; }
+#hud .to-phone.bat-low > svg { color: #ff8a6a; }
+@media (prefers-reduced-motion: reduce) { #hud .to-phone .bat-bolt { animation: none; } }
+.sp-status .bat-n { font-size: 10px; opacity: 0.85; font-variant-numeric: tabular-nums; }
+.sp-status .bat > i { width: calc((100% - 2px) * var(--b, 1)) !important; }
+.sp-status .bat.chg > i { background: #5fd36a !important; }
+.sp-status .bat.low > i { background: #ff5a3c !important; }

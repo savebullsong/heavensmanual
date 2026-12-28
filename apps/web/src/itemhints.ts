@@ -4,6 +4,7 @@
  */
 import { ACC_HINT } from './i322.ts';
 import { HINT330 } from './i330h.ts';
+import { X334 } from './i334.ts';
 import { isDeco } from './acc322.ts';
 import type { Lang } from './i18n.ts';
 import { awakeKind, type ItemDef } from './items.ts';
@@ -116,6 +117,7 @@ export function itemHint(it: ItemDef, l: Lang): string {
   const k = (it.base ?? it.key).replace(/^(?:hv:|sm:)+/, '');
   if (ACC_HINT[k]) return (isDeco(it) ? DECO_TAG[l] + ' ' : '') + ACC_HINT[k][l]; // 322차: 장식용은 장식용이라고
   if (H[k]) return H[k][l];
+  if (/^dimg\d+$/.test(k)) return X334[l].dimLook; // 334차 나눔 딤섬: 열둘 모두 같은 글 (꽝을 알아볼 수 없게)
   if (HINT330[k]) return HINT330[k][l] + (it.use && it.use !== 'wear' && USE[it.use] ? ' ' + USE[it.use][l] : '') + (it.cross ? ' ' + CROSS[l] : ''); // 330차: 물건마다 하나씩 (세계를 건너는 물건은 그 까닭까지)
   if (isDeco(it)) return DECO_TAG[l];
   { const ak = awakeKind(k); if (ak) return AWAKE_HINT[ak][l]; } // 211차: 피로 방지 (숫자는 먹을 때만)

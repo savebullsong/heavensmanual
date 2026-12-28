@@ -2,7 +2,7 @@
 // 집: 초가집(둥근 짚 지붕) · 감옥(쇠창살 감방) · 뼈집(뼈를 쌓은 벽, 갈비뼈 지붕에 가죽)
 // 덩어리: 대형 짐승 시체(갈비뼈 아치와 썩은 살, 뿔 달린 해골) · 뼈 무더기 · 내장 더미
 // 모두 바닥 칸을 차지하고 지나갈 수 없다. 층 색(재·늪·피)에 따라 조금씩 다르다.
-import { drawHouse16, drawWall16, drawPole16, drawTap16, drawRoom16 } from './town16.ts'; // 331차
+import { drawHouse16, drawWall16, drawCrack16, drawPole16, drawTap16, drawRoom16 } from './town16.ts'; // 331차
 import { seatDraw308 } from './temple308.ts';
 import { TW, TH } from './gfx.ts';
 import type { Building, HellBuildKind } from './zone.ts';
@@ -996,7 +996,7 @@ function smithy(b: Building) {
 }
 
 export function drawHellBuild(b: Building, kind: HellBuildKind, theme: Theme): { canvas: HTMLCanvasElement; x: number; y: number } {
-  if (kind === 'h16house') return drawHouse16(b); if (kind === 'h16wall') return drawWall16(b); if (kind === 'h16pole') return drawPole16(b); if (kind === 'h16tap') return drawTap16(b); if (kind === 'h16room') return drawRoom16(b); // 331차 16층
+  if (kind === 'h16house') return drawHouse16(b); if (kind === 'h16wall') return drawWall16(b); if (kind === 'h16crack') return drawCrack16(b); if (kind === 'h16pole') return drawPole16(b); if (kind === 'h16tap') return drawTap16(b); if (kind === 'h16room') return drawRoom16(b); // 331차 16층
   if (kind === 'smithy') return smithy(b);
   if (kind === 'maskhouse') return maskHouse(b);
   if (kind === 'puppetshop') return puppetShop(b);

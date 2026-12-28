@@ -1,4 +1,5 @@
 // 우주새 상품: 소비품 · 무기 · 방어구 (브랜드 실명 없음, 가격은 바트)
+import { X334 } from './i334.ts'; // 334차 딤섬 게임의 이름
 import { isAcc, accLine } from './acc322.ts'; // 322차 장신구
 import { enhDef } from '../../../packages/shared/src/rules.ts';
 import { Q308T } from './quest308.ts'; // 308차 할 일의 물건 한마디
@@ -431,6 +432,9 @@ export const ITEMS: ItemDef[] = [
   { key: 'h10skirt', cat: 'armor', price: 30_000, def: 1, kg: 0.8, hell: true, sale: [10], shopOnly: true, sprite: 'skirt', icon: 'tableskirt', tint: '#e6dcc4', metal: '#9a2a30', name: { ko: '식탁보 치마', th: 'กระโปรงผ้าปูโต๊ะ', en: 'Tablecloth skirt' } },
   { key: 'h11feathercap', cat: 'armor', price: 1_200_000, def: 0, enhW: -5, kg: 0, hell: true, sale: [11], shopOnly: true, sprite: 'feathercap', icon: 'feathercap', tint: '#2a2a36', metal: '#e8e4d8', name: { ko: '깃털 모자', th: 'หมวกขนนก', en: 'Feathered cap' } },
   { key: 'h12crown', cat: 'armor', price: 5_144_415, def: 12, kg: 1.5, hell: true, sale: [12], shopOnly: true, sprite: 'crown', icon: 'crown', tint: '#6a0c1c', name: { ko: '잃어버린 왕관', th: 'มงกุฎที่สาบสูญ', en: 'Lost crown' } },
+  // 334차 규칙: 황혼이 있는 층마다 그 층에서만 파는 새 물건은 딱 하나 (7~13층은 79차부터 · 15층 떠도는 황혼 · 16층 돌벽 속의 유황새)
+  { key: 'saltplum', cat: 'goods', price: 180, heal: 1500, hell: true, sale: [15], shopOnly: true, icon: 'saltplum', name: { ko: '소금 매실', th: 'บ๊วยดองเค็ม', en: 'Salted plum' } },
+  { key: 'peeplens', cat: 'goods', price: 48_000, one: true, kg: 0.05, hell: true, sale: [16], shopOnly: true, icon: 'peeplens', name: { ko: '문구멍 렌즈', th: 'เลนส์ส่องตาแมว', en: 'Peephole lens' } },
   { key: 'h13letter', cat: 'goods', price: 150_000, heal: 99_999, use: 'letter', one: true, kg: 0.02, hell: true, sale: [13], shopOnly: true, icon: 'abyssletter', name: { ko: '심연으로 보내는 편지', th: 'จดหมายถึงห้วงลึก', en: 'Letter to the Abyss' } },
   { key: 'wolfcloak', cat: 'armor', price: 780_000, def: 4, wear: 'back', hell: true, floor: 8, store: 'drop', icon: 'cape', tint: '#1a1a20', cape: { quiet: 0.35 }, res: { cold: 0.2 }, name: { ko: '그림자 늑대 가죽', th: 'หนังหมาป่าเงา', en: 'Shadow-wolf pelt' } },
   // 141차 12층 법관 문지방 하르덴이 아주 드물게 떨구는 망토 — 1~12층을 층주 · 경비병 없이 마음대로 드나든다 (값은 숨은 기능의 값)
@@ -474,6 +478,8 @@ export const ITEMS: ItemDef[] = [
   { key: 'dewshirt', cat: 'armor', price: 900_000, def: 3, hell: true, floor: 15, store: 'drop', clothes: { part: 'top', col: '#9ab4b6' }, icon: 'tee', tint: '#9ab4b6', heatRes: 0.3, thirstSlow: 0.2, name: { ko: '응로복', th: 'เสื้อน้ำค้างเกาะ', en: 'Dewbound shirt' } }, // 216차 15층 드문 상의 (凝露服 · 이슬이 맺힌 듯 엷은 회청빛)
   { key: 'foulwater', cat: 'goods', price: 40, heal: 300, hell: true, floor: 15, store: 'drop', icon: 'water', tint: '#8a9a5a', foul: true, name: { ko: '오염된 물', th: 'น้ำปนเปื้อน', en: 'Fouled water' } }, // 216차 15층: 갈증은 풀리지만 1분 동안 중독
   // 332차 모라의 공짜 딤섬 세 가지 (가게 · 노점에는 없다 — 사람끼리만, 같은 것을 가진 사람과는 거래되지 않는다) · 온사의 보리죽
+  // 334차 모라의 딤섬 게임: 열둘까지 — 어느 것이 꽝인지는 판(state.dimg)만 안다. 이름 · 그림 · 살펴본 글은 모두 같다
+  ...Array.from({ length: 12 }, (_, k): ItemDef => ({ key: `dimg${k + 1}`, cat: 'goods', price: 10, heal: 1, hell: true, use: 'dimsum', store: 'gift', icon: 'dimsum4', name: { ko: X334.ko.dimName, th: X334.th.dimName, en: X334.en.dimName } })),
   { key: 'moradim1', cat: 'goods', price: 10, heal: 1, hell: true, use: 'dimsum', store: 'gift', icon: 'dimsum1', name: { ko: '모라의 새우 딤섬', th: 'ติ่มซำกุ้งของโมรา', en: 'Mora’s shrimp dim sum' } },
   { key: 'moradim2', cat: 'goods', price: 10, heal: 1, hell: true, use: 'dimsum', store: 'gift', icon: 'dimsum2', name: { ko: '모라의 돼지 딤섬', th: 'ติ่มซำหมูของโมรา', en: 'Mora’s pork dim sum' } },
   { key: 'moradim3', cat: 'goods', price: 10, heal: 1, hell: true, use: 'dimsum', store: 'gift', icon: 'dimsum3', name: { ko: '모라의 부추 딤섬', th: 'ติ่มซำกุยช่ายของโมรา', en: 'Mora’s chive dim sum' } },
@@ -1160,6 +1166,8 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   { const pc = (v: number) => String(Math.round(v * 100));
     { const rl = resLine(resOf(it), l); if (rl) parts.push(rl); } // 330차 저항
     if (it.thirstSlow) parts.push(({ ko: '15층 갈증 금이 {n}% 더디게 번진다', th: 'รอยแตกกระหายน้ำชั้น 15 ลามช้าลง {n}%', en: 'Floor 15 thirst cracks spread {n}% slower' } as Record<Lang, string>)[l].replace('{n}', pc(it.thirstSlow)));
+    if (it.key === 'saltplum') parts.push(({ ko: '먹으면 10분 동안 15층 갈증 금이 40% 더디게 번진다', th: 'กินแล้วรอยแตกกระหายน้ำชั้น 15 ลามช้าลง 40% นาน 10 นาที', en: 'Floor 15 thirst cracks spread 40% slower for 10 min after eating' } as Record<Lang, string>)[l]); // 334차
+    if (it.key === 'peeplens') parts.push(({ ko: '가방에 있으면 16층 빈집의 문을 열기 전에 안을 들여다본다', th: 'มีในกระเป๋าแล้วส่องดูข้างในบ้านร้างชั้น 16 ก่อนเปิดประตูได้', en: 'While in your bag, look inside floor 16’s empty houses before opening the door' } as Record<Lang, string>)[l]);
     if (it.runEff) parts.push(({ ko: '달릴 때 체력 소모 −{n}%', th: 'วิ่งแล้วเสียพลังน้อยลง −{n}%', en: 'Running drains {n}% less HP' } as Record<Lang, string>)[l].replace('{n}', pc(it.runEff)));
     if (it.injHeal) parts.push(({ ko: '부상 −{n}%', th: 'บาดเจ็บ −{n}%', en: 'Injury −{n}%' } as Record<Lang, string>)[l].replace('{n}', pc(it.injHeal)));
     if (it.cure === 'ill') parts.push(({ ko: '열병을 낫게 한다', th: 'รักษาไข้', en: 'Cures fever' } as Record<Lang, string>)[l]);
@@ -1170,7 +1178,8 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   if (it.enhW) parts.push((it.enh ? ({ ko: '쓰고 있으면 가방 무게 −{n}', th: 'สวมอยู่แล้วกระเป๋าเบาลง −{n}', en: 'While worn, bag weight −{n}' } as Record<Lang, string>)[l].replace('{n}', String(-it.enhW * it.enh)) : ({ ko: '무게 0 · 강화할 때마다 쓰고 있으면 가방 무게 −{n}', th: 'น้ำหนัก 0 · ตีบวกแต่ละขั้น สวมแล้วกระเป๋าเบาลง −{n}', en: 'Weightless · each upgrade lightens your bag by {n} while worn' } as Record<Lang, string>)[l].replace('{n}', String(-it.enhW))));
   if (it.sprite === 'skirt') parts.push(({ ko: '입으면 치마가 보인다 (긴 겉옷을 걸치면 가려진다)', th: 'ใส่แล้วเห็นกระโปรง (เสื้อคลุมยาวจะบังไว้)', en: 'Shows as a skirt (hidden under long coats)' } as Record<Lang, string>)[l]);
   if (it.one) parts.push(({ ko: '하나만 지닐 수 있다', th: 'พกได้เพียงชิ้นเดียว', en: 'You can carry only one' } as Record<Lang, string>)[l]);
-  if (it.shopOnly && it.sale?.length === 1) parts.push(({ ko: '지옥 {n}층 유황새에서만', th: 'ขายเฉพาะนกกำมะถันชั้น {n}', en: 'Only at the Hell F{n} Sulphur Bird' } as Record<Lang, string>)[l].replace('{n}', String(it.sale[0])));
+  if (it.shopOnly && it.sale?.[0] === 15) parts.push(({ ko: '지옥 15층을 떠도는 황혼에게서만', th: 'ซื้อได้เฉพาะจากฮวังฮนที่ร่อนเร่ในนรกชั้น 15', en: 'Only from Hwanghon, who wanders Hell F15' } as Record<Lang, string>)[l]);
+  else if (it.shopOnly && it.sale?.length === 1) parts.push(({ ko: '지옥 {n}층 유황새에서만', th: 'ขายเฉพาะนกกำมะถันชั้น {n}', en: 'Only at the Hell F{n} Sulphur Bird' } as Record<Lang, string>)[l].replace('{n}', String(it.sale[0])));
   if (it.floor) parts.push(({ ko: '지옥 {n}층 고유', th: 'เฉพาะนรกชั้น {n}', en: 'Hell F{n} only' } as Record<Lang, string>)[l].replace('{n}', String(it.floor)));
   return parts.join(' · ');
 }
@@ -1654,6 +1663,19 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
 
   switch (key) {
     // ── 308차 할 일의 물건 ──
+    case 'dimsum4': { // 334차 나눔 딤섬: 찜통 하나에 만두 하나
+      const E = (x: number, y: number, rx: number, ry: number, c: string) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+      E(16, 21, 13, 7.4, '#6a4a26'); g.fillStyle = '#c89e60'; g.fillRect(3, 14, 26, 7); g.fillStyle = '#8a6636'; g.fillRect(3, 17, 26, 1); E(16, 14, 13, 7, '#d8b878'); E(16, 14, 11, 5.6, '#a88048'); E(16, 14.6, 8, 4.4, 'rgba(60,40,20,0.4)');
+      E(16, 11.6, 7.6, 6, '#efe6d6'); E(14.6, 10, 4.6, 3.4, '#fffaf0'); E(16, 6.4, 2, 1.4, '#e0d2ba'); g.strokeStyle = 'rgba(150,120,90,0.75)'; g.lineWidth = 0.8; for (const d of [-6, -4, -2, 0, 2, 4, 6]) { g.beginPath(); g.moveTo(16 + d * 0.25, 6.8); g.quadraticCurveTo(16 + d * 0.8, 8.6, 16 + d, 12); g.stroke(); }
+      g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 1; for (const x of [10, 22]) { g.beginPath(); g.moveTo(x, 6); g.quadraticCurveTo(x + 2, 4, x, 2); g.stroke(); } break; }
+    case 'saltplum': { // 334차 소금 매실: 붉은 종이 위에 소금 앉은 쪼글한 매실 셋
+      const E = (x: number, y: number, rx: number, ry: number, c: string) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+      g.fillStyle = '#7a2418'; g.beginPath(); g.moveTo(3, 20); g.lineTo(16, 12); g.lineTo(29, 20); g.lineTo(16, 29); g.fill(); g.fillStyle = '#b8402a'; g.beginPath(); g.moveTo(4, 19); g.lineTo(16, 12); g.lineTo(28, 19); g.lineTo(16, 27); g.fill();
+      for (const [x, y, c] of [[11, 17, '#8a3a3e'], [21, 17, '#9a4a3e'], [16, 21, '#a8523e']] as const) { E(x, y + 1.4, 5, 3.4, 'rgba(30,8,6,0.45)'); E(x, y, 5, 4.4, c); E(x - 1.4, y - 1.4, 2, 1.4, 'rgba(255,220,200,0.5)'); g.strokeStyle = 'rgba(60,16,18,0.7)'; g.lineWidth = 0.8; for (const d of [-2, 0.6, 2.8]) { g.beginPath(); g.moveTo(x + d, y - 3.4); g.quadraticCurveTo(x + d * 0.5, y, x + d * 1.1, y + 3.2); g.stroke(); } for (const [a, b] of [[-3, -1], [1, -2.4], [2.6, 1], [-1, 2], [0.4, 0.4]] as const) { g.fillStyle = '#fff8ee'; g.fillRect(x + a, y + b, 1, 1); } } break; }
+    case 'peeplens': { // 334차 문구멍 렌즈: 놋쇠 통 · 볼록한 유리 속의 붉은 눈
+      const E = (x: number, y: number, rx: number, ry: number, c: string) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+      g.save(); g.translate(16, 16); g.rotate(-0.5); g.fillStyle = '#5a3e16'; g.fillRect(-1, -7, 14, 14); g.fillStyle = '#c8963a'; g.fillRect(-1, -6.4, 13, 11); g.fillStyle = '#f0cc78'; g.fillRect(-1, -5, 13, 2.4); for (const x of [3, 6, 9]) { g.fillStyle = '#7a5620'; g.fillRect(x, -6.4, 1, 12.6); } g.restore();
+      E(11, 18, 10, 10.4, '#4a3212'); E(11, 18, 9, 9.4, '#e0b04a'); E(11, 18, 7, 7.4, '#1a1418'); E(11, 18, 6.2, 6.6, '#3a4a5a'); E(11, 19, 4.4, 3, '#e8d8c8'); E(11, 19, 2, 2.4, '#c82a1a'); E(11, 19, 0.9, 1.6, '#140606'); E(8.6, 14.6, 2.4, 1.5, 'rgba(255,255,255,0.75)'); break; }
     case 'dimsum1': case 'dimsum2': case 'dimsum3': { // 332차 모라의 딤섬: 대나무 찜통에 담긴 셋 (새우 분홍 · 돼지 노랑 · 부추 초록)
       const E = (x: number, y: number, rx: number, ry: number, c: string) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); }, k = key === 'dimsum1' ? ['#f4e6dc', '#e89a88'] : key === 'dimsum2' ? ['#f0d08a', '#d8843a'] : ['#cfe0b8', '#5a8a3a'];
       E(16, 21, 13, 7.4, '#6a4a26'); g.fillStyle = '#c89e60'; g.fillRect(3, 14, 26, 7); g.fillStyle = '#8a6636'; g.fillRect(3, 17, 26, 1); E(16, 14, 13, 7, '#d8b878'); E(16, 14, 11, 5.6, '#a88048');

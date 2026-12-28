@@ -32,7 +32,9 @@ export function alleyZone(): Zone {
   const MI = OX + 29; for (let j = OY + 1; j < OY + NH - 1; j++) for (let i = MI; i < MI + 6; i++) set(i, j, 'soi'); // 큰길 (폭 6)
   const PJ = OY + 25, PH = 12; for (let j = PJ; j < PJ + PH; j++) for (let i = MI - 9; i < MI + 15; i++) set(i, j, 'walk'); // 수돗가 마당
   // 둘레: 북 · 서는 높은 축대, 남 · 동은 낮은 담 (화면을 가리지 않게)
-  for (let i = OX; i < OX + NW; i += 8) { if (Math.abs(i + 4 - (MI + 3)) > 5) B(i, OY - 1, 8, 1, 84, { hk: 'h16wall', n: 0 } as Partial<Building>); B(i, OY + NH, 8, 1, 20, { hk: 'h16wall', n: 1 } as Partial<Building>); }
+  for (let i = OX; i < OX + NW; i += 8) { if (i === OX + 56) { // 334차 북동쪽 끝: 축대 속의 유황새 — 벽돌 사이로 문 한 짝 크기의 금만 희미하다 (밀면 열린다)
+      B(i, OY - 1, 3, 1, 84, { hk: 'h16wall', n: 5 } as Partial<Building>); B(i + 3, OY - 1, 2, 1, 84, { hk: 'h16crack' } as Partial<Building>); B(i + 5, OY - 1, 3, 1, 84, { hk: 'h16wall', n: 5 } as Partial<Building>);
+    } else if (Math.abs(i + 4 - (MI + 3)) > 5) B(i, OY - 1, 8, 1, 84, { hk: 'h16wall', n: 0 } as Partial<Building>); B(i, OY + NH, 8, 1, 20, { hk: 'h16wall', n: 1 } as Partial<Building>); }
   for (let j = OY; j < OY + NH; j += 8) { B(OX - 1, j, 1, 8, 84, { hk: 'h16wall', n: 2 } as Partial<Building>); B(OX + NW, j, 1, 8, 20, { hk: 'h16wall', n: 3 } as Partial<Building>); }
   // 큰길 북쪽 끝: 계단참처럼 트인 곳에 큰 전봇대 (위층 길) — 북쪽 축대가 여기서 끊긴다
   for (let j = OY - 6; j < OY; j++) for (let i = MI - 2; i < MI + 8; i++) set(i, j, 'walk');
@@ -97,9 +99,9 @@ export function alleyZone(): Zone {
   const souls = [[MI + 0, PJ + 4, 'sit', 1], [MI + 5, PJ + 8, 'stand', 2], [MI - 3, PJ + 7, 'lie', 0], [MI + 8, PJ + 3, 'sit', 3], [MI - 5, PJ + 10, 'stand', 1], [MI + 9, PJ + 10, 'lie', 2]].map(([i, j, pose, d]) => ({ i, j, pose, d })) as NonNullable<Zone['hell']>['souls'];
   const down = { i: MI + 2, j: OY + NH - 2 };
   memo = finalize({
-    id: 'hell-16', W, H, tiles, buildings, props, lanes: [], door: { i: rest.i, j: rest.j + 3 }, spawn: { i: rest.i, j: rest.j + 3 }, shop: false,
+    id: 'hell-16', W, H, tiles, buildings, props, lanes: [], door: { i: OX + 60, j: OY } /* 334차 돌벽 문 앞 (유황새에서 나오면 여기) */, spawn: { i: rest.i, j: rest.j + 3 }, shop: false,
     hell: { floor: 16, rest, up, down, boss, spawns, exit: 'gate', shape: 'square', souls, vendors: [], posts: [[MI - 1, OY - 1], [MI + 6, OY - 1]], villages: [rest], region,
-      safes: [{ i: up.i, j: up.j + 1, r: 5, kind: 'stairUp' }, ...houses.filter((q) => q.role === 'mora').map((q) => ({ i: q.front[0], j: q.front[1] + 1, r: 2, kind: 'stoop' as const }))] /* 332차 모라의 문간: 악마도 밥 주는 사람 앞에서는 주먹을 내린다 */, staffOut: { i: MI, j: OY - 6 }, town: { houses, lair: L, land, out, poles, wires, pole: { i: MI + 3, j: OY - 4 } } },
+      safes: [{ i: up.i, j: up.j + 1, r: 5, kind: 'stairUp' }, ...houses.filter((q) => q.role === 'mora').map((q) => ({ i: q.front[0], j: q.front[1] + 1, r: 2, kind: 'stoop' as const })), { i: OX + 60, j: OY + 1, r: 2, kind: 'crack' as const } /* 334차 돌벽 문 앞 */] /* 332차 모라의 문간: 악마도 밥 주는 사람 앞에서는 주먹을 내린다 */, staffOut: { i: MI, j: OY - 6 }, town: { houses, lair: L, land, out, poles, wires, pole: { i: MI + 3, j: OY - 4 } } },
   } as Omit<Zone, 'blocked'>);
   return memo;
 }

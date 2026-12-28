@@ -8,6 +8,10 @@ export type PhoneView = 'home' | 'call' | 'text' | 'memo' | 'cam' | 'bld' | 'gui
 export type PhoneApp = 'memo' | 'cam' | 'bld' | 'guild' | 'bond';
 export const PHONE_APPS: PhoneApp[] = ['memo', 'cam', 'bld', 'guild', 'bond'];
 
+/** 334차 방전된 휴대전화: 까맣게 꺼진 화면에 붉은 빈 배터리 */
+export const PHONE_OFF_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.2" y="2.6" width="11.6" height="18.8" rx="2.6" fill="#080706" stroke="#857a6e" stroke-width="1.7"/><path d="M9.5 4.9l3.4 5.2M8.3 7.4l2.2 3.2" stroke="#fff" stroke-width=".7" opacity=".16"/><rect x="8.7" y="10.4" width="5.6" height="3.7" rx=".8" fill="none" stroke="#ff5a3c" stroke-width="1.15"/><path d="M15.4 11.5v1.5" stroke="#ff5a3c" stroke-width="1.3" stroke-linecap="round"/><path d="M10.1 11.6v1.3" stroke="#ff5a3c" stroke-width="1.1"/><circle cx="12" cy="18.7" r=".9" fill="#4a423a"/></svg>';
+/** 334차 충전 중 번개 */
+export const BOLT_SVG = '<svg viewBox="0 0 10 14" width="9" height="12" aria-hidden="true"><path d="M6.2.6L.9 8h3.2l-1 5.4L9 5.6H5.6z" fill="#ffd84a" stroke="#2a1a06" stroke-width="1" stroke-linejoin="round"/></svg>';
 export const PHONE_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.2" y="2.6" width="11.6" height="18.8" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.2 5.2h3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9 8h6v8.2H9z" fill="currentColor" opacity=".22"/><circle cx="12" cy="18.7" r="1" fill="currentColor"/></svg>';
 export const MAIL_SVG = '<svg viewBox="0 0 14 11" width="14" height="11" aria-hidden="true"><path d="M1.6.5h10.8A1.1 1.1 0 0 1 13.5 1.6v7.8a1.1 1.1 0 0 1-1.1 1.1H1.6A1.1 1.1 0 0 1 .5 9.4V1.6A1.1 1.1 0 0 1 1.6.5z" fill="#f4ead0" stroke="#2a1c10" stroke-width="1"/><path d="M1.3 1.6 7 6.2l5.7-4.6" fill="none" stroke="#c0392b" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 export const HOME_ICO = '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M11.3 3.3a1 1 0 0 1 1.4 0l8 7.4a1 1 0 0 1-.7 1.8H19v7a1.4 1.4 0 0 1-1.4 1.4h-3.1v-5.4h-5v5.4H6.4A1.4 1.4 0 0 1 5 19.500v-7H4a1 1 0 0 1-.7-1.800z"/></svg>';

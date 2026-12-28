@@ -99,6 +99,21 @@ function makinHouse(b: Building) {
   cv.finish(); return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }
 /** 축대와 담: 돌과 시멘트를 뒤섞어 쌓은 벽 (0 북 · 2 서 = 높은 축대 · 1 남 · 3 동 = 낮은 담 · 4 = 위층 길 뒤) */
+/** 334차 돌벽 문: 축대와 같은 벽돌에 문 한 짝 크기의 금이 희미하다 — 손때 · 문지방에 갈린 자국 · 틈의 유황빛 (알아보는 사람만 안다) */
+export function drawCrack16(b: Building) {
+  const r = rng(b.i0 * 13 + b.j0 * 7), cv = canvasFor(b, b.h + 26, 8), { P, line, g } = cv, i0 = b.i0, i1 = b.i0 + b.w, j0 = b.j0, j1 = b.j0 + b.d, F = face(cv, j1, i1), Q = F.L, c0 = '#5a5450';
+  box(cv, i0, i1, j0, j1, 0, b.h, '#3e3a38', '#5a5450', '#443f3c'); const a = i0 + 0.42, e = i1 - 0.36, top = 57;
+  for (let z = 0, n = 0; z < b.h - 3; z += 11, n++) for (let x = i0 + (n % 2) * 0.35 - 0.35; x < i1; x += 0.7) { const s = Math.max(i0, x + 0.03), q = Math.min(i1, x + 0.67); if (q <= s) continue; const inside = (s + q) / 2 > a && (s + q) / 2 < e && z < top - 6; Q(s, q, z + 0.8, Math.min(b.h - 2, z + 10.2), mix(c0, r() < 0.5 ? '#1c1816' : '#9a8e7e', (inside ? 0.04 : 0.08) + r() * (inside ? 0.12 : 0.2))); }
+  Q(i0, i1, b.h - 4, b.h, mix(c0, '#c8b8a0', 0.2));
+  // 문 선: 위 · 양옆 — 끊겼다 이어지는 가는 금, 안쪽 모서리만 살짝 밝다
+  const seg = (x0: number, z0: number, x1: number, z1: number, n: number, col: string, w: number, gap: number) => { for (let k = 0; k < n; k++) { if (r() < gap) continue; const p = (t: number) => P(x0 + (x1 - x0) * t + (r() - 0.5) * 0.012, j1 + 0.01, z0 + (z1 - z0) * t + (r() - 0.5) * 0.8); line(p(k / n), p((k + 1) / n), w, col); } };
+  for (const [x0, z0, x1, z1, n] of [[a, 1, a, top, 14], [e, 1, e, top, 14], [a, top, e, top, 12]] as const) { seg(x0, z0, x1, z1, n, 'rgba(18,12,10,0.78)', 1.5, 0.12); seg(x0 + (x0 === x1 ? 0.03 : 0), z0 - (x0 === x1 ? 0 : 1.3), x1 + (x0 === x1 ? 0.03 : 0), z1 - (x0 === x1 ? 0 : 1.3), n, 'rgba(196,178,146,0.32)', 0.9, 0.35); }
+  { const p = P(e, j1 + 0.01, 0), q = P(e, j1 + 0.01, 46), gr = g.createLinearGradient(p[0], p[1], q[0], q[1]); gr.addColorStop(0, 'rgba(255,190,70,0.5)'); gr.addColorStop(1, 'rgba(255,190,70,0)'); g.strokeStyle = gr; g.lineWidth = 1.2; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); } // 틈으로 새는 유황빛
+  for (let k = 0; k < 5; k++) { const [x, y] = P(e - 0.34 + r() * 0.16, j1 + 0.01, 25 + r() * 9); g.fillStyle = 'rgba(210,190,150,0.14)'; g.beginPath(); g.ellipse(x, y, 4 + r() * 3, 3 + r() * 3, 0.5, 0, 7); g.fill(); } // 손때
+  for (let k = 0; k < 4; k++) { const y0 = j1 + 0.03 + k * 0.05; line(P(a + 0.15 + k * 0.08, y0, 0.4), P(e - 0.05 - k * 0.05, y0 + 0.03, 0.4), 1, 'rgba(150,138,122,0.4)'); } // 문지방에 갈린 자국
+  const n = Math.round((i1 - i0) / 0.8); for (let k = 0; k <= n; k++) { const p = P(i0 + ((i1 - i0) * k) / n, j0 + 0.5, b.h); line(p, [p[0], p[1] - 14], 1.2, '#2a2422'); } for (const z of [5, 10, 14]) line(P(i0, j0 + 0.5, b.h + z), P(i1, j0 + 0.5, b.h + z), 1, '#4a4440');
+  cv.finish(); return { canvas: cv.c, x: cv.minX, y: cv.minY };
+}
 export function drawWall16(b: Building) {
   const v = b.n ?? 0, r = rng(b.i0 * 13 + b.j0 * 7 + v), cv = canvasFor(b, b.h + 26, 8), { P, line } = cv, i0 = b.i0, j0 = b.j0, i1 = b.i0 + b.w, j1 = b.j0 + b.d, F = face(cv, j1, i1), hi = b.h > 40;
   box(cv, i0, i1, j0, j1, 0, b.h, '#3e3a38', '#5a5450', '#443f3c'); const Q = b.w > b.d ? F.L : F.R, a0 = b.w > b.d ? i0 : j0, a1 = b.w > b.d ? i1 : j1, c0 = b.w > b.d ? '#5a5450' : '#443f3c';
