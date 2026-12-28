@@ -28100,7 +28100,7 @@ function qStepText(id: QId, e: QEntry) {
 function todoCards(card: (cls: string, ico: string, main: string, sub: string, fill: (det: HTMLElement) => void, open?: boolean, onTap?: () => void) => HTMLElement, line: (det: HTMLElement, txt: string, pin?: boolean) => void, acts: (det: HTMLElement) => HTMLElement, redraw: () => void) {
   const Y = X308[lang()], r = realm();
   for (const [id, e] of todoList().sort((a, b) => b[1].at - a[1].at)) {
-    const w = Q_WORLD[id];
+    const w = id === 'letter' && e.s === 0 ? 'heaven' : Q_WORLD[id]; // 332차: 편지는 먼저 천국에서 찾는다
     card('quest' + (w !== r ? ' far' : ''), MEMO_ICO.job, qT().title[id], Y.world[w], (det) => {
       line(det, qStepText(id, e));
       const row = acts(det);

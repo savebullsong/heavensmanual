@@ -2939,9 +2939,9 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 #hud .law-chip .lc-n u { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--n) * 1%); background: linear-gradient(90deg, rgba(200, 110, 40, 0.35), rgba(230, 70, 40, 0.6)); text-decoration: none; transition: width 0.6s ease; }
 @keyframes lcPulse { 0%, 100% { box-shadow: 0 0 4px rgba(224, 70, 50, 0.4); } 50% { box-shadow: 0 0 10px rgba(255, 90, 60, 0.85); } }
 /* 222차: 좁은 화면의 사기 · 팔기 줄 — 값 글(▲34% · 80,220닢)이 길면 이름 칸이 한 글자 폭으로 눌려 세로로 흘러내리던 것: 이름 칸에 바닥 폭을 주고 값은 접는다 */
-.sell-row .menu-item { grid-template-columns: 30px minmax(5.5em, 1fr) auto; }
+.sell-row .menu-item { grid-template-columns: 30px minmax(5.5em, 1fr) auto; word-break: keep-all; }
 .sell-row .menu-item .price { max-width: 7.2em; white-space: normal; text-align: right; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
-.buy-row .menu-item .price { max-width: none; white-space: nowrap; overflow-wrap: normal; } /* 279차: 사기 줄의 값은 숫자뿐 — ฿690,000이 0 하나만 다음 줄로 떨어지던 것 */
+.buy-row .menu-item .price { max-width: none; white-space: normal; overflow-wrap: normal; word-break: keep-all; } /* 332차: 잡상인의 '▲15% · 6,900닢'은 띄어쓴 곳에서만 접는다 — 한 줄로 두었더니 훔치기 단추 밑으로 숫자가 숨었다 */ /* 279차: 사기 줄의 값은 숫자뿐 — ฿690,000이 0 하나만 다음 줄로 떨어지던 것 */
 /* 222차 길드: 소지품 왼쪽 길드 단추 (문장) · 길드 대화 탭 · 아래 소식 줄의 길드 말 */
 .guild-panel .menu-tabs button.g-chat-tab { position: relative; }
 .guild-panel .menu-tabs button.g-chat-tab.ph-new::after { content: ''; position: absolute; top: 4px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #ff4a3a; }
