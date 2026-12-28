@@ -63,17 +63,17 @@ export function alleyZone(): Zone {
   SHOPS.forEach((x, n) => role.set(near[n].k, x));
   { const m = slots.map((s, k) => ({ k, d: Math.hypot(s.i - OX, s.j - (OY + NH - 16)) })).filter((q) => !role.has(q.k)).sort((a, b) => a.d - b.d)[0]; role.set(m.k, 'mora'); }
   slots.forEach((s, k) => {
-    const r = role.get(k) ?? 'empty', v = Math.floor(rnd() * 6), b = B(s.i, s.j, s.w, 5, r === 'empty' ? 50 + (v % 3) * 5 : 56, { hk: 'h16house', n: v + (r === 'empty' ? 0 : 10), ...(r === 'empty' ? {} : { h16: r }) } as Partial<Building>);
+    const r = role.get(k) ?? 'empty', v = Math.floor(rnd() * 6), b = B(s.i, s.j, s.w, 5, r === 'empty' ? 82 + (v % 3) * 4 : 88, { hk: 'h16house', n: v + (r === 'empty' ? 0 : 10), ...(r === 'empty' ? {} : { h16: r }) } as Partial<Building>);
     const f: [number, number] = [s.i + 1, s.j + 5]; set(f[0], f[1], 'lot'); houses.push({ b, role: r, front: f, v });
   });
-  { const b = B(bossAt.i, bossAt.j, 8, 6, 104, { hk: 'h16house', n: 20, h16: 'makin' } as Partial<Building>); houses.push({ b, role: 'makin', front: [bossAt.i + 3, bossAt.j + 6], v: 0 }); }
+  { const b = B(bossAt.i, bossAt.j, 8, 6, 150, { hk: 'h16house', n: 20, h16: 'makin' } as Partial<Building>); houses.push({ b, role: 'makin', front: [bossAt.i + 3, bossAt.j + 6], v: 0 }); }
   // 수돗가 둘레의 속죄의 회당 · 은행
   B(MI - 8, PJ + 1, 3, 3, 60, { cat: 'atone', sign: 'left' } as unknown as Partial<Building>); B(MI + 11, PJ + 1, 3, 3, 60, { cat: 'hbank', sign: 'left' } as unknown as Partial<Building>);
   B(MI + 2, PJ + 5, 2, 2, 26, { hk: 'h16tap' } as Partial<Building>);
   // 전봇대: 큰길 양옆 · 골목 어귀 — 이웃한 것끼리 전선
   const poles: [number, number][] = [], wires: [number, number][] = [];
   const free = (i: number, j: number) => { const t = tiles[j * W + i]; return t === T.lot || t === T.soi || t === T.walk; };
-  const P = (i: number, j: number) => { if (!free(i, j) || poles.some(([a, b]) => Math.hypot(a - i, b - j) < 4)) return -1; B(i, j, 1, 1, 132, { hk: 'h16pole', n: poles.length % 4 } as Partial<Building>); poles.push([i, j]); return poles.length - 1; };
+  const P = (i: number, j: number) => { if (!free(i, j) || poles.some(([a, b]) => Math.hypot(a - i, b - j) < 4)) return -1; B(i, j, 1, 1, 164, { hk: 'h16pole', n: poles.length % 4 } as Partial<Building>); poles.push([i, j]); return poles.length - 1; };
   let last = -1; for (let j = OY + 3; j < OY + NH - 3; j += 9) { const k = P(MI - 1, j) >= 0 ? poles.length - 1 : P(MI, j); if (k >= 0) { if (last >= 0) wires.push([last, k]); last = k; } }
   const main = poles.length; for (let r = 0; r < 7; r++) { const j = OY + 8 + r * 9; for (const di of [-14, -25, 13, 25]) { const k = P(MI + 3 + di, j); if (k < 0) continue; let b = 0, bd = 1e9; for (let q = 0; q < k; q++) { const d = Math.hypot(poles[q][0] - poles[k][0], (poles[q][1] - poles[k][1]) * 1.3) - (q < main ? 2 : 0); if (d < bd) { bd = d; b = q; } } wires.push([b, k]); } }
   // 빈터의 잡동사니 · 문간의 등

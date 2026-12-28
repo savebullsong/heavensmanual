@@ -18369,8 +18369,8 @@ export class WorldScene {
     for (const [a, b] of tw.wires) for (let k = 0; k < 4; k++) run(at(a, k), at(b, k), 12 + k * 5 + ((a * 7 + b * 3 + k) % 9), k % 2 ? 1.2 : 1.6);
     { const [x, y] = iso(tw.pole.i, tw.pole.j); let bn = 0, bd = 1e9; tw.poles.forEach(([i, j], n) => { const d = Math.hypot(i - tw.pole.i, j - tw.pole.j); if (d < bd) { bd = d; bn = n; } }); for (const [dx, dz, k] of [[-42, 150, 0], [38, 150, 1], [-28, 172, 2], [24, 172, 3]] as const) run([x + dx, y - dz], at(bn, k), 16, 1.5); }
     tw.poles.forEach(([i, j], n) => { // 전봇대에서 가까운 집으로 늘어진 가는 줄 하나씩 · 갓등
-      const [x, y] = iso(i + 0.5, j + 0.5); let best: [number, number] | null = null, bd = 9; for (const hs of tw.houses) { const b = this.zone.buildings[hs.b], d = Math.hypot(b.i0 + b.w / 2 - i, b.j0 + b.d - j); if (d < bd) { bd = d; const [a, c] = iso(b.i0 + b.w - 0.3, b.j0 + b.d - 0.1); best = [a, c - b.h + 16]; } } if (best) run([x - 8, y - 100], best, 9, 1);
-      if (n % 5 === 3) return; const gl = new Sprite(this.glowTex()); gl.anchor.set(0.5); gl.blendMode = 'add'; gl.eventMode = 'none'; gl.tint = 0xffd890; gl.scale.set(0.62); gl.position.set(x - 19, y - 58); this.lights.addChild(gl); this.glows.push({ s: gl, i, j }); this.cullAdd(gl, gl.x - gl.width / 2, gl.y - gl.height / 2, gl.x + gl.width / 2, gl.y + gl.height / 2);
+      const [x, y] = iso(i + 0.5, j + 0.5); let best: [number, number] | null = null, bd = 9; for (const hs of tw.houses) { const b = this.zone.buildings[hs.b], d = Math.hypot(b.i0 + b.w / 2 - i, b.j0 + b.d - j); if (d < bd) { bd = d; const [a, c] = iso(b.i0 + b.w - 0.3, b.j0 + b.d - 0.1); best = [a, c - b.h + 16]; } } if (best) run([x - 12, y - 128], best, 9, 1);
+      if (n % 5 === 3) return; const gl = new Sprite(this.glowTex()); gl.anchor.set(0.5); gl.blendMode = 'add'; gl.eventMode = 'none'; gl.tint = 0xffd890; gl.scale.set(0.62); gl.position.set(x - 19, y - 82); this.lights.addChild(gl); this.glows.push({ s: gl, i, j }); this.cullAdd(gl, gl.x - gl.width / 2, gl.y - gl.height / 2, gl.x + gl.width / 2, gl.y + gl.height / 2);
     });
   }
   /** 집주인의 방 바닥: 붉은 융단 · 나가는 문간의 깔개 */
@@ -30261,7 +30261,7 @@ export class WorldScene {
     if (this.liquidT < 1 / 30) return; // 초당 30번이면 충분
     const tt = this.time;
     this.liquidT = 0;
-    const z = this.zone, theme = floorDef(z.hell!.floor).theme;
+    const z = this.zone, theme = floorDef(z.hell!.floor).theme; if (theme === 'alley') return; // 331차 16층: 바깥은 물이 아니라 불 꺼진 산동네의 밤
     const Wd = this.app.screen.width, Hd = this.app.screen.height;
     // 화면 네 모서리 → 칸 범위
     const toTile = (sx: number, sy: number) => { const X = (sx - this.camera.x) / this.zoom, Y = (sy - this.camera.y) / this.zoom; return [(X / (TW / 2) + Y / (TH / 2)) / 2, (Y / (TH / 2) - X / (TW / 2)) / 2]; };

@@ -25191,7 +25191,8 @@ function hellAreaText(key: string, floor: number): { name: string; sub: string }
   const L = t();
   const [kind, v] = key.split(':');
   const vn = (L.villageNames as Record<number, string[]>)[floor] ?? [];
-  if (kind === 'v' && floor >= 10) return { name: L.stairRoom.replace('{f}', String(floor)), sub: Number(v) === 0 ? L.stairRoomUp : L.stairRoomDown }; // 60차 3단계: 10~13층은 마을 대신 층계 대기소
+  if (kind === 'v' && floor === 16) return { name: X331[lang()].plaza, sub: X331[lang()].plazaSub }; // 331차
+  if (kind === 'v' && noVillage(floor)) return { name: L.stairRoom.replace('{f}', String(floor)), sub: Number(v) === 0 ? L.stairRoomUp : L.stairRoomDown }; // 60차 3단계: 10~13층은 마을 대신 층계 대기소
   if (kind === 'v') { const n = Number(v); return { name: (n === 0 ? L.villageMain : L.villageSecond).replace('{f}', String(floor)), sub: vn[n] ?? '' }; }
   if (kind === 's' && v === 'mirror') { const X = X285[lang()]; return { name: X.mirrorArea, sub: X.mirrorSub }; } // 285차 거울 앞 결투장
   if (kind === 's') return v === 'mine' ? { name: L.mineYard, sub: L.mineYardSub } : { name: L.stairRoom.replace('{f}', String(floor)), sub: v === 'stairUp' ? L.stairRoomUp : L.stairRoomDown };

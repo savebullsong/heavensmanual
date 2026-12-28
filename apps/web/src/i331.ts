@@ -15,6 +15,7 @@ interface T331 {
   /** 문을 두드렸더니 문짝게 */ crab: string;
   /** 위층 전선: 닫힘 · 내려왔다 · 오른다 / 15층 절벽 끝 */ wireName: string; wireSub: string; wireHigh: string[]; wireDown: string; wireGo: string; hookName: string; hookSub: string; hookShut: string[]; hookGo: string;
   sealed: string;
+  /** 가운데 마당 */ plaza: string; plazaSub: string;
 }
 export const X331: Record<Lang, T331> = {
   ko: {
@@ -45,7 +46,7 @@ export const X331: Record<Lang, T331> = {
     crab: '두드린 것은 문이 아니었다. 문짝게다.',
     wireName: '큰 전봇대', wireSub: '15층으로 오르는 전선', wireHigh: ['전선은 아직 높은 가로대에 감겨 있다. 이 골목의 주인이 쓰러져야 풀린다.', '전봇대에 손을 대 본다. 멀리 위에서 웅웅거린다. 전선이 내려오려면 집주인이 먼저 쓰러져야 한다.', '발 디딜 못은 어른 키 두 배 위부터 박혀 있다. 누군가 아래쪽 못만 뽑아 갔다.'], wireDown: '집주인이 쓰러졌다. 큰 전봇대에서 굵은 전선이 풀려 내려온다. 10분 뒤 다시 감긴다.', wireGo: '전선을 감아쥔다. 손바닥이 저릿하다.',
     hookName: '절벽 끝의 쇠고리', hookSub: '아래층의 전선이 걸리는 곳', hookShut: ['절벽 끝 쇠고리에 닳은 자국이 깊다. 전선은 지금 걸려 있지 않다. 아래층 집주인이 쓰러지면 걸린다.', '고리 너머는 칠흑이다. 한참 아래에 노란 창 몇 개가 떠 있다.', '귀를 대면 전기 우는 소리가 올라온다. 붙잡을 줄은 아직 없다. 직원들은 다른 문으로 내려간다던데.'], hookGo: '전선을 타고 미끄러진다. 노란 창들이 가까워진다.',
-    sealed: '골목은 여기서 담으로 막혀 있다. 담 너머에서 삽질 소리가 난다. (17층 · 공사 중)',
+    sealed: '골목은 여기서 담으로 막혀 있다. 담 너머에서 삽질 소리가 난다. (17층 · 공사 중)', plaza: '16층 수돗가 마당', plazaSub: '물 뜨는 사람은 건드리지 않는다',
   },
   th: {
     empty: 'บ้านที่ป้ายชื่อถูกลบ', emptySub: 'เคาะแล้วใครจะออกมา', homeOf: 'บ้านของ{name}', homeSub: 'บ้านค้าขาย', mora: 'บ้านของโมรา', moraSub: 'กลิ่นซึ้งนึ่งลอยออกมา', makin: 'ตึกของเจ้าของบ้าน', makinSub: 'หลังเดียวในตรอกที่ป้ายชื่อยังดีอยู่', tap: 'ก๊อกน้ำส่วนรวม', tapSub: 'บ้านละหนึ่งถัง ค่าน้ำลงบัญชี',
@@ -75,7 +76,7 @@ export const X331: Record<Lang, T331> = {
     crab: 'ที่เคาะไปไม่ใช่ประตู แต่เป็นปูบานประตู',
     wireName: 'เสาไฟต้นใหญ่', wireSub: 'สายไฟขึ้นไปชั้น 15', wireHigh: ['สายไฟยังพันอยู่บนคานสูง ต้องล้มเจ้าของตรอกนี้ก่อนถึงจะคลาย', 'แตะเสาไฟดู ข้างบนไกลๆ มีเสียงหึ่งๆ สายจะลงมาก็ต่อเมื่อเจ้าของบ้านล้มลง', 'ตะปูให้เหยียบเริ่มตอกตั้งแต่สูงสองช่วงตัว ใครบางคนถอนเฉพาะตัวล่างๆ ไป'], wireDown: 'เจ้าของบ้านล้มลงแล้ว สายไฟเส้นหนาคลายลงมาจากเสาไฟต้นใหญ่ อีก 10 นาทีจะม้วนกลับ', wireGo: 'กำสายไฟไว้แน่น ฝ่ามือชาวาบ',
     hookName: 'ห่วงเหล็กริมหน้าผา', hookSub: 'ที่เกี่ยวสายไฟจากชั้นล่าง', hookShut: ['ห่วงเหล็กริมหน้าผามีรอยสึกลึก ตอนนี้ยังไม่มีสายไฟเกี่ยวอยู่ ต้องรอให้เจ้าของบ้านชั้นล่างล้มลง', 'เลยห่วงไปมืดสนิท ไกลลงไปมีหน้าต่างสีเหลืองลอยอยู่สองสามบาน', 'แนบหูฟังมีเสียงไฟฟ้าครางขึ้นมา ยังไม่มีสายให้จับ ได้ยินว่าพนักงานลงไปทางประตูอื่น'], hookGo: 'ไถลลงไปตามสายไฟ หน้าต่างสีเหลืองใกล้เข้ามา',
-    sealed: 'ตรอกมาสุดที่กำแพง หลังกำแพงมีเสียงขุดดิน (ชั้น 17 · กำลังก่อสร้าง)',
+    sealed: 'ตรอกมาสุดที่กำแพง หลังกำแพงมีเสียงขุดดิน (ชั้น 17 · กำลังก่อสร้าง)', plaza: 'ลานก๊อกน้ำ ชั้น 16', plazaSub: 'คนตักน้ำ ห้ามแตะต้อง',
   },
   en: {
     empty: 'House with an erased nameplate', emptySub: 'Knock and see who answers', homeOf: '{name}’s house', homeSub: 'A house that trades', mora: 'Mora’s house', moraSub: 'It smells of steamers', makin: 'The landlord’s house', makinSub: 'The only intact nameplate in the lane', tap: 'Shared tap', tapSub: 'One bucket a house, charged to the ledger',
@@ -105,6 +106,6 @@ export const X331: Record<Lang, T331> = {
     crab: 'That was not a door you knocked on. It was the door crab.',
     wireName: 'The great utility pole', wireSub: 'The wire up to floor 15', wireHigh: ['The wire is still coiled on the high crossbar. It comes loose only when the master of this lane falls.', 'You put a hand on the pole. Far above, it hums. The landlord has to fall before the wire comes down.', 'The climbing pegs start at twice your height. Someone pulled out just the lower ones.'], wireDown: 'The landlord has fallen. A thick wire uncoils from the great pole. It winds back up in 10 minutes.', wireGo: 'You wrap the wire around your hands. Your palms tingle.',
     hookName: 'Iron ring at the cliff’s edge', hookSub: 'Where the wire from below catches', hookShut: ['The iron ring at the edge is worn deep. No wire hangs from it now. It catches when the landlord below falls.', 'Past the ring it is pitch black. Far down, a few yellow windows float.', 'Listen close and electricity moans up at you. There’s no line to hold yet. The staff are said to go down by another door.'], hookGo: 'You slide down the wire. The yellow windows come closer.',
-    sealed: 'The lane ends in a wall here. Someone is shovelling on the other side. (Floor 17 · under construction)',
+    sealed: 'The lane ends in a wall here. Someone is shovelling on the other side. (Floor 17 · under construction)', plaza: 'Tap yard, floor 16', plazaSub: 'No one touches those who draw water',
   },
 };

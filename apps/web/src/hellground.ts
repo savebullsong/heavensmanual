@@ -163,6 +163,20 @@ export function groundRows(q: GroundIn, D: Uint8ClampedArray): (py: number) => v
         else if (br === 3) set(theme === 'mask' ? '#f4f0e8' : theme === 'mirror' ? '#ffffff' : theme === 'prison' ? '#a8aeb4' : theme === 'forest' ? '#c8c0a0' : theme === 'clock' ? '#d8b048' : theme === 'rot' ? '#d8d070' : theme === 'archive' ? '#e8e0cc' : theme === 'palace' ? '#e0c060' : theme === 'abyss' ? '#b89aff' : '#e8dcc0');
         else if (br === 4) shade(0.62);
         if (theme === 'market' && br === 0 && grain < 0.008) set('#8a1a14');
+      } else if (theme === 'alley' && (best === 2 || best === 3 || best === 5 || best === 6)) {
+        // 331차 16층 지워진 문패길: 마을 바깥은 불 꺼진 산동네의 밤 (아주 드문 먼 불빛) · 수돗가 마당은 깨진 보도블록 · 층주의 방은 헤링본 마루 · 집 밑은 검다
+        if (best === 2) { lerp('#0b090c', '#131017', n1); if (grain < 0.0008) set(grain < 0.0003 ? '#e8b04a' : '#7a5a3a'); if (second !== 2 && edge < 0.3) lerp('#2a2624', '#0b090c', edge / 0.3); }
+        else if (best === 6) lerp('#1a1716', '#242020', n1);
+        else if (best === 3) {
+          const u = fi * 3 + (Math.floor(fj * 4) % 2) * 0.5, v = fj * 4, du = u - Math.floor(u), dv = v - Math.floor(v), id = hash(Math.floor(u), Math.floor(v), 6);
+          if (du < 0.07 || dv < 0.1) set(id < 0.2 ? '#3e4a2e' : '#26221f'); // 줄눈 (군데군데 이끼)
+          else if (id > 0.94) { lerp('#3a322a', '#2a2420', n1); } // 빠진 블록
+          else { if (id < 0.32) lerp('#6e4a40', '#5a3a34', n1); else lerp('#6a6660', '#56524c', id * 0.7 + n1 * 0.4); if (dv < 0.24 || du < 0.16) shade(1.13); else if (dv > 0.86 || du > 0.9) shade(0.8); if (n2 > 0.68) shade(0.82); }
+        } else {
+          const a = Math.floor(fi * 2), b = Math.floor(fj * 2), odd = (a + b) % 2 === 0, u = odd ? fi * 8 : fj * 8, w2 = odd ? fj * 2 : fi * 2, pu = u - Math.floor(u), pw = w2 - Math.floor(w2), id = hash(Math.floor(u), (odd ? b : a) * 7 + (odd ? 1 : 0), 13);
+          if (pu < 0.13 || pw < 0.035) set('#1c100a'); else { lerp('#6a3e24', '#4c2a18', id * 0.9 + n1 * 0.25); if (pu < 0.3) shade(1.16); if (Math.abs(Math.sin(w2 * 26 + id * 9)) < 0.1) shade(0.86); }
+          if (n3 > 0.74) shade(1.12); // 기름칠의 번들거림
+        }
       } else if (best === 2) {
         // 물: 용암 · 늪물 · 핏물
         if (theme === 'ash') {
@@ -250,20 +264,6 @@ export function groundRows(q: GroundIn, D: Uint8ClampedArray): (py: number) => v
           // 피의 용암: 검붉게 식은 껍질 사이로 핏빛 금이 달아오른다
           bloodLava(X, Yp, n1, n2, n3, grain);
           if (edge < 0.05) set(edge < 0.025 ? '#ff7a6a' : '#e0281e');
-        }
-      } else if (theme === 'alley' && (best === 2 || best === 3 || best === 5 || best === 6)) {
-        // 331차 16층 지워진 문패길: 마을 바깥은 불 꺼진 산동네의 밤 (아주 드문 먼 불빛) · 수돗가 마당은 깨진 보도블록 · 층주의 방은 헤링본 마루 · 집 밑은 검다
-        if (best === 2) { lerp('#0b090c', '#131017', n1); if (grain < 0.0008) set(grain < 0.0003 ? '#e8b04a' : '#7a5a3a'); if (second !== 2 && edge < 0.3) lerp('#2a2624', '#0b090c', edge / 0.3); }
-        else if (best === 6) lerp('#1a1716', '#242020', n1);
-        else if (best === 3) {
-          const u = fi * 3 + (Math.floor(fj * 4) % 2) * 0.5, v = fj * 4, du = u - Math.floor(u), dv = v - Math.floor(v), id = hash(Math.floor(u), Math.floor(v), 6);
-          if (du < 0.07 || dv < 0.1) set(id < 0.2 ? '#3e4a2e' : '#26221f'); // 줄눈 (군데군데 이끼)
-          else if (id > 0.94) { lerp('#3a322a', '#2a2420', n1); } // 빠진 블록
-          else { if (id < 0.32) lerp('#6e4a40', '#5a3a34', n1); else lerp('#6a6660', '#56524c', id * 0.7 + n1 * 0.4); if (dv < 0.24 || du < 0.16) shade(1.13); else if (dv > 0.86 || du > 0.9) shade(0.8); if (n2 > 0.68) shade(0.82); }
-        } else {
-          const a = Math.floor(fi * 2), b = Math.floor(fj * 2), odd = (a + b) % 2 === 0, u = odd ? fi * 8 : fj * 8, w2 = odd ? fj * 2 : fi * 2, pu = u - Math.floor(u), pw = w2 - Math.floor(w2), id = hash(Math.floor(u), (odd ? b : a) * 7 + (odd ? 1 : 0), 13);
-          if (pu < 0.13 || pw < 0.035) set('#1c100a'); else { lerp('#6a3e24', '#4c2a18', id * 0.9 + n1 * 0.25); if (pu < 0.3) shade(1.16); if (Math.abs(Math.sin(w2 * 26 + id * 9)) < 0.1) shade(0.86); }
-          if (n3 > 0.74) shade(1.12); // 기름칠의 번들거림
         }
       } else if (best === 3 && theme === 'well') {
         // 206차 15층: 모래 먼지가 앉은 넓적한 사암 판석 (줄눈마다 고운 흙 · 판마다 금 하나쯤)
@@ -482,12 +482,12 @@ export function groundRows(q: GroundIn, D: Uint8ClampedArray): (py: number) => v
         // 331차 16층: 골목은 금 가고 기운 자국이 난 시멘트 · 고인 물(노란 창빛이 비친다) / 큰길은 누더기 아스팔트 · 지워진 차선
         if (best === 4) {
           lerp('#34323a', '#26242a', n1); if (grain < 0.05) set(grain < 0.02 ? '#4a4850' : '#1c1a20'); const pg = hash(Math.floor(fi / 2.5), Math.floor(fj / 3.5), 44); if (pg < 0.3) shade(0.76); else if (pg > 0.86) shade(1.16);
-          const gp = mudCrack(X, Yp, 64, 91); if (gp < 1) set('#121014'); else if (gp < 2) shade(0.85);
+          const gp = mudCrack(X, Yp, 64, 91); if (n2 > 0.56) { if (gp < 0.9) set('#121014'); else if (gp < 1.9) shade(0.85); }
           if (n3 > 0.77) { lerp('#1c2230', '#3a4258', (n3 - 0.77) * 4); if (Math.abs(Math.sin(X * 0.16 + Yp * 0.02)) < 0.05) set('#a88a4a'); } // 웅덩이
         } else {
           lerp('#5e5850', '#4a453f', n1 * 1.1 - 0.05); const sx = fi / 2, sy = fj / 2, dx = sx - Math.floor(sx), dy = sy - Math.floor(sy), id = hash(Math.floor(sx), Math.floor(sy), 33);
-          if (id < 0.18) shade(1.12); else if (id > 0.82) shade(0.84); if (dx < 0.018 || dy < 0.018) set('#2e2a27'); else if (dx < 0.04 || dy < 0.04) shade(1.12); // 부어 만든 판의 이음매
-          const gp = mudCrack(X, Yp, 46, 81); if (gp < 0.9 && n2 > 0.4) set('#241f1c'); else if (gp < 1.9 && n2 > 0.4) shade(0.86);
+          if (id < 0.18) shade(1.12); else if (id > 0.82) shade(0.84); if (dx < 0.02 || dy < 0.02) set('#26221f'); else if (dx < 0.045 || dy < 0.045) shade(1.14); // 부어 만든 판의 이음매
+          const gp = mudCrack(X, Yp, 46, 81); if (n2 > 0.6 && n1 > 0.35) { if (gp < 0.8) set('#241f1c'); else if (gp < 1.7) shade(0.87); }
           if (n3 > 0.79) { lerp('#20262e', '#3c4652', (n3 - 0.79) * 4); if (Math.abs(Math.sin(X * 0.2 + Yp * 0.03)) < 0.05) set('#b8924a'); } else if (n2 > 0.72) shade(0.84);
           if (grain < 0.012) set(grain < 0.004 ? '#8a8276' : '#38332f'); if (grain > 0.9985) set('#b83a2a'); // 떨어진 붉은 딱지 조각
         }

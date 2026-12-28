@@ -54,7 +54,7 @@ export function hellGroundIn(z: Zone, theme: Theme, i0: number, j0: number): Gro
     const i = i0 - 2 + a, j = j0 - 2 + b, ci = i < 0 ? 0 : i >= ZW ? ZW - 1 : i, cj = j < 0 ? 0 : j >= ZH ? ZH - 1 : j;
     const [ii, jj] = bm !== undefined ? beyondSrc(z, i, j) : [ci, cj]; // 212차: 비추지 않은 건물 바닥은 곁의 땅으로
     const q = jj * ZW + ii, hk = hz ? hz[q] : 0;
-    cls[b * GW + a] = hk ? 6 + hk : fm[q] ? 0 : CLASS_OF[TYPE_IDX[tiles[q]] ?? 'lot'];
+    cls[b * GW + a] = hk ? 6 + hk : fm[q] ? 0 : z.hell?.town && z.hell.region?.[q] === 2 && TYPE_IDX[tiles[q]] === 'block' ? 5 : CLASS_OF[TYPE_IDX[tiles[q]] ?? 'lot']; // 331차 16층 집주인의 방: 가구 밑도 마루
     if (wet && rgn![cj * ZW + ci] === 2) wet[b * GW + a] = 1;
   }
   return { theme, i0, j0, i1, j1, cls, ...(wet ? { wet } : {}) };
