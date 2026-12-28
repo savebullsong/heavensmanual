@@ -6,13 +6,13 @@ export interface T334 {
   /** 매트리스에 누워 있는데 결계가 걷혔다 */ raidWake: string;
   /** 결계가 걷힌 동안 지배인 */ hotelShut: string[]; hotelShutOk: string;
   /** 16층 — 하늘이 안 보이는 집 안의 여관 */ hotel16: string[];
-  /** 누운 뒤 한 번 */ lieHint: string; lieHintRoom: string;
+  /** 누운 뒤 한 번 */ lieHint: string; lieHintRoom: string; lieHintTent: string;
   /** 침대로 가다가 그만뒀다 · 자리가 없어졌다 */ lieOff: string; lieLost: string;
   /** 객실 이름: 중급 · 저렴 · 호스텔 · 천국 */ rooms: [string, string, string, string, string]; roomNo: string;
   /** 객실 침대를 다시 눌렀을 때 */ againAsk: string; againYes: string; againNo: string;
   /** 객실을 나섰다 */ checkout: string[];
   /** 도미토리의 다른 손님 */ dormGuest: string; dormTalk: string[];
-  tent: string; tentOut: string; tentTalk: string; tentStay: string;
+  tent: string; tentOut: string; tentTalk: string; tentStay: string; tentEnough: string;
   tentAsk: string[]; tentYes: string; tentNo: string; tentRaid: string[]; tentRaidOut: string; tentCalm: string; tentHush: string[]; tentPoor: string; tentCall: string[];
   squat: string; squatSub: string; squatLook: string[]; squatBark: string[]; squatHurt: string[];
   lost: string; lostSub: string; lostLook: string[]; lostTalk: string[]; lostHit: string[];
@@ -31,13 +31,13 @@ export const X334: Record<Lang, T334> = {
     raidWake: '누워 있을 때가 아니다. 매트리스에서 몸을 일으킨다.',
     hotel16: ['지옥호텔 16층점입니다. 다른 지점과 달리 지붕이 있습니다. 그게 요금이 같은 이유를 저도 모르겠습니다만.', '이불은 두 채, 벽지는 두 겹입니다. 옆집 소리는 못 막으니 못 들은 걸로 하십시오.', '누가 문을 두드려도 일어나지 마십시오. 이 동네에선 자는 사람이 집주인입니다.'],
     hotelShut: ['지금은 영업을 안 합니다. 결계가 걷히면 저희도 객실이 아니라 도시락이거든요.', '손님, 누울 때가 아닙니다. 누운 순서대로 먹히는 걸 여러 번 봤습니다.', '영업 중지입니다. 결계가 다시 서면 오십시오. 저도 그때까지 있을지는 모르겠습니다만.', '매트리스는 두고 몸만 피하세요. 매트리스는 저것들도 안 가져갑니다.', '숙박비는 안 받겠습니다. 뛰세요.'], hotelShutOk: '알겠다',
-    lieHint: '누웠다. 화면을 누르면 일어난다.', lieHintRoom: '누웠다. 화면을 누르면 일어나고, 문으로 걸어 나가면 거리다.',
+    lieHint: '누웠다. 화면을 누르면 일어난다.', lieHintRoom: '누웠다. 화면을 누르면 일어나고, 문으로 걸어 나가면 거리다.', lieHintTent: '누웠다. 화면을 누르면 일어나고, 천막 자락으로 걸어 나가면 밖이다.',
     lieOff: '눕지 않았다. 값은 치르지 않았다.', lieLost: '그사이 누가 먼저 누웠다. 값은 치르지 않았다.',
     rooms: ['특실', '객실', '작은 방', '다인실', '구름 객실'], roomNo: '{room} {n}호',
     againAsk: '침대가 아직 따뜻하다. 더 누울까?', againYes: '눕는다', againNo: '그만둔다',
     checkout: ['열쇠를 돌려주고 나왔다.', '방문이 등 뒤에서 가볍게 닫힌다.', '복도 끝에서 누군가 청소기를 끌고 있다.'],
     dormGuest: '다인실 손님', dormTalk: ['(커튼 너머로 코 고는 소리가 난다.)', '…알람 그거 제 거 아니에요…', '(이어폰에서 새는 노래가 아주 작게 들린다.)', '…사다리 올라올 땐 살살요…', '…내일 새벽 버스예요. 깨우지 마세요, 아니 깨워 주세요…'],
-    tent: '서큐버스의 천막', tentOut: '나간다', tentTalk: '이야기를 한다', tentStay: '조금 더 있는다',
+    tent: '서큐버스의 천막', tentOut: '나간다', tentTalk: '이야기를 한다', tentEnough: '이제 됐다', tentStay: '조금 더 있는다',
     tentAsk: ['(자락이 손가락 한 마디만큼 열린다.) 들어올래요? 숨소리만 줄여 주면 돼요.', '결계가 걷혔어요. 천막은 하나고, 자리도 하나 남았죠. 들어올 거예요?', '밖에서 버틸 거면 말리지 않아요. 그런데 표정은 들어오고 싶은 표정이네요.', '쉿, 이쪽이에요. 값은 평소대로 받을게요. 이런 때 더 받으면 제가 악마죠. …악마지만요.'], tentYes: '들어간다 · {p}노전', tentNo: '버틴다',
     tentRaid: ['(바로 앞을 무언가가 지나간다. 천막 자락이 그쪽으로 끌려갔다 돌아온다.)', '저것들은 이 향을 싫어해요. 그래서 제가 아직 장사를 하죠.', '손 떨지 마요. 자락에 단 방울이 울려요.', '밖에서 부르는 소리가 나도 대답하지 마요. 사람 목소리를 흉내 내는 게 있거든요.', '예전에 어떤 손님은 결계가 설 때까지 제 머리카락을 세었어요. 두 번 틀렸고요.'], tentRaidOut: '아직 밖이 시끄러워요. 정말 나갈래요?', tentCalm: '조용해졌네요. 결계가 다시 섰어요.', tentHush: ['(발소리가 멀어진다. 다른 발소리가 가까워진다.)', '(그림자 하나가 천막 천 위를 천천히 훑고 지나간다.)', '(누군가 울다가 멈췄다.)'], tentPoor: '돈이 모자라네요. 미안해요, 저도 세를 내요.', tentCall: ['이쪽! 천막이요!', '들어와요, 빨리.', '거기 서 있으면 먹혀요.'],
     squat: '불법주거자', squatSub: '남의 빈집에 눌러앉은 자', squatLook: ['신발을 신은 채 이불 위에 서 있다. 한 손에는 연장, 다른 손에는 남의 집 숟가락.', '문고리를 안쪽에서 끈으로 묶어 둔 사람. 빼앗긴 적이 있는 사람이 더 세게 빼앗는다.', '벽지에 제 이름을 새로 써 놓았다. 받침이 틀렸다.'],
@@ -61,13 +61,13 @@ export const X334: Record<Lang, T334> = {
     raidWake: 'ไม่ใช่เวลานอน ดันตัวลุกจากฟูก',
     hotel16: ['โรงแรมนรกสาขาชั้น 16 ครับ สาขานี้มีหลังคา ไม่เหมือนสาขาอื่น ทำไมราคาเท่ากันผมก็ไม่ทราบเหมือนกัน', 'ผ้านวมสองผืน วอลเปเปอร์สองชั้น แต่กันเสียงข้างบ้านไม่ได้ ทำเป็นไม่ได้ยินก็แล้วกันครับ', 'ใครมาเคาะประตูก็อย่าลุกนะครับ แถวนี้คนที่นอนอยู่คือเจ้าของบ้าน'],
     hotelShut: ['ตอนนี้ปิดครับ พอม่านพลังหาย เราก็ไม่ใช่ห้องพักแล้ว เป็นข้าวกล่อง', 'คุณลูกค้า ไม่ใช่เวลานอนครับ ผมเห็นมาหลายรอบแล้วว่าใครนอนก่อนก็โดนกินก่อน', 'หยุดให้บริการครับ ไว้ม่านพลังกลับมาค่อยมาใหม่ ถ้าผมยังอยู่นะครับ', 'ทิ้งฟูกไว้ เอาแต่ตัวหนีไปครับ พวกนั้นก็ไม่เอาฟูก', 'ไม่คิดค่าห้องครับ วิ่งเลย'], hotelShutOk: 'เข้าใจแล้ว',
-    lieHint: 'นอนลงแล้ว แตะหน้าจอเพื่อลุก', lieHintRoom: 'นอนลงแล้ว แตะหน้าจอเพื่อลุก เดินออกประตูก็ถึงถนน',
+    lieHint: 'นอนลงแล้ว แตะหน้าจอเพื่อลุก', lieHintRoom: 'นอนลงแล้ว แตะหน้าจอเพื่อลุก เดินออกประตูก็ถึงถนน', lieHintTent: 'นอนลงแล้ว แตะหน้าจอเพื่อลุก เดินแหวกผ้ากระโจมออกไปก็ถึงข้างนอก',
     lieOff: 'ไม่ได้นอน จึงไม่ได้จ่ายเงิน', lieLost: 'ระหว่างนั้นมีคนมานอนก่อน จึงไม่ได้จ่ายเงิน',
     rooms: ['ห้องสวีท', 'ห้องพัก', 'ห้องเล็ก', 'ห้องรวม', 'ห้องพักบนเมฆ'], roomNo: '{room} {n}',
     againAsk: 'เตียงยังอุ่นอยู่ นอนต่อไหม', againYes: 'นอนลง', againNo: 'พอแล้ว',
     checkout: ['คืนกุญแจแล้วออกมา', 'ประตูห้องปิดลงเบาๆ ด้านหลัง', 'สุดทางเดินมีคนลากเครื่องดูดฝุ่นอยู่'],
     dormGuest: 'แขกห้องรวม', dormTalk: ['(มีเสียงกรนดังมาจากหลังม่าน)', '…นาฬิกาปลุกนั่นไม่ใช่ของผม…', '(เสียงเพลงลอดออกมาจากหูฟังเบามาก)', '…ขึ้นบันไดเบาๆ หน่อย…', '…พรุ่งนี้รถเที่ยวเช้ามืด อย่าปลุกนะ เอ๊ะ ปลุกด้วยนะ…'],
-    tent: 'กระโจมของซัคคิวบัส', tentOut: 'ออกไป', tentTalk: 'คุยกัน', tentStay: 'อยู่ต่ออีกหน่อย',
+    tent: 'กระโจมของซัคคิวบัส', tentOut: 'ออกไป', tentTalk: 'คุยกัน', tentEnough: 'พอแล้วล่ะ', tentStay: 'อยู่ต่ออีกหน่อย',
     tentAsk: ['(ผ้าแง้มออกแค่ข้อนิ้วเดียว) จะเข้ามาไหม แค่หายใจเบาๆ ก็พอ', 'ม่านพลังหายไปแล้ว กระโจมมีหลังเดียว ที่ว่างก็เหลือที่เดียว จะเข้ามาไหมคะ', 'ถ้าจะทนอยู่ข้างนอกก็ไม่ห้ามหรอก แต่หน้าคุณบอกว่าอยากเข้ามานะ', 'ชู่ว์ ทางนี้ ราคาเท่าเดิม ถ้าขึ้นราคาตอนนี้ฉันก็เป็นปีศาจแล้ว …ถึงจะเป็นอยู่แล้วก็เถอะ'], tentYes: 'เข้าไป · {p} โอบอล', tentNo: 'ทนอยู่ข้างนอก',
     tentRaid: ['(มีอะไรบางอย่างเดินผ่านหน้าไป ชายผ้าถูกดึงตามแล้วกลับมา)', 'พวกนั้นเกลียดธูปกลิ่นนี้ ฉันถึงยังค้าขายได้อยู่', 'มืออย่าสั่นสิ กระดิ่งที่ชายผ้ามันจะดัง', 'ถึงจะได้ยินใครเรียกจากข้างนอกก็อย่าขานรับ มีตัวที่เลียนเสียงคนได้', 'เคยมีลูกค้านับเส้นผมฉันจนม่านพลังกลับมา นับผิดไปสองรอบ'], tentRaidOut: 'ข้างนอกยังวุ่นวายอยู่เลย จะออกไปจริงๆ เหรอ', tentCalm: 'เงียบแล้วล่ะ ม่านพลังกลับมาแล้ว', tentHush: ['(เสียงฝีเท้าไกลออกไป แล้วเสียงฝีเท้าอื่นก็ใกล้เข้ามา)', '(เงาหนึ่งค่อยๆ ลากผ่านผืนผ้ากระโจม)', '(มีคนร้องไห้แล้วก็เงียบไป)'], tentPoor: 'เงินไม่พอนะ ขอโทษด้วย ฉันเองก็ต้องจ่ายค่าเช่า', tentCall: ['ทางนี้! ที่กระโจม!', 'เข้ามาเร็ว', 'ยืนตรงนั้นเดี๋ยวก็โดนกิน'],
     squat: 'ผู้บุกรุกบ้านร้าง', squatSub: 'คนที่ยึดบ้านว่างของผู้อื่น', squatLook: ['ยืนบนที่นอนทั้งที่ยังใส่รองเท้า มือหนึ่งถือเครื่องมือ อีกมือถือช้อนของบ้านคนอื่น', 'เอาเชือกผูกลูกบิดไว้จากข้างใน คนที่เคยถูกแย่งไปมักแย่งแรงกว่าใคร', 'เขียนชื่อตัวเองใหม่บนวอลเปเปอร์ สะกดผิดด้วย'],
@@ -91,13 +91,13 @@ export const X334: Record<Lang, T334> = {
     raidWake: 'No time to lie down. You haul yourself off the mattress.',
     hotel16: ['Hell Hotel, sixteenth-floor branch. This one has a roof. Why it costs the same, I couldn’t tell you.', 'Two quilts, two layers of wallpaper. Neither stops the neighbours, so let’s agree you heard nothing.', 'If someone knocks, stay down. Around here, whoever’s asleep is the owner.'],
     hotelShut: ['We’re closed. Once the barrier drops these aren’t rooms, they’re lunch boxes.', 'This is no time to lie down, guest. They get eaten in the order they lay down. I’ve watched it happen.', 'Service is suspended. Come back when the barrier is up. I can’t promise I will.', 'Leave the mattress, save yourself. Even they don’t want the mattresses.', 'No charge. Run.'], hotelShutOk: 'Got it',
-    lieHint: 'You lie down. Tap the screen to get up.', lieHintRoom: 'You lie down. Tap the screen to get up. The door leads back to the street.',
+    lieHint: 'You lie down. Tap the screen to get up.', lieHintRoom: 'You lie down. Tap the screen to get up. The door leads back to the street.', lieHintTent: 'You lie down. Tap the screen to get up. Walk out through the tent flap when you’re ready.',
     lieOff: 'You didn’t lie down, so nothing was charged.', lieLost: 'Someone got there first. Nothing was charged.',
     rooms: ['Suite', 'Room', 'Small room', 'Dormitory', 'Cloud room'], roomNo: '{room} {n}',
     againAsk: 'The bed is still warm. Lie down again?', againYes: 'Lie down', againNo: 'Leave it',
     checkout: ['You hand back the key and step out.', 'The door clicks shut behind you.', 'Someone is dragging a vacuum at the end of the corridor.'],
     dormGuest: 'Dorm guest', dormTalk: ['(Snoring drifts from behind the curtain.)', '…that alarm isn’t mine…', '(A song leaks very faintly from a pair of earphones.)', '…easy on the ladder…', '…dawn bus tomorrow. Don’t wake me. No, do wake me…'],
-    tent: 'The succubus’s tent', tentOut: 'Leave', tentTalk: 'Talk', tentStay: 'Stay a little longer',
+    tent: 'The succubus’s tent', tentOut: 'Leave', tentTalk: 'Talk', tentEnough: 'That’s all', tentStay: 'Stay a little longer',
     tentAsk: ['(The flap opens one knuckle wide.) Coming in? Just keep your breathing down.', 'The barrier’s gone. One tent, one space left. Are you coming in?', 'I won’t stop you if you’d rather tough it out. Your face says otherwise.', 'Shh, over here. The usual price. Charging more at a time like this would make me a demon. …Which I am, but still.'], tentYes: 'Go in · {p} obols', tentNo: 'Tough it out',
     tentRaid: ['(Something passes right in front. The flap drags after it, then swings back.)', 'They can’t stand this incense. That’s why I’m still in business.', 'Stop shaking. There’s a bell sewn into the hem.', 'If someone calls you from outside, don’t answer. One of them does voices.', 'A guest once counted my hair until the barrier came back. Lost count twice.'], tentRaidOut: 'It’s still loud out there. Are you sure?', tentCalm: 'It’s gone quiet. The barrier is back up.', tentHush: ['(Footsteps fade. Other footsteps come closer.)', '(A shadow runs slowly along the canvas.)', '(Someone was crying. They’ve stopped.)'], tentPoor: 'You’re short. Sorry, I pay rent too.', tentCall: ['Over here! The tent!', 'Get in, quick.', 'Stand there and you’ll be eaten.'],
     squat: 'Squatter', squatSub: 'Dug into someone else’s empty house', squatLook: ['Standing on the bedding with shoes on. A tool in one hand, somebody else’s spoon in the other.', 'Has tied the doorknob shut from the inside. Those who’ve been robbed rob the hardest.', 'Has written a new name on the wallpaper. It’s misspelled.'],

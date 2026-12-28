@@ -10,6 +10,7 @@
  *   상자는 하루 한 번 (서울 날짜 — 다른 인스턴스와 같이). 쓰러뜨린 자는 성채를 나온 뒤 30분이 지나면 다시 선다 (277차 엔진).
  *   주민은 칠 수 없는 구경꾼 — 싸움이 붙으면 웅크린다 (292차 손님과 같은 몸짓). 층이 오를수록 적이 세다 (291차 instFloorMul).
  */
+import { holeFix, holeTiles } from './stair335.ts'; // 335차 내려가는 계단
 import type { Lang } from './i18n.ts';
 import { finalize, TYPES, type Zone, type Furn, type InteriorInfo } from './zone.ts';
 import type { FCtx } from './furn120.ts';
@@ -49,7 +50,8 @@ interface Plan {
   guests: [number, number][]; vault?: { i: number; j: number };
   fromBelow: { i: number; j: number }; fromAbove?: { i: number; j: number };
 }
-function plan(floor: number): Plan {
+const plan = (floor: number): Plan => holeFix(plan0(floor));
+function plan0(floor: number): Plan {
   const furn: Furn[] = [];
   const F = (i: number, j: number, w: number, d: number, h: number, k: string, v = 0) => furn.push({ i, j, w, d, h, kind: k, v });
   const M = (pre: string, list: [WalledFoeKey, number, number][]): WalledMob[] => list.map(([key, i, j], n) => ({ id: `${pre}${n}`, key, i, j }));
@@ -137,6 +139,7 @@ export function walledFloorZone(floor: number, name: string, from: { b: number; 
   const tiles = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) tiles[j * W + i] = i === 0 || j === 0 ? TI.block : i === W - 1 || j === H - 1 ? TI.void : TI.walk;
   for (const f of p.furn) if (f.h > 2 && !NO_BLOCK.has(f.kind)) for (let j = Math.max(0, f.j); j < f.j + f.d; j++) for (let i = f.i; i < f.i + f.w; i++) tiles[j * W + i] = TI.block;
+  holeTiles(p.furn, tiles, W, TI.walk, TI.block); // 335차
   tiles[p.exit.j * W + p.exit.i] = TI.walk;
   if (p.up) tiles[p.up.j * W + p.up.i] = TI.walk;
   if (p.vault) tiles[p.vault.j * W + p.vault.i] = TI.walk;
@@ -167,7 +170,7 @@ export interface TxWalled {
   plane: string[]; planeHint: string;
   boxLocked: string; boxDone: string; boxAsk: string; boxCash: string; boxQ: string; boxGive: string; boxKeep: string;
   giveLines: string[]; keepLines: string[]; giveToast: string; keepToast: string;
-  resetNote: string; floorClear: string; floorLeft: string;
+  resetNote: string; floorClear: string;
 }
 const KO: TxWalled = {
   bldg: '흑월채', plate: '黑月寨',
@@ -215,7 +218,7 @@ const KO: TxWalled = {
   keepLines: ['(지폐를 가방에 쓸어 담는다. 봉투의 이름들이 바닥에 흩어진다.)', '보호비를 걷는 사람이 바뀌었을 뿐이다. 성채는 아무것도 모르는 척한다.'],
   giveToast: '보호비를 주민들에게 돌려줬다 — {p} 남김', keepToast: '보호비를 전부 가졌다 — {p}',
   resetNote: '성채를 나왔다 — 30분이 지나면 놈들이 다시 골목을 지킨다',
-  floorClear: '이 층은 조용해졌다', floorLeft: '이 층에 {n} 남았다',
+  floorClear: '이 층은 조용해졌다',
 };
 const TH: TxWalled = {
   bldg: 'ป้อมจันทร์ดำ', plate: '黑月寨',
@@ -263,7 +266,7 @@ const TH: TxWalled = {
   keepLines: ['(กวาดธนบัตรใส่กระเป๋า ชื่อบนซองกระจายเกลื่อนพื้น)', 'แค่เปลี่ยนคนเก็บค่าคุ้มครองเท่านั้น ป้อมทำเป็นไม่รู้อะไร'],
   giveToast: 'คืนค่าคุ้มครองให้ผู้อยู่อาศัยแล้ว — เหลือ {p}', keepToast: 'เอาค่าคุ้มครองไปทั้งหมด — {p}',
   resetNote: 'ออกจากป้อมแล้ว — อีก 30 นาทีพวกมันจะกลับมาเฝ้าตรอก',
-  floorClear: 'ชั้นนี้เงียบลงแล้ว', floorLeft: 'ชั้นนี้เหลืออีก {n}',
+  floorClear: 'ชั้นนี้เงียบลงแล้ว',
 };
 const EN: TxWalled = {
   bldg: 'Black Moon Enclave', plate: '黑月寨',
@@ -311,7 +314,7 @@ const EN: TxWalled = {
   keepLines: ['(You sweep the notes into your bag. The names on the envelopes scatter across the floor.)', 'Only the collector changed. The enclave pretends to know nothing.'],
   giveToast: 'Gave the protection money back — kept {p}', keepToast: 'Kept all the protection money — {p}',
   resetNote: 'You left the enclave — in 30 minutes they\'ll guard the alleys again',
-  floorClear: 'This floor has gone quiet', floorLeft: '{n} left on this floor',
+  floorClear: 'This floor has gone quiet',
 };
 export const XW: Record<Lang, TxWalled> = { ko: KO, th: TH, en: EN };
 

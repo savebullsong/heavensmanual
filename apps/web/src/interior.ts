@@ -15,6 +15,7 @@ import { drawFurn120, EXTRA120, drawStyleWalls, NOWIN120 } from './furn120.ts'; 
 import { drawFurn200, EXTRA200 } from './furn200.ts'; // 200차 욕조 · 진열장 · CENTRAUM
 import { rentalOf, staffLook, centraumLook } from './rental.ts';
 import { drawFurn164, EXTRA164, drawTempleWalls164 } from './temple164.ts'; // 164차 홍콩 중국식 사원 · 서울 한국식 법당
+import { isHole, drawHole, drawRail } from './stair335.ts'; // 335차 내려가는 계단
 import { drawFurn277, EXTRA277, drawGhostWalls } from './ghostbldg.ts'; // 277차 명월빌딩
 import { drawFurn287, EXTRA287, drawMiWalls } from './mafinst.ts'; // 287차 장부회 인스턴스 (경쟁 사무실 · 도박장 · 사채)
 import { drawFurn288, EXTRA288, drawPitWalls } from './pit288.ts'; // 288차 방콕 얼음 밑 링 (지하 격투장)
@@ -2344,9 +2345,12 @@ export function drawRoom(z: Zone, night: boolean): RoomDraw {
   poly([P(1, H - 1, 0), P(W - 1, H - 1, 0), P(W - 1, H - 1, 6), P(1, H - 1, 6)], mixHex(info.wall, '#000000', 0.3));
   // 나가는 매트 + 바깥 빛
   const ex = info.exit, eh = (info.exitW ?? 1) >> 1, e0 = ex.i - eh, e1 = ex.i + eh + 1; // 59차: 큰 실내는 세 칸 매트
+  const pit = info.furn.some((f) => isHole(f) && ex.i >= f.i && ex.i < f.i + f.w && ex.j >= f.j && ex.j < f.j + f.d); // 335차: 나가는 곳이 내려가는 계단이면 매트 · 바깥 빛이 없다
+  if (!pit) {
   poly([P(e0, ex.j, 0.5), P(e1, ex.j, 0.5), P(e1, ex.j + 1, 0.5), P(e0, ex.j + 1, 0.5)], '#5a4632');
   poly([P(e0 + 0.1, ex.j + 0.1, 0.6), P(e1 - 0.1, ex.j + 0.1, 0.6), P(e1 - 0.1, ex.j + 0.9, 0.6), P(e0 + 0.1, ex.j + 0.9, 0.6)], '#7a6448');
   if (ex.j >= H - 2) poly([P(e0, H - 1, 0), P(e1, H - 1, 0), P(e1 + 0.3, H - 0.2, 0), P(e0 - 0.3, H - 0.2, 0)], night ? '#3a4a6a' : '#fff2c8', 0.35); // 287차: 문이 앞 가장자리에 없는 방(지하 도박장 — 뒤쪽 계단)엔 바깥 빛을 그리지 않는다
+  }
   // 뒤 벽: x = 1 면(왼쪽 뒤, 어두운 쪽)과 y = 1 면(오른쪽 뒤, 밝은 쪽)
   const wl = mixHex(info.wall, '#000000', 0.18), wr = info.wall;
   const WI = info.wallI ?? W - 1; // 53차: 뒤 벽이 서는 데까지 (지붕 빌딩 승강기 홀 너머는 하늘)
@@ -2723,7 +2727,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
   }
   const { i, j, w, d, h } = f;
   const i1 = i + w, j1 = j + d;
-  const extra = EXTRA120[f.kind] ?? EXTRA164[f.kind] ?? EXTRA200[f.kind] ?? EXTRA277[f.kind] ?? EXTRA287[f.kind] ?? EXTRA288[f.kind] ?? EXTRA292[f.kind] ?? EXTRA294[f.kind] ?? EXTRA308[f.kind] ?? EXTRA318[f.kind] ?? CI_EXTRA[f.kind] ?? (f.kind === 'cwall' ? (f.v === 2 ? 44 : 8) : f.kind === 'bossdesk' ? 26 : f.kind === 'clonepod' || f.kind === 'podshell' ? 30 : f.kind === 'labconsole' ? 18 : f.kind === 'flattv' ? 52 : f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'drawers' ? 16 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'checkin' ? 40 : f.kind === 'ethurn' ? 14 : f.kind === 'gasrange' ? 36 : f.kind === 'cscreen' ? 12 : f.kind === 'cposters' ? 6 : f.kind === 'popcorn' ? 18 : f.kind === 'cseats' ? 4 : f.kind === 'ethshelf' ? 10 : f.kind === 'taxisign' ? 14 : f.kind === 'yakstatue' ? 30 : f.kind === 'hanokgate' || f.kind === 'junkmodel' ? 30 : f.kind === 'orchid' ? 16 : f.kind === 'immig' ? 32 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14);
+  const extra = EXTRA120[f.kind] ?? EXTRA164[f.kind] ?? EXTRA200[f.kind] ?? EXTRA277[f.kind] ?? EXTRA287[f.kind] ?? EXTRA288[f.kind] ?? EXTRA292[f.kind] ?? EXTRA294[f.kind] ?? EXTRA308[f.kind] ?? EXTRA318[f.kind] ?? CI_EXTRA[f.kind] ?? (f.kind === 'strail' || f.kind === 'strailb' ? 32 : f.kind === 'cwall' ? (f.v === 2 ? 44 : 8) : f.kind === 'bossdesk' ? 26 : f.kind === 'clonepod' || f.kind === 'podshell' ? 30 : f.kind === 'labconsole' ? 18 : f.kind === 'flattv' ? 52 : f.kind === 'potpalm' ? 26 : f.kind === 'lounger' ? 8 : f.kind === 'hut' || f.kind === 'hut2' ? 44 : f.kind === 'hcross' ? 30 : f.kind === 'lampstand' ? 12 : f.kind === 'kbed' ? 34 : f.kind === 'drawers' ? 16 : f.kind === 'flattv' ? 14 : f.kind === 'homesofa' ? 14 : f.kind === 'vbed' ? 24 : f.kind === 'plamp' ? 30 : f.kind === 'salonchair' && f.v === 9 ? 30 : f.kind === 'ivstand' || f.kind === 'hooddryer' ? 16 : f.kind === 'gkbrazier' ? 40 : f.kind === 'gkdesk' ? 20 : f.kind === 'xchdesk' ? 30 : f.kind === 'altar' ? 64 : f.kind === 'skyelev' ? 24 : f.kind === 'pwall' ? 12 : f.kind === 'rhscreens' ? 10 : f.kind === 'cellbars' || f.kind === 'glasswall' ? 6 : f.kind === 'hsign' ? 40 : f.kind === 'sinks' ? 40 : f.kind === 'rgate' ? 46 : f.kind === 'cpillar' ? 30 : f.kind === 'checkin' ? 40 : f.kind === 'ethurn' ? 14 : f.kind === 'gasrange' ? 36 : f.kind === 'cscreen' ? 12 : f.kind === 'cposters' ? 6 : f.kind === 'popcorn' ? 18 : f.kind === 'cseats' ? 4 : f.kind === 'ethshelf' ? 10 : f.kind === 'taxisign' ? 14 : f.kind === 'yakstatue' ? 30 : f.kind === 'hanokgate' || f.kind === 'junkmodel' ? 30 : f.kind === 'orchid' ? 16 : f.kind === 'immig' ? 32 : f.kind === 'salonchair' || f.kind === 'candle' || f.kind === 'fan' || f.kind === 'lamp' || f.kind === 'cooler' ? 18 : 14);
   const minX = (i - j1) * (TW / 2) - 4, maxX = (i1 - j) * (TW / 2) + 4;
   const minY = (i + j) * (TH / 2) - h - extra, maxY = (i1 + j1) * (TH / 2) + 4;
   const { c, g, P, poly, texts } = painter(minX, minY, maxX - minX, maxY - minY);
@@ -2746,7 +2750,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
   const prod = ['#c9302a', '#2a6aa8', '#e8c02a', '#3a9a5a', '#e87a2a', '#8a4ac9', '#f2f2ea'];
   const pick = (n: number) => prod[(n * 7 + (f.v ?? 0) * 3) % prod.length];
   // 그림자
-  if (f.kind !== 'hsign') poly([P(i, j1, 0), P(i1, j1, 0), P(i1 + 0.12, j1 + 0.12, 0), P(i + 0.12, j1 + 0.12, 0)], '#000000', 0.18);
+  if (f.kind !== 'hsign' && f.kind !== 'strail' && f.kind !== 'strailb' && !isHole(f)) poly([P(i, j1, 0), P(i1, j1, 0), P(i1 + 0.12, j1 + 0.12, 0), P(i + 0.12, j1 + 0.12, 0)], '#000000', 0.18);
   switch (f.kind) {
     case 'cscreen': {
       // 89차 은막: 검은 틀 속 흰 화면(지금 상영 중인 장면 — 노을빛 하늘 · 산 · 두 사람 그림자) · 양옆 붉은 벨벳 막 · 위 금빛 처마 · 바닥에 번지는 빛
@@ -5619,7 +5623,7 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
       for (let n = 0; n < 14; n++) { const [lx, ly] = P(i + 0.2 + ((n * 37) % 60) / 100, j + 0.2 + ((n * 53) % 60) / 100, 12 + ((n * 7) % (h - 8))); g.fillStyle = n % 2 ? '#3a7a32' : '#5a9a42'; g.fillRect(Math.round(lx) - 2, Math.round(ly) - 2, 5, 4); }
       break;
     }
-    default: { const fc = { g, P, poly, box, B3, i, j, i1, j1, w, d, h, v: f.v ?? 0, night, info }; if (!drawFurn308(f.kind, fc) && !drawFurn318(f.kind, fc) && !drawFurn120(f.kind, fc) && !drawFurn164(f.kind, fc) && !drawFurn200(f.kind, fc) && !drawFurn277(f.kind, fc) && !drawFurn287(f.kind, fc) && !drawFurn288(f.kind, fc) && !drawFurn292(f.kind, fc) && !drawFurn294(f.kind, fc) && !ciDrawFurn(f.kind, fc)) B3(i, j, i1, j1, 0, h, info.trim); } // 120차 · 164차 · 200차 · 277차
+    default: { const fc = { g, P, poly, box, B3, i, j, i1, j1, w, d, h, v: f.v ?? 0, night, info }; if (f.kind === 'strail' || f.kind === 'strailb') { drawRail(fc, f.kind === 'strailb'); break; } if (isHole(f)) { drawHole(f.kind, fc); break; } if (!drawFurn308(f.kind, fc) && !drawFurn318(f.kind, fc) && !drawFurn120(f.kind, fc) && !drawFurn164(f.kind, fc) && !drawFurn200(f.kind, fc) && !drawFurn277(f.kind, fc) && !drawFurn287(f.kind, fc) && !drawFurn288(f.kind, fc) && !drawFurn292(f.kind, fc) && !drawFurn294(f.kind, fc) && !ciDrawFurn(f.kind, fc)) B3(i, j, i1, j1, 0, h, info.trim); } // 120차 · 164차 · 200차 · 277차
   }
   const im = g.getImageData(0, 0, c.width, c.height);
   for (let k2 = 3; k2 < im.data.length; k2 += 4) im.data[k2] = im.data[k2] > 200 ? 255 : im.data[k2] < 30 ? 0 : im.data[k2];

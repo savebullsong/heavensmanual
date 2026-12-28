@@ -80,7 +80,7 @@ function plan(floor: number): CiPlan {
     const W = 28, H = 16;
     for (let k = 0; k < JAIL_CELLS; k++) { const c = jailCell(k); F(c.i, c.j, c.w, c.d, 2, 'jlcell', k); marks.push({ id: `g${k}`, i: c.i + 1.5, j: c.j + c.d + 0.6, r: 0.95 }); }
     F(23, 1, 4, 2, 96, 'jlstair', 0);
-    F(1, 12, 3, 2, 1, 'jlstair', 1);
+    F(2, 12, 3, 2, 1, 'jlstair', 1);
     F(13, 8, 4, 2, 24, 'jlpost'); F(17, 8, 1, 1, 34, 'jlpanel', 1);
     F(6, 9, 2, 2, 14, 'jltable', 0); F(21, 9, 2, 2, 14, 'jltable', 1); F(9, 12, 2, 2, 14, 'jltable', 2); F(18, 12, 2, 2, 14, 'jltable', 3);
     marks.push({ id: 'x1', i: 17.5, j: 9.8, r: 1.2 });
@@ -169,7 +169,7 @@ const KO: TxJail = {
   spot: ['저 사람 번호표 없어!', '외부인이다!', '문 잠가!', '거기, 멈춰!'],
   bossDown: '소장 홀든 그레이가 쓰러졌다 — 책상 위에 석방 명부가 펼쳐져 있다',
   resetNote: '보관소를 나왔다 — 30분이 지나면 교대 근무자들이 다시 선다',
-  floorClear: '이 층은 조용해졌다', floorLeft: '이 층에 {n} 남았다',
+  floorClear: '이 층은 조용해졌다',
   lightHint: '탐조등에 걸리면 기동반이 내려온다 — 통제 단말로 끌 수 있다',
   alarm: ['경보 — 탐조등에 걸렸다', '경보 — 불빛이 나를 잡았다'], wave: ['기동반 진입!', '계단에서 군화 소리가 난다!'],
   lightOff: '통제 단말을 껐다 — 이 층의 탐조등이 꺼진다',
@@ -217,7 +217,7 @@ const TH: TxJail = {
   spot: ['คนนั้นไม่มีบัตรคิว!', 'คนนอก!', 'ล็อกประตู!', 'หยุดตรงนั้น!'],
   bossDown: 'พัศดีโฮลเดน เกรย์ล้มลงแล้ว — บนโต๊ะมีบัญชีปล่อยตัวเปิดอยู่',
   resetNote: 'ออกจากโกดังแล้ว — อีก 30 นาทีเวรผลัดใหม่จะกลับมายืนประจำที่',
-  floorClear: 'ชั้นนี้เงียบลงแล้ว', floorLeft: 'ชั้นนี้เหลืออีก {n}',
+  floorClear: 'ชั้นนี้เงียบลงแล้ว',
   lightHint: 'ถ้าโดนไฟส่องจับได้ หน่วยปราบจลาจลจะลงมา — ปิดได้ที่แผงควบคุม',
   alarm: ['สัญญาณเตือน — โดนไฟส่องจับได้', 'สัญญาณเตือน — แสงไฟจับตัวฉันแล้ว'], wave: ['หน่วยปราบจลาจลเข้าพื้นที่!', 'มีเสียงรองเท้าบูตจากบันได!'],
   lightOff: 'ปิดแผงควบคุมแล้ว — ไฟส่องของชั้นนี้ดับลง',
@@ -265,7 +265,7 @@ const EN: TxJail = {
   spot: ['That one has no ticket!', 'Outsider!', 'Lock the doors!', 'You there, stop!'],
   bossDown: 'Warden Holden Grey is down — the release register lies open on the desk',
   resetNote: 'You left the warehouse — in 30 minutes the next shift takes its posts',
-  floorClear: 'This floor has gone quiet', floorLeft: '{n} left on this floor',
+  floorClear: 'This floor has gone quiet',
   lightHint: 'If a searchlight catches you, the riot squad comes down — a control terminal can shut it off',
   alarm: ['Alarm — a searchlight caught you', 'Alarm — the light has you'], wave: ['Riot squad, moving in!', 'Boots on the stairs!'],
   lightOff: 'Control terminal off — the searchlights on this floor go dark',
@@ -389,10 +389,7 @@ function drawFurn(kind: string, c: FCtx): boolean {
       return true;
     }
     case 'jlstair': {
-      if (v === 1) { // 내려가는 철계단: 구멍 · 격자 디딤판 여섯 · 노란 난간 · 아래의 찬 불빛
-        flat(i, j, i1, j1, 0.2, '#0c0e10'); for (let s = 0; s < 6; s++) { const y0 = j + 0.12 + s * 0.31, z = -3 - s * 7, k = 1 - s * 0.13; const col = `rgb(${Math.round(120 * k)},${Math.round(130 * k)},${Math.round(136 * k)})`; poly([P(i + 0.25, y0, z), P(i1 - 0.25, y0, z), P(i1 - 0.25, y0 + 0.28, z), P(i + 0.25, y0 + 0.28, z)], col); for (let x = i + 0.35; x < i1 - 0.3; x += 0.16) line(P(x, y0 + 0.03, z), P(x, y0 + 0.25, z), 'rgba(10,14,18,0.5)', 1); }
-        for (const x of [i + 0.1, i1 - 0.1]) { for (const y of [j + 0.1, cy, j1 - 0.1]) B3(x - 0.03, y - 0.03, x + 0.03, y + 0.03, 0, 28, '#d8b02a'); line(P(x, j + 0.1, 28), P(x, j1 - 0.1, 28), '#e8c03a', 2); line(P(x, j + 0.1, 15), P(x, j1 - 0.1, 15), '#b8922a', 1); } line(P(i + 0.1, j + 0.1, 28), P(i1 - 0.1, j + 0.1, 28), '#e8c03a', 2);
-        return true; }
+      // 335차: 내려가는 계단(v 1)은 stair335.ts
       // 올라가는 철계단실: 창살 옆벽 · 디딤판 여덟 · 노란 난간 · 붉은 경보등 · 층 표시 띠
       onF(i, i1, 0, h, '#59626a', 1, j + 0.05); onF(i, i1, h - 14, h - 10, '#d8762a', 1, j + 0.055);
       { const n = 8, dep = (j1 - j - 0.1) / n; for (let s = n - 1; s >= 0; s--) { const y2 = j1 - s * dep, y0 = y2 - dep; box(i + 0.2, y0, i1 - 0.2, y2, (s + 1) * 9.5 - 3, (s + 1) * 9.5, '#98a2a8', '#5e686e', '#4e585e'); for (let x = i + 0.35; x < i1 - 0.25; x += 0.2) line(P(x, y0 + 0.02, (s + 1) * 9.5 + 0.2), P(x, y2 - 0.02, (s + 1) * 9.5 + 0.2), '#6a747a', 1); } }

@@ -4,6 +4,7 @@
  *   한 인스턴스 = CiDef 하나 (층 그림 · 적 · 글 · 옷). main 의 ciXxx 가 문 · 층 · 장부를, world 의 ciXxx 가 적을 세운다.
  *   그 인스턴스만의 규칙(촛대 · 탐조등 …)은 '밟는 자리'(marks)와 world 의 제 함수로 붙인다.
  */
+import { holeFix, holeTiles } from './stair335.ts'; // 335차 내려가는 계단
 import type { Lang } from './i18n.ts';
 import type { Look } from './character.ts';
 import type { MonsterDef } from './hell.ts';
@@ -32,7 +33,7 @@ export interface CiTx {
   find: string[]; findToast: string; locked: string; enterAsk: string;
   floorIn: string[][];
   title: Record<string, string>; bark: Record<string, string[]>; hurt: string[]; spot: string[];
-  bossDown: string; resetNote: string; floorClear: string; floorLeft: string;
+  bossDown: string; resetNote: string; floorClear: string;
 }
 export interface CiDef {
   id: string; kind: string; zone: string; city: 'bkk' | 'seoul' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba';
@@ -59,12 +60,13 @@ export interface CiWallCtx {
 const TI = { walk: TYPES.indexOf('walk'), block: TYPES.indexOf('block'), void: TYPES.indexOf('void') } as const;
 /** 머리 위에 매단 것 · 벽에 붙은 것은 길을 막지 않는다 (이름이 'hang'으로 시작) */
 const blocks = (f: Furn) => f.kind === 'jlcell' || (f.h > 2 && !f.kind.startsWith('hang')); // 296차 감방: 바닥 그림이지만 철창 안이라 들어갈 수 없다
-export function ciArrive(def: CiDef, floor: number, how: 'below' | 'above') { const p = def.plan(floor); return how === 'above' && p.fromAbove ? p.fromAbove : p.fromBelow; }
+export function ciArrive(def: CiDef, floor: number, how: 'below' | 'above') { const p = holeFix(def.plan(floor)); return how === 'above' && p.fromAbove ? p.fromAbove : p.fromBelow; }
 export function ciFloorZone(def: CiDef, floor: number, name: string, from: { b: number; out: { i: number; j: number } }, killed: Record<string, number>, on: string[] = []): Zone {
-  const p = def.plan(floor), { W, H } = p;
+  const p = holeFix(def.plan(floor)), { W, H } = p;
   const tiles = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) tiles[j * W + i] = i === 0 || j === 0 ? TI.block : i === W - 1 || j === H - 1 ? TI.void : TI.walk;
   for (const f of p.furn) if (blocks(f)) for (let j = Math.max(0, f.j); j < f.j + f.d; j++) for (let i = f.i; i < f.i + f.w; i++) tiles[j * W + i] = TI.block;
+  holeTiles(p.furn, tiles, W, TI.walk, TI.block); // 335차
   tiles[p.exit.j * W + p.exit.i] = TI.walk;
   if (p.up) tiles[p.up.j * W + p.up.i] = TI.walk;
   const info: InteriorInfo = {
@@ -75,7 +77,7 @@ export function ciFloorZone(def: CiDef, floor: number, name: string, from: { b: 
 }
 /** 시험 · 봇: 모든 걸을 칸이 들어선 자리에서 닿는가 · 막힌 칸에 선 적 · 들어서는 두 자리에서 near칸 안의 적 */
 export function ciCheck(def: CiDef, floor: number, near = 5.5): { reach: boolean; blocked: string[]; close: string[] } {
-  const p = def.plan(floor), z = ciFloorZone(def, floor, '', { b: -1, out: { i: 0, j: 0 } }, {}), { W, H } = z, st = p.fromBelow;
+  const p = holeFix(def.plan(floor)), z = ciFloorZone(def, floor, '', { b: -1, out: { i: 0, j: 0 } }, {}), { W, H } = z, st = p.fromBelow;
   const seen = new Uint8Array(W * H), q: [number, number][] = [[st.i, st.j]]; seen[st.j * W + st.i] = 1;
   while (q.length) { const [i, j] = q.pop()!; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= W || b >= H || seen[b * W + a] || z.tiles[b * W + a] !== TI.walk) continue; seen[b * W + a] = 1; q.push([a, b]); } }
   let reach = true;

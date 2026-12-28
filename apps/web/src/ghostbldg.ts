@@ -6,6 +6,7 @@
  */
 import { finalize, TYPES, type Zone, type Furn, type InteriorInfo } from './zone.ts';
 import type { FCtx } from './furn120.ts';
+import { holeFix, holeTiles, holeMouth, holeLand, isHole } from './stair335.ts';
 import type { InstMob } from './inst277.ts';
 
 type Pt = [number, number];
@@ -75,10 +76,12 @@ const PACK: Record<number, { n: number; keys: InstMob['key'][] }> = {
   1: { n: 14, keys: ['ghPaper', 'ghWorker', 'ghShadow', 'ghPaper', 'ghWorker', 'ghShadow'] },
   2: { n: 10, keys: ['ghWorker', 'ghPaper', 'ghGuard', 'ghShadow'] },
 };
+/** 335차: 나가는 칸 — 1층은 거리로 나가는 문, 위층은 내려가는 계단의 들머리 */
+function exitOf(p: FloorPlan) { const h = p.furn.find(isHole); return h ? holeMouth(h) : { i: Math.floor(p.W / 2), j: p.H - 2 }; }
 function packed(floor: number): FloorPlan {
-  const p = plan(floor), want = PACK[floor] ?? { n: p.mobs.length, keys: ['ghShadow'] };
+  const p = holeFix(plan(floor)), want = PACK[floor] ?? { n: p.mobs.length, keys: ['ghShadow'] };
   if (p.mobs.length >= want.n) return p;
-  const { W, H } = p, exit = { i: Math.floor(W / 2), j: H - 2 };
+  const { W, H } = p, exit = exitOf(p);
   const busy = new Uint8Array(W * H);
   for (const f of p.furn) for (let j = Math.max(0, f.j - (f.h > 2 ? 1 : 0)); j < Math.min(H, f.j + f.d + (f.h > 2 ? 1 : 0)); j++) for (let i = f.i; i < Math.min(W, f.i + f.w); i++) busy[j * W + i] = 1;
   const keep = [exit, p.up, p.npc, p.counter].filter(Boolean) as { i: number; j: number }[];
@@ -110,7 +113,8 @@ export function ghostFloorZone(floor: number, name: string, from: { b: number; o
   const tiles = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) tiles[j * W + i] = i === 0 || j === 0 ? TI.block : i === W - 1 || j === H - 1 ? TI.void : TI.walk;
   for (const f of p.furn) if (f.h > 2) for (let j = f.j; j < f.j + f.d; j++) for (let i = f.i; i < f.i + f.w; i++) tiles[j * W + i] = TI.block;
-  const mid = Math.floor(W / 2), exit = { i: mid, j: H - 2 };
+  holeTiles(p.furn, tiles, W, TI.walk, TI.block);
+  const exit = exitOf(p), hole = p.furn.find(isHole);
   tiles[exit.j * W + exit.i] = TI.walk;
   const info: InteriorInfo = {
     kind: 'ghost', rest: false, name, floor: 'ruin', wall: '#5e5b54', trim: '#34322e',
@@ -118,7 +122,7 @@ export function ghostFloorZone(floor: number, name: string, from: { b: number; o
     clerk: npcOn && p.npc ? p.npc : undefined, counter: npcOn && p.counter ? p.counter : undefined,
     inst: { id: 'seoulGhost', floor, up: p.up, npc: p.npc, mobs: p.mobs.filter((m) => !killed[m.id]).map((m) => ({ id: m.id, key: m.key, i: m.i, j: m.j })) },
   } as InteriorInfo;
-  return finalize({ id: `in-ghost-${floor}`, W, H, tiles, buildings: [], props: [], lanes: [], door: exit, spawn: { i: exit.i, j: exit.j - 1 }, interior: info });
+  return finalize({ id: `in-ghost-${floor}`, W, H, tiles, buildings: [], props: [], lanes: [], door: exit, spawn: hole ? holeLand(hole) : { i: exit.i, j: exit.j - 1 }, interior: info });
 }
 
 /** 가구가 h보다 위로 그리는 높이 (캔버스 여유) */
@@ -170,13 +174,7 @@ export function drawFurn277(kind: string, c: FCtx): boolean {
       break;
     }
     case 'ghstair': {
-      if (v === 1) {
-        // 내려가는 계단: 바닥에 뚫린 계단 구멍 (아래로 갈수록 어둡다) · 양옆 난간 기둥 · 층 글씨는 world 가 붙인다
-        flat(i, j, i1, j1, '#141210', 1, 0.2);
-        for (let s = 0; s < 6; s++) { const y0 = j + 0.15 + s * 0.3, z = -4 - s * 7; const col = ['#5a5650', '#4e4a44', '#423e3a', '#36322e', '#2a2724', '#1e1c1a'][s]; poly([P(i + 0.25, y0, z), P(i1 - 0.25, y0, z), P(i1 - 0.25, y0 + 0.3, z), P(i + 0.25, y0 + 0.3, z)], col); poly([P(i + 0.25, y0 + 0.3, z), P(i1 - 0.25, y0 + 0.3, z), P(i1 - 0.25, y0 + 0.3, z - 7), P(i + 0.25, y0 + 0.3, z - 7)], '#100e0c'); }
-        for (const x of [i + 0.15, i1 - 0.15]) { B3(x - 0.05, j + 0.1, x + 0.05, j + 0.2, 0, 30, '#6a6a66'); B3(x - 0.05, j1 - 0.2, x + 0.05, j1 - 0.1, 0, 30, '#6a6a66'); box(x - 0.04, j + 0.1, x + 0.04, j1 - 0.1, 28, 31, '#8a8a84', '#6a6a66', '#5a5a56'); }
-        break;
-      }
+      // 335차: 내려가는 계단(v 1)은 stair335.ts
       // 오르는 계단실: 콘크리트 옆벽 · 위로 올라가는 계단(앞 → 뒤) · 쇠 난간 · 초록 비상구 등 (바닥에 번지는 빛)
       box(i, j, i + 0.25, j1, 0, h, '#6a6862', '#5a5852', '#4a4842');
       box(i1 - 0.25, j, i1, j1, 0, h, '#6a6862', '#5a5852', '#4a4842');

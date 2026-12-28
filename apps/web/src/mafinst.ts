@@ -7,6 +7,7 @@
  * 의뢰 하나에 한 번: 쓰러뜨린 자는 그 의뢰가 끝날 때까지 다시 서지 않는다 (나갔다 와도).
  * 건물은 그 구역의 문 · 간판 없는 빈 건물 하나 — 의뢰를 맡는 동안만 간판과 문이 생긴다.
  */
+import { holeFix, holeTiles, holeLand, isHole } from './stair335.ts'; // 335차 내려가는 계단
 import type { Lang } from './i18n.ts';
 import { finalize, TYPES, type Zone, type Furn, type InteriorInfo } from './zone.ts';
 import type { FCtx } from './furn120.ts';
@@ -46,7 +47,8 @@ interface Plan {
   /** 다음 층으로 가는 칸 · 앞 층으로 돌아가는 칸(=문) · 인물이 서는 곳과 말 거는 칸 · 금고 앞 */
   up?: { i: number; j: number }; exit: { i: number; j: number }; npc?: { i: number; j: number }; counter?: { i: number; j: number }; vault?: { i: number; j: number };
 }
-function plan(kind: MiKind, floor: number): Plan {
+const plan = (kind: MiKind, floor: number): Plan => holeFix(plan0(kind, floor));
+function plan0(kind: MiKind, floor: number): Plan {
   const furn: Furn[] = [];
   const F = (i: number, j: number, w: number, d: number, h: number, k: string, v = 0) => furn.push({ i, j, w, d, h, kind: k, v });
   const M = (pre: string, list: [MiFoeKey, number, number][]): MiMob[] => list.map(([key, i, j], n) => ({ id: `${pre}${n}`, key, i, j }));
@@ -139,6 +141,7 @@ export function miAllMobs(kind: MiKind): MiMob[] { return [0, 1].flatMap((f) => 
 /** 들어설 자리: 다음 층으로 올라왔으면 그 층의 '문'(돌아가는 칸) 곁 · 내려왔으면 앞 층의 '다음 층' 칸 곁 */
 export function miArrive(kind: MiKind, floor: number, dir: 'up' | 'down'): { i: number; j: number } {
   const p = plan(kind, floor);
+  const h = p.furn.find((f) => isHole(f) && f.i === (dir === 'down' && p.up ? p.up : p.exit).i); if (h) return holeLand(h); // 335차: 계단 구멍의 들머리 앞
   if (dir === 'down' && p.up) return { i: p.up.i, j: p.up.j + 1 };
   return p.exit.j >= p.H - 2 ? { i: p.exit.i, j: p.exit.j - 1 } : { i: p.exit.i, j: p.exit.j + 1 };
 }
@@ -150,6 +153,7 @@ export function miFloorZone(kind: MiKind, floor: number, oid: string, name: stri
   const tiles = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) tiles[j * W + i] = i === 0 || j === 0 ? TI.block : i === W - 1 || j === H - 1 ? TI.void : TI.walk;
   for (const f of p.furn) if (f.h > 2) for (let j = Math.max(0, f.j); j < f.j + f.d; j++) for (let i = f.i; i < f.i + f.w; i++) tiles[j * W + i] = TI.block;
+  holeTiles(p.furn, tiles, W, TI.walk, TI.block); // 335차
   tiles[p.exit.j * W + p.exit.i] = TI.walk;
   if (p.up) tiles[p.up.j * W + p.up.i] = TI.walk;
   if (p.vault) tiles[p.vault.j * W + p.vault.i] = TI.walk;
@@ -175,7 +179,7 @@ export interface TxMi {
   title: Record<MiFoeKey, string>;
   bark: Record<MiFoeKey, string[]>;
   spot: string[];
-  floorClear: string; floorLeft: string;
+  floorClear: string;
   rivalDone: string[]; rivalToast: string;
   mgrName: string; mgrSub: string; mgrWait: string[]; mgrTalk: string[]; mgrSign: string; mgrLater: string; mgrDone: string[]; mgrAfter: string; casinoToast: string;
   vaultAsk: string; vaultBusy: string[]; vaultCrack: string[]; vaultCash: string; ledgerQ: string; ledgerBoss: string; ledgerBurn: string; burnLines: string[]; bossLines: string[]; vaultAfter: string; loanToast: string; loanBurnToast: string;
@@ -205,7 +209,7 @@ const KO: TxMi = {
     boss: ['장부회가 이제 남의 집 안방까지 들어오나.', '여기까지 온 건 칭찬해 주지. 거기까지다.', '내 구역에서 내 사람을 눕혀?', '나를 눕혀도 이 바닥은 안 바뀐다.'],
   },
   spot: ['저기 있다!', '누구야!', '침입자다!', '문 잠가!', '다 나와!'],
-  floorClear: '이 층은 조용해졌다.', floorLeft: '아직 서 있는 놈: {n}',
+  floorClear: '이 층은 조용해졌다.',
   rivalDone: ['…사무실이 조용해졌다. 두목의 시가만 혼자 타들어 간다.', '오늘부터 이 구역의 장부는 하나다.'],
   rivalToast: '경쟁 사무실 정리 — 의뢰 완료',
   mgrName: '지배인', mgrSub: '판의 돈을 세는 사람',
@@ -259,7 +263,7 @@ const TH: TxMi = {
     boss: ['สมุดดำบุกถึงห้องนอนคนอื่นแล้วเหรอ', 'มาถึงนี่ได้ก็นับถือ แต่จบแค่นี้', 'มาล้มคนของฉันในเขตของฉัน?', 'ล้มฉันได้ วงการนี้ก็ไม่เปลี่ยน'],
   },
   spot: ['อยู่นั่น!', 'ใครน่ะ!', 'มีคนบุก!', 'ล็อกประตู!', 'ออกมาให้หมด!'],
-  floorClear: 'ชั้นนี้เงียบแล้ว', floorLeft: 'ยังยืนอยู่: {n}',
+  floorClear: 'ชั้นนี้เงียบแล้ว',
   rivalDone: ['…ออฟฟิศเงียบลง มีแต่ซิการ์ของหัวหน้าที่ยังไหม้อยู่', 'ตั้งแต่วันนี้ ย่านนี้มีสมุดบัญชีเล่มเดียว'],
   rivalToast: 'เคลียร์ออฟฟิศคู่แข่ง — งานสำเร็จ',
   mgrName: 'ผู้จัดการ', mgrSub: 'คนนับเงินของวง',
@@ -313,7 +317,7 @@ const EN: TxMi = {
     boss: ['So the Ledger barges into other people’s homes now.', 'Getting this far earns you some respect. That’s where it ends.', 'You drop my people on my turf?', 'Drop me and this trade still won’t change.'],
   },
   spot: ['There he is!', 'Who’s that!', 'Intruder!', 'Lock the door!', 'Everybody out here!'],
-  floorClear: 'This floor has gone quiet.', floorLeft: 'Still standing: {n}',
+  floorClear: 'This floor has gone quiet.',
   rivalDone: ['…The office goes quiet. Only the boss’s cigar keeps burning.', 'From today, this block keeps one ledger.'],
   rivalToast: 'Rival office cleared — job done',
   mgrName: 'Manager', mgrSub: 'The one who counts the table’s money',
@@ -498,3 +502,7 @@ export function drawMiWalls(c: { g: CanvasRenderingContext2D; P: (x: number, y: 
     onL(5, 7.4, 46, 74, '#14161a'); for (let y = 5.2; y < 7.3; y += 0.4) onL(y, y + 0.08, 46, 74, '#6a6e74');
   }
 }
+
+/** 335차: 맞으면 둘레의 부하를 부르는 조장들 (인스턴스 모두) · 부르는 거리 */
+export const MI_CHIEF = new Set(['enforcer', 'pitboss', 'foreman', 'trainer', 'captain', 'mate', 'redpole', 'twin', 'sergeant', 'exec', 'sawman', 'big']);
+export const MI_CHIEF_R = 8;

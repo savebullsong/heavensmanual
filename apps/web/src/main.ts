@@ -71,6 +71,8 @@ import { onsaFloor } from './onsa332.ts';
 import { X334 } from './i334.ts'; import { lodgeZone, tentZone, LODGE_KIND, TENT_KIND, type LodgeTier as RoomTier } from './stay334.ts'; import { innRoll, innLeft, INN_SLOT, type Inn16 } from './inn334.ts'; import { X332 } from './i332.ts'; // 332차 모라 · 온사 · 할 일 19
 import { X331 } from './i331.ts'; import { h16Zone, h16Of } from './house16.ts'; import type { House16 } from './hell16.ts'; // 331차 지옥 16층 지워진 문패길
 import { VILLA_ID, VILLA_KIND, ISLE_BACK_USD, X329V } from './villa329.ts'; // 329차 물방울 섬의 별장
+import { questSpots, type QSpot, type QWhere } from './tpquest335.ts'; // 335차
+import { X335 } from './i335.ts'; // 335차 짝짝이 신발 · 관리자 순간이동의 할 일
 import { X319Q } from './i319q.ts';
 import { prayOut, prayHM } from './pray319.ts';
 import { CITY_INSTS, ciOf } from './cityinsts.ts'; // 295차~ 도시 인스턴스의 공통 틀
@@ -1710,6 +1712,15 @@ async function boot() {
     wear: (n: number) => { for (let q = 0; q < n; q++) wear('weapon'); return state.dura?.[state.equip?.weapon ?? ''] ?? null; },
     nl: (pt: PortraitSlot) => { dlg.open({ name: 'nl', portrait: pt, noMemo: true }); return prepareNextLife({ name: 'nl', portrait: pt }, null); },
     look: () => { const g = state.bag ?? {}; return { bag: { ...g }, equip: { ...(state.equip ?? {}) }, vault: JSON.parse(JSON.stringify(state.vault ?? {})), cap: cageCap() }; },
+  }, k335: { // 335차 시험용: 인스턴스의 어느 층이든 거리에서 바로 · 장면
+    tp: (tab?: 'quest' | 'here') => { devTp = true; if (tab) tpTab = tab; openAdminTp(); }, qgo: (n: number) => { devTp = true; const s = questList()[n]; if (s) adminQuestGo(s); return s ? { q: s.q, name: s.name, who: s.who, at: s.at } : null; },
+    qat: (who: string) => { const a = world?.questAt(who), p = world?.playerTile(); return a && p ? [a, [p.i, p.j], Math.hypot(a[0] - p.i, a[1] - p.j)] : null; },
+    quest: (id: QId, d: Record<string, number> = {}, st = 0) => { const z = world?.zone.id ?? ''; (state.q308 ??= {} as never); const q = state.q308 as unknown as { on: Record<string, unknown> }; (q.on ??= {})[id] = { s: st, t: Date.now(), d: { z, x: -1, y: -1, ...d } }; save(state); return JSON.parse(JSON.stringify(q)); },
+    w: () => world,
+    inst: (kind: string, fl: number, mi: MiKind = 'rival') => { const w = world; if (!w || w.zone.interior) return false; const p = w.playerTile(), from = { b: 0, out: { i: p.i, j: p.j } }, cd = ciOf(kind);
+      const z = cd ? (ciFrom = from, ciZone(cd, fl)) : kind === 'ghost' ? (ghostFrom = from, ghostFloorZone(fl, 'ghost', from, {}, false)) : kind === 'pit' ? (pitFrom = from, pitFloorZone(fl, 'pit', from, {}, false)) : kind === 'yacht' ? (yachtFrom = from, yachtFloorZone(fl, 'yacht', from, {})) : kind === 'walled' ? (walledFrom = from, walledFloorZone(fl, 'walled', from, {})) : (miFrom = from, miFloorZone(mi, fl, 'test', 'mi', from, {}, false));
+      openRoom(z, null, false); return true; },
+    foes: () => ((world as unknown as { walkers: { instId?: string; title?: string; hp: number; maxHp: number; down: number; x: number; y: number; target: { isPlayer?: boolean } | null; home: [number, number]; atkT: number }[] } | null)?.walkers ?? []).filter((w) => w.instId && w.down <= 0).map((w) => ({ id: w.instId, n: w.title, hp: Math.round(w.hp), max: w.maxHp, x: +w.x.toFixed(1), y: +w.y.toFixed(1), t: w.target ? (w.target.isPlayer ? 'me' : 'ally') : '', far: +Math.hypot(w.x - w.home[0], w.y - w.home[1]).toFixed(1) })),
   }, k334: { // 334차 시험용: 묵는 방 · 천막 · 16층 집 · 딤섬 게임
     card: () => void openCharCard('onsa' as PortraitSlot, X332[lang()].onsa ?? 'onsa', '…'), notes: (n: number) => (hellState().notes = n), hotel: () => talkToHotel(), tent: () => talkToSuccubus(), lodge: (n: number) => lodgeRoom(n as RoomTier, async () => { await sleepScene('', false, true); }), raid: (on: boolean | null) => { setRaidForce(on); }, crack: () => crackDoor(),
     inn: (kind: 'squat' | 'lost' | 'demon' | null, keys: string[] = []) => { innForce = kind ? { kind, slot: 0, seed: 5, who: keys.map((key) => ({ key })) } : null; inns.clear(); }, house: (n: number) => { const hs = world?.zone.hell?.town?.houses, q = hs?.[n]; if (q) void h16Door(q.b, { i: q.front[0], j: q.front[1] }); }, inns: () => [...inns.entries()], roll: (n: number, at: number) => innRoll(n, at),
@@ -2320,7 +2331,7 @@ async function enterHell(floor: number, how: 'fall' | 'drop' | 'up' | 'down' | '
  * 219차 관리자 순간이동 창 — 네 갈래: 현실 도시(도시마다 구역 · 간판 없는 철문 · 집) · 천국 · 지옥 층 · 지금 구역(이름 있는 사람 · 문 있는 건물 바로 앞)
  * 맨 위 줄 단추(관리자만)로 바로 연다 — 설정 안 드롭다운을 거치지 않게
  */
-let tpTab: 'real' | 'heaven' | 'hell' | 'here' = 'here';
+let tpTab: 'quest' | 'real' | 'heaven' | 'hell' | 'here' = 'here';
 const ZONES_OF: [City, string[]][] = [['bkk', ZONE_IDS], ['seoul', SEOUL_IDS], ['hk', HK_IDS], ['paris', PARIS_IDS], ['nyc', NYC_IDS], ['dubai', DUBAI_IDS], ['baba', BABA_IDS]];
 function adminGoZone(zid: string, spot?: 'mafia' | 'inst') {
   if ((!net.account()?.admin && !(import.meta.env.DEV && devTp)) || busy || dlg.isOpen) return;
@@ -2340,6 +2351,38 @@ function adminGoZone(zid: string, spot?: 'mafia' | 'inst') {
   });
 }
 let devTp = false;
+/** 335차: 할 일의 사람 곁으로 — 세계를 건너고, 건물 안이면 문 안까지 들어가 바로 옆에 선다 */
+const questHere = (a: QWhere): boolean => { const w = world; if (!w || scene !== 'world') return false; const inn = w.zone.interior; return a.w === 'isle' ? inn?.kind === 'cloudisle' : a.w === 'real' ? realm() === 'real' && outerZone()?.id === a.zone : a.w === 'hell' ? inHell() && hellState().floor === a.floor : realm() === 'heaven' && inn?.kind !== 'cloudisle'; };
+const questList = () => questSpots(lang(), futureSpot(Q_FUT_ZONES), typeof qOn('shoe')?.d?.z === 'string' ? String(qOn('shoe')!.d!.z) : null);
+let questGoIv = 0;
+function adminQuestGo(s: QSpot) {
+  if (!net.account()?.admin && !(import.meta.env.DEV && devTp)) return;
+  clearInterval(questGoIv);
+  const X = X335[lang()], hp = () => state.hp ?? maxHp(), who = s.who;
+  const near = (): boolean => { const at = who ? world?.questAt(who) : null; if (!at || !world) return false; world.placeNear(at[0], at[1] + 1, hp()); return true; };
+  if (questHere(s.at) && near()) return;
+  toast(X.tpFind.replace('{n}', s.name), '', 2200);
+  let ph: 'go' | 'isle' | 'door' | 'seek' = 'go', t0 = Date.now(), sent = false;
+  questGoIv = window.setInterval(() => {
+    const w = world, now = Date.now();
+    if (now - t0 > (ph === 'seek' ? 5000 : 26e3)) { clearInterval(questGoIv); toast(X.tpGone.replace('{n}', s.name) + (s.when ? ` · ${X.tpWhen.replace('{w}', s.when)}` : ''), '', 5200); return; }
+    if (busy || dlg.isOpen || !w || scene !== 'world') return;
+    if (ph === 'go') {
+      const base: QWhere = s.at.w === 'isle' ? { w: 'heaven' } : s.at;
+      if (s.at.w === 'isle' && questHere(s.at)) { ph = 'seek'; t0 = now; return; }
+      if (questHere(base) && !w.zone.interior) { ph = s.at.w === 'isle' ? 'isle' : s.inn ? 'door' : 'seek'; t0 = now; sent = false; return; }
+      if (sent) return; sent = true;
+      if (base.w === 'real') adminGoZone(base.zone); else adminTeleport(base.w === 'hell' ? base.floor : 'heaven');
+    } else if (ph === 'isle') { if (now - t0 < 700) return; if (!sent) { sent = true; const p = w.playerTile(); isleOut = { i: p.i, j: p.j }; openRoom(isleZone(), null, false, true); return; } if (questHere(s.at)) { ph = 'seek'; t0 = now; } }
+    else if (ph === 'door') {
+      if (now - t0 < 700) return;
+      if (w.zone.interior) { ph = 'seek'; t0 = now; return; }
+      if (sent) return; sent = true;
+      const k = w.zone.buildings.findIndex((b) => s.inn!(b)), f = k >= 0 ? buildingFront(w.zone, w.zone.buildings[k]) : null; if (!f) { t0 = 0; return; }
+      w.placeNear(f[0], f[1], hp()); setTimeout(() => { if (world === w && !w.zone.interior && !busy) enterInterior(k, { i: f[0], j: f[1] }, null); }, 150);
+    } else { if (now - t0 < 500) return; if (!who || near()) clearInterval(questGoIv); }
+  }, 250);
+}
 /** 228차 관리자 순간이동: 같은 이름 칩을 누른 횟수 (누를 때마다 다음 곳) */
 const tpCycle = new Map<string, number>();
 function openAdminTp() {
@@ -2359,12 +2402,23 @@ function openAdminTp() {
   const CITY_NAME: Record<City, string> = { bkk: L.regions.bkk, seoul: L.regions.seoul, hk: L.regions.hk, paris: X164[lang()].cityShort, nyc: X187[lang()].cityShort, dubai: X230[lang()].cityShort, baba: X311[lang()].cityShort };
   const draw = () => {
     tabs.innerHTML = ''; list.innerHTML = ''; tools.innerHTML = ''; tools.hidden = true;
-    for (const [k, lb] of [['real', X.tpReal], ['heaven', X.tpHeaven], ['hell', X.tpHell], ['here', X.tpHere]] as const) {
+    for (const [k, lb] of [['quest', X335[lang()].tpQuest], ['real', X.tpReal], ['heaven', X.tpHeaven], ['hell', X.tpHell], ['here', X.tpHere]] as const) {
       const b = document.createElement('button'); b.className = 'tp-tab' + (tpTab === k ? ' on' : ''); b.textContent = lb;
       b.onclick = () => { tpTab = k; draw(); };
       tabs.appendChild(b);
     }
-    if (tpTab === 'real') {
+    if (tpTab === 'quest') { // 335차 할 일마다 만나야 하는 사람과 곳 (진행 중 → 시작 전 → 끝냄)
+      const Y = X335[lang()], all = questList(), rank = (q: QId) => (qOn(q) ? 0 : qDone(q) ? 2 : 1), short = (zid: string) => { const n = L.zones[zid] ?? zid, k = n.lastIndexOf(' · '); return k >= 0 ? n.slice(k + 3) : n; };
+      const place = (a: QWhere) => (a.w === 'real' ? short(a.zone) : a.w === 'hell' ? X.tpFloor.replace('{n}', String(a.floor)) : X.tpHeaven);
+      const note = document.createElement('p'); note.className = 'tp-note'; note.textContent = Y.tpNote; list.appendChild(note);
+      for (const q of [...new Set(all.map((s) => s.q))].sort((a, b) => rank(a) - rank(b))) {
+        const r = rank(q), h = document.createElement('div'); h.className = 'tp-q' + (r === 0 ? ' on' : r === 2 ? ' done' : '');
+        const hd = document.createElement('div'); hd.className = 'tp-qh'; hd.innerHTML = '<b></b><small></small>'; hd.querySelector('b')!.textContent = qT().title[q]; hd.querySelector('small')!.textContent = r === 0 ? Y.tpOn : r === 2 ? Y.tpDone : Y.tpIdle; h.appendChild(hd);
+        const g = document.createElement('div'); g.className = 'tp-grid'; h.appendChild(g);
+        for (const s of all.filter((x) => x.q === q)) { const b = chip('', () => adminQuestGo(s), 'star'); b.innerHTML = '<i>★</i><span></span><small></small>'; b.querySelector('span')!.textContent = s.name; b.querySelector('small')!.textContent = place(s.at); if (s.when) b.title = s.when; g.appendChild(b); }
+        list.appendChild(h);
+      }
+    } else if (tpTab === 'real') {
       for (const [c, ids] of ZONES_OF) {
         head(CITY_NAME[c]);
         const g = grid();
@@ -2397,16 +2451,21 @@ function openAdminTp() {
       for (const [at, lb] of [['up', X328[lang()].tpUp], ['down', X328[lang()].tpDown]] as const) { head(lb); const gs = grid(); gs.classList.add('floors'); for (let f = 1; f <= OPEN_FLOORS; f++) gs.appendChild(chip(X.tpFloor.replace('{n}', String(f)), () => adminTpBoss(f, at), 'dark')); } // 328차 층계 대기소
     } else {
       const spots = world && scene === 'world' ? world.adminSpots() : [];
+      for (const s of questList()) { const at = s.who && s.who !== '#shoe' && questHere(s.at) ? world?.questAt(s.who) : null; if (at && !spots.some((x) => x.k === 'npc' && x.name === s.who)) spots.push({ k: 'npc', name: s.who!, i: at[0], j: at[1] }); } // 335차: 말풍선이 없는 이(모스크의 신발장 지기 · 부자)도
       if (!spots.length) { const p = document.createElement('p'); p.className = 'bag-empty'; p.textContent = X.tpNone; list.appendChild(p); }
       else {
         tools.hidden = false;
         const inp = document.createElement('input'); inp.type = 'search'; inp.className = 'tp-find'; inp.placeholder = X.tpFind; tools.appendChild(inp);
         const body = document.createElement('div'); list.appendChild(body);
+        // 335차: 할 일이 걸린 사람과 건물은 맨 앞에 금빛 별로
+        const qHere = questList().filter((s) => questHere(s.at)), qName = new Map<string, string>(), z = world!.zone; for (const s of qHere) if (s.who) { qName.set(s.who, qT().title[s.q]); if (s.who === L.twinBoy) qName.set(L.twinGirl, qT().title[s.q]); }
+        const qDoor = new Map<string, string>(); if (!z.interior) for (const s of qHere) if (s.inn) for (const b of z.buildings) if (s.inn(b)) { const f = buildingFront(z, b); if (f) { const k = `${f[0]},${f[1]}`, a = qDoor.get(k), n = qT().title[s.q]; qDoor.set(k, a && !a.includes(n) ? `${a} · ${n}` : a ?? n); } }
+        const qOf = (s: { k: string; name: string; i: number; j: number }) => (s.k === 'npc' ? qName.get(s.name) : qDoor.get(`${s.i},${s.j}`));
         const fill = () => {
           body.innerHTML = '';
           const q = inp.value.trim().toLowerCase();
           for (const [k, lb] of [['npc', X.tpNpc], ['bld', X.tpShop]] as const) {
-            const xs = spots.filter((s) => s.k === k && (!q || s.name.toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name));
+            const xs = spots.filter((s) => s.k === k && (!q || s.name.toLowerCase().includes(q))).sort((a, b) => Number(!!qOf(b)) - Number(!!qOf(a)) || a.name.localeCompare(b.name));
             if (!xs.length) continue;
             const h = document.createElement('div'); h.className = 'tp-sec'; h.textContent = `${lb} · ${xs.length}`; body.appendChild(h);
             const g = document.createElement('div'); g.className = 'tp-grid'; body.appendChild(g);
@@ -2414,6 +2473,7 @@ function openAdminTp() {
             const by = new Map<string, typeof xs>(); for (const s of xs) { const a = by.get(s.name); if (a) a.push(s); else by.set(s.name, [s]); }
             for (const [nm, ss] of by) {
               const b = chip(ss.length > 1 ? `${nm} ×${ss.length}` : nm, () => { if (!world) return; const n = tpCycle.get(nm) ?? 0, s = ss[n % ss.length]; tpCycle.set(nm, n + 1); world.placeNear(s.i, s.j, state.hp ?? maxHp()); if (k === 'bld') adminTpEnter(s.i, s.j); }, k === 'bld' && ss[0].mafia ? 'dark' : ''); // 259차: 건물로 옮기면 곧장 문 안으로 (들어갈 수 없는 곳은 출입 아이콘을 곧바로)
+              const qt = qOf(ss[0]); if (qt) { b.classList.add('star'); b.innerHTML = '<i>★</i><span></span><small></small>'; b.querySelector('span')!.textContent = nm; b.querySelector('small')!.textContent = qt; }
               if (k === 'bld' && ss[0].mafia) g.prepend(b); else g.appendChild(b);
             }
           }
@@ -3488,7 +3548,7 @@ async function ghostFloor(fl: number, dir: 'up' | 'down') {
   const X = X277[lang()], s = instSave(), done = s.doneDay === instDay();
   const name = `${X.bldg} · ${X.floor[fl]}`;
   const mk = () => ghostFloorZone(fl, name, ghostFrom, s.killed ?? {}, fl === 2 && !done);
-  const z0 = mk(), at = dir === 'up' ? { i: z0.interior!.exit.i, j: z0.interior!.exit.j - 1 } : z0.interior!.inst?.up ? { i: z0.interior!.inst.up.i, j: z0.interior!.inst.up.j + 1 } : undefined;
+  const z0 = mk(), at = dir === 'up' ? { i: z0.spawn.i, j: z0.spawn.j } /* 335차: 계단 들머리 앞 (구멍 안에 서지 않게) */ : z0.interior!.inst?.up ? { i: z0.interior!.inst.up.i, j: z0.interior!.inst.up.j + 1 } : undefined;
   await roomSwap(mk, at);
   ghostFloorIn(fl);
 }
@@ -3588,7 +3648,7 @@ function pitKill(id: string) {
   const s = pitSave(), X = XPIT[lang()];
   (s.killed ??= {})[id] = Date.now(); save(state);
   const fl = world?.zone.interior?.inst?.floor ?? 0, left = pitMobs(fl).filter((m) => !s.killed![m.id]).length;
-  if (left === 0) toast(X.floorClear, '', 3200); else if (left <= 3) toast(X.floorLeft.replace('{n}', String(left)), '', 2200);
+  if (left === 0) toast(X.floorClear, '', 3200);
 }
 /** 1층 문으로 거리에 나왔다 — 이때부터 30분 (모두 다시 서기까지) */
 function pitLeft() {
@@ -3819,7 +3879,7 @@ function yachtKill(id: string) {
   (s.killed ??= {})[id] = Date.now(); save(state);
   const fl = world?.zone.interior?.inst?.floor ?? 0, left = yachtMobs(fl).filter((m) => !s.killed![m.id]).length;
   if (yachtMobs(fl).some((m) => m.id === id && m.key === 'owner')) { setTimeout(() => { toast(X.ownerDown, 'good', 4600); sfx.chime(); }, 600); return; }
-  if (left === 0) toast(X.floorClear, '', 3200); else if (left <= 3) toast(X.floorLeft.replace('{n}', String(left)), '', 2200);
+  if (left === 0) toast(X.floorClear, '', 3200);
 }
 const yachtOwnerDown = () => { const s = yachtSave(), o = yachtMobs(2).find((m) => m.key === 'owner'); return !!o && !!s.killed?.[o.id]; };
 /** 선교의 금고 앞: 오늘 이미 털었으면 열린 채 · 선주가 서 있으면 지문 패드가 붉다 · 아니면 묻고 → 돈은 품에 · 경보 */
@@ -3977,7 +4037,7 @@ function walledKill(id: string) {
   (s.killed ??= {})[id] = Date.now(); save(state);
   const fl = world?.zone.interior?.inst?.floor ?? 0, left = walledMobs(fl).filter((m) => !s.killed![m.id]).length;
   if (walledMobs(fl).some((m) => m.id === id && m.key === 'chaiju')) { setTimeout(() => { toast(X.chaijuDown, 'good', 4600); sfx.chime(); }, 600); return; }
-  if (left === 0) toast(X.floorClear, '', 3200); else if (left <= 3) toast(X.floorLeft.replace('{n}', String(left)), '', 2200);
+  if (left === 0) toast(X.floorClear, '', 3200);
 }
 const walledChaijuDown = () => { const s = walledSave(), o = walledMobs(2).find((m) => m.key === 'chaiju'); return !!o && !!s.killed?.[o.id]; };
 /** 양철집 앞의 보호비 상자: 오늘 이미 열었으면 비어 있다 · 채주가 서 있으면 자물쇠 셋 · 아니면 돈을 보고 → 주민들에게 돌려준다(4분의 1 · 선업) / 전부 가진다(악업) */
@@ -4074,7 +4134,7 @@ function ciKill(d: CiDef, id: string) {
   (s.killed ??= {})[id] = Date.now(); save(state);
   if (d.plan(fl).mobs.some((m) => m.id === id && m.key === d.boss)) { setTimeout(() => { toast(X.bossDown, 'good', 4600); sfx.chime(); }, 600); return; }
   clearTimeout(ciLeftT);
-  ciLeftT = window.setTimeout(() => { if (ciHere() !== d || world?.zone.interior?.inst?.floor !== fl) return; const left = d.plan(fl).mobs.filter((m) => !s.killed?.[m.id]).length; if (left === 0) toast(X.floorClear, '', 3200); else if (left <= 3) toast(X.floorLeft.replace('{n}', String(left)), '', 2200); }, 350);
+  ciLeftT = window.setTimeout(() => { if (ciHere() !== d || world?.zone.interior?.inst?.floor !== fl) return; const left = d.plan(fl).mobs.filter((m) => !s.killed?.[m.id]).length; if (left === 0) toast(X.floorClear, '', 3200); }, 350);
 }
 const ciBossDown = (d: CiDef) => { const s = ciSave(d); for (let fl = 0; fl < d.floors; fl++) for (const m of d.plan(fl).mobs) if (m.key === d.boss) return !!s.killed?.[m.id]; return true; };
 function ciLeft(d: CiDef) { const s = ciSave(d); if (Object.keys(s.killed ?? {}).length && !s.leftAt) toast(d.X[lang()].resetNote, '', 4200); instLeave(s); save(state); }
@@ -4301,7 +4361,7 @@ function miKill(id: string) {
   const kind = mkOf(o), X = XMI[lang()], mi = (o.mi ??= { f: 0 });
   (mi.killed ??= {})[id] = Date.now(); save(state);
   const fl = world?.zone.interior?.inst?.floor ?? 0, left = miMobs(kind, fl).filter((m) => !mi.killed![m.id]).length;
-  if (left === 0) toast(X.floorClear, '', 3200); else if (left <= 3) toast(X.floorLeft.replace('{n}', String(left)), '', 2200);
+  if (left === 0) toast(X.floorClear, '', 3200);
   if (kind === 'rival' && !mi.done && miAllMobs(kind).every((m) => mi.killed![m.id])) {
     mi.done = 1; save(state);
     const tm = miTm(o), Q = X294[lang()];
@@ -5162,6 +5222,7 @@ const restSeen = new Set<string>();
 function leaveInterior(force = false) {
   if (!world?.zone.interior || !street) return;
   if (!force && world.zone.interior.kind === VILLA_KIND) { if (busy) { world.stayInside(); return; } void villaOut(); return; } // 329차 별장을 나서면 섬
+  if (!force && world.zone.interior.kind === TENT_KIND && inHell() && raidState(hellState().floor).on) { world.stayInside(); if (!busy && !dlg.isOpen) void tentLeaveAsk(); return; } // 335차
   { const I = world.zone.interior.inst, mk = miKindOf(I?.id); if (I && mk) { if (I.floor > 0 && !force) { void miFloor(I.floor - 1, 'down'); return; } } else if (I && isPit(I.id)) { if (I.floor > 0 && !force) { void pitFloor(I.floor - 1, 'down'); return; } pitLeft(); } else if (I && isYacht(I.id)) { if (I.floor > 0 && !force) { void yachtFloor(I.floor - 1, 'down'); return; } yachtLeft(); } else if (I && isWalled(I.id)) { if (I.floor > 0 && !force) { void walledFloor(I.floor - 1, 'down'); return; } walledLeft(); } else if (I && ciOf(I.id)) { const cd = ciOf(I.id)!; if (I.floor > 0 && !force) { void ciFloor(cd, I.floor - 1, 'down'); return; } if (cd.id === ISLE_ID || cd.id === VILLA_ID) for (const x of [ISLE_ID, VILLA_ID]) instLeave(instSave(x)); /* 329차: 떠난 뒤 30분 */ else ciLeft(cd); } else { if (I && I.floor > 0 && !force) { void ghostFloor(I.floor - 1, 'down'); return; } if (I) ghostLeft(); } } // 277차: 2 · 3층의 '문'은 내려가는 계단 · 287차 장부회 인스턴스도
   if (!force && world.zone.interior.kind === 'rebirth' && boothHas()) { world.stayInside(); world.pawnSay(LB[lang()].pawnShout); toast(LB[lang()].pawnDoor); return; } // 123차: 맡긴 장비를 찾아야 나간다
   if (!force && world.zone.interior.kind === 'cloudisle' && state.heaven?.arr) { world.stayInside(); if (!busy && !dlg.isOpen) void hvYwClick(); return; } // 251차: 처음엔 황색날개의 '천국 구경 가기'로만 내려간다
@@ -5206,7 +5267,7 @@ function leaveInterior(force = false) {
     void (async () => { busy = true; dlg.open({ name: '', monologue: true }); await dlg.say(pick(t().flashOut)); dlg.close(); busy = false; })();
     return;
   }
-  if (world.zone.interior.kind === LODGE_KIND) { lodgeRest = null; const c = pick(X334[lang()].checkout); setTimeout(() => toast(c), 500); } else if (world.zone.interior.kind === 'suite') lodgeRest = null; // 334차
+  if (world.zone.interior.kind === LODGE_KIND) { const c = pick(X334[lang()].checkout); setTimeout(() => toast(c), 500); } // 334차
   world.innKeep(); // 334차 16층 빈집
   if (wellGoneOut()) return; // 311차 15층: 안에 있는 동안 마을이 옮겨 갔다
   const inner = world;
@@ -13744,80 +13805,61 @@ async function mafiaRemit() {
   save(state); renderHud();
   await dlg.say(X.remitDone.replace('{city}', XB.city[to]).replace('{p}', cashText(n, to)));
 }
-/** 경호원 · 조직원을 누르면 — 253차: 작은 창 (남은 계약 · 계약 해지 · 환불 없음) */
-async function escTalk(id: number) {
-  if (busy || dlg.isOpen || document.querySelector('.esc-overlay')) return;
-  if (angelNow()?.id === id) { angelTalk(); return; } // 257차 천사 비서
-  const e = escLive().find((x) => x.id === id);
-  if (!e) return;
-  const Y = X253[lang()], Z = X257[lang()];
-  // 257차: 말을 걸면 그 사람의 한마디 · 일당 · 남은 계약 · 치르는 법 · 몸 상태 — 해지는 두 번 눌러야 (환불이 없다)
-  const say = Z.escSay[e.k as keyof typeof Z.escSay] ?? Z.escSay.guard;
+/** 335차 곁의 사람을 눌렀을 때의 작은 쪽지: 그 사람 옆에 뜬다 — 화면을 어둡게 하지 않고, 걷고 싸우는 것도 막지 않는다. 다른 곳을 누르거나 14초가 지나면 닫힌다 (화면을 다 덮던 창을 줄였다) */
+let escMiniOff: (() => void) | null = null;
+function escMini(id: number, o: { name: string; maf?: boolean; angel?: boolean; say: string; hp: () => number | null; rows: [string, () => string][]; btns?: { cls: string; label: string; act: (b: HTMLButtonElement, card: HTMLElement) => void }[]; warn?: string }) {
+  escMiniOff?.();
   const el = document.createElement('div');
-  el.className = 'shop-menu qty-panel esc-panel esc-end' + (isGuardK(e.k) ? '' : ' maf');
-  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-exit e-x"></button></div>
-    <div class="qty-body"><p class="esc-say"></p>
-    <div class="esc-line e-fee"><span class="e-lab"></span><em></em></div>
-    <div class="esc-line e-pay"><span class="e-lab"></span><em></em></div>
-    <div class="esc-line e-hp"><span class="e-lab"></span><em></em></div>
-    <div class="esc-line esc-sum"><span class="e-lab"></span><b></b></div><p class="esc-warn"></p><button class="q-go e-tip" hidden></button><button class="q-go e-end"></button></div>`;
-  const q = (sel: string) => el.querySelector(sel) as HTMLElement;
-  q('.menu-head b').textContent = escName(e);
-  if (tipOk('esc')) { const tb = q('.e-tip') as HTMLButtonElement; tb.hidden = false; tb.textContent = X259[lang()].tipBtn; tb.onclick = () => { finish(); tipMenu('esc', id); }; } // 259차 팁 (팁이 흔한 나라)
-  q('.e-x').textContent = Y.close;
-  q('.esc-say').textContent = `“${say[Math.floor(Math.random() * say.length)]}”`;
-  q('.e-fee .e-lab').textContent = Z.escFee; q('.e-fee em').textContent = moneyText(e.fee ?? 0);
-  q('.e-pay .e-lab').textContent = Z.escPay; q('.e-pay em').textContent = e.auto ? Z.escPayAuto : Z.escPayDays; // 남은 날은 아래 '남은 계약'에 한 번만
-  q('.e-hp .e-lab').textContent = Z.escHp; q('.e-hp em').textContent = `${Math.round(Math.max(0, Math.min(1, e.hp)) * 100)}%`;
-  q('.esc-sum .e-lab').textContent = Y.endLeft;
-  q('.esc-sum b').textContent = e.auto ? X251[lang()].pgAutoTag : gameSpan(escLeftMs(e));
-  q('.esc-warn').textContent = Y.endAsk;
-  const end = q('.e-end') as HTMLButtonElement;
-  end.textContent = Y.endBtn;
-  const wrap = document.createElement('div');
-  wrap.className = 'qty-overlay esc-overlay';
-  const finish = () => { clearInterval(tick); wrap.remove(); busy = false; };
-  const tick = setInterval(() => { const x = escLive().find((y) => y.id === id); if (!x) { finish(); return; } if (!x.auto) q('.esc-sum b').textContent = gameSpan(escLeftMs(x)); q('.e-hp em').textContent = `${Math.round(Math.max(0, Math.min(1, x.hp)) * 100)}%`; }, 1000); // 열려 있는 동안 남은 때 · 몸 상태가 줄어든다
-  (q('.e-x') as HTMLButtonElement).onclick = finish;
-  wrap.onpointerdown = (ev) => { if (ev.target === wrap) finish(); };
-  let armed = false;
-  end.onclick = () => {
-    if (!armed) { armed = true; end.textContent = Z.escSure; end.classList.add('armed'); el.classList.add('esc-armed'); return; } // 한 번 더 눌러야 끝난다
-    state.escorts = escLive().filter((x) => x.id !== id); save(state); toast(Y.ended.replace('{tag}', escName(e)), '', 3500); escEnded(e); escortTick(); finish(); // 259차: 나라 밖이면 돌아갈 표 값
+  el.className = 'esc-mini' + (o.maf ? ' maf' : '') + (o.angel ? ' angel' : '');
+  el.innerHTML = '<div class="em-top"><b></b><i class="em-hp"><u></u></i><button class="em-x" aria-label="close"></button></div><dl></dl><p class="em-warn" hidden></p><div class="em-btns"></div>';
+  const q = (s: string) => el.querySelector(s) as HTMLElement;
+  q('.em-top b').textContent = o.name; q('.em-hp').title = X257[lang()].escHp;
+  for (const [k, v] of o.rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v(); q('dl').append(dt, dd); }
+  if (o.warn) q('.em-warn').textContent = o.warn;
+  for (const s of o.btns ?? []) { const bt = document.createElement('button'); bt.className = s.cls; bt.textContent = s.label; bt.onclick = () => { born = Date.now(); s.act(bt, el); }; q('.em-btns').append(bt); }
+  if (!o.btns?.length) q('.em-btns').remove();
+  document.body.appendChild(el);
+  let born = Date.now();
+  const place = () => { // 그 사람 옆 — 나를 가리지 않는 쪽으로
+    const at = world?.escMiniAt(id), W = el.offsetWidth, H = el.offsetHeight, vw = innerWidth, vh = innerHeight; if (!at) return;
+    const right = at.x >= at.px, side = right ? at.x + 26 : at.x - 26 - W, fits = side >= 8 && side + W <= vw - 8; // 좁은 화면이라 그쪽에 자리가 없으면 발치 아래에
+    const x = fits ? side : at.x - W / 2, y = fits ? at.y - 4 : Math.max(at.y, at.py) + 50;
+    el.style.left = `${Math.round(Math.max(8, Math.min(vw - W - 8, x)))}px`; el.style.top = `${Math.round(Math.max(64, Math.min(vh - H - 150, y)))}px`;
   };
-  busy = true;
-  wrap.appendChild(el);
-  document.body.appendChild(wrap);
+  const off = () => { clearInterval(tick); document.removeEventListener('pointerdown', away, true); el.remove(); if (escMiniOff === off) escMiniOff = null; };
+  const away = (ev: Event) => { if (!el.contains(ev.target as Node)) off(); };
+  const draw = () => { const h = o.hp(); if (h === null || dlg.isOpen || scene !== 'world' || Date.now() - born > 14e3) { off(); return; } q('.em-hp u').style.width = `${Math.round(Math.max(0, Math.min(1, h)) * 100)}%`; q('.em-hp').classList.toggle('low', h < 0.35); el.querySelectorAll('dd').forEach((d, n) => { const s = o.rows[n][1](); if (d.textContent !== s) d.textContent = s; }); };
+  const tick = window.setInterval(draw, 500);
+  q('.em-x').onclick = off; setTimeout(() => document.addEventListener('pointerdown', away, true), 0);
+  escMiniOff = off; draw(); place();
+  world?.escMiniSay(id, o.say);
 }
-/** 257차 천사 비서에게 말을 걸면 — 한마디 · 함께 일하면 · 경호 · 곁에 머무는 때 · 몸 상태 (계약이 아니라 해지는 없다) */
+/** 경호원 · 조직원을 누르면 — 253차: 남은 계약 · 계약 해지 (환불 없음) · 335차: 작은 쪽지로 */
+async function escTalk(id: number) {
+  if (busy || dlg.isOpen) return;
+  if (angelNow()?.id === id) { angelTalk(); return; } // 257차 천사 비서
+  const live = () => escLive().find((x) => x.id === id), e = live();
+  if (!e) return;
+  const Y = X253[lang()], Z = X257[lang()], say = Z.escSay[e.k as keyof typeof Z.escSay] ?? Z.escSay.guard;
+  let armed = false;
+  escMini(id, {
+    name: escName(e), maf: !isGuardK(e.k), say: say[Math.floor(Math.random() * say.length)], hp: () => live()?.hp ?? null, warn: Y.endAsk,
+    rows: [[Z.escFee, () => moneyText(e.fee ?? 0)], e.auto ? [Z.escPay, () => Z.escPayAuto] : [Y.endLeft, () => { const x = live(); return x ? gameSpan(escLeftMs(x)) : ''; }]],
+    btns: [
+      ...(tipOk('esc') ? [{ cls: 'em-tip', label: X259[lang()].tipBtn, act: () => { escMiniOff?.(); tipMenu('esc', id); } }] : []), // 259차 팁 (팁이 흔한 나라)
+      { cls: 'em-end', label: Y.endBtn, act: (b, card) => { // 257차: 해지는 두 번 눌러야 (환불이 없다)
+        if (!armed) { armed = true; b.textContent = Z.escSure; b.classList.add('armed'); (card.querySelector('.em-warn') as HTMLElement).hidden = false; return; }
+        state.escorts = escLive().filter((x) => x.id !== id); save(state); toast(Y.ended.replace('{tag}', escName(e)), '', 3500); escEnded(e); escortTick(); escMiniOff?.(); // 259차: 나라 밖이면 돌아갈 표 값
+      } },
+    ],
+  });
+}
+/** 257차 천사 비서에게 말을 걸면 — 함께 일하면 · 경호 · 곁에 머무는 때 (계약이 아니라 해지는 없다) */
 function angelTalk() {
   const a = angelNow();
   if (!a) return;
-  const Y = X253[lang()], Z = X257[lang()];
-  const el = document.createElement('div');
-  el.className = 'shop-menu qty-panel esc-panel esc-angel';
-  el.innerHTML = `<div class="menu-head"><b></b><button class="menu-exit e-x"></button></div>
-    <div class="qty-body"><p class="esc-say"></p>
-    <div class="esc-line e-w"><span class="e-lab"></span><em></em></div>
-    <div class="esc-line e-g"><span class="e-lab"></span><em></em></div>
-    <div class="esc-line e-hp"><span class="e-lab"></span><em></em></div>
-    <div class="esc-line esc-sum"><span class="e-lab"></span><b></b></div></div>`;
-  const q = (sel: string) => el.querySelector(sel) as HTMLElement;
-  q('.menu-head b').textContent = Z.angelTag;
-  q('.e-x').textContent = Y.close;
-  q('.esc-say').textContent = `“${pick(Z.angelSay)}”`;
-  q('.e-w .e-lab').textContent = Z.angelWork; q('.e-w em').textContent = Z.angelWorkV;
-  q('.e-g .e-lab').textContent = Z.angelGuard; q('.e-g em').textContent = Z.angelGuardV;
-  q('.e-hp .e-lab').textContent = Z.escHp; q('.e-hp em').textContent = `${Math.round(Math.max(0, Math.min(1, a.hp)) * 100)}%`;
-  q('.esc-sum .e-lab').textContent = Z.angelStay; q('.esc-sum b').textContent = Z.angelStayV;
-  const wrap = document.createElement('div');
-  wrap.className = 'qty-overlay esc-overlay';
-  const finish = () => { wrap.remove(); busy = false; };
-  (q('.e-x') as HTMLButtonElement).onclick = finish;
-  wrap.onpointerdown = (ev) => { if (ev.target === wrap) finish(); };
-  busy = true;
-  wrap.appendChild(el);
-  document.body.appendChild(wrap);
+  const Z = X257[lang()];
+  escMini(a.id, { name: Z.angelTag, angel: true, say: pick(Z.angelSay), hp: () => angelNow()?.hp ?? null, rows: [[Z.angelWork, () => Z.angelWorkV], [Z.angelGuard, () => Z.angelGuardV], [Z.angelStay, () => Z.angelStayV]] });
 }
 function blAllyCall() {
   const now = Date.now();
@@ -23187,7 +23229,7 @@ async function bedAsk(room: string) {
   const L = t();
   busy = true;
   dlg.open({ name: '', monologue: true });
-  if (room === LODGE_KIND || (room === 'suite' && (lodgeRest || !((perksNow()?.hotelUntil ?? 0) > Date.now())))) { // 334차 객실: 다시 눕는다 (값은 이미 치렀다 — 잠은 한 번)
+  if (room === LODGE_KIND || (room === 'suite' && !((perksNow()?.hotelUntil ?? 0) > Date.now()))) { // 334차 객실: 다시 눕는다 (값은 이미 치렀다 — 잠은 한 번)
     const X = X334[lang()]; await dlg.say(X.againAsk);
     const c = dlg.cancelled ? 1 : await dlg.choose([X.againYes, X.againNo]), go = c === 0 && !dlg.cancelled;
     endTalk(); if (go) await lodgeLie(); return;
@@ -23236,7 +23278,8 @@ async function sleepScene(text: string, look: boolean | 'heaven' | 'hell' | 'dar
   el.onclick = () => skip?.();
   const wait = (ms: number) => new Promise<void>((r) => { const tm = setTimeout(r, ms); skip = () => { clearTimeout(tm); r(); }; });
   requestAnimationFrame(() => el.classList.add('show'));
-  await wait(500);
+  if (sleepUnder) { const u = sleepUnder; sleepUnder = null; await sleepMs(620); try { await u(); } catch (e) { console.warn(e); } busy = true; } // 335차: 다 덮인 뒤에 방을 바꾼다
+  else await wait(500);
   if (line) {
     await new Promise((r) => setTimeout(r, 420));
     p.textContent = line; p.classList.add('on');
@@ -24430,35 +24473,40 @@ async function talkToHotel() {
   if (world === w && !w.isDead) { w.thought(pick(L.hotelWake), 'rest'); if (w.inBed) lieHint(); }
 }
 /** 334차: 누운 뒤의 안내는 처음 세 번만 */
-function lieHint(room = false) {
+function lieHint(where: 'out' | 'room' | 'tent' = 'out') {
   let n = 0; try { n = Number(localStorage.getItem('hm.lieHint') ?? 0) || 0; if (n < 3) localStorage.setItem('hm.lieHint', String(n + 1)); } catch { /* 무시 */ }
-  if (n < 3) toast(room ? X334[lang()].lieHintRoom : X334[lang()].lieHint);
+  if (n < 3) toast(where === 'room' ? X334[lang()].lieHintRoom : where === 'tent' ? X334[lang()].lieHintTent : X334[lang()].lieHint);
 }
 // ───── 334차 객실: 값을 치르면 그 방으로 — 침대에 눕고, 눌러 일어나 문으로 걸어 나간다 (나서면 거리) ─────
-/** 이미 값을 치렀고 아직 자지 않은 잠 */
-let lodgeRest: (() => Promise<void>) | null = null;
 let lodging = false;
+/** 335차: 잠드는 어둠이 덮인 사이에 할 일 (방을 바꾸고 눕힌다) — 다음 sleepScene이 한 번 부른다. 방에 들어가는 로딩과 잠드는 어둠이 따로 와서 화면이 밝아졌다 다시 꺼지던 것 */
+let sleepUnder: (() => Promise<void>) | null = null;
+/** 덮인 사이: 이 방의 침대에 눕히고, 방 그림이 다 될 때까지 기다린다 */
+async function bedUnder() {
+  const w = world, bed = w?.roomBed(); if (!w) return;
+  if (bed) { if (bed.near) w.placeNear(bed.near[0], bed.near[1]); void w.bedGo(bed, true); }
+  await w.warmup(() => undefined, { net: false, max: 5000 }).catch(() => undefined);
+  await sleepMs(1150); // 걸터앉았다가 눕는 데까지
+}
 /** 334차: 자고 난 뒤 체력을 다시 가득 (피로 · 허기가 풀려 넓어진 칸까지) */
 function lodgeHeal() { world?.heal(maxHp()); state.hp = hpTop(); renderHud(); }
+/** 객실: 값을 치르면 화면이 한 번 어두워지고, 그 방의 침대에서 깨어난다 (rest = 그 등급의 잠 — 안에서 sleepScene을 부른다) */
 async function lodgeRoom(tier: 0 | RoomTier, rest: () => Promise<void>) {
   const w0 = world, info = w0?.zone.interior, X = X334[lang()];
   if (!w0 || !info || !street) { await rest(); return; }
   const no = `${2 + Math.floor(Math.random() * 7)}${String(1 + Math.floor(Math.random() * 24)).padStart(2, '0')}`, nm = X.roomNo.replace('{room}', X.rooms[tier]).replace('{n}', no);
   const bd = info.from.bd ?? street.zone.buildings[info.from.b], from = { ...info.from };
-  busy = true; const fx = loadFx(nm); await fx.covered;
-  if (world !== w0) { fx.done(); busy = false; return; }
-  lodging = true;
-  swapRoom(tier === 0 && bd ? interiorZone({ ...bd, suite: true } as Building, from.b, from.out, nm) : lodgeZone(tier === 0 ? 1 : tier, Number(no), nm, from));
-  const w = world as WorldScene, bed = w.roomBed(); if (bed?.near) w.placeNear(bed.near[0], bed.near[1]);
-  lodgeRest = rest; fx.done(); busy = false; sfx.doorCreak(true);
-  try { await sleepMs(500); if (world === w) await lodgeLie(); } finally { lodging = false; }
+  busy = true; lodging = true; let inn = false; sfx.doorCreak(true);
+  sleepUnder = async () => {
+    if (world !== w0) return;
+    swapRoom(tier === 0 && bd ? interiorZone({ ...bd, suite: true } as Building, from.b, from.out, nm) : lodgeZone(tier === 0 ? 1 : tier, Number(no), nm, from));
+    inn = true; await bedUnder();
+  };
+  try { await rest(); } finally { sleepUnder = null; lodging = false; busy = false; }
+  if (inn && world?.inBed) lieHint('room');
 }
-async function lodgeLie() {
-  const w = world, bed = w?.roomBed(); if (!w) return;
-  if (bed && !(await w.bedGo(bed))) return; // 그만뒀다 — 침대 곁에서 다시 누우면 된다
-  if (world !== w) return;
-  const r = lodgeRest; lodgeRest = null; if (r) { await r(); if (world === w && w.inBed) lieHint(true); }
-}
+/** 객실에서 다시 눕는다 (잠은 이미 잤다) */
+async function lodgeLie() { const w = world, bed = w?.roomBed(); if (w && bed) await w.bedGo(bed); }
 /** 170차 살펴보기 — 캐릭터 이미지 창: 큰 반신 그림 · 이름 · 살펴본 글. 전신 컨셉 그림(full-*)이 있으면 '전신' 단추로 온몸을 본다.
  *  그림이 하나도 없으면 예전처럼 말풍선(대화창)으로. 앞으로 용병 창도 이 창을 쓴다 */
 async function openCharCard(slot: PortraitSlot, name: string, text: string) {
@@ -24521,7 +24569,7 @@ async function succRestCount() {
   if (m >= 440) { await dlg.say(pick(Z.leoNear)(444 - m)); return; }
   if (m === 100 || m === 222 || m === 333 || m === 400) await dlg.say(pick(Z.leoTease)(n));
 }
-// ───── 334차 천막 안: 쉬고 난 뒤에도 '나간다'를 누를 때까지 머문다 (결계가 걷힌 동안엔 숨을 곳) ─────
+// ───── 334차 천막 안: 쉬고 난 뒤에도 머문다 (결계가 걷힌 동안엔 숨을 곳) · 335차: 나가는 것은 스스로 걸어서 ─────
 type SuccT = ReturnType<typeof succLines>;
 let tentAsking = false;
 async function tentIn(price: number, S: SuccT, slot: PortraitSlot) {
@@ -24530,14 +24578,14 @@ async function tentIn(price: number, S: SuccT, slot: PortraitSlot) {
   h.notes -= price; ecoLog('spend', 'service', price, true); save(state); updateHud();
   dlg.close(); busy = true;
   w0.tpOutAt = Date.now(); net.sendPosNow(); // 남의 화면에 몸이 남지 않게
-  const out = w0.playerTile(), fx = loadFx(X.tent); await fx.covered;
-  if (world !== w0 || w0.isDead) { fx.done(); busy = false; return; }
-  openRoom(tentZone(floorDef(h.floor).theme, h.floor, X.tent, { b: -1, out }), null, false, true);
-  const w = world as WorldScene, bed = w.roomBed(); fx.done(); await sleepMs(350);
-  if (bed && world === w) void w.bedGo(bed, true);
-  await sleepMs(1500);
-  await sleepScene('', 'hell', false); // 59차: 곁에서 잠들며 혼잣말
-  if (world !== w) return;
+  const out = w0.playerTile(); let tent: WorldScene | null = null;
+  sleepUnder = async () => { // 335차: 화면은 한 번만 어두워진다 — 덮인 사이에 천막으로 들어가 눕는다
+    if (world !== w0 || w0.isDead) return;
+    openRoom(tentZone(floorDef(h.floor).theme, h.floor, X.tent, { b: -1, out }), null, false, true);
+    tent = world as WorldScene; await bedUnder();
+  };
+  await sleepScene('', 'hell', false); sleepUnder = null; // 59차: 곁에서 잠들며 혼잣말
+  const w = tent as WorldScene | null; if (!w || world !== w) { busy = false; return; }
   busy = true;
   restAway(); // 140차: 누적 피로까지
   w.addOverHp(Math.round(maxHp() * 0.25));
@@ -24545,26 +24593,32 @@ async function tentIn(price: number, S: SuccT, slot: PortraitSlot) {
   dlg.open({ name: S.name, portrait: slot }); // 35차: 관리자 칸 그림 · 170차: 배급 서큐버스는 제 그림
   await dlg.say(S.after);
   await succRestCount(); // 214차: 444번째 휴식의 선물 (서큐버스의 레오타드)
-  await tentMenu(S, slot);
+  if (!dlg.cancelled && raidState(h.floor).on) await dlg.say(pick(X.tentRaid));
+  dlg.close(); busy = false; if (world === w) lieHint('tent'); // 335차: 내보내지 않는다 — 스스로 일어나 천막 자락으로 걸어 나간다
 }
-/** 대화창이 열린 채로 (busy) — 이야기 · 나간다 */
+/** 천막 안에서 그녀를 누르면 (대화창이 열린 채로 · busy) — 이야기 · 그만. 나가는 것은 걸어서 */
 async function tentMenu(S: SuccT, slot: PortraitSlot) {
   const X = X334[lang()], w = world, f = hellState().floor, raid = () => raidState(f).on; let was = raid(), said = '';
   const one = (a: string[]) => { const p = a.filter((x) => x !== said); return (said = pick(p.length ? p : a)); };
-  if (was) await dlg.say(one(X.tentRaid));
+  await dlg.say(one(was ? X.tentRaid : S.talk));
   for (;;) {
-    if (dlg.cancelled || world !== w) { dlg.close(); busy = false; return; } // 창을 닫으면 천막 안에 그대로 (그녀를 누르면 다시)
-    const c = await dlg.choose([X.tentTalk, X.tentOut]);
-    if (dlg.cancelled || world !== w || c < 0) { dlg.close(); busy = false; return; }
+    if (dlg.cancelled || world !== w) break;
+    const c = await dlg.choose([X.tentTalk, X.tentEnough]);
+    if (dlg.cancelled || world !== w || c < 0) break;
     const on = raid(); if (was && !on) { was = false; await dlg.say(X.tentCalm); if (c === 0) continue; }
     was = on;
     if (c === 0) { await dlg.say(one(on ? (Math.random() < 0.3 ? X.tentHush : X.tentRaid) : S.talk)); continue; }
-    if (on) { await dlg.say(X.tentRaidOut); if ((await dlg.choose([X.tentStay, X.tentOut])) !== 1) { if (dlg.cancelled) { dlg.close(); busy = false; return; } await dlg.say(one(X.tentHush)); continue; } }
-    else await dlg.say(pick(S.bye));
-    break;
+    await dlg.say(on ? one(X.tentHush) : pick(S.bye)); break;
   }
-  dlg.close(); if (w?.bedBusy) { w.bedUp(); await sleepMs(950); }
-  busy = false; if (world === w) leaveInterior(true);
+  dlg.close(); busy = false;
+}
+/** 335차: 결계가 걷힌 동안 천막 자락으로 걸어 나가려 하면 한 번 묻는다 */
+async function tentLeaveAsk() {
+  const X = X334[lang()], w = world, f = hellState().floor, S = succLines(f, lang(), t().succubus);
+  busy = true; dlg.open({ name: S.name, portrait: succRegion(f) === 'ration' ? 'rsuccubus' : 'succubus' });
+  await dlg.say(X.tentRaidOut); const c = dlg.cancelled ? 0 : await dlg.choose([X.tentStay, X.tentOut]), go = c === 1 && !dlg.cancelled;
+  if (!go && !dlg.cancelled) await dlg.say(pick(X.tentHush));
+  dlg.close(); busy = false; if (go && world === w) leaveInterior(true);
 }
 /** 22차 서큐버스 (층마다 한 명, 모습도 말씨도 다르다): 곁에 머물면 노전을 받고 체력을 채워 주고 넘치게 한다 */
 async function talkToSuccubus() {
@@ -29192,6 +29246,8 @@ const SHOE_USD = 30, SHOE_NEW_USD = 45;
 /** 돈은 그 도시 돈으로 · 사용자가 적은 달러를 함께 */
 const usdText = (u: number) => { const n = u.toLocaleString('en-US'), c = cashText(usdToBaht(u), 'dubai'); return lang() === 'ko' ? `${n}달러(${c})` : lang() === 'th' ? `${n} ดอลลาร์ (${c})` : `$${n} (${c})`; };
 const qFillZ = (s: string) => { const z = String(qOn('shoe')?.d?.z ?? ''); return s.replaceAll('{zone}', t().zones[z] ?? z); };
+/** 335차: 그를 가리키던 안내의 자리 — 그가 걸어가면 따라 옮긴다 */
+let shoeNav: [number, number] | null = null;
 /** 메모의 '찾기': 신발은 살펴본 뒤에야 그 사람이 있는 쪽을 안다 · 모스크 · 가장 가까운 수상택시 */
 function dxGuide(id: 'shoe' | 'pearl', ask = false): boolean {
   const w = world, e = qOn(id); if (!w || !e || !w.zone.dubai || w.zone.interior) return false;
@@ -29200,21 +29256,37 @@ function dxGuide(id: 'shoe' | 'pearl', ask = false): boolean {
     if (e.s === 2 || (e.s === 0 && !e.d?.look)) return false;
     if (e.s === 1) return mosque();
     if (w.zone.id !== e.d?.z) { if (!ask) toast(X275[lang()].otherArea.replace('{area}', t().zones[String(e.d?.z)] ?? '')); return true; }
-    const at = w.shoeMan(true, [Number(e.d?.x), Number(e.d?.y)]); if (!at) return false; if (!ask) w.guideTile(X319Q[lang()].title.shoe, at[0], at[1]); return true;
+    const at = w.shoeMan(true, [Number(e.d?.x), Number(e.d?.y)]); if (!at) return false; if (!ask) { shoeNav = at; navAs('quest', () => w.guideTile(X319Q[lang()].title.shoe, at[0], at[1])); } return true;
   }
   if (e.s === 0 || e.s === 3) return mosque();
   const p = w.netPos(), dk = [...w.zone.dubai.docks].sort((a, b) => Math.hypot(a.si - p.x, a.sj - p.y) - Math.hypot(b.si - p.x, b.sj - p.y))[0]; if (!dk) return false;
   if (!ask) w.guideTile(X319Q[lang()].pearl.boatName, dk.si, dk.sj); return true;
 }
-function dxTouch(w: { mq?: 'keep' | 'dad' | 'son'; dx?: string; civ?: string; tour?: boolean; shoe?: boolean; bread?: boolean; name: string }, look: boolean, mark: () => void): boolean {
+/** 335차: 같은 말을 되풀이하지 않는다 — 한 바퀴 다 쓸 때까지 안 쓴 것 가운데서 */
+const freshUsed = new Map<string, Set<number>>();
+function fresh(key: string, pool: readonly string[]): string {
+  let u = freshUsed.get(key); if (!u || u.size >= pool.length) { const last = u && pool.length > 1 ? [...u].pop()! : -1; u = new Set(); if (last >= 0) { u.add(last); } freshUsed.set(key, u); }
+  const left = pool.map((_, n) => n).filter((n) => !u!.has(n)), n = left[Math.floor(Math.random() * left.length)] ?? 0; u.add(n); return pool[n];
+}
+/** 335차: 물어본 이가 본 쪽 — 가까우면 '저기!' · 멀면 어느 쪽 · 곁에 이름난 건물이 있으면 그 앞 (넷에 하나는 못 봤다) */
+function shoeHint(at?: [number, number]): string {
+  const X = X335[lang()], q = world?.shoeWhere(at ? { x: at[0], y: at[1] } : undefined); if (!q) return fresh('shNone', X.none);
+  const dir = X206[lang()].dir8[dirIndex(q.dx, q.dy)], put = (s: string) => { const r = s.replaceAll('{d}', dir).replaceAll('{b}', q.b ?? ''); return r.charAt(0).toUpperCase() + r.slice(1); };
+  if (q.d < 14) return put(fresh('shNear', X.near));
+  if (Math.random() < 0.22) return fresh('shNone', X.none);
+  if (q.b && Math.random() < 0.6) return put(fresh('shMidB', X.midB));
+  return put(q.d < 45 ? fresh('shMid', X.mid) : fresh('shFar', X.far));
+}
+function dxTouch(w: { kind?: string; mq?: 'keep' | 'dad' | 'son'; dx?: string; civ?: string; tour?: boolean; shoe?: boolean; bread?: boolean; dxl?: boolean; gang?: boolean; at?: [number, number]; name: string }, look: boolean, mark: () => void): boolean {
   const Y = X319Q[lang()].shoe, e = qOn('shoe');
   if (look) { if (w.shoe && e?.s === 0) { npcSay(w.name, Y.mis); return true; } return false; }
   if (w.mq === 'keep') return shoeKeeper(w.name);
   if (w.mq) return pearlFamily(w.mq);
   if (e?.s !== 0 || !world?.zone.dubai || world.zone.interior || world.fighting) return false;
   if (w.shoe) { void shoeFound(w.name); return true; }
-  const pool = w.bread ? null : w.dx === 'worker' || w.civ === 'worker' ? Y.worker : w.dx === 'acman' ? Y.acman : w.civ === 'rider' ? Y.courier : w.tour ? Y.tour : null; if (!pool) return false; // 한 번 물은 사람은 여느 때처럼
-  mark(); void qTalk(qMe(), async () => { await dlg.say(Y.street); if (dlg.cancelled) return; dlg.open({ name: w.name }); await dlg.say(pick(pool)); if (e.d?.look && world?.zone.id !== e.d.z && !dlg.cancelled) { dlg.open(qMe()); await dlg.say(qFillZ(Y.far)); } });
+  const X5 = X335[lang()], who = w.bread || w.gang ? null : w.dx === 'worker' || w.civ === 'worker' ? 'worker' : w.dx === 'acman' ? 'acman' : w.civ === 'rider' ? 'courier' : w.tour ? 'tour' : w.dxl ? 'local' : w.kind === 'passer' || w.dx === 'influencer' || w.dx === 'valet' ? 'any' : null; if (!who) return false; // 한 번 물은 사람은 여느 때처럼 · 335차: 거리의 누구에게나 물을 수 있다
+  const pool = who === 'local' ? X5.local : who === 'any' ? X5.any : [...(who === 'worker' ? Y.worker.slice(0, 2) : Y[who]), ...X5[who]];
+  mark(); void qTalk(qMe(), async () => { await dlg.say(fresh('shAsk', X5.ask)); if (dlg.cancelled) return; dlg.open({ name: w.name }); await dlg.say(fresh('sh' + who, pool)); if (dlg.cancelled) return; if (world?.zone.id === e.d?.z) await dlg.say(shoeHint(w.at)); else if (e.d?.look) { dlg.open(qMe()); await dlg.say(qFillZ(Y.far)); } else await dlg.say(fresh('shNone', X5.none)); });
   return true;
 }
 // ── 19 짝 잃은 신발 ──
@@ -29276,6 +29348,8 @@ function shoeTick(w: WorldScene, r: string) {
   if (e.s === 2 && Date.now() - Number(e.d.t ?? 0) > SHOE_WAIT && !busy && !dlg.isOpen) { const Y = X319Q[lang()].shoe; smsIn(Y.smsFrom, Y.sms7, Date.now(), false, { toast: Y.sms7.split(/(?<=[.] )/)[0].trim() }); qExp(Q_EXP.shoe); qEnd('shoe'); return; }
   if (r !== 'real' || w.zone.interior || e.s !== 0 || w.zone.id !== e.d.z) return;
   const at = w.shoeMan(true, Number(e.d.x) >= 0 ? [Number(e.d.x), Number(e.d.y)] : undefined); if (at && Number(e.d.x) < 0) { e.d.x = at[0]; e.d.y = at[1]; save(state); }
+  if (shoeNav && navOwn !== 'quest') shoeNav = null; // 안내를 껐다
+  if (at && shoeNav && Math.hypot(at[0] - shoeNav[0], at[1] - shoeNav[1]) > 5) { shoeNav = at; navAs('quest', () => w.guideTile(X319Q[lang()].title.shoe, at[0], at[1])); }
 }
 // ── 20 마지막 진주 ──
 function pearlFamily(who: 'dad' | 'son'): boolean {
@@ -29427,7 +29501,7 @@ async function qGift(who: 'noeul' | 'yw', k: QGift) {
 }
 
 // ── 몸에게 말을 걸었다 (world → 여기) ──
-function qTouch(w: { q308?: string; kind: string; kwonsa?: boolean; goat?: boolean; fighter?: boolean; bread?: boolean; mq?: 'keep' | 'dad' | 'son'; dx?: string; civ?: string; tour?: boolean; shoe?: boolean; name: string }, look: boolean, mark: () => void): boolean {
+function qTouch(w: { q308?: string; kind: string; kwonsa?: boolean; goat?: boolean; fighter?: boolean; bread?: boolean; mq?: 'keep' | 'dad' | 'son'; dx?: string; civ?: string; tour?: boolean; shoe?: boolean; dxl?: boolean; gang?: boolean; at?: [number, number]; name: string }, look: boolean, mark: () => void): boolean {
   const X = qT();
   if (w.q308 === 'isleCap') { if (look) npcSay(w.name, X230[lang()].look.boatman); else void isleCaptain(w.name); return true; } // 319차
   if (dxTouch(w, look, mark)) return true;

@@ -10,6 +10,7 @@
  *   들판보다 빽빽하게: 층마다 열하나~열둘 + 링 위의 다섯.
  *   같은 바닥 사람끼리의 주먹다짐이라 악업은 없다 (경험치와 그 사람들의 주머니 돈).
  */
+import { holeFix, holeTiles, holeLand, isHole } from './stair335.ts'; // 335차 내려가는 계단
 import type { Lang } from './i18n.ts';
 import { finalize, TYPES, type Zone, type Furn, type InteriorInfo } from './zone.ts';
 import type { FCtx } from './furn120.ts';
@@ -63,7 +64,8 @@ interface Plan {
   /** 링 위 칸 (관중이 바라보는 곳) · 관중이 서는 자리 */
   ring?: { i0: number; j0: number; i1: number; j1: number }; fans?: [number, number][];
 }
-function plan(floor: number): Plan {
+const plan = (floor: number): Plan => holeFix(plan0(floor));
+function plan0(floor: number): Plan {
   const furn: Furn[] = [];
   const F = (i: number, j: number, w: number, d: number, h: number, k: string, v = 0) => furn.push({ i, j, w, d, h, kind: k, v });
   const M = (pre: string, list: [PitFoeKey, number, number][]): PitMob[] => list.map(([key, i, j], n) => ({ id: `${pre}${n}`, key, i, j }));
@@ -134,6 +136,7 @@ export function pitFans(floor: number): [number, number][] { return plan(floor).
 /** 들어설 자리: 다음 층으로 내려왔으면 그 층의 계단(돌아가는 칸) 곁 · 다시 올라왔으면 그 층의 '다음 층' 칸 곁 */
 export function pitArrive(floor: number, dir: 'up' | 'down'): { i: number; j: number } {
   const p = plan(floor);
+  const h = p.furn.find((f) => isHole(f) && f.i === (dir === 'down' && p.up ? p.up : p.exit).i); if (h) return holeLand(h); // 335차: 계단 구멍의 들머리 앞
   if (dir === 'down' && p.up) return { i: p.up.i, j: p.up.j + 1 };
   return p.exit.j >= p.H - 2 ? { i: p.exit.i, j: p.exit.j - 1 } : { i: p.exit.i, j: p.exit.j + 1 };
 }
@@ -149,6 +152,7 @@ export function pitFloorZone(floor: number, name: string, from: { b: number; out
   const tiles = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) tiles[j * W + i] = i === 0 || j === 0 ? TI.block : i === W - 1 || j === H - 1 ? TI.void : TI.walk;
   for (const f of p.furn) if (f.h > 2 && !NO_BLOCK.has(f.kind)) for (let j = Math.max(0, f.j); j < f.j + f.d; j++) for (let i = f.i; i < f.i + f.w; i++) tiles[j * W + i] = TI.block;
+  holeTiles(p.furn, tiles, W, TI.walk, TI.block); // 335차
   tiles[p.exit.j * W + p.exit.i] = TI.walk;
   if (p.up) tiles[p.up.j * W + p.up.i] = TI.walk;
   const info: InteriorInfo = {
@@ -168,7 +172,7 @@ export interface TxPit {
   title: Record<PitFoeKey, string>;
   bark: Record<PitFoeKey, string[]>;
   spot: string[]; hurt: string[];
-  floorClear: string; floorLeft: string; resetNote: string;
+  floorClear: string; resetNote: string;
   champName: string;
   promoName: string; promoSub: string; promoWait: string[]; promoBusy: string[]; promoFirst: string[]; promoAgain: string[]; promoDone: string[]; promoAfterWin: string[];
   odds: string; betNone: string; bet: string; later: string; broke: string;
@@ -216,7 +220,7 @@ const KO: TxPit = {
   },
   spot: ['누구야!', '표 없는 놈이다!', '아래 알려!', '셔터 내려!', '잡아!'],
   hurt: ['윽!', '그게 다야?', '코피 정도로 안 쓰러져.', '크루가 보고 있는데…', '아직 안 끝났어!', '(입안의 피를 뱉는다)', '다리… 다리가 안 들려.', '이 바닥은 맞으면서 배우는 거야.'],
-  floorClear: '이 층은 조용해졌다.', floorLeft: '아직 서 있는 놈: {n}',
+  floorClear: '이 층은 조용해졌다.',
   resetNote: '밖에서 30분이 지나면 얼음공장은 다시 사람으로 찬다.',
   champName: '끄라이손',
   promoName: '쩨홍', promoSub: '링의 주인 · 판돈을 쥔 여자',
@@ -287,7 +291,7 @@ const TH: TxPit = {
   },
   spot: ['ใครน่ะ!', 'ไม่มีตั๋ว!', 'บอกข้างล่าง!', 'ปิดประตู!', 'จับมัน!'],
   hurt: ['อึก!', 'แค่นี้เหรอ?', 'เลือดกำเดาแค่นี้ไม่ล้มหรอก', 'ครูดูอยู่นะ…', 'ยังไม่จบ!', '(ถุยเลือดในปาก)', 'ขา… ยกขาไม่ขึ้น', 'ที่นี่เขาเรียนกันด้วยการโดนต่อย'],
-  floorClear: 'ชั้นนี้เงียบแล้ว', floorLeft: 'ยังยืนอยู่อีก: {n}',
+  floorClear: 'ชั้นนี้เงียบแล้ว',
   resetNote: 'อยู่ข้างนอกเกิน 30 นาที โรงน้ำแข็งจะกลับมาเต็มไปด้วยคนอีก',
   champName: 'ไกรสร',
   promoName: 'เจ๊หงส์', promoSub: 'เจ้าของเวที · คนถือเงินเดิมพัน',
@@ -358,7 +362,7 @@ const EN: TxPit = {
   },
   spot: ['Who’s that!', 'No ticket!', 'Tell downstairs!', 'Drop the shutter!', 'Get him!'],
   hurt: ['Ugh!', 'That all you got?', 'A nosebleed won’t drop me.', 'Kru’s watching…', 'Not done yet!', '(Spits blood)', 'My leg… can’t lift it.', 'Down here you learn by getting hit.'],
-  floorClear: 'This floor has gone quiet.', floorLeft: 'Still standing: {n}',
+  floorClear: 'This floor has gone quiet.',
   resetNote: 'After 30 minutes outside, the ice works fills with people again.',
   champName: 'Kraisorn',
   promoName: 'Jae Hong', promoSub: 'Owner of the ring · holder of the purse',

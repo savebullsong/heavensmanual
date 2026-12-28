@@ -149,7 +149,7 @@ export const X329V: Record<Lang, Villa329> = {
     empty: 'An empty house. Only the piano lid is open.', left: 'You backed away from the island',
   },
 };
-const T = (o: { bldg: string; floor: string; in: string[]; title: Record<string, string>; bark: Record<string, string[]>; hurt: string[]; spot: string[] }) => ({ bldg: o.bldg, plate: '', floors: [o.floor], find: [''], findToast: '', locked: '', enterAsk: '', floorIn: [o.in], title: o.title, bark: o.bark, hurt: o.hurt, spot: o.spot, bossDown: '', resetNote: '', floorClear: '', floorLeft: '' });
+const T = (o: { bldg: string; floor: string; in: string[]; title: Record<string, string>; bark: Record<string, string[]>; hurt: string[]; spot: string[] }) => ({ bldg: o.bldg, plate: '', floors: [o.floor], find: [''], findToast: '', locked: '', enterAsk: '', floorIn: [o.in], title: o.title, bark: o.bark, hurt: o.hurt, spot: o.spot, bossDown: '', resetNote: '', floorClear: '' });
 export const VILLA_DEF: CiDef = {
   id: VILLA_ID, kind: VILLA_KIND, zone: '-', city: 'dubai', floors: 1, boss: '-', poi: 'hotel', plan, foes: VILLA_FOES, look, night: () => false, drawFurn, extra: EXTRA, drawWalls,
   floorsCol: { vlmarble: ['#ebe5d8', '#e2dbcb'] },

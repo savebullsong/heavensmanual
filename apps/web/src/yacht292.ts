@@ -9,6 +9,7 @@
  *   손님(도박꾼)은 칠 수 없는 구경꾼 — 싸움이 붙으면 웅크린다. 같은 바닥 사람끼리라 악업은 없다 (경험치와 그 사람들의 주머니 돈).
  *   층이 오를수록 적이 세다 (291차 instFloorMul · 우두머리는 그대로).
  */
+import { holeFix, holeTiles } from './stair335.ts'; // 335차 내려가는 계단
 import type { Lang } from './i18n.ts';
 import { finalize, TYPES, type Zone, type Furn, type InteriorInfo } from './zone.ts';
 import type { FCtx } from './furn120.ts';
@@ -53,7 +54,8 @@ interface Plan {
   /** 아래층에서 올라왔을 때 · 위층에서 내려왔을 때 서는 자리 */
   fromBelow: { i: number; j: number }; fromAbove?: { i: number; j: number };
 }
-function plan(floor: number): Plan {
+const plan = (floor: number): Plan => holeFix(plan0(floor));
+function plan0(floor: number): Plan {
   const furn: Furn[] = [];
   const F = (i: number, j: number, w: number, d: number, h: number, k: string, v = 0) => furn.push({ i, j, w, d, h, kind: k, v });
   const M = (pre: string, list: [YachtFoeKey, number, number][]): YachtMob[] => list.map(([key, i, j], n) => ({ id: `${pre}${n}`, key, i, j }));
@@ -145,6 +147,7 @@ export function yachtFloorZone(floor: number, name: string, from: { b: number; o
   const tiles = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) tiles[j * W + i] = i === 0 || j === 0 ? TI.block : i === W - 1 || j === H - 1 ? TI.void : TI.walk;
   for (const f of p.furn) if (f.h > 2 && !NO_BLOCK.has(f.kind)) for (let j = Math.max(0, f.j); j < f.j + f.d; j++) for (let i = f.i; i < f.i + f.w; i++) tiles[j * W + i] = TI.block;
+  holeTiles(p.furn, tiles, W, TI.walk, TI.block); // 335차
   tiles[p.exit.j * W + p.exit.i] = TI.walk;
   if (p.up) tiles[p.up.j * W + p.up.i] = TI.walk;
   if (p.vault) tiles[p.vault.j * W + p.vault.i] = TI.walk;
@@ -167,7 +170,7 @@ export interface TxYacht {
   guestName: string; guestLook: string[]; guestTalk: string[]; guestCower: string[];
   ownerDown: string; vaultLocked: string; vaultAsk: string; vaultYes: string; vaultNo: string; vaultOpen: string; vaultDone: string;
   alarm: string; alarmGo: string; reinf: string[]; winToast: string; jump: string[]; jumpToast: string;
-  resetNote: string; floorClear: string; floorLeft: string;
+  resetNote: string; floorClear: string;
   /** 경보 표의 금고 돈 줄 · 경보 중 쓰러졌을 때 */
   lootLine: string; deadLoot: string;
 }
@@ -233,7 +236,7 @@ const KO: TxYacht = {
   jump: ['(시간이 없다. 난간을 넘어 검은 바다로 뛰어든다.)', '(물이 차다. 지폐가 반쯤 흩어져 떠간다.)'],
   jumpToast: '바다로 뛰어들었다 — 젖은 지폐 {p}만 남았다',
   resetNote: '배에서 내린 지 30분이 지나면 선원들이 다시 자리를 잡는다.',
-  floorClear: '이 층은 조용해졌다', floorLeft: '이 층에 {n} 남았다',
+  floorClear: '이 층은 조용해졌다',
   lootLine: '품속의 돈 {p}',
   deadLoot: '쓰러졌다 — 품속의 돈은 경비정 대원들이 도로 쓸어 담았다',
 };
@@ -299,7 +302,7 @@ const TH: TxYacht = {
   jump: ['(ไม่มีเวลาแล้ว ข้ามราวกระโดดลงทะเลดำ)', '(น้ำเย็นจัด ธนบัตรครึ่งหนึ่งกระจายลอยไป)'],
   jumpToast: 'กระโดดลงทะเลแล้ว — เหลือธนบัตรเปียกแค่ {p}',
   resetNote: 'ลงจากเรือแล้วครบ 30 นาที ลูกเรือจะกลับเข้าประจำที่',
-  floorClear: 'ชั้นนี้เงียบลงแล้ว', floorLeft: 'ชั้นนี้เหลืออีก {n}',
+  floorClear: 'ชั้นนี้เงียบลงแล้ว',
   lootLine: 'เงินในอกเสื้อ {p}',
   deadLoot: 'ล้มลงแล้ว — เงินในอกเสื้อถูกหน่วยเรือตรวจการณ์กวาดคืนไปหมด',
 };
@@ -365,7 +368,7 @@ const EN: TxYacht = {
   jump: ['(No time. Over the rail and into the black sea.)', '(The water is cold. Half the bills scatter and float away.)'],
   jumpToast: 'You jumped overboard — only {p} in wet bills left',
   resetNote: 'Thirty minutes after you leave the boat, the crew will take their places again.',
-  floorClear: 'This deck has gone quiet', floorLeft: '{n} left on this deck',
+  floorClear: 'This deck has gone quiet',
   lootLine: 'Cash in your coat: {p}',
   deadLoot: 'You went down — the patrol crew scooped the cash right back',
 };

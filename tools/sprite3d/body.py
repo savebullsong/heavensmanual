@@ -27,7 +27,7 @@ def _crescent(P, grip, d, up, side, metal, n=18):
 MELEE = ['pipe', 'hammer', 'knife', 'shovel', 'bat', 'hatchet', 'dagger', 'sword', 'needle', 'arming', 'umbrella', 'sickle', 'crowbar', 'wrench', 'machete', 'metalbat', 'saber', 'rapier', 'katana', 'whip', 'chainwhip', 'twinmoon', 'peel', 'picket', 'flagpole']   # 150차 반달 쌍검(두 손에 한 자루씩) · 반치의 밀판   # 80차 쇠사슬 채찍 · 35차 채찍 · 20차: arming = 한손검 · 26차 현실 무기
 TWO = ['sledge', 'fireaxe', 'greatsword', 'maul', 'boltcutter', 'spear']   # 35차 장창   # 16차 양손 무기 (heavy 동작) · 26차 볼트 커터
 rigid297 = lambda bone: (lambda co: {bone: 1.0})   # 297차 뼈 하나에 단단히
-ARMOR = ['helmet', 'cap', 'visor', 'ngob', 'paja', 'ghutra', 'shayla', 'greathelm', 'hornhelm', 'skullhelm', 'maskhelm', 'crown', 'feathercap', 'jeonrip', 'mongkol', 'prajioud', 'skirt', 'jacket', 'vest', 'gloves', 'workpants', 'shinguard', 'boots', 'shield', 'mask', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat', 'cheollik']   # 236차 서울 수문장 철릭 · 전립   # 40차: 긴 겉옷(무릎까지 덮는 큰 갑옷)   # 25차: 검은 마스크 (헬멧 자리)   # 20차: 왼팔의 둥근 방패
+ARMOR = ['helmet', 'cap', 'visor', 'ngob', 'paja', 'ghutra', 'shayla', 'greathelm', 'hornhelm', 'skullhelm', 'maskhelm', 'crown', 'feathercap', 'jeonrip', 'mongkol', 'prajioud', 'skirt', 'jacket', 'vest', 'gloves', 'workpants', 'shinguard', 'boots', 'oddshoe', 'shield', 'mask', 'trench', 'firesuit', 'combatcoat', 'hauberk', 'platecoat', 'cheollik']   # 236차 서울 수문장 철릭 · 전립   # 40차: 긴 겉옷(무릎까지 덮는 큰 갑옷)   # 25차: 검은 마스크 (헬멧 자리)   # 20차: 왼팔의 둥근 방패
 WEAPONS = MELEE + ['pistol']
 RANGED_G = ['pistol', 'shotgun', 'bow', 'flamer', 'rifle', 'smg']   # 25차: 화염방사기   # 쏘는 자세(g)로 드는 것
 
@@ -1379,6 +1379,16 @@ class Doll:
     def armor(self, piece):
         g = 'a.' + piece; s = self.s; V = self.V
         main = rmat('top', .55, .3, tag='armor'); dark = rmat('dark', .6, .2, tag='armor'); metal = rmat('metal', .25, .6, .7, tag='armor'); bootm = rmat('shoe', .45, .4, tag='armor')
+        if piece == 'oddshoe':   # 335차 짝짝이 신발: 왼발에만 신은 남의 구두 — 제 신보다 살짝 커서 밑창까지 덮는다 (구역 3 = 구두 빛)
+            fm = 1.12 if self.p.get('legmass', 1.0) > 1 else 1.0
+            an = self.bones['shin.L'][1]; c = Vector((an.x, -.037 * s, .047 * s))
+            gloss = rmat('top', .16, .9, tag='armor')
+            P = Part(g + '.L')
+            blob(P, c, (.0565 * s * fm, .131 * s * fm, .06 * s * fm), gloss, None, segs=14, rings=9, cut=lambda co: co.z < -.004)
+            limb(P, c + Vector((0, .105 * s * fm, .008 * s)), c + Vector((0, -.138 * s * fm, .008 * s)), [(0, .0605 * s * fm, .021 * s), (1, .055 * s * fm, .019 * s)], gloss, None, segs=8)
+            limb(P, an + Vector((0, 0, -.05)), an + Vector((0, 0, .035 * s)), [(0, .054 * s, .057 * s), (1, .05 * s, .053 * s)], gloss, None)
+            ob = finish(P); bind(ob, self.arm, autow(self.bones, ['shin.L', 'foot.L'], power=8)); self.add(g, ob)
+            return
         if piece == 'helmet':
             P = Part(g)
             hc = V(0, -.005, 1.615)

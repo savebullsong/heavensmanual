@@ -3173,12 +3173,7 @@ body:has(.event-art) .toasts { visibility: hidden; } /* 251차: 장면 그림 �
 .esc-notes { margin: 0; padding: 0 0 0 15px; color: #a8957a; font-size: 11.5px; line-height: 1.55; word-break: keep-all; }
 .esc-warn { margin: 0; color: #ff9a7a; font-size: 12.5px; text-align: center; word-break: keep-all; }
 /* 257차 경호원에게 말 걸기 — 한마디 · 일당 · 치르는 법 · 몸 상태 · 남은 계약 (해지는 두 번) */
-.esc-say { margin: 0 0 2px; padding: 9px 12px; color: #efe3c6; font-size: 13.5px; font-style: italic; line-height: 1.5; word-break: keep-all; background: rgba(20, 13, 8, 0.55); border-left: 2px solid #8a6a3a; border-radius: 0 6px 6px 0; }
-.esc-panel.maf .esc-say { border-left-color: #a04a32; }
 .esc-line em { font-style: normal; color: #eadfc8; font-size: 13.5px; font-variant-numeric: tabular-nums; }
-.esc-end .esc-warn { opacity: .78; transition: opacity .2s, transform .2s; }
-.esc-armed .esc-warn { opacity: 1; transform: scale(1.03); }
-.esc-panel .e-end.armed { background: linear-gradient(#b8432c, #8e2c1c); border-color: #e7836a; color: #fff3ea; }
 .esc-panel .e-go:disabled { opacity: .45; filter: grayscale(.4); }
 .esc-now { border-top: 1px solid #3a2a1c; padding-top: 8px; }
 .esc-now i { font-style: normal; color: #b8a27a; font-size: 12px; letter-spacing: .03em; }
@@ -3189,8 +3184,6 @@ body:has(.event-art) .toasts { visibility: hidden; } /* 251차: 장면 그림 �
 .esc-panel.maf .menu-head b { color: #e8845e; }
 .esc-panel.maf .esc-kind.on { border-color: #e8845e; background: linear-gradient(90deg, rgba(232, 132, 94, 0.18), rgba(38, 26, 16, 0.92) 70%); }
 .esc-panel.maf .esc-kind.on i { background: #e8845e; border-color: #f4b496; box-shadow: 0 0 7px rgba(232, 132, 94, 0.6); }
-.esc-end .esc-warn { color: #d8b8a0; }
-.esc-end .e-end { align-self: stretch; padding: 10px; font-size: 15px; background: linear-gradient(135deg, #8e2c22, #66191a); border-color: #b8483a; color: #ffe8e0; font-weight: 700; }
 /* 253차 현실 피로도 그래프 (영혼 창 · 현실 경험치 아래) — 직업 · 단련 · 전투 (100%면 그 갈래로는 더 늘지 않는다) · 신앙 경험치 (100%면 신앙 +1) */
 .fat-box { margin: 4px 10px 6px; padding: 8px 10px 6px; background: linear-gradient(180deg, rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0.14)); border: 1px solid #3a2a1c; border-radius: 7px; }
 .fat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; }
@@ -3213,7 +3206,6 @@ body:has(.event-art) .toasts { visibility: hidden; } /* 251차: 장면 그림 �
 /* 259차 팁: 가게 창 머리 · 경호원 창의 작은 단추 (팁이 흔한 나라에서만) */
 .tip-btn { margin-left: auto; margin-bottom: 6px; padding: 4px 11px; border-radius: 999px; border: 1px solid #b08a3e; background: linear-gradient(#3a2c14, #2a1f0e); color: #f2d68a; font-size: 12px; font-weight: 700; letter-spacing: .02em; cursor: pointer; }
 .tip-btn:hover { background: linear-gradient(#4a3818, #34270f); }
-.esc-end .e-tip { align-self: stretch; padding: 9px; font-size: 14px; background: linear-gradient(135deg, #5a4416, #3a2c0e); border-color: #b08a3e; color: #f8e2a8; font-weight: 700; margin-bottom: 6px; }
 /* 262차 한 우리: 다른 세계의 물건은 아래에 어둡게 · 확장 탭 */
 .cage-panel .menu-item.cage-away { opacity: 0.42; filter: grayscale(0.6); }
 .cage-panel .cage-away-head { margin-top: 12px; opacity: 0.8; }
@@ -3559,3 +3551,39 @@ body.dreaming .stance, body.dreaming .store-panel { display: none !important; }
 .sp-status .bat > i { width: calc((100% - 2px) * var(--b, 1)) !important; }
 .sp-status .bat.chg > i { background: #5fd36a !important; }
 .sp-status .bat.low > i { background: #ff5a3c !important; }
+
+/* 335차 곁의 사람(경호원 · 조직원 · 천사 비서) 쪽지 — 그 사람 옆에 작게. 화면을 덮지 않는다 */
+.esc-mini { position: fixed; z-index: 46; width: 196px; padding: 7px 9px 8px; border-radius: 9px; border: 1px solid #6a5030; background: rgba(24, 17, 11, 0.93); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); color: #e8dcc4; font-size: 12px; line-height: 1.35; animation: em-in 0.14s ease-out; }
+.esc-mini.maf { border-color: #7a3a2c; }
+.esc-mini.angel { border-color: #b9a76a; }
+@keyframes em-in { from { opacity: 0; transform: translateY(4px); } }
+.esc-mini .em-top { display: flex; align-items: center; gap: 7px; }
+.esc-mini .em-top b { font-size: 12.5px; color: #f0cf76; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.esc-mini.maf .em-top b { color: #ee9270; }
+.esc-mini .em-hp { flex: 1; min-width: 28px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.esc-mini .em-hp u { display: block; height: 100%; border-radius: 3px; background: #7fbf6a; transition: width 0.3s; }
+.esc-mini .em-hp.low u { background: #d8604a; }
+.esc-mini .em-x { position: relative; flex: none; width: 24px; height: 24px; margin: -4px -5px -4px 0; padding: 0; border: 0; background: none; color: #c9b48a; }
+.esc-mini .em-x::before, .esc-mini .em-x::after { content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 1.6px; margin: -0.8px 0 0 -5.5px; border-radius: 1px; background: currentColor; transform: rotate(45deg); }
+.esc-mini .em-x::after { transform: rotate(-45deg); }
+.esc-mini dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 5px 0 0; }
+.esc-mini dt { color: #a8946e; }
+.esc-mini dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.esc-mini .em-warn { margin: 5px 0 0; color: #ffab8c; font-size: 11.5px; word-break: keep-all; }
+.esc-mini .em-btns { display: flex; gap: 5px; margin-top: 7px; }
+.esc-mini .em-btns button { flex: 1; min-height: 28px; padding: 3px 6px; font-size: 12px; border-radius: 6px; border: 1px solid #54402a; background: rgba(60, 44, 28, 0.7); color: #d8c8a4; }
+.esc-mini .em-btns .em-tip { border-color: #8a6c30; color: #f2d89a; }
+.esc-mini .em-btns .armed { border-color: #e7836a; background: #8e2c1c; color: #fff3ea; font-weight: 700; }
+
+/* 335차 순간이동 · 할 일의 사람 (금빛 별) */
+.tp-panel .tp-chip.star { display: inline-flex; align-items: center; gap: 5px; border-color: #c9982e; background: linear-gradient(180deg, rgba(92, 66, 20, 0.95), rgba(52, 36, 12, 0.95)); color: #ffe9a8; font-weight: 700; box-shadow: 0 0 0 1px rgba(224, 180, 55, 0.18), 0 0 9px rgba(224, 180, 55, 0.16); }
+.tp-panel .tp-chip.star i { font-style: normal; font-size: 11px; color: #ffcf4a; }
+.tp-panel .tp-chip.star small { font-size: 11px; font-weight: 500; color: #c8b07a; }
+.tp-panel .tp-note { margin: 4px 2px 8px; font-size: 12px; color: #a8946e; word-break: keep-all; }
+.tp-panel .tp-q { margin: 0 0 9px; padding: 7px 8px 8px; border-radius: 8px; border: 1px solid #3a2a1c; background: rgba(30, 22, 15, 0.6); }
+.tp-panel .tp-q.on { border-color: #8a6a2e; background: rgba(66, 48, 18, 0.5); }
+.tp-panel .tp-q.done { opacity: 0.66; }
+.tp-panel .tp-qh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.tp-panel .tp-qh b { font-size: 13px; color: #eadbb8; }
+.tp-panel .tp-qh small { font-size: 11px; color: #9a865e; }
+.tp-panel .tp-q.on .tp-qh small { color: #ffcf4a; }

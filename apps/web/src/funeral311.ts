@@ -65,7 +65,7 @@ function plan(floor: number): CiPlan {
     // 2층: 뒤쪽 빈소 셋(칸막이 · 열린 관 · 촛대 · 화환) · 앞쪽 추모식장(의자 네 줄 · 연단 · 빈 액자) · 방명록 · 커피와 과자 탁자
     const W = 28, H = 17;
     for (const [k, [i, j]] of FUN_COFFINS[1].entries()) { const x = Math.floor(i); F(x - 1, Math.floor(j) - 1, 2, 1, 26, 'fncoffin', FUN_V0[1] + k); F(x - 2, 3, 1, 1, 46, 'fncandle', k); F(x + 1, 3, 1, 1, 46, 'fncandle', k + 1); F(x - 1, 1, 2, 1, 54, 'fnwreath', 2 + k); if (k < 2) F(x + 3, 1, 1, 5, 58, 'fnscreen', k); }
-    F(23, 1, 4, 2, 96, 'fnstair', 0); F(1, 13, 3, 2, 1, 'fnstair', 1);
+    F(23, 1, 4, 2, 96, 'fnstair', 0); F(2, 13, 3, 2, 1, 'fnstair', 1);
     for (let r = 0; r < 3; r++) { F(8, 9 + r * 2, 4, 1, 16, 'fnpew', r); F(14, 9 + r * 2, 4, 1, 16, 'fnpew', r + 3); }
     F(21, 11, 1, 2, 34, 'fnpulpit'); F(25, 10, 2, 1, 22, 'fnsnack'); F(6, 14, 1, 1, 26, 'fnbook'); F(26, 14, 1, 1, 30, 'fnplant', 2);
     return { W, H, floor: 'fncarpet', wall: '#6a4a5e', trim: '#c9a23e', furn, marks, up: { i: 24, j: 3 }, exit: { i: 2, j: 14 },
@@ -138,7 +138,7 @@ const KO: TxFun = {
   spot: ['산 사람이 들어왔다!', '저 사람, 예약 손님인가?', '문 닫아! 조문 끝났다!', '검은 옷이 아니야!'],
   bossDown: '장의사 로메로가 제 손으로 판 자리에 누웠다 — 단 위에 선불 장부가 펼쳐져 있다',
   resetNote: '장례식장을 나왔다 — 30분이 지나면 다음 장례 준비로 다시 사람이 선다',
-  floorClear: '이 층은 조용해졌다. 원래 이런 곳이어야 했다', floorLeft: '이 층에 {n} 남았다',
+  floorClear: '이 층은 조용해졌다. 원래 이런 곳이어야 했다',
   knock: ['(관 뚜껑이 들썩인다)', '(안에서 누군가 두드린다)', '(뚜껑 틈으로 숨소리가 샌다)'],
   empty: ['(빈 관이다. 안감에 이름표만 꽂혀 있다. 아직 이름은 없다.)', '(빈 관이다. 베개가 푹신하다. 잠깐 누워 볼까 싶을 만큼.)', '(빈 관이다. 뚜껑 안쪽에 손톱자국이 있다.)', '(빈 관이다. 가격표가 뒤집혀 있다.)'],
   jump: ['다음 손님!', '자리 비었다, 들어와!', '기다리느라 허리 나가는 줄 알았네!', '깨우지 말랬지!'],
@@ -181,7 +181,7 @@ const TH: TxFun = {
   spot: ['คนเป็นเข้ามา!', 'คนนั้นจองไว้หรือเปล่า', 'ปิดประตู! หมดเวลาเคารพศพ!', 'ไม่ได้ใส่ชุดดำ!'],
   bossDown: 'สัปเหร่อโรเมโรลงไปนอนในหลุมที่ขุดเอง — บนแท่นมีบัญชีจ่ายล่วงหน้าเปิดอยู่',
   resetNote: 'ออกจากร้านจัดงานศพแล้ว — อีก 30 นาทีคนจะกลับมาเตรียมงานถัดไป',
-  floorClear: 'ชั้นนี้เงียบลงแล้ว อย่างที่ควรจะเป็น', floorLeft: 'ชั้นนี้เหลืออีก {n}',
+  floorClear: 'ชั้นนี้เงียบลงแล้ว อย่างที่ควรจะเป็น',
   knock: ['(ฝาโลงขยับ)', '(มีใครเคาะจากข้างใน)', '(เสียงลมหายใจลอดออกมาจากร่องฝา)'],
   empty: ['(โลงเปล่า มีแค่ป้ายชื่อปักอยู่ที่ผ้าบุ ยังไม่มีชื่อ)', '(โลงเปล่า หมอนนุ่มจนอยากลองนอนสักพัก)', '(โลงเปล่า ด้านในฝามีรอยเล็บ)', '(โลงเปล่า ป้ายราคาถูกคว่ำไว้)'],
   jump: ['คนต่อไป!', 'ว่างแล้ว เข้ามาเลย!', 'รอจนหลังจะหักอยู่แล้ว!', 'บอกแล้วว่าอย่าปลุก!'],
@@ -224,7 +224,7 @@ const EN: TxFun = {
   spot: ['A live one just walked in!', 'Is that one booked?', 'Shut the doors! Viewing\'s over!', 'That\'s not black!'],
   bossDown: 'Romero the undertaker lies in the hole he dug himself — the prepaid ledger is open on the stand',
   resetNote: 'You left the funeral home — after 30 minutes people will be back to prepare the next service',
-  floorClear: 'This floor has gone quiet. The way a place like this should be', floorLeft: '{n} left on this floor',
+  floorClear: 'This floor has gone quiet. The way a place like this should be',
   knock: ['(The coffin lid twitches)', '(Someone knocks from inside)', '(Breathing leaks out round the lid)'],
   empty: ['(An empty coffin. A name tag is pinned to the lining. No name yet.)', '(An empty coffin. The pillow is soft enough to make you want to lie down for a minute.)', '(An empty coffin. There are nail marks inside the lid.)', '(An empty coffin. The price tag has been turned over.)'],
   jump: ['Next customer!', 'It\'s free, get in!', 'My back was killing me in there!', 'I said don\'t wake me!'],
@@ -345,10 +345,7 @@ function drawFurn(kind: string, c: FCtx): boolean {
       return true;
     }
     case 'fnstair': {
-      if (v === 1 || v === 2) { // 내려가는 계단: 구멍 · 디딤판 · 난간 (v2 콘크리트 · 붉은 비상등)
-        const cold = v === 2, base = cold ? [118, 128, 130] : [150, 120, 96]; flat(i, j, i1, j1, 0.2, '#0a080a'); g.save(); { const q = [P(i, j, 0), P(i1, j, 0), P(i1, j1, 0), P(i, j1, 0)]; g.beginPath(); q.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.clip(); } for (let s = 0; s < 6; s++) { const y0 = j + 0.12 + s * 0.31, z = -3 - s * 7, k = 1 - s * 0.14; poly([P(i + 0.25, y0, z), P(i1 - 0.25, y0, z), P(i1 - 0.25, y0 + 0.28, z), P(i + 0.25, y0 + 0.28, z)], `rgb(${base.map((q) => Math.round(q * k)).join(',')})`); if (!cold) poly([P(i + 0.7, y0, z + 0.2), P(i1 - 0.7, y0, z + 0.2), P(i1 - 0.7, y0 + 0.28, z + 0.2), P(i + 0.7, y0 + 0.28, z + 0.2)], `rgba(122,42,56,${k})`); } g.restore();
-        const rail = cold ? '#5a686c' : '#c9a23e'; for (const x of [i + 0.1, i1 - 0.1]) { for (const y of [j + 0.1, cy, j1 - 0.1]) B3(x - 0.03, y - 0.03, x + 0.03, y + 0.03, 0, 28, rail); line(P(x, j + 0.1, 28), P(x, j1 - 0.1, 28), rail, 2.4); } line(P(i + 0.1, j + 0.1, 28), P(i1 - 0.1, j + 0.1, 28), rail, 2.4); if (cold) { const [x, y] = P(cx, j + 0.9, 4); glow(x, y + 4, 46, 'rgba(255,60,40,0.9)', 0.4); }
-        return true; }
+      // 335차: 내려가는 계단(v 1 · 2)은 stair335.ts
       // 올라가는 계단: 붉은 융단(위층) · 돌계단(v3 지하 2층)
       const stone = v === 3, st = stone ? ['#7a746c', '#5e5952', '#4c4842'] : ['#e8e0d0', '#c8beac', '#b2a894']; onF(i, i1, 0, h, stone ? '#2e2a28' : '#5a3a4e', 1, j + 0.05);
       { const n = 8, dep = (j1 - j - 0.1) / n; for (let s = n - 1; s >= 0; s--) { const y2 = j1 - s * dep, y0 = y2 - dep; box(i + 0.2, y0, i1 - 0.2, y2, 0, (s + 1) * 9.5, st[0], st[1], st[2]); if (!stone) { flat(i + 0.8, y0, i1 - 0.8, y2, (s + 1) * 9.5 + 0.2, '#8a2a3a'); onF(i + 0.8, i1 - 0.8, s * 9.5, (s + 1) * 9.5, '#6e1e2c', 1, y2 + 0.005); } } }

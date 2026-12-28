@@ -192,7 +192,7 @@ const KO: TxOss = {
   spot: ['누구야, 불 비춰!', '산 사람이다!', '자루 내려놔, 손님이야!', '위에서 샜다!'],
   bossDown: '오귀스트가 쓰러졌다 — 외투 안쪽에서 두꺼운 명부가 떨어진다',
   resetNote: '납골당을 나왔다 — 30분이 지나면 도굴꾼도 유골도 다시 자리에 선다',
-  floorClear: '이 층은 고요해졌다', floorLeft: '이 층에 {n} 남았다',
+  floorClear: '이 층은 고요해졌다',
   riseHint: '어둠 속에서 쓰러진 유골은 다시 일어선다 — 촛대에 불을 켜면 눕는다',
   candleOn: ['촛대에 불이 붙는다. 가까운 뼈들이 달그락거리다 멎는다.', '심지가 오래 말라 있었다. 불꽃이 한 번 크게 숨을 쉰다.', '불빛이 번지자 두개골들의 그림자가 일제히 고개를 돌린다.', '촛농이 흐른다. 이 자리에 불이 켜진 게 얼마 만일까.'],
   candleAll: '이 층의 촛대를 모두 켰다 — 유골은 더 일어서지 않는다',
@@ -239,7 +239,7 @@ const TH: TxOss = {
   spot: ['ใครน่ะ ส่องไฟ!', 'คนเป็นนี่!', 'วางกระสอบก่อน มีแขก!', 'ข้างบนรั่วแล้ว!'],
   bossDown: 'โอกุสต์ล้มลงแล้ว — ทะเบียนเล่มหนาหล่นออกมาจากเสื้อโค้ต',
   resetNote: 'ออกจากสุสานกระดูกแล้ว — อีก 30 นาทีทั้งโจรและกระดูกจะกลับมายืนที่เดิม',
-  floorClear: 'ชั้นนี้เงียบสงบลงแล้ว', floorLeft: 'ชั้นนี้เหลืออีก {n}',
+  floorClear: 'ชั้นนี้เงียบสงบลงแล้ว',
   riseHint: 'กระดูกที่ล้มในความมืดจะลุกขึ้นมาใหม่ — จุดไฟที่เชิงเทียนแล้วมันจะนอนลง',
   candleOn: ['ไฟติดที่เชิงเทียน กระดูกใกล้ ๆ กระทบกันแล้วเงียบไป', 'ไส้เทียนแห้งมานาน เปลวไฟสูดหายใจลึกหนึ่งครั้ง', 'พอแสงแผ่ออกไป เงาของกะโหลกก็หันหน้าพร้อมกัน', 'น้ำตาเทียนไหล นานเท่าไรแล้วที่ตรงนี้ไม่มีไฟ'],
   candleAll: 'จุดเชิงเทียนครบทั้งชั้นแล้ว — กระดูกจะไม่ลุกขึ้นอีก',
@@ -286,7 +286,7 @@ const EN: TxOss = {
   spot: ['Who\'s there? Light!', 'That one\'s alive!', 'Drop the sacks, we have company!', 'Someone talked upstairs!'],
   bossDown: 'Auguste is down — a thick register slides out of his coat',
   resetNote: 'You left the ossuary — in 30 minutes the diggers and the bones take their places again',
-  floorClear: 'This floor has fallen silent', floorLeft: '{n} left on this floor',
+  floorClear: 'This floor has fallen silent',
   riseHint: 'Bones that fall in the dark stand up again — light a candle stand and they will rest',
   candleOn: ['The candles catch. Nearby bones rattle, then stop.', 'The wick has been dry a long time. The flame takes one deep breath.', 'As the light spreads, the shadows of the skulls turn their heads together.', 'Wax runs. How long since anyone lit this one?'],
   candleAll: 'Every candle on this floor is lit — the bones will not rise again',
@@ -465,15 +465,7 @@ function drawFurn(kind: string, c: FCtx): boolean {
       return true;
     }
     case 'ossstair': {
-      if (v === 1) {
-        // 내려가는 돌계단: 벽을 헐어 낸 구멍 · 닳은 돌 단 여섯(아래로 갈수록 어둡다) · 허물어진 돌 테 · 아래에서 새는 촛불 빛
-        flat(i, j, i1, j1, 0.2, '#0e0b08');
-        for (let s = 0; s < 6; s++) { const y0 = j + 0.12 + s * 0.31, z = -3 - s * 7, col = ['#8a8272', '#746c5e', '#5e574b', '#48423a', '#342f29', '#221e1a'][s]; poly([P(i + 0.25, y0, z), P(i1 - 0.25, y0, z), P(i1 - 0.25, y0 + 0.31, z), P(i + 0.25, y0 + 0.31, z)], col); poly([P(i + 0.25, y0 + 0.31, z), P(i1 - 0.25, y0 + 0.31, z), P(i1 - 0.25, y0 + 0.31, z - 7), P(i + 0.25, y0 + 0.31, z - 7)], '#1a1612'); }
-        for (let q = 0; q < 9; q++) { const s = q % 3 === 0 ? 0.36 : 0.26, x = i - 0.05 + (q / 9) * (i1 - i), hh = 5 + rr() * 7; box(x, j - 0.02, x + s, j + 0.16, 0, hh, '#9a9282', '#827a6a', '#6c6456'); }
-        for (let q = 0; q < 5; q++) { const y = j + 0.1 + q * 0.38, hh = 4 + rr() * 6; box(i - 0.04, y, i + 0.2, y + 0.32, 0, hh, '#9a9282', '#827a6a', '#6c6456'); box(i1 - 0.2, y, i1 + 0.04, y + 0.32, 0, hh, '#9a9282', '#827a6a', '#6c6456'); }
-        { const [x, y] = P(cx, j1 - 0.5, -22); glow(x, y, 46, 'rgba(255,170,80,0.9)', 0.35); }
-        return true;
-      }
+      // 335차: 내려가는 계단(v 1)은 stair335.ts
       // 올라가는 돌계단실: 두꺼운 돌 옆벽 · 아치 · 닳은 단 여덟 · 벽에 걸린 등잔 (위에서 내려오는 희미한 빛)
       box(i, j, i + 0.3, j1, 0, h, '#8a8272', '#746c5e', '#5e574b'); box(i1 - 0.3, j, i1, j1, 0, h, '#8a8272', '#746c5e', '#5e574b');
       poly([P(i + 0.3, j + 0.05, 0), P(i1 - 0.3, j + 0.05, 0), P(i1 - 0.3, j + 0.05, h), P(i + 0.3, j + 0.05, h)], '#1a1612');
