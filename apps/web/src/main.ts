@@ -147,7 +147,7 @@ import { peek } from './safearea.ts';
 import { X157 } from './i157.ts';
 import { groundOn, groundStat } from './groundpool.ts'; // 323차
 import { peerAcc, gateOpenMs, bossReturnAt, CLOUD_NAP_MS, weakOf, staffGuardKey } from './hell.ts';
-import { fieldHpMul, cashFloorMul, hellZone, hymnNave, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS, FLOOR_PAIN, wellSite, wellDay, wellMoveIn, setWellForce } from './hell.ts';
+import { noVillage, fieldHpMul, cashFloorMul, hellZone, hymnNave, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS, FLOOR_PAIN, wellSite, wellDay, wellMoveIn, setWellForce } from './hell.ts';
 import type { HellVendor } from './zone.ts';
 import { interiorZone, roomKind as roomKindOf, canEnter, setInstOpen, voidZone, drawFurn, setAdminVisit, setOwnerVisit, setHeavenVisit, streetSeller, MALL_FLOORS, setMallFloor, getMallFloor, isMall, deptName } from './interior.ts';
 import { heavenZone, dumpDreamZone, HEAVEN_ID, heavenPriceMul, heavenMeta, TAXI_STOPS } from './heavenworld.ts';

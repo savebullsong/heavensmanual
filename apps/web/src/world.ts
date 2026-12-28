@@ -9266,7 +9266,7 @@ export class WorldScene {
     };
     const chip = (x: number, y: number, n: number, sp: number, cs: number[] = [c0, c1, c2]) => { const [sx, sy] = iso(x, y); for (let k = 0; k < n; k++) { const a = Math.PI + Math.random() * Math.PI, v = sp * (0.4 + Math.random()); this.sparks.push({ x: sx, y: sy - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 60, t: 0.3 + Math.random() * 0.25, col: cs[k % cs.length] }); } };
     const flameAt = (x: number, y: number, h: number, n: number) => { const [sx, sy] = iso(x, y); for (let k = 0; k < n; k++) { const T = 0.45 + Math.random() * 0.35; this.fires.push({ x: sx + (Math.random() - 0.5) * 26, y: sy - 2, vx: (Math.random() - 0.5) * 30, vy: -h * (0.7 + Math.random() * 0.6), t: T, T, d: k * 0.01, r: 0.9 + Math.random() * 0.7 }); } };
-    if (fx === 'spark') this.sparkFx(st); // 331차: 전선이 지나간 자리마다 합선의 불똥
+    if (fx === 'spark') this.sparkFx(st, src); // 331차: 전선이 지나간 자리마다 합선의 불똥
     const heavy = fx === 'bell' || fx === 'dust' || fx === 'root' || fx === 'fire' || fx === 'void' || fx === 'star' || fx === 'ash';
     // 부채꼴: 휘두른 궤적이 부채를 가로질러 지나간다 (꼬리는 굵게 · 반대로)
     for (const [x, y, r, a, h] of st.f) {
@@ -28471,7 +28471,7 @@ export class WorldScene {
   }
   private junk(): boolean { return (this.forge.junk ?? 0) > 0; }
   /** 331차 전선 채찍: 줄 · 부채 · 고리를 따라 꺾인 불빛이 번쩍이고 불똥이 튄다 (0.18초) */
-  private sparkFx(st: SkPlan) {
+  private sparkFx(st: SkPlan, src?: Walker) {
     const g = new Graphics(); g.zIndex = 1e6 - 6; g.blendMode = 'add'; this.objects.addChild(g);
     const arc = (x0: number, y0: number, x1: number, y1: number, lift: number) => { const [ax, ay] = iso(x0, y0), [bx, by] = iso(x1, y1), n = Math.max(3, Math.round(Math.hypot(bx - ax, by - ay) / 16)); for (const [w, c, a] of [[5, 0x5ab8ff, 0.35], [1.8, 0xf4fbff, 0.95]] as const) { g.moveTo(ax, ay - lift); for (let k = 1; k < n; k++) { const q = k / n; g.lineTo(ax + (bx - ax) * q + (Math.random() - 0.5) * 9, ay + (by - ay) * q - lift + (Math.random() - 0.5) * 11); } g.lineTo(bx, by - lift); g.stroke({ width: w, color: c, alpha: a }); } };
     const spit = (x: number, y: number, n: number) => { const [sx, sy] = iso(x, y); for (let k = 0; k < n; k++) { const a = Math.PI + Math.random() * Math.PI, v = 40 + Math.random() * 90; this.sparks.push({ x: sx, y: sy - 3, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 30, t: 0.2 + Math.random() * 0.3, col: k % 3 ? 0xbfe6ff : 0xfff2a0 } as never); } };
@@ -28480,7 +28480,21 @@ export class WorldScene {
     for (const [x, y, , r] of st.d) for (let k = 1; k <= 14; k++) { const p = ((k - 1) / 14) * Math.PI * 2, q = (k / 14) * Math.PI * 2; arc(x + Math.cos(p) * r * 0.9, y + Math.sin(p) * r * 0.9, x + Math.cos(q) * r * 0.9, y + Math.sin(q) * r * 0.9, 8); spit(x + Math.cos(q) * r * 0.9, y + Math.sin(q) * r * 0.9, 2); }
     for (const [x, y, r] of st.c) { for (let k = 0; k < 4; k++) { const q = Math.random() * 6.28; arc(x, y, x + Math.cos(q) * r, y + Math.sin(q) * r, 3); } spit(x, y, 8); }
     this.later(0.1, () => { if (!g.destroyed) g.alpha = 0.4; }); this.later(0.18, () => { if (!g.destroyed) g.destroy(); });
+    if (src && !st.c.length) this.wireSwing(st, src);
     if (this.time - this.zapSnd > 0.12) { this.zapSnd = this.time; sfx.crack(); }
+  }
+  /** 끊어 낸 긴 전선 그 자체: 손에서 끝까지 검은 줄이 휘어 지나간다 (곧게 내리치기 · 쓸기 · 머리 위로 돌리기) — 0.36초 */
+  private wireSwing(st: SkPlan, src: Walker) {
+    const g = new Graphics(); g.zIndex = 1e6 - 7; g.eventMode = 'none'; this.objects.addChild(g); const t0 = this.time, T = 0.36, fan = st.f[0], don = st.d[0];
+    const draw = () => {
+      if (g.destroyed) return; const q = (this.time - t0) / T; if (q >= 1 || src.sprite.destroyed) { g.destroy(); return; } g.clear();
+      const [hx, hy0] = iso(src.x, src.y), hy = hy0 - 62 * src.size, one = (x: number, y: number, lift: number, bow: number) => { const [ex, ey] = iso(x, y), mx = (hx + ex) / 2 + bow, my = (hy + ey - lift) / 2 - Math.abs(bow) * 0.5 - 26 * (1 - q); for (const [w, c, a] of [[5, 0x120e12, 0.95], [1.4, 0x8a8290, 0.8]] as const) g.moveTo(hx, hy).quadraticCurveTo(mx, my, ex, ey - lift).stroke({ width: w, color: c, alpha: a * (q > 0.75 ? (1 - q) * 4 : 1) }); g.circle(ex, ey - lift, 5).fill({ color: 0xbfe6ff, alpha: 0.9 }); g.circle(ex, ey - lift, 10).fill({ color: 0x5ab8ff, alpha: 0.3 }); };
+      if (fan) { const [x, y, r, a, h] = fan, s = a - h + 2 * h * Math.min(1, q * 1.25); one(x + Math.cos(s) * r * 0.95, y + Math.sin(s) * r * 0.95, 8, 40 * (1 - q)); }
+      else if (don) { const [x, y, , r] = don, s = q * Math.PI * 2.4; one(x + Math.cos(s) * r * 0.92, y + Math.sin(s) * r * 0.92, 34, 60); }
+      else for (const [x0, y0, x1, y1] of st.l) { const k = Math.min(1, 0.4 + q * 1.4); one(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, 5, 0); }
+      requestAnimationFrame(draw);
+    };
+    draw();
   }
   /** 331차 지금 떨어지는 보스 기술의 갈래 (불길 · 합선) — 저항이 듣는다 */
   private skEl: Elem | undefined;
