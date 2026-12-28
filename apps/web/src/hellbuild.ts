@@ -11,7 +11,7 @@ type Pt = [number, number];
 const hash = (a: number, b: number, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 1274126177) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const BONE = '#ddd2b6', BONE2 = '#b8ab8c', BONE3 = '#857a62', HOLE = '#140c0a';
 
-function canvasFor(b: Building, top: number, pad = 10) {
+export function canvasFor(b: Building, top: number, pad = 10) {
   const { i0, j0, w, d } = b;
   const minX = (i0 - (j0 + d)) * (TW / 2) - pad, minY = (i0 + j0) * (TH / 2) - top - pad;
   const W = (w + d) * (TW / 2) + pad * 2, H = (w + d) * (TH / 2) + top + pad * 2;
@@ -1907,7 +1907,7 @@ function oldPost(b: Building) {
 
 // ───────── 60차 3단계 10~13층: 부패의 궁정 · 무명의 서고 · 왕관 없는 황궁 · 심연의 옥좌 ─────────
 /** 상자 하나 (앞 왼쪽 면 · 오른쪽 면 · 윗면) */
-function box(cv: Cv, a0: number, a1: number, c0: number, c1: number, z0: number, z1: number, top: string, left: string, right: string) {
+export function box(cv: Cv, a0: number, a1: number, c0: number, c1: number, z0: number, z1: number, top: string, left: string, right: string) {
   const { P, poly } = cv;
   poly([P(a0, c1, z0), P(a1, c1, z0), P(a1, c1, z1), P(a0, c1, z1)], left);
   poly([P(a1, c1, z0), P(a1, c0, z0), P(a1, c0, z1), P(a1, c1, z1)], right);

@@ -900,3 +900,5 @@ from bodies230 import NEW230   # 230차: 두바이 필드 보스 부 다르야(�
 NEW.update(NEW230)
 from bodies311 import NEW311   # 311차: 바바오요 — 카차리의 여인 · 장의사 로메로
 NEW.update(NEW311)
+from bodies331 import NEW331   # 331차: 16층 지워진 문패길 — 악마 넷 · 문짝게 · 집주인 막인 · 계약집행악마 · 야경꾼 · 모라 · 온사
+NEW.update(NEW331)

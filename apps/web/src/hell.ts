@@ -113,9 +113,9 @@ function homeOf(key: string) { if (!HOME) { HOME = {}; for (const F of FLOORS) {
 export const BOSS_FEEL: Record<string, number> = { gurma: 13, ashgal: 14 };
 /** 259차: 길목의 두 층주(구르마 · 아쉬갈)는 한 대의 무게도 그 층(13 · 14층)만큼 — 층주 한 대 배수(BOSS_HIT · 층 곡선)를 그 층으로 셈하는 비율 (다른 괴물은 1) */
 export function bossHitFloorMul(key: string | undefined, f: number): number { const fe = key ? BOSS_FEEL[key] : undefined; return fe && fe !== f ? (1 + 0.15 * (fe - 1)) / (1 + 0.15 * (f - 1)) * (floorCurve(fe).dmg / floorCurve(f).dmg) : 1; }
-export const OPEN_FLOORS = 15; // 206차: 15층 갈라진 우물터 · 147차: 14층 반쪽빵 골목 // 지금 열린 층 (43차: 5층 가면의 도시까지 · 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 · 8~13층은 하나씩 업데이트)
+export const OPEN_FLOORS = 16; // 206차: 15층 갈라진 우물터 · 147차: 14층 반쪽빵 골목 // 지금 열린 층 (43차: 5층 가면의 도시까지 · 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 · 8~13층은 하나씩 업데이트)
 
-export type Theme = 'ash' | 'swamp' | 'market' | 'forge' | 'mask' | 'mirror' | 'prison' | 'forest' | 'clock' | 'rot' | 'archive' | 'palace' | 'abyss' | 'bakery' | 'well'; // 206차 15층 갈라진 우물터 · 147차 14층 반쪽빵 골목 // 60차 3단계: 10층 부패의 궁정 · 11층 무명의 서고 · 12층 왕관 없는 황궁 · 13층 심연의 옥좌 // 60차: 8층 검은 사냥숲 · 9층 멈춘 시간의 도시 // 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 // 24차: 4층 용광로 · 43차: 5층 가면의 도시
+export type Theme = 'ash' | 'swamp' | 'market' | 'forge' | 'mask' | 'mirror' | 'prison' | 'forest' | 'clock' | 'rot' | 'archive' | 'palace' | 'abyss' | 'bakery' | 'well' | 'alley'; // 206차 15층 갈라진 우물터 · 147차 14층 반쪽빵 골목 // 60차 3단계: 10층 부패의 궁정 · 11층 무명의 서고 · 12층 왕관 없는 황궁 · 13층 심연의 옥좌 // 60차: 8층 검은 사냥숲 · 9층 멈춘 시간의 도시 // 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 // 24차: 4층 용광로 · 43차: 5층 가면의 도시
 export interface FloorDef { floor: number; theme: Theme; name: Record<Lang, string>; sin: Record<Lang, string>; monsters: string[]; boss: string; guard?: string; /** 고문 장면의 고문자 (그 층의 큰 괴물이 몽둥이를 든다) */ torturer: string }
 /**
  * 150차 형벌 한 줄 (보완 설정집 S2 — 층 이름 아래 부제): 그 층의 죄가 어떻게 되풀이되는지 한 줄로. 피보다 되풀이가 무섭게,
