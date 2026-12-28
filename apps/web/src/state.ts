@@ -446,6 +446,7 @@ export interface Save {
   jobOff?: number; jobBan?: Record<string, number>; jobTry?: Record<string, number>;
   /** 116차 피로 누적 구간(일) · 굶주림 구간 (0~1, 체력 막대의 위쪽 몫) · 마지막으로 먹은 뒤 접속한 초 */
   fatigue?: number; hunger?: number; mealT?: number;
+  /** 332차: 내가 쓰러진 자리에 온사가 차려 둔 상 (층 · 자리 · 때) */ onsaMeal?: { f: number; x: number; y: number; at: number };
   /** 214차 서큐버스 곁에서 쉰 횟수 (생을 넘어 · 444번마다 서큐버스의 레오타드) */
   succRest?: number;
   /** 300차 미스 황에게 묻기: 차례로 물은 수 · 마지막으로 물은 생 */

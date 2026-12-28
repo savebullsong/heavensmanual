@@ -48,6 +48,7 @@ export interface SocialCtx {
   /** 거래 창 가방 칸 아래 한 줄 (깃털은 거래할 수 없다) */
   bagNote?(): string;
   /** 177차 거래할 수 있는 물건인가 (상대가 보낸 칸도 걸러 낸다) */
+  /** 332차: 받을 사람이 이미 가진 것이면 거래되지 않는 물건 (모라의 딤섬) — 그 까닭 한 줄 · 아니면 '' */ dupNote?: (key: string) => string;
   tradable?(key: string): boolean;
   /** 213차 같은 방의 파티원이 14층 배급 창에 반쪽빵을 돌려주었다 (until = 사다리가 다시 올라가는 때) */
   rationOpen?(until: number, name: string): void;
@@ -347,6 +348,7 @@ function onTrade(p: Record<string, unknown>) {
     const anyLock = trade.myLock || !!trade.theirLock;
     trade.theirs = o; trade.myLock = false; trade.theirLock = null;
     if (ch.size) { trade.changed = ch; trade.changedAt = performance.now(); if (anyLock) ctx.toast(fill(X170t[ctx.lang()].changed, { name: trade.name })); }
+    { const d = o.items.map((x) => ctx!.dupNote?.(x.key) ?? '').find(Boolean); if (d && ch.size) ctx.toast(d, 'evil'); } // 332차
     drawTrade(); return;
   }
   if (p.k === 'lock') {
@@ -546,7 +548,7 @@ function drawTrade() {
   // 아래: 상태 · 확인 · 취소
   const row = mk('div', 'tp-row');
   const st = mk('p', 'tp-state', tr.myLock && !tr.theirLock ? L.tradeWait : !tr.myLock && tr.theirLock ? L.tradeTheyLocked : '');
-  const lock = mk('button', 'primary', tr.myLock ? '✓ ' + L.tradeLocked : L.tradeLock) as HTMLButtonElement; lock.disabled = tr.myLock || (!tr.mine.items.length && !tr.mine.money && !tr.theirs.items.length && !tr.theirs.money);
+  const lock = mk('button', 'primary', tr.myLock ? '✓ ' + L.tradeLocked : L.tradeLock) as HTMLButtonElement; lock.disabled = tr.theirs.items.some((x) => !!ctx!.dupNote?.(x.key)) || tr.myLock || (!tr.mine.items.length && !tr.mine.money && !tr.theirs.items.length && !tr.theirs.money);
   lock.onclick = () => { tr.myLock = true; net.sendTrade({ k: 'lock', to: tr.with, sig: sigOf(tr.mine, tr.theirs) }); drawTrade(); maybeCommit(); };
   const cancel = mk('button', '', L.tradeCancel); cancel.onclick = () => { net.sendTrade({ k: 'cancel', to: tr.with }); endTrade(L.tradeCanceled); };
   row.append(st, lock, cancel);

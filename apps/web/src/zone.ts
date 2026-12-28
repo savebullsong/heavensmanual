@@ -235,7 +235,7 @@ export interface HellInfo {
   /** 44차 마을들 (첫째가 rest · 깊은 층엔 둘째 마을). 쓰러지면 가장 가까운 마을에서 일어난다 */
   villages?: { i: number; j: number; r: number }[];
   /** 44차 보호구역: 층계 대기소(위층 길 앞 · 아래층 계단 머리) · 광산 작업장 — 괴물이 못 들어오고 영혼끼리 싸울 수 없다 */
-  safes?: { i: number; j: number; r: number; kind: 'stairUp' | 'stairDown' | 'mine' | 'mirror' }[];
+  safes?: { i: number; j: number; r: number; kind: 'stairUp' | 'stairDown' | 'mine' | 'mirror' | 'stoop' }[]; // 332차 stoop = 16층 모라의 문간
   /** 50차 위험한 길 (칸마다): 0 없음 · 1 화염길 · 2 용암길(식은 껍질) · 3 가시밭길 — 걸을 수 있지만 걸을수록 다친다 */
   hazard?: Uint8Array;
   /** 50차 물(용암 강 · 늪 · 핏물 · 쇳물 바다)에 들어갈 수 있다: 뭍에서 몇 칸째인지 (1 물가 · 2 이상 깊은 곳 = 죽음). 0 = 들어갈 수 없음 */

@@ -78,6 +78,8 @@ export const X275: Record<Lang, Tx275> = {
       starcounter: '13층 심연의 끝에서 별을 세는 작은 노인.',
       chansaem: '15층의 물소리꾼. 물이 찬 우물을 찾아 떠돈다.',
       imado: '15층의 밀수꾼.',
+      mora: '16층 골목에서 딤섬을 공짜로 주는 노파.',
+      onsa: '13층 아래를 걷는 사도. 이야기를 끝까지 듣는다.',
     },
   },
   th: {
@@ -132,6 +134,8 @@ export const X275: Record<Lang, Tx275> = {
       starcounter: 'ชายชราตัวเล็กที่นั่งนับดาวอยู่ที่ขอบเหวชั้น 13',
       chansaem: 'ผู้ฟังเสียงน้ำแห่งชั้น 15 ตระเวนหาบ่อที่มีน้ำ',
       imado: 'นักลักลอบขนของแห่งชั้น 15',
+      mora: 'หญิงชราที่แจกติ่มซำฟรีในตรอกชั้น 16',
+      onsa: 'อัครสาวกที่เดินอยู่ใต้ชั้น 13 ฟังเรื่องเล่าจนจบ',
     },
   },
   en: {
@@ -186,6 +190,8 @@ export const X275: Record<Lang, Tx275> = {
       starcounter: 'A small old man counting stars at the edge of the abyss, floor 13.',
       chansaem: 'The water-listener of floor 15. Wanders in search of wells with water.',
       imado: 'The smuggler of floor 15.',
+      mora: 'The old woman who gives away dim sum in the lane on floor 16.',
+      onsa: 'The apostle who walks below floor 13 and listens to the end.',
     },
   },
 };

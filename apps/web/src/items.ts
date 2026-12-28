@@ -471,6 +471,11 @@ export const ITEMS: ItemDef[] = [
   { key: 'chansaemwater', cat: 'goods', price: 2400, heal: 3200, hell: true, floor: 15, store: 'chansaem', icon: 'water', name: { ko: '찬샘물', th: 'น้ำจากตาน้ำเย็น', en: 'Cold-spring water' } },
   { key: 'dewshirt', cat: 'armor', price: 900_000, def: 3, hell: true, floor: 15, store: 'drop', clothes: { part: 'top', col: '#9ab4b6' }, icon: 'tee', tint: '#9ab4b6', heatRes: 0.3, thirstSlow: 0.2, name: { ko: '응로복', th: 'เสื้อน้ำค้างเกาะ', en: 'Dewbound shirt' } }, // 216차 15층 드문 상의 (凝露服 · 이슬이 맺힌 듯 엷은 회청빛)
   { key: 'foulwater', cat: 'goods', price: 40, heal: 300, hell: true, floor: 15, store: 'drop', icon: 'water', tint: '#8a9a5a', foul: true, name: { ko: '오염된 물', th: 'น้ำปนเปื้อน', en: 'Fouled water' } }, // 216차 15층: 갈증은 풀리지만 1분 동안 중독
+  // 332차 모라의 공짜 딤섬 세 가지 (가게 · 노점에는 없다 — 사람끼리만, 같은 것을 가진 사람과는 거래되지 않는다) · 온사의 보리죽
+  { key: 'moradim1', cat: 'goods', price: 10, heal: 1, hell: true, store: 'gift', icon: 'dimsum1', name: { ko: '모라의 새우 딤섬', th: 'ติ่มซำกุ้งของโมรา', en: 'Mora’s shrimp dim sum' } },
+  { key: 'moradim2', cat: 'goods', price: 10, heal: 1, hell: true, store: 'gift', icon: 'dimsum2', name: { ko: '모라의 돼지 딤섬', th: 'ติ่มซำหมูของโมรา', en: 'Mora’s pork dim sum' } },
+  { key: 'moradim3', cat: 'goods', price: 10, heal: 1, hell: true, store: 'gift', icon: 'dimsum3', name: { ko: '모라의 부추 딤섬', th: 'ติ่มซำกุยช่ายของโมรา', en: 'Mora’s chive dim sum' } },
+  { key: 'onsaporridge', cat: 'goods', price: 60, heal: 1700, hell: true, store: 'gift', icon: 'porridge', name: { ko: '온사의 보리죽', th: 'โจ๊กข้าวบาร์เลย์ของออนซา', en: 'Onsa’s barley porridge' } },
   // 331차 16층 지워진 문패길: 저항 · 특수 효과가 붙은 것은 방어력이 그때까지의 가장 좋은 것보다 낮다 (방패 6 · 장갑 4 가 가장 높다)
   { key: 'coldbun', cat: 'goods', price: 180, heal: 2000, hell: true, floor: 16, store: 'drop', icon: 'cake', name: { ko: '식은 이사떡', th: 'ขนมขึ้นบ้านใหม่เย็นชืด', en: 'Cold moving-day rice cake' } },
   { key: 'scratchplate', cat: 'goods', price: 260, hell: true, floor: 16, store: 'drop', icon: 'note', kg: 0.3, name: { ko: '이름이 긁힌 문패', th: 'ป้ายชื่อที่ถูกขูด', en: 'Scratched nameplate' } },
@@ -495,6 +500,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'ujufeather', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, store: 'drop', icon: 'ujufeather', name: { ko: '우주새 깃털', th: 'ขนของนกจักรวาล', en: 'Cosmic Bird feather' } },
   // 308차 할 일(퀘스트)의 물건 — 이름은 quest308.ts 의 item 과 같다
   { key: 'qpage', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qpage', name: { ko: '찢어진 예약장부', th: 'สมุดจองที่ขาด', en: 'Torn appointment book' } },
+  { key: 'qletter', cat: 'goods', price: 0, kg: 0.05, cross: true, keep: true, quest: true, store: 'drop', icon: 'qpage', name: { ko: '템포의 편지', th: 'จดหมายของเทมโป', en: 'Tempo’s letter' } }, // 332차 할 일 19
   { key: 'qpaper', cat: 'goods', price: 0, kg: 0.2, cross: true, keep: true, quest: true, store: 'drop', icon: 'qpaper', name: { ko: '신문봉투', th: 'ซองหนังสือพิมพ์', en: 'Newspaper envelope' } },
   { key: 'qcollar', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qcollar', name: { ko: '애완동물 목걸이', th: 'ปลอกคอสัตว์เลี้ยง', en: 'Pet collar' } },
   { key: 'qpet', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qpet', name: { ko: '날개 달린 짐승', th: 'สัตว์มีปีก', en: 'Winged animal' } },
@@ -1645,6 +1651,13 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
 
   switch (key) {
     // ── 308차 할 일의 물건 ──
+    case 'dimsum1': case 'dimsum2': case 'dimsum3': { // 332차 모라의 딤섬: 대나무 찜통에 담긴 셋 (새우 분홍 · 돼지 노랑 · 부추 초록)
+      const E = (x: number, y: number, rx: number, ry: number, c: string) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); }, k = key === 'dimsum1' ? ['#f4e6dc', '#e89a88'] : key === 'dimsum2' ? ['#f0d08a', '#d8843a'] : ['#cfe0b8', '#5a8a3a'];
+      E(16, 21, 13, 7.4, '#6a4a26'); g.fillStyle = '#c89e60'; g.fillRect(3, 14, 26, 7); g.fillStyle = '#8a6636'; g.fillRect(3, 17, 26, 1); E(16, 14, 13, 7, '#d8b878'); E(16, 14, 11, 5.6, '#a88048');
+      for (const [x, y] of [[11, 13], [21, 13], [16, 16]] as const) { E(x, y, 4.6, 3.8, k[0]); E(x, y + 0.6, 2.6, 2, k[1]); g.strokeStyle = 'rgba(120,90,60,0.6)'; g.lineWidth = 0.7; for (const d of [-2, 0, 2]) { g.beginPath(); g.moveTo(x + d, y - 3.2); g.lineTo(x + d * 0.4, y - 1); g.stroke(); } } break; }
+    case 'porridge': { // 332차 온사의 보리죽: 이 빠진 질그릇
+      const E = (x: number, y: number, rx: number, ry: number, c: string) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+      E(16, 26, 8, 2.6, '#2a201a'); g.fillStyle = '#5a4436'; g.beginPath(); g.moveTo(4, 14); g.quadraticCurveTo(6, 26, 16, 26); g.quadraticCurveTo(26, 26, 28, 14); g.fill(); g.fillStyle = '#7a5e4a'; g.beginPath(); g.moveTo(4, 14); g.quadraticCurveTo(6, 24, 12, 25); g.lineTo(9, 14); g.fill(); E(16, 14, 12, 5, '#8a6c56'); E(16, 14, 10.4, 4, '#e0d2b0'); for (const [x, y] of [[11, 13], [15, 15], [20, 13], [18, 16], [13, 16]] as const) E(x, y, 1.3, 0.8, '#b89a62'); g.fillStyle = '#c8a878'; g.save(); g.translate(22, 9); g.rotate(0.7); g.fillRect(-1, -7, 2, 13); g.restore(); break; }
     case 'qpage': // 찢어진 예약장부: 누런 줄 친 종이 · 한쪽이 뜯겨 나갔다 · 염소 이빨 자국
       P([[7, 4], [23, 3], [24, 9], [21, 11], [25, 15], [22, 18], [25, 22], [21, 25], [22, 28], [6, 29]], '#e9ddbb'); P([[7, 4], [23, 3], [23, 6], [7, 7]], '#c9503c');
       for (let y = 11; y < 27; y += 3) R(9, y, 11, 1, '#a9b6c4'); R(12, 7, 1, 21, '#d99a8a');

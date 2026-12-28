@@ -91,14 +91,14 @@ export function alleyZone(): Zone {
   const land = { i: L.i0 + 12, j: L.j0 + L.d - 3 }, out = { i: L.i0 + 12, j: L.j0 + L.d - 1 }, boss = { i: L.i0 + 11, j: L.j0 + 6 };
   // 악마가 나오는 자리: 골목 (수돗가 · 위층 길 곁은 빼고)
   const rest = { i: MI + 3, j: PJ + 6, r: 6 }, spawns: [number, number][] = [];
-  for (let j = OY + 7; j < OY + NH - 1; j += 3) for (let i = OX + 1; i < OX + NW - 1; i += 4) { const a = i + Math.floor(rnd() * 3), b = j + Math.floor(rnd() * 2); if (!free(a, b) || props.some((q) => q.i === a && q.j === b)) continue; if (Math.max(Math.abs(a - rest.i), Math.abs(b - rest.j)) < 11 || Math.hypot(a - up.i, b - up.j) < 13) continue; if (rnd() < 0.62) spawns.push([a, b]); }
+  for (let j = OY + 7; j < OY + NH - 1; j += 3) for (let i = OX + 1; i < OX + NW - 1; i += 4) { const a = i + Math.floor(rnd() * 3), b = j + Math.floor(rnd() * 2); if (!free(a, b) || props.some((q) => q.i === a && q.j === b)) continue; if (Math.max(Math.abs(a - rest.i), Math.abs(b - rest.j)) < 11 || Math.hypot(a - up.i, b - up.j) < 13 || houses.some((q) => q.role === 'mora' && Math.hypot(a - q.front[0], b - q.front[1]) < 6)) continue; if (rnd() < 0.62) spawns.push([a, b]); }
   const region = new Uint8Array(W * H); for (let j = L.j0 - 2; j < L.j0 + L.d + 2; j++) for (let i = L.i0 - 2; i < L.i0 + L.w + 2; i++) region[j * W + i] = 2;
   const souls = [[MI + 0, PJ + 4, 'sit', 1], [MI + 5, PJ + 8, 'stand', 2], [MI - 3, PJ + 7, 'lie', 0], [MI + 8, PJ + 3, 'sit', 3], [MI - 5, PJ + 10, 'stand', 1], [MI + 9, PJ + 10, 'lie', 2]].map(([i, j, pose, d]) => ({ i, j, pose, d })) as NonNullable<Zone['hell']>['souls'];
   const down = { i: MI + 2, j: OY + NH - 2 };
   memo = finalize({
     id: 'hell-16', W, H, tiles, buildings, props, lanes: [], door: { i: rest.i, j: rest.j + 3 }, spawn: { i: rest.i, j: rest.j + 3 }, shop: false,
     hell: { floor: 16, rest, up, down, boss, spawns, exit: 'gate', shape: 'square', souls, vendors: [], posts: [[MI - 1, OY - 1], [MI + 6, OY - 1]], villages: [rest], region,
-      safes: [{ i: up.i, j: up.j + 1, r: 5, kind: 'stairUp' }], staffOut: { i: MI - 1, j: OY - 4 }, town: { houses, lair: L, land, out, poles, wires, pole: { i: MI + 3, j: OY - 4 } } },
+      safes: [{ i: up.i, j: up.j + 1, r: 5, kind: 'stairUp' }, ...houses.filter((q) => q.role === 'mora').map((q) => ({ i: q.front[0], j: q.front[1] + 1, r: 2, kind: 'stoop' as const }))] /* 332차 모라의 문간: 악마도 밥 주는 사람 앞에서는 주먹을 내린다 */, staffOut: { i: MI - 1, j: OY - 4 }, town: { houses, lair: L, land, out, poles, wires, pole: { i: MI + 3, j: OY - 4 } } },
   } as Omit<Zone, 'blocked'>);
   return memo;
 }
