@@ -11948,7 +11948,7 @@ export class WorldScene {
         setTimeout(() => { const x = this.walkers.find((q) => q.twin); if (x && !x.sprite.destroyed) this.bubble(x, X200[lang()].twinsHome[Math.floor(Math.random() * 4)].replaceAll('{sib}', X275[lang()].sib[this.player.look.sex === 'f' ? 'f' : 'm'])); }, 1200);
       }
     } else     if (info.kind === 'goatroom' && info.clerk) { const gk = this.placeGoatKing(info.clerk.i, info.clerk.j); this.setupGoatFx(gk); this.placeChanger(13, 2); this.spawnGrete(gk, false); } // 32차: 뒤 모서리 흑요석 단 한가운데의 옥좌 · 33차: 오른쪽 벽가 환전 탁자 뒤의 환전상
-    else if (info.clerk) {
+    else if (info.clerk && info.kind !== 'suite') { // 334차: 특실에는 직원이 없다 (침대 머리판 뒤에 숨어 서서 '손님이 뜸하네' 하던 것)
       const herald = this.realm === 'heaven' && info.kind === 'clinic' && !this.grandpa; // 151차 천국의 헤럴드 의원: 대머리 의사 헤럴드
       const w = this.makeWalker(herald ? HERALD_LOOK : this.grandpa ? grandpaLook(info.kind === 'rebirth') : info.kind === 'home' ? yunaeLook((info.age ?? 1) as 0 | 1 | 2) : info.heaven ? this.npcLook('angel') : info.staffLook ?? clerkLook(info.kind === 'citytop' ? `citytop-${info.roof ?? 'seoul'}` : info.kind === 'temple' && info.style ? `temple${info.style}` : info.kind, info.from.b), info.clerk.i, info.clerk.j, 'clerk');
       if (herald) w.title = X151[lang()].heraldName;
@@ -21729,7 +21729,7 @@ export class WorldScene {
         const c = corners.reduce((a, b) => (Math.hypot(b[0] - w.x, b[1] - w.y) < Math.hypot(a[0] - w.x, a[1] - w.y) ? b : a));
         const spot = this.raidHideSpot(c[0], c[1], Math.floor(w.x), Math.floor(w.y)) ?? c;
         w.still = undefined; w.pray = false; // 277차: 앉거나 누운 영혼은 일어나서 달아난다 (예전엔 그 자세 그대로 미끄러져 갔다)
-        const low = !!w.vhome[5] || !!w.lie || !!w.pray; // 334차: 누운 채 · 앉은 채로 미끄러져 달아나던 것 — 걸터앉았다가 일어서서 뛴다
+        const low = !!w.vhome[5] || !!w.lie || !!w.vhome[6]; // 334차: 누운 채 · 앉은 채로 미끄러져 달아나던 것 — 걸터앉았다가 일어서서 뛴다
         w.lie = undefined; w.nodRot = undefined; w.act = null;
         w.speed = Math.max(w.speed, 1.15); w.wait = 1e9; w.target = null;
         const run = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), spot[0], spot[1]) ?? [];

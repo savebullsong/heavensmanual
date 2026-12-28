@@ -1713,7 +1713,7 @@ async function boot() {
   }, k334: { // 334차 시험용: 묵는 방 · 천막 · 16층 집 · 딤섬 게임
     card: () => void openCharCard('onsa' as PortraitSlot, X332[lang()].onsa ?? 'onsa', '…'), notes: (n: number) => (hellState().notes = n), hotel: () => talkToHotel(), tent: () => talkToSuccubus(), lodge: (n: number) => lodgeRoom(n as RoomTier, async () => { await sleepScene('', false, true); }), raid: (on: boolean | null) => { setRaidForce(on); }, crack: () => crackDoor(),
     inn: (kind: 'squat' | 'lost' | 'demon' | null, keys: string[] = []) => { innForce = kind ? { kind, slot: 0, seed: 5, who: keys.map((key) => ({ key })) } : null; inns.clear(); }, house: (n: number) => { const hs = world?.zone.hell?.town?.houses, q = hs?.[n]; if (q) void h16Door(q.b, { i: q.front[0], j: q.front[1] }); }, inns: () => [...inns.entries()], roll: (n: number, at: number) => innRoll(n, at),
-    bed: () => ({ in: !!world?.inBed, busy: !!world?.bedBusy }), up: () => world?.bedUp(), bat: (v?: number, ms?: number) => { if (v !== undefined) batSet(v); if (ms) batTick(ms); batMark(); return { v: batOf(), off: phoneOff(), mode: batMode, miss: state.phone?.batMiss ?? 0 }; }, sms: () => smsIn('test', 'hello'), cancel: () => dlg.cancel(), bbox: () => state.bbox ?? null, use: (k: string) => useItem(k), bounty: () => { const w = world; if (!w || scene !== 'world') return null; const [i, j] = w.besideFree(9); delete state.bl; const c = w.zone.id.split('-')[0]; state.tm = { ...(state.tm ?? {}), city: c, rank: 0, ok: 0, fail: 0, order: { id: `t${Date.now()}`, kind: 'bounty', city: c, zid: w.zone.id, tier: 1, r: 2, pay: 1000, at: Date.now(), until: Date.now() + 9e6, t: { i, j } } } as unknown as typeof state.tm; save(state); tmApplied = null; tmApply(); return state.tm; }, mark: (r: number, tier: number) => { const w = world; if (!w || scene !== 'world') return null; const [i, j] = w.besideFree(5); state.bl = { ...(state.bl ?? {}), city: 'bangkok', rank: 0, ok: 0, fail: 0, order: { kind: 'hit', city: 'bangkok', zid: w.zone.id, tier, pay: 1000, at: Date.now(), until: Date.now() + 9e6, t: { r, i, j } } } as unknown as typeof state.bl; blApplied = null; w.blSetOrder({ kind: 'mark', r, i, j, tier }); return state.bl; }, blst: () => ({ bl: state.bl ?? null, ...(world?.blProbe() ?? {}), tally: state.deeds ?? null }), gid: (n?: number) => { if (n) myGid = n; return myGid; }, phone: () => togglePhone(), nav: () => ({ chip: document.querySelector('.nav-chip')?.textContent ?? null, own: navOwn, g: world?.guideBy() ?? null }), apply: () => { blApplied = null; tmApplied = null; blApply(); tmApply(); }, done: (ok: boolean) => (state.bl?.order ? (ok ? blSuccess() : blFail(true)) : ok ? tmSuccess('arrest') : tmFail()), game: () => state.dimg ?? null, mates: () => dimMates(), kind: () => world?.zone.interior?.kind ?? null, leave: () => leaveInterior(true),
+    bed: () => ({ in: !!world?.inBed, busy: !!world?.bedBusy }), up: () => world?.bedUp(), bat: (v?: number, ms?: number) => { if (v !== undefined) batSet(v); if (ms) batTick(ms); batMark(); return { v: batOf(), off: phoneOff(), mode: batMode, miss: state.phone?.batMiss ?? 0 }; }, sms: () => smsIn('test', 'hello'), desk: (want: string) => { const w = world; if (!w) return null; const k = w.zone.buildings.findIndex((b) => lodgeTier(b) === Number(want) && canEnter(b)); if (k < 0) return null; const f = buildingFront(w.zone, w.zone.buildings[k]); if (!f) return null; enterInterior(k, { i: f[0], j: f[1] }, null); return k; }, clerk: () => clerkTalk(), cancel: () => dlg.cancel(), bbox: () => state.bbox ?? null, use: (k: string) => useItem(k), bounty: () => { const w = world; if (!w || scene !== 'world') return null; const [i, j] = w.besideFree(9); delete state.bl; const c = w.zone.id.split('-')[0]; state.tm = { ...(state.tm ?? {}), city: c, rank: 0, ok: 0, fail: 0, order: { id: `t${Date.now()}`, kind: 'bounty', city: c, zid: w.zone.id, tier: 1, r: 2, pay: 1000, at: Date.now(), until: Date.now() + 9e6, t: { i, j } } } as unknown as typeof state.tm; save(state); tmApplied = null; tmApply(); return state.tm; }, mark: (r: number, tier: number) => { const w = world; if (!w || scene !== 'world') return null; const [i, j] = w.besideFree(5); state.bl = { ...(state.bl ?? {}), city: 'bangkok', rank: 0, ok: 0, fail: 0, order: { kind: 'hit', city: 'bangkok', zid: w.zone.id, tier, pay: 1000, at: Date.now(), until: Date.now() + 9e6, t: { r, i, j } } } as unknown as typeof state.bl; blApplied = null; w.blSetOrder({ kind: 'mark', r, i, j, tier }); return state.bl; }, blst: () => ({ bl: state.bl ?? null, ...(world?.blProbe() ?? {}), tally: state.deeds ?? null }), gid: (n?: number) => { if (n) myGid = n; return myGid; }, phone: () => togglePhone(), nav: () => ({ chip: document.querySelector('.nav-chip')?.textContent ?? null, own: navOwn, g: world?.guideBy() ?? null }), apply: () => { blApplied = null; tmApplied = null; blApply(); tmApply(); }, done: (ok: boolean) => (state.bl?.order ? (ok ? blSuccess() : blFail(true)) : ok ? tmSuccess('arrest') : tmFail()), game: () => state.dimg ?? null, mates: () => dimMates(), kind: () => world?.zone.interior?.kind ?? null, leave: () => leaveInterior(true),
   }, k261: { // 261차 시험용: 일기장 · 잠(옅은 한 줄을 억지로) · 쉼의 속엣말 · 기부의 육격
     diary: () => { (state.bag ??= {}).diary = (state.bag.diary ?? 0) + 1; return readDiary('diary'); },
     sleep: (force: boolean) => { sleepLineForce = force; return sleepScene('', 'dark', false); },
@@ -6260,10 +6260,11 @@ function clerkTalk(skipBoss = false, skipBl = false, skipQ = false) {
         await sleepScene(dream, realm() === 'heaven', tier !== 2 || realm() !== 'real');
         const f0 = state.fatigue ?? 0;
         if (f0 > 0) { state.fatigue = 0; lockTick(); save(state); setTimeout(() => fatReport(f0), 700); }
+        if (tier !== 2 || realm() !== 'real') lodgeHeal(); // 334차: 피로가 풀린 뒤에 채운다 (지쳐서 잠긴 체력 칸까지만 차던 것)
         if (realm() === 'real' && tier === 0) { // 고급: 아침 뷔페 · 한동안 피로가 절반만 쌓인다
           state.hunger = 0; state.mealT = 0; state.thirst = 0; state.drinkT = 0;
           state.fatSlow = Math.max(state.fatSlow ?? 0, Date.now()) + LUX_REST_MIN * 60_000;
-          lockTick(); save(state); setTimeout(() => toast(X8.luxMorning, 'good'), 1500);
+          lockTick(); lodgeHeal(); save(state); setTimeout(() => toast(X8.luxMorning, 'good'), 1500);
         } else if (realm() === 'real' && tier === 2) setTimeout(() => toast(X8.cheapMorning), 1500);
       });
     } }); // 156차: 호텔에서 자면 피로도 모두 (예전엔 체력만 찼다)
@@ -23182,7 +23183,7 @@ function planeWindow(line: string, towerLine: string, route?: [City, City]) {
 }
 /** 47차 침대: 구름 위 내 오두막에서는 잔다(체력 가득 · 꿈 한 조각). 현실의 집에서는 잠이 오지 않는다 — 호텔에 가면 잘 수 있다 */
 async function bedAsk(room: string) {
-  if (busy || dlg.isOpen || state.heaven?.arr) return; // 251차: 막 깨어나 황색날개와 말하는 동안은 묻지 않는다
+  if (busy || dlg.isOpen || lodging || state.heaven?.arr) return; // 334차: 방에 들어와 침대로 가는 동안은 묻지 않는다 (특실에서 눕는데 '더 누울까?'가 겹치던 것) · 251차: 막 깨어나 황색날개와 말하는 동안은 묻지 않는다
   const L = t();
   busy = true;
   dlg.open({ name: '', monologue: true });
@@ -23204,7 +23205,7 @@ async function bedAsk(room: string) {
     if (f0 > 0) { state.fatigue = 0; setTimeout(() => fatReport(f0), 700); }
     state.hunger = 0; state.mealT = 0; state.thirst = 0; state.drinkT = 0;
     state.fatSlow = Math.max(state.fatSlow ?? 0, Date.now()) + LUX_REST_MIN * 60_000;
-    lockTick(); save(state); setTimeout(() => toast(pick(Z.hotelWake), 'good'), 1500);
+    lockTick(); lodgeHeal(); save(state); setTimeout(() => toast(pick(Z.hotelWake), 'good'), 1500);
     return;
   }
   if (room !== 'hhome') { await dlg.say(pick(L.bedNoSleep)); endTalk(); return; }
@@ -24436,6 +24437,9 @@ function lieHint(room = false) {
 // ───── 334차 객실: 값을 치르면 그 방으로 — 침대에 눕고, 눌러 일어나 문으로 걸어 나간다 (나서면 거리) ─────
 /** 이미 값을 치렀고 아직 자지 않은 잠 */
 let lodgeRest: (() => Promise<void>) | null = null;
+let lodging = false;
+/** 334차: 자고 난 뒤 체력을 다시 가득 (피로 · 허기가 풀려 넓어진 칸까지) */
+function lodgeHeal() { world?.heal(maxHp()); state.hp = hpTop(); renderHud(); }
 async function lodgeRoom(tier: 0 | RoomTier, rest: () => Promise<void>) {
   const w0 = world, info = w0?.zone.interior, X = X334[lang()];
   if (!w0 || !info || !street) { await rest(); return; }
@@ -24443,10 +24447,11 @@ async function lodgeRoom(tier: 0 | RoomTier, rest: () => Promise<void>) {
   const bd = info.from.bd ?? street.zone.buildings[info.from.b], from = { ...info.from };
   busy = true; const fx = loadFx(nm); await fx.covered;
   if (world !== w0) { fx.done(); busy = false; return; }
+  lodging = true;
   swapRoom(tier === 0 && bd ? interiorZone({ ...bd, suite: true } as Building, from.b, from.out, nm) : lodgeZone(tier === 0 ? 1 : tier, Number(no), nm, from));
   const w = world as WorldScene, bed = w.roomBed(); if (bed?.near) w.placeNear(bed.near[0], bed.near[1]);
   lodgeRest = rest; fx.done(); busy = false; sfx.doorCreak(true);
-  await sleepMs(500); if (world === w) await lodgeLie();
+  try { await sleepMs(500); if (world === w) await lodgeLie(); } finally { lodging = false; }
 }
 async function lodgeLie() {
   const w = world, bed = w?.roomBed(); if (!w) return;
