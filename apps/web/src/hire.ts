@@ -325,6 +325,27 @@ export const HIRE: Record<string, HireRecord> = {
     ['여긴… 말랐어.', '다음 우물엔 있겠지.'],
     ['ที่นี่… แห้งแล้ว', 'บ่อถัดไปคงจะมี'],
     ['This one’s… dry.', 'The next well will have some.']),
+  // ── 331차 16층 지워진 문패길 (남의 집을 빼앗고 문패의 이름을 긁어낸 죄)
+  doorpick: H('soldier', '잠긴 문 따기 (둘이 한 조)', '붉은 살 · 납작모자를 눌러쓴 마른 몸', '집 비운 사이 자물쇠를 바꿔 달고 제 집이라 우긴 열쇠공',
+    ['열려 있길래… 들어갔을 뿐이야.', '우리 집 열쇠가… 어디 갔지.', '문 좀 잠가 줘. 누가 또 오잖아.'],
+    ['ประตูมันเปิดอยู่… ฉันก็แค่เข้าไป', 'กุญแจบ้านฉัน… หายไปไหน', 'ช่วยล็อกประตูที เดี๋ยวมีคนมาอีก'],
+    ['It was open… I only walked in.', 'My own house key… where did it go?', 'Lock the door, please. Someone will come again.']),
+  mover: H('sergeant', '이삿짐 빼돌리기 (조장)', '남의 보따리를 산처럼 진 붉은 몸', '이사하는 날마다 상자 하나씩 "길에서 잃어버린" 짐꾼',
+    ['이 상자는… 내 게 아니야.', '무거워. 다들 뭘 이렇게 많이 갖고 살아.', '깨지는 거라고 써 있었는데….'],
+    ['ลังนี้… ไม่ใช่ของฉัน', 'หนัก ทำไมทุกคนมีของเยอะขนาดนี้', 'มันเขียนไว้ว่าของแตกง่าย….'],
+    ['This box… isn’t mine.', 'Heavy. Why does everyone own so much?', 'It did say fragile….']),
+  evictor: H('sergeant', '강제 집행 (조장)', '노란 안전모와 쇠망치를 받은 붉은 몸', '겨울 새벽에만 골라 철거를 나간 용역 반장',
+    ['난 종이에 적힌 대로 했어.', '그 집 애가… 아직 자고 있었지.', '이 망치, 이제 누가 들지.'],
+    ['ฉันทำตามที่กระดาษเขียน', 'เด็กบ้านนั้น… ยังหลับอยู่เลย', 'ค้อนนี่ ต่อไปใครจะถือ'],
+    ['I did what the paper said.', 'The child in that house… was still asleep.', 'Who’ll carry this hammer now?']),
+  wireman: H('sergeant', '전기 끊기 (조장)', '전선을 어깨에 감은 붉은 몸', '밀린 집의 불을 끊으러 다니다, 안에 누가 있는지는 끝내 보고하지 않은 전기공',
+    ['차단기… 내가 내렸어.', '저 집에 불이 켜져 있었는데.', '손끝이 저려. 살아 있을 때도 그랬나.'],
+    ['เบรกเกอร์… ฉันสับลงเอง', 'บ้านนั้นไฟยังเปิดอยู่แท้ๆ', 'ปลายนิ้วชา ตอนมีชีวิตก็เป็นแบบนี้หรือเปล่า'],
+    ['The breaker… I’m the one who pulled it.', 'There was a light on in that house.', 'My fingertips are numb. Were they like this when I was alive?']),
+  pactimp: H('soldier', '계약 집행 (막인의 서랍에서 산다)', '계약서로 몸을 감은 작고 붉은 몸', '읽지 않은 계약서에 손도장을 찍고 그 종이의 일부가 된 사람들',
+    ['글씨가 작아서… 몰랐어.', '도장, 돌려줘.', '몇 조 몇 항이었지….'],
+    ['ตัวหนังสือมันเล็ก… ฉันไม่รู้', 'ขอตราประทับคืน', 'ข้อที่เท่าไหร่นะ….'],
+    ['The print was so small… I didn’t know.', 'Give me back my seal.', 'Which clause was it….']),
 };
 
 /** 151차: 취업을 후회하는 영혼의 말 — 다시 태어날 길을 스스로 닫았다 */
@@ -333,7 +354,7 @@ export const REGRET: Record<Lang, string[]> = {
   th: ['ฉันเกิดใหม่ได้แท้ๆ….', 'ช่องเกิดใหม่… ตอนนั้นน่าจะไป', 'ในสัญญาเขียนว่า \'ถาวร\' นี่นะ', 'นึกว่ามาที่นี่แล้วจะสบาย', 'ขออีกครั้ง… เป็นคน', 'ประตูสวรรค์… น่าจะได้ดูสักครั้ง', 'ไม่นึกว่าตราประทับสำนักงานกลางจะหนักขนาดนี้', 'ชาติหน้าคงไม่ได้เห็นหน้าแม่แล้ว'],
   en: ['I could have been born again….', 'The rebirth window… I should have gone.', 'The contract did say \'permanent.\'', 'I thought it would be easier down here.', 'Just once more… as a person.', 'Heaven’s gate… I should have at least looked.', 'Never knew the General Affairs Bureau’s seal could weigh this much.', 'I won’t see my mother’s face in the next life.'],
 };
-const REGRET_KEYS = ['ashbug', 'ashen', 'bonewalker', 'glutton', 'broker', 'haggler', 'hammerman', 'ironclad', 'puppetsoldier', 'whisperer', 'mimic', 'shardknight', 'lostreflection', 'jailer', 'chaindead', 'hunted', 'tickbug', 'loopwraith', 'stillcitizen', 'blackservant', 'fallenknight', 'feastghost', 'memcollector', 'lostname', 'ironmask', 'palacebones', 'courtier', 'voidgiant', 'starveling', 'parchmouth', 'dryseeker', 'wellbones', 'rationkeeper', 'ovenbones'];
+const REGRET_KEYS = ['ashbug', 'ashen', 'bonewalker', 'glutton', 'broker', 'haggler', 'hammerman', 'ironclad', 'puppetsoldier', 'whisperer', 'mimic', 'shardknight', 'lostreflection', 'jailer', 'chaindead', 'hunted', 'tickbug', 'loopwraith', 'stillcitizen', 'blackservant', 'fallenknight', 'feastghost', 'memcollector', 'lostname', 'ironmask', 'palacebones', 'courtier', 'voidgiant', 'starveling', 'doorpick', 'mover', 'wireman', 'pactimp', 'parchmouth', 'dryseeker', 'wellbones', 'rationkeeper', 'ovenbones'];
 for (const k of REGRET_KEYS) if (HIRE[k]) HIRE[k].regret = true;
 
 /**
@@ -355,6 +376,7 @@ export const LORDS: Record<string, LordRecord> = {
   enochra: { origin: 'human', era: '고대 이집트', past: '신전의 서기장. 파라오의 명으로 비석과 기록에서 이름들을 깎아 냈다 — 나중엔 명령 없이도. 무명의 서고는 그가 지운 이름들로 지은 집이다.' },
   thanator: { origin: 'made', by: '지옥의 주인', past: '왕관 없는 황궁의 빈 옥좌를 지키라고 빚은 폭군의 그림자. 아무도 그 위에 앉지 못하게 하는 것이 일이다.' },
   formlessking: { origin: 'made', by: '지옥의 주인', past: '심연의 옥좌가 처음 생길 때 함께 났다. 정해진 모양이 없어 무엇이든 될 수 있지만, 아무것도 되지 않기로 했다.' },
+  makin: { origin: 'human', era: '15세기 항구 도시의 셋집 골목', past: '배가 들어오는 골목에 집을 서른 채 가졌던 셋집 주인. 물난리가 난 해, 집문서를 물에서 건져 준다며 한 장씩 맡아 갔다. 돌려 달라는 사람에게는 문패부터 떼어 보였다 — 이름이 없으면 주인도 없다고. 그가 죽던 밤 골목 사람들은 아무도 그의 문을 두드리지 않았고, 아침에는 그의 문패만 긁혀 있었다. 사도가 그 문패를 새로 새겨 걸어 주는 대신 골목 하나를 통째로 맡겼다. 그래서 16층에서 이름이 성한 문은 그의 것 하나뿐이다.' },
   galsoe: { origin: 'human', era: '11세기 대가뭄 (사막 대상로의 우물 고을)', past: '고을에 하나 남은 깊은 우물의 우물지기. 가뭄이 들자 우물에 뚜껑을 덮고 자물쇠를 채웠다. 물 한 바가지에 곡식 한 말, 다음엔 밭문서, 마지막엔 사람을 받았다. 그해 마지막 밤, 그는 우물 뚜껑 위에서 열쇠를 쥔 채 목말라 죽었다. 사도가 그 손가락을 하나씩 펴 열쇠를 꺼냈고, 열쇠는 갈고리가 되었다. 지금은 층의 모든 물을 우물 밑바닥에 가둬 두고 그 위에서 잔다.' },
   banchi: { origin: 'human', era: '14세기 대기근 (1315~1317년 북유럽)', past: '구호 빵을 굽던 제빵 길드장. 배급 빵마다 절반을 덜어 내 몰래 팔았다. 반달 모양 빵 자국은 그가 칼로 빵을 가르던 자리다. 지금도 화덕 앞을 떠나지 못한다.' },
 };

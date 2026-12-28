@@ -65,12 +65,12 @@ export function floorCurve(f: number) {
  * 80차 난이도 B안: 9층부터의 기사급 괴물(그 층의 주력 — 떼 · 해골 · 먼저 덤비지 않는 망자 · 층주는 빼고)은 피해 × 0.7.
  * 회피 기반 싸움이라 한 마리와 1:1을 할 때 잘 키운 사람은 이기고, 약한 사람은 물약을 태워야 겨우 한 마리를 잡는 선에 맞췄다
  */
-export const KNIGHT_CLASS = new Set(['loopwraith', 'clockknight', 'blackservant', 'fallenknight', 'paperwraith', 'blankfiend', 'memcollector', 'ironmask', 'dominion', 'palacegiant', 'formless', 'voidgiant', 'abyssshadow', 'doughfiend', 'rationkeeper', 'cracklurk', 'waterbailiff', 'saltgolem']); // 150차: 14층 주력(반죽귀 · 배급 집행관)도 13층처럼 기사급 (굶은 배급줄은 떼 · 화덕 해골은 해골이라 뺀다)
+export const KNIGHT_CLASS = new Set(['loopwraith', 'clockknight', 'blackservant', 'fallenknight', 'paperwraith', 'blankfiend', 'memcollector', 'ironmask', 'dominion', 'palacegiant', 'formless', 'voidgiant', 'abyssshadow', 'doughfiend', 'rationkeeper', 'cracklurk', 'waterbailiff', 'saltgolem', 'mover', 'evictor', 'wireman']); // 150차: 14층 주력(반죽귀 · 배급 집행관)도 13층처럼 기사급 (굶은 배급줄은 떼 · 화덕 해골은 해골이라 뺀다)
 export const knightMul = (key: string, f: number) => (f >= 9 && KNIGHT_CLASS.has(key) ? 0.7 : 1);
 /**
  * 125차 → 126차 층주 체력을 올린 몫 — 경험치 · 노전도 그만큼 (기여도대로 나누므로 여럿이 나눠도 한 사람 몫이 예전 혼자 몫쯤)
  */
-export const BOSS_PAY: Record<string, number> = { ashgal: 1.95, gurma: 1.85, /* 259차 리모델 */ serane: 1.8, barkan: 1.85, marcion: 1.9, lilmir: 2.1, dorkain: 2.05, fenrza: 2.05, crovel: 2.1, morbia: 1.95, enochra: 1.9, thanator: 1.95, formlessking: 1.85, banchi: 1.9, galsoe: 1.95 };
+export const BOSS_PAY: Record<string, number> = { ashgal: 1.95, gurma: 1.85, /* 259차 리모델 */ serane: 1.8, barkan: 1.85, marcion: 1.9, lilmir: 2.1, dorkain: 2.05, fenrza: 2.05, crovel: 2.1, morbia: 1.95, enochra: 1.9, thanator: 1.95, formlessking: 1.85, banchi: 1.9, galsoe: 1.95, makin: 1.95 };
 /**
  * 322차 악마의 명중 — 층마다 하나 (예전엔 괴물마다 [영격, 공격력]을 적어 d20에 더했다).
  * 1 ~ 9층은 그 층에 갓 온 사람이 두 대에 한 대쯤 맞게(3층은 가장 쉽게), 10 ~ 15층은 잘 갖춘 사람(영격 43 · 방어구 +8)이 17 → 30% 맞게 맞췄다.
@@ -106,7 +106,7 @@ export function monsterEvade(floor: number, boss: boolean, key?: string): number
 /** 그 층 보통 악마에게 맞는 실제 피격확률 (영혼 창의 값은 peerAcc로 잰다) */
 export function fieldHitP(floor: number, evade: number): number { return hitP(fieldAcc(floor), evade); }
 /** 필드 보스 · 인시토르 (FLOORS에 없는 보스급) */
-const BOSS_KEYS = new Set(['harden', 'rokk', 'gulon', 'merk', 'ferron', 'manette', 'irene', 'varg', 'ornel', 'temrok', 'molden', 'nomel', 'argon', 'nullmaw', 'ovenboar', 'bucketcat', 'insitor']);
+const BOSS_KEYS = new Set(['harden', 'rokk', 'gulon', 'merk', 'ferron', 'manette', 'irene', 'varg', 'ornel', 'temrok', 'molden', 'nomel', 'argon', 'nullmaw', 'ovenboar', 'bucketcat', 'insitor', 'doorcrab']);
 let HOME: Record<string, { f: number; boss: boolean }> | null = null;
 function homeOf(key: string) { if (!HOME) { HOME = {}; for (const F of FLOORS) { for (const k of F.monsters) HOME[k] ??= { f: F.floor, boss: false }; HOME[F.boss] = { f: F.floor, boss: true }; } } return HOME[key]; }
 /** 259차: 길목을 막는 두 층주의 회피는 이 층만큼 (구르마 13층 층주 · 아쉬갈 그보다) */
@@ -115,6 +115,7 @@ export const BOSS_FEEL: Record<string, number> = { gurma: 13, ashgal: 14 };
 export function bossHitFloorMul(key: string | undefined, f: number): number { const fe = key ? BOSS_FEEL[key] : undefined; return fe && fe !== f ? (1 + 0.15 * (fe - 1)) / (1 + 0.15 * (f - 1)) * (floorCurve(fe).dmg / floorCurve(f).dmg) : 1; }
 export const OPEN_FLOORS = 16; // 206차: 15층 갈라진 우물터 · 147차: 14층 반쪽빵 골목 // 지금 열린 층 (43차: 5층 가면의 도시까지 · 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 · 8~13층은 하나씩 업데이트)
 
+import { alleyZone } from './hell16.ts'; // 331차
 export type Theme = 'ash' | 'swamp' | 'market' | 'forge' | 'mask' | 'mirror' | 'prison' | 'forest' | 'clock' | 'rot' | 'archive' | 'palace' | 'abyss' | 'bakery' | 'well' | 'alley'; // 206차 15층 갈라진 우물터 · 147차 14층 반쪽빵 골목 // 60차 3단계: 10층 부패의 궁정 · 11층 무명의 서고 · 12층 왕관 없는 황궁 · 13층 심연의 옥좌 // 60차: 8층 검은 사냥숲 · 9층 멈춘 시간의 도시 // 59차: 6층 거울 미궁 · 7층 사슬의 감옥해 // 24차: 4층 용광로 · 43차: 5층 가면의 도시
 export interface FloorDef { floor: number; theme: Theme; name: Record<Lang, string>; sin: Record<Lang, string>; monsters: string[]; boss: string; guard?: string; /** 고문 장면의 고문자 (그 층의 큰 괴물이 몽둥이를 든다) */ torturer: string }
 /**
@@ -137,6 +138,7 @@ export const FLOOR_PAIN: Record<number, Record<Lang, string>> = {
   13: { ko: '절멸시킨 문명의 수만큼 빈 갑주가 고개를 돌려 너를 센다. 하나가 늘 늦는다.', th: 'ชุดเกราะว่างเปล่าหันมานับเจ้าตามจำนวนอารยธรรมที่ทำลาย มีหนึ่งชุดที่หันช้าเสมอ', en: 'For every civilisation you ended, an empty suit of armour turns to count you. One is always late.' },
   14: { ko: '반죽은 끝없이 부풀고, 아무도 먹지 못한다. 굽는 족족 반이 사라진다.', th: 'แป้งโดพองไม่หยุด แต่ไม่มีใครได้กิน อบเสร็จเมื่อไร ครึ่งหนึ่งก็หายไป', en: 'The dough rises without end, and no one gets to eat. Every time it bakes, half of it disappears.' },
   15: { ko: '퍼 올린 두레박은 입술에 닿기 전에 마른다. 줄은 늘 한 뼘이 모자라다.', th: 'ถังที่ชักขึ้นมาแห้งไปก่อนจะถึงริมฝีปาก เชือกสั้นไปหนึ่งคืบเสมอ', en: 'The bucket you haul up runs dry before it reaches your lips. The rope is always a hand too short.' },
+  16: { ko: '문을 열 때마다 이미 비워진 집이다. 문패를 새로 달면, 밤사이 누가 이름만 긁어 간다.', th: 'ทุกประตูที่เปิดคือบ้านที่ถูกขนของออกไปแล้ว พอแขวนป้ายชื่อใหม่ ตกกลางคืนก็มีใครมาขูดเอาแต่ชื่อไป', en: 'Every door you open has already been emptied. Hang a new nameplate, and by morning someone has scraped away just the name.' },
 };
 export const FLOORS: FloorDef[] = [
   { floor: 1, theme: 'ash', name: { ko: '재의 문턱', th: 'ธรณีแห่งเถ้าถ่าน', en: 'Threshold of Ash' }, sin: { ko: '경미한 잘못, 책임 회피', th: 'ความผิดเล็กน้อย การหนีความรับผิดชอบ', en: 'Petty wrongs, evading responsibility' }, monsters: ['ashbug', 'ashen', 'gateyak', 'bonewalker'], boss: 'ashgal', guard: 'ashwarden', torturer: 'gateyak' }, // 26차 설정집: 재충 · 회색 망령 · 뼈지기 (+ 걷는 해골은 우리 것)
@@ -169,6 +171,7 @@ export const FLOORS: FloorDef[] = [
   //   마른입(빈 국자 · 둘씩) · 갈라귀(갈라진 틈에서 기어 나오는 흙 판갑) · 물세 징수꾼(장부) · 소금덩이 · 우물 해골 (+ 물 찾는 망자) / 층주 우물주 갈쇠(우물 바닥) / 필드보스 두레박메기
   //   마을은 게임 하루마다 네 우물 가운데 한 곳으로 옮겨 간다 (그때 결계가 풀려 악마가 덮친다) · 우주새 없음 — 황혼은 한 시간에 5분만 아무 데나 · 물은 물소리꾼 찬샘만 판다 (하루 한 병)
   { floor: 15, theme: 'well', name: { ko: '갈라진 우물터', th: 'ลานบ่อน้ำแตกระแหง', en: 'Cracked Wellfield' }, sin: { ko: '가뭄 때 물을 가두고 목마름을 팔아넘긴 죄', th: 'กักน้ำไว้ในยามแล้ง แล้วขายความกระหายให้ผู้อื่น', en: 'Locking up water in a drought and selling thirst' }, monsters: ['parchmouth', 'cracklurk', 'waterbailiff', 'saltgolem', 'wellbones', 'dryseeker'], boss: 'galsoe', guard: 'wellward', torturer: 'waterbailiff' },
+  { floor: 16, theme: 'alley', name: { ko: '지워진 문패길', th: 'ตรอกป้ายชื่อที่ถูกลบ', en: 'Lane of Erased Nameplates' }, sin: { ko: '남의 집을 빼앗고 문패의 이름을 긁어낸 죄', th: 'ยึดบ้านของผู้อื่นแล้วขูดชื่อออกจากป้ายหน้าบ้าน', en: 'Taking other people’s homes and scraping the names off the doors' }, monsters: ['doorpick', 'mover', 'evictor', 'wireman'], boss: 'makin', guard: 'alleyward', torturer: 'evictor' }, // 331차
 ];
 /**
  * 25차: 아직 열지 않은 5~13층 계획 (지옥 설정집). 악업 띠 — 1~4층 개인의 죄 · 5~8층 남을 고의로 망가뜨린 죄 · 9~12층 오래 이어진 학대와 조직적 착취 · 13층 절멸.
@@ -204,7 +207,7 @@ export const HELL_MAX_FLOOR = 141;
  * 한 명 한 명이 그 층의 층주만큼 강하다 (누구든 칠 수 있다). 쓰러뜨려도 보상·카르마·영격은 없다.
  */
 export interface GuardDef {
-  key: string; body: 'warden1' | 'warden2' | 'warden3' | 'warden4' | 'warden5' | 'shardknight' | 'jailer' | 'hornhunter' | 'clockknight' | 'ovenward' | 'wellward'; weapon: string | null; // 44차: 4층 쇠모루지기 · 5층 가면파수꾼 (층마다 겹치지 않게)
+  key: string; body: 'warden1' | 'warden2' | 'warden3' | 'warden4' | 'warden5' | 'shardknight' | 'jailer' | 'hornhunter' | 'clockknight' | 'ovenward' | 'wellward' | 'alleyward'; weapon: string | null; // 44차: 4층 쇠모루지기 · 5층 가면파수꾼 (층마다 겹치지 않게)
   name: Record<Lang, string>; line: Record<Lang, string>; look: Record<Lang, string>;
   cols: Record<number, string>; hp: number; dmg: [number, number]; atk: number; speed: number;
   /** push = 곤봉으로 내려쳐 밀어냄 · mud = 진흙 파문으로 느리게 · seal = 붉은 봉인 낙인 */
@@ -306,6 +309,14 @@ export const GUARDS: Record<string, GuardDef> = {
     cols: { 1: '#8a6a50', 3: '#7a6448', 4: '#4a3a2a', 5: '#2a2018', 6: '#f0d890', 9: '#8a6a48', 10: '#b8a888', 12: '#e8d8a0', 13: '#6a4a2a', 14: '#8a7a64', 15: '#1a140e' },
     hp: 17800, dmg: [64, 86], atk: 1.0, speed: 0.6, special: 'push', // 15층: 14층 화덕지기보다 한 걸음 위
   },
+  alleyward: {
+    key: 'alleyward', body: 'alleyward', weapon: 'spear',
+    name: { ko: '골목 야경꾼', th: 'ยามราตรีประจำตรอก', en: 'Alley Night Watchman' },
+    line: { ko: '딱, 딱. 불조심. 문단속. 그리고 싸움은 담 밖에서.', th: 'เคาะ เคาะ ระวังไฟ ลงกลอนประตู ส่วนจะตีกันก็ไปนอกกำแพง', en: 'Clack, clack. Mind your fires. Lock your doors. And take your fights outside the wall.' },
+    look: { ko: '목까지 단추를 채운 남색 제복 외투에 챙 모자. 모자 그늘 아래엔 얼굴 대신 두 점 불빛뿐이다. 왼손엔 딱따기를 매단 등, 가슴엔 호루라기 줄, 손에는 긴 창. 골목의 누구도 그가 앉아 있는 것을 본 적이 없다.', th: 'เสื้อโค้ตเครื่องแบบสีกรมท่าติดกระดุมถึงคอ สวมหมวกแก๊ป ใต้เงาหมวกไม่มีใบหน้า มีเพียงแสงสองจุด มือซ้ายถือโคมห้อยเกราะไม้ ที่อกมีสายนกหวีด อีกมือถือหอกยาว ไม่มีใครในตรอกเคยเห็นเขานั่ง', en: 'A navy uniform coat buttoned to the throat and a peaked cap. Under the brim there is no face, only two points of light. A lantern hung with wooden clappers in the left hand, a whistle cord across the chest, a long spear in the other. No one in the lane has ever seen him sit.' },
+    cols: { 1: '#8a2e28', 2: '#2a1c1a', 3: '#28324a', 4: '#1e2638', 5: '#1e1612', 6: '#120808', 9: '#4a3a26', 10: '#e8e0c8', 11: '#2a0808', 12: '#ffd27a', 13: '#d8c8a0', 14: '#c8a24a', 15: '#14161c' },
+    hp: 18600, dmg: [66, 89], atk: 1.0, speed: 0.6, special: 'push', // 16층: 15층 두레지기보다 한 걸음 위
+  },
   // 222차: 마을이 없는 10 · 11 · 12층의 직원 전용 문 경비병 (그 층엔 마을 경비병이 없어 직원 문 앞이 비어 있었다 — 내려가는 길이 막혔던 것)
   rotwarden: {
     key: 'rotwarden', body: 'warden3', weapon: 'sealstaff',
@@ -340,7 +351,7 @@ export function staffGuardKey(f: number): string | undefined { const g = (floorD
  *  1층 잿빛 망자(곡괭이) · 불씨 망자(머리가 타오르는 숯 몸, 낙인 쇠) · 걷는 해골 · 문지기 야크 / 층주 아쉬갈(숯 바위 거인, 성문 빗장)
  *  2층 프렛(국자) · 늪 망자(불어 터진 시체, 쇠갈고리 장대) · 탐식귀(두꺼비 거구, 몽둥이) / 층주 구르마(산 같은 배, 맨손)
  *  3층 흥정꾼(웃는 가면 상인, 고기 칼) · 빚쟁이 해골(멍에·족쇄, 빚 갈고리) · 살점 거간꾼(뚱뚱한 금붙이 상인, 고기 칼) / 층주 세라네 */
-export type MonsterBody = 'galsoe' | 'bucketcat' | 'parchmouth' | 'cracklurk' | 'waterbailiff' | 'saltgolem' | 'wellbones' | 'dryseeker' | 'ashmaw' | 'pactmaw' | 'ash' | 'pret' | 'yak' | 'bones' | 'serane' | 'ashgal' | 'gurma' | 'cinder' | 'bloat' | 'glutton' | 'hawker' | 'debtor' | 'broker' | 'forgeknight' | 'maskfiend' | 'whisperer' | 'puppet' | 'marcion' | 'manette' | 'rokkb' | 'gulonb' | 'merkb' | 'ferronb' | 'mimic' | 'shardknight' | 'lilmir' | 'iren' | 'chainfiend' | 'drowned' | 'jailer' | 'dorkain' | 'glassspider' | 'varg' | 'shadowwolf' | 'hornhunter' | 'headless' | 'fenrza' | 'ornel' | 'tickbug' | 'loopwraith' | 'clockknight' | 'crovel' | 'temrok' | 'rotworm' | 'blackservant' | 'fallenknight' | 'morbia' | 'paperwraith' | 'blankfiend' | 'memcollector' | 'enochra' | 'ironmask' | 'dominion' | 'palacegiant' | 'thanator' | 'voidgiant' | 'formlessking' | 'molden' | 'insitor' | 'harden' | 'starveling' | 'doughfiend' | 'rationkeeper' | 'banchi' | 'ovenboar'; // 151차 14층 전용 몸 // 103차 13층 아래 계단 앞의 인시토르 · 95차 몰덴 전용 몸 // 60차 8·9층 · 59차 6·7층 · 48차: 필드 보스 전용 몸 · 43차: 5층 가면의 도시
+export type MonsterBody = 'doorpick' | 'mover' | 'evictor' | 'wireman' | 'doorcrab' | 'makin' | 'pactimp' | 'galsoe' | 'bucketcat' | 'parchmouth' | 'cracklurk' | 'waterbailiff' | 'saltgolem' | 'wellbones' | 'dryseeker' | 'ashmaw' | 'pactmaw' | 'ash' | 'pret' | 'yak' | 'bones' | 'serane' | 'ashgal' | 'gurma' | 'cinder' | 'bloat' | 'glutton' | 'hawker' | 'debtor' | 'broker' | 'forgeknight' | 'maskfiend' | 'whisperer' | 'puppet' | 'marcion' | 'manette' | 'rokkb' | 'gulonb' | 'merkb' | 'ferronb' | 'mimic' | 'shardknight' | 'lilmir' | 'iren' | 'chainfiend' | 'drowned' | 'jailer' | 'dorkain' | 'glassspider' | 'varg' | 'shadowwolf' | 'hornhunter' | 'headless' | 'fenrza' | 'ornel' | 'tickbug' | 'loopwraith' | 'clockknight' | 'crovel' | 'temrok' | 'rotworm' | 'blackservant' | 'fallenknight' | 'morbia' | 'paperwraith' | 'blankfiend' | 'memcollector' | 'enochra' | 'ironmask' | 'dominion' | 'palacegiant' | 'thanator' | 'voidgiant' | 'formlessking' | 'molden' | 'insitor' | 'harden' | 'starveling' | 'doughfiend' | 'rationkeeper' | 'banchi' | 'ovenboar'; // 151차 14층 전용 몸 // 103차 13층 아래 계단 앞의 인시토르 · 95차 몰덴 전용 몸 // 60차 8·9층 · 59차 6·7층 · 48차: 필드 보스 전용 몸 · 43차: 5층 가면의 도시
 export interface MonsterDef {
   /** 141차: 법관 (문지방 하르덴) — 먼저 덤비지 않고 말을 걸 수 있다 · 네 번째 말 뒤 덤빈다 */
   judge?: boolean;
@@ -375,6 +386,8 @@ export interface MonsterDef {
 }
 const M = (key: string, body: MonsterBody, ko: string, th: string, en: string, skin: string, cloth: string, glow: string, hp: number, dmg: [number, number], speed: number, notice: number, atk: number, scale: number, notes: [number, number], extra: Partial<MonsterDef> = {}): MonsterDef =>
   ({ key, body, name: { ko, th, en }, skin, cloth, glow, hp, dmg, speed, notice, atk, scale, notes, ...extra });
+/** 331차 16층 붉은 살의 악마들이 함께 쓰는 색 */
+const RED16: Record<number, string> = { 1: '#a8322a', 2: '#2a1c1a', 5: '#1e1612', 6: '#120808', 11: '#2a0808', 12: '#ffb03a', 13: '#d8c8a0', 14: '#9a9a98', 15: '#141014' };
 export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   // 1층 재의 문턱 (26차 설정집): 재충 — 떼 지어 덤비는 작은 벌레 · 회색 망령 — 길을 잃게 하는 유령 · 뼈지기 — 거대한 뼈 몽둥이의 경비병 · 걷는 해골(우리 것)
   // 183차 재충 리모델: 벌레가 아니라 악마 — 숯 판갑 지네 몸 · 판 틈의 잿불 · 치켜든 불 독침 꼬리 · 그을린 사람 해골 머리와 낫 같은 큰턱 (bakearach.py ashmaw)
@@ -516,11 +529,19 @@ export const MONSTERS: Record<string, MonsterDef> = Object.fromEntries([
   M('dryseeker', 'dryseeker', '물 찾는 망자', 'ผู้ตายที่ตามหาน้ำ', 'Water-seeking dead', '#a8987e', '#5a4a3a', '#d8e8f0', 1300, [20, 28], 0.6, 6, 1.0, 1, [28, 42], { weapon: null, meek: true, cols: { 1: '#a8987e', 2: '#2a241e', 3: '#8a7e68', 4: '#5a4a3a', 5: '#3a2e22', 7: '#c8a058', 10: '#7a6a50', 12: '#d8e8f0', 13: '#6a4a2a', 14: '#6a645a', 15: '#140e0a' } }),
   M('galsoe', 'galsoe', '우물주 갈쇠', 'กัลเซ เจ้าแห่งบ่อน้ำ', 'Galsoe, Lord of the Well', '#5a4a3a', '#2a2620', '#9ad8e8', 32800, [24, 33], 0.9, 10, 1.4, 1.9, [1780, 2120], { regen: 392, boss: true, weapon: 'chainladle', title: { ko: '마지막 한 바가지', th: 'ทัพพีสุดท้าย', en: 'The Last Ladleful' }, cols: { 1: '#8a6e52', 2: '#3a3632', 3: '#3c3a4e', 4: '#2a2620', 5: '#1e1812', 6: '#0e1418', 7: '#e8e2d4', 9: '#b8ae98', 10: '#8a7a5a', 12: '#9ad8e8', 13: '#4a3020', 14: '#5e5a54', 15: '#141210' } }),
   M('bucketcat', 'bucketcat', '두레박메기', 'ปลาดุกถังตัก', 'Bucket catfish', '#5a5448', '#8a7e64', '#c8e8f0', 28600, [61, 81], 0.95, 10, 1.25, 1.85, [3050, 3650], { regen: 422, weapon: null, title: { ko: '마른 바닥의 수염', th: 'หนวดแห่งก้นบ่อแห้ง', en: 'Whiskers of the Dry Bed' }, cols: { 1: '#4a4636', 2: '#2a2820', 3: '#7a6a4a', 5: '#2a261e', 9: '#a89e84', 10: '#9a8a70', 11: '#5a2a22', 12: '#c8e8f0', 13: '#6a4a2e', 14: '#5a5a56', 15: '#121010' } }),
+  // 331차 16층 지워진 문패길 (남의 집을 빼앗고 이름을 긁어낸 죄): 붉은 살의 사람꼴 악마 넷 — 문따는 자(빠르고 둘씩) · 이삿짐을 훔치는 자(짐을 진 큰 몸) · 강제집행인(쇠망치) · 전기기사(전기 — 갑옷이 반만 듣는다)
+  M('doorpick', 'doorpick', '문따는 자', 'มารสะเดาะกลอน', 'Lock-picker', '#a8322a', '#6a7078', '#ffb03a', 1980, [32, 44], 1.24, 9, 0.98, 1.05, [48, 66], { jit: 0.07, weapon: 'crowbar', swarm: 2, cols: { ...RED16, 3: '#6a7078', 4: '#3a3430', 9: '#5a3a22', 10: '#d8d0b8' } }),
+  M('mover', 'mover', '이삿짐을 훔치는 자', 'มารขโมยของขนย้าย', 'Moving-day thief', '#a8322a', '#3a5a8a', '#ffb03a', 3560, [56, 74], 0.86, 8, 1.35, 1.22, [84, 116], { jit: 0.05, weapon: 'club', cols: { ...RED16, 3: '#e4e0d4', 4: '#4a4a3a', 7: '#8a2a4a', 9: '#c8a03a', 10: '#d8d4c4' } }),
+  M('evictor', 'evictor', '강제집행인', 'มารบังคับไล่ที่', 'Evictor', '#a8322a', '#5a6058', '#ffb03a', 3280, [60, 80], 0.94, 9, 1.28, 1.24, [80, 110], { weapon: 'maul', cols: { ...RED16, 3: '#5a6058', 4: '#2a2c30', 7: '#e0b030', 9: '#d8b83a', 10: '#e0d8c0', 12: '#e83a2a' } }),
+  M('wireman', 'wireman', '전기기사', 'มารช่างไฟ', 'Wireman', '#a8322a', '#5a6a7a', '#9ae0ff', 2720, [50, 68], 1.02, 10, 1.2, 1.12, [74, 102], { jit: 0.05, weapon: 'livewire', el: 'elec', elP: 0.6, cols: { ...RED16, 3: '#5a6a7a', 4: '#3a4048', 7: '#c86a1e', 9: '#d8a82a', 10: '#e8e4d8', 12: '#9ae0ff', 14: '#c8783a' } }),
+  M('pactimp', 'pactimp', '계약집행악마', 'มารบังคับสัญญา', 'Contract enforcer', '#8a2a24', '#3a2a22', '#ffd04a', 980, [22, 30], 1.18, 14, 0.95, 0.92, [16, 24], { jit: 0.08, weapon: null, cols: { ...RED16, 1: '#8e2a26', 3: '#d8c8a0', 4: '#2a1c1a', 7: '#c8b080', 9: '#b8281e', 10: '#e0d4b0', 12: '#d8281e' } }),
+  M('makin', 'makin', '집주인 막인', 'มักอิน เจ้าของบ้าน', 'Makin the Landlord', '#b83a2e', '#5a1e4a', '#9ae0ff', 34400, [25, 34], 1.02, 12, 1.3, 1.62, [1880, 2240], { regen: 408, boss: true, weapon: 'whip', el: 'elec', elP: 0.5, title: { ko: '이 골목의 모든 문', th: 'ทุกบานประตูในตรอกนี้', en: 'Every Door in This Lane' }, cols: { ...RED16, 1: '#b83a2e', 2: '#1a1214', 3: '#5a1e4a', 4: '#c8c0b0', 7: '#e0d0a0', 9: '#c89a3a', 10: '#e8e0d0', 12: '#ffd04a', 14: '#e0b23a', 15: '#1a1418' } }),
+  M('doorcrab', 'doorcrab', '문짝게', 'ปูบานประตู', 'Door crab', '#7a2a22', '#3a5a4a', '#ffb03a', 30000, [64, 85], 1.0, 10, 1.3, 1.9, [3200, 3850], { regen: 440, weapon: null, title: { ko: '두드리면 열리는 것', th: 'สิ่งที่เปิดเมื่อเคาะ', en: 'What Opens When You Knock' }, cols: { ...RED16, 1: '#7a2a22', 3: '#8a3a2a', 6: '#0e0a0a', 7: '#4a5a34', 9: '#c8a080', 10: '#e8e4d8', 12: '#ffb03a', 13: '#3a5a4a', 14: '#8a8478', 15: '#2e3438' } }),
   // 103차 13층 → 14층 계단 앞: 인시토르, 깨우는 자 — 층주만큼 세다 (체력 · 피해는 world가 따로 정한다 · 들판 악마 셈에서 빠진다)
   M('insitor', 'insitor', '인시토르', 'อินซิทอร์', 'Insitor', '#5a3a44', '#1a1218', '#ff6a2a', 17000, [160, 200], 0.95, 12, 1.25, 2.3, [1500, 1800], { weapon: null, title: { ko: '깨우는 자', th: 'ผู้ปลุก', en: 'The Waker' } }),
 ].map((m) => [m.key, m]));
 /** 31차: 층마다 하루 한 번 나오는 필드 보스 */
-export const FIELD_BOSS: Record<number, string> = { 1: 'rokk', 2: 'gulon', 3: 'merk', 4: 'ferron', 5: 'manette', 6: 'irene', 7: 'varg', 8: 'ornel', 9: 'temrok', 10: 'molden', 11: 'nomel', 12: 'argon', 13: 'nullmaw', 14: 'ovenboar', 15: 'bucketcat' }; // 48차: 6~13층은 층이 열리면
+export const FIELD_BOSS: Record<number, string> = { 1: 'rokk', 2: 'gulon', 3: 'merk', 4: 'ferron', 5: 'manette', 6: 'irene', 7: 'varg', 8: 'ornel', 9: 'temrok', 10: 'molden', 11: 'nomel', 12: 'argon', 13: 'nullmaw', 14: 'ovenboar', 15: 'bucketcat', 16: 'doorcrab' }; // 48차: 6~13층은 층이 열리면
 
 // ───────────────────────── 지도 ─────────────────────────
 const TI = Object.fromEntries(TYPES.map((t, k) => [t, k])) as Record<TileType, number>;
@@ -622,7 +643,7 @@ export const GURMA_FULL = 1000; // 94차: 100 → 1000 (100 · 200개씩 여러 
 /** 208차 구름맛 빵: 2층 구르마가 자는 시간 (10초 → 30초) */
 export const CLOUD_NAP_MS = 30_000;
 // 208차 층주 주기 — 쓰러뜨리면 위층 문이 5분 열린다 (15층 우물은 10분) · 문이 닫힌 뒤 다음 정각에야 층주가 다시 선다 (한 시간에 한 번 · 그 사이엔 층주가 없다)
-export const gateOpenMs = (floor: number) => (floor === 15 ? 10 : 5) * 60_000;
+export const gateOpenMs = (floor: number) => (floor === 15 || floor === 16 ? 10 : 5) * 60_000;
 export const bossReturnAt = (downAt: number, floor: number) => Math.ceil((downAt + gateOpenMs(floor)) / 3600e3) * 3600e3;
 /** 212차 위층의 악마 떼: 아래층 층주가 쓰러져 문이 열린 동안, 올라오는 계단 대기소(stairDown) 밖에 몇 마리가 기다리나 (2층 10 · 14층 20) */
 export const gateWaveCount = (floor: number) => Math.min(20, 9 + Math.floor(floor * 0.8));
@@ -685,6 +706,7 @@ export function hellZone(floor: number, site?: number): Zone {
   if (hit) return hit;
   const def = floorDef(floor);
   const T = def.theme;
+  if (T === 'alley') { const z16 = alleyZone(); cache.set(CK, z16); return z16; } // 331차 16층: 작은 골목 마을은 지도를 따로 짠다
   let r = rng(floor * 7919 + 13);
   // 층 넓이: 1층(재의 문턱)은 1.6배로 넓다 — 층을 늘리기보다 한 층을 넓게 먼저. 개수는 넓이에 맞춰 늘린다
   // 44차: 2층부터도 넓게 (1.7배) — 괴물 수는 넓이와 상관없이 둘레에만 살아 있어 넓혀도 버벅이지 않는다. 대신 층 안을 구역으로 나눈다
@@ -1110,6 +1132,7 @@ export function hellZone(floor: number, site?: number): Zone {
   type Slot = [number, number, number, number, number, Building['cat'], HellBuildKind?, ('left' | 'right')?];
   // 17차: 들어갈 수 없는 집은 없앴다. 대신 층마다 다른 조형물 — 1층 재의 악마상(엎드려 비는 영혼들) · 2층 굶주린 아가리 · 3층 피의 저울
   const LAYOUT: Record<Theme, Slot[]> = {
+    alley: [], // 331차 16층은 hell16.ts 가 따로 그린다
     ash: [[-1, -10, 3, 2, 58, 'ujusae', undefined, 'left'], [6, -10, 3, 3, 60, 'hbank', undefined, 'left'], [-10, -7, 3, 3, 64, 'atone', undefined, 'left'], [-11, 3, 3, 3, 150, 'generic', 'idol'],
       [5, 5, 2, 1, 30, 'generic', 'butcher'], [8, 4, 2, 1, 30, 'generic', 'butcher'], [-6, 9, 2, 1, 26, 'generic', 'stall'], [-2, 9, 2, 1, 26, 'generic', 'stall'], [9, -2, 1, 2, 26, 'generic', 'stall'], [2, 9, 2, 1, 26, 'generic', 'stall']],
     swamp: [[-1, -7, 3, 2, 58, 'ujusae', undefined, 'left'], [4, -8, 3, 3, 58, 'hbank', undefined, 'left'], [-8, -6, 3, 3, 60, 'atone', undefined, 'left'], [-7, 2, 3, 3, 46, 'generic', 'idol'],
@@ -1321,6 +1344,7 @@ export function hellZone(floor: number, site?: number): Zone {
   };
   // 마을 밖: 감옥·뼈집은 몇 채만, 대신 대형 짐승 시체·뼈 무더기·내장 더미와 지옥의 나무·바위·땅의 자국
   const mixes: Record<Theme, [HellBuildKind, number][]> = {
+    alley: [],
     ash: [['prison', 2], ['bonehouse', 2], ['carcass', 4], ['bonepile', 4], ['guts', 2], ['burnt', 3]],
     swamp: [['bonehouse', 1], ['carcass', 3], ['bonepile', 3], ['guts', 3]],
     market: [['bonehouse', 4], ['prison', 3], ['carcass', 3], ['bonepile', 3], ['guts', 2]],
@@ -1872,12 +1896,12 @@ export function hellZone(floor: number, site?: number): Zone {
       ? { kind: 'up', ci: U.i, at: -1, rx: 30, rows: 30, stair: true, sea: 12, wob: new Array(61).fill(0) }
       : { kind: 'up', ci: U.i, at: U.j - 1, rx: 30, rows: 28, stair: T !== 'bakery' && T !== 'well', wob: wobble(U.i, 30, 3, floor * 17 + 3, 3) }; // 147차 14층: 산 계단 대신 굴뚝 사다리(문 그림) · 208차 15층: 우물로 오른다 (산 계단 없음)
   const downAt = D.j + 1;
-  const vistaDown: VistaPlan = { kind: 'down', ci: D.i, at: downAt, rx: 24, rows: H - downAt + 16, stair: floor < OPEN_FLOORS && floor !== 13, wob: wobble(D.i, 24, 3, floor * 23 + 9, 2) }; // 145차: 13층 계단은 대회당이 덮는다
+  const vistaDown: VistaPlan = { kind: 'down', ci: D.i, at: downAt, rx: 24, rows: H - downAt + 16, stair: floor < OPEN_FLOORS && floor !== 13 && floor !== 15, /* 331차: 15층의 아래 길은 계단이 아니라 절벽 끝의 전선 */ wob: wobble(D.i, 24, 3, floor * 23 + 9, 2) }; // 145차: 13층 계단은 대회당이 덮는다
   const inUp = (i: number, j: number) => { const c = i - vistaUp.ci; return Math.abs(c) <= vistaUp.rx && j <= vistaUp.at - vistaUp.wob[c + vistaUp.rx]; };
   const inDown = (i: number, j: number) => { const c = i - vistaDown.ci; return Math.abs(c) <= vistaDown.rx && j >= vistaDown.at + vistaDown.wob[c + vistaDown.rx]; };
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     if (inUp(i, j)) set(i, j, 'block');
-    else if (inDown(i, j) && (Math.abs(i - D.i) > 1 || floor >= OPEN_FLOORS)) set(i, j, 'block'); // 계단 세 줄만 걷는다 (145차: 13층은 그 세 줄도 대회당 밑)
+    else if (inDown(i, j) && (Math.abs(i - D.i) > 1 || floor >= OPEN_FLOORS || floor === 15)) set(i, j, 'block'); // 계단 세 줄만 걷는다 (145차: 13층은 그 세 줄도 대회당 밑)
   }
   for (let n = props.length - 1; n >= 0; n--) { const q = props[n]; if (inUp(q.i, q.j) || (inDown(q.i, q.j) && Math.abs(q.i - D.i) > 1) || (q.kind === 'crag' && Math.abs(q.i - U.i) <= 7 && q.j <= U.j + 8)) props.splice(n, 1); } // 계단 앞을 가리던 바위 뿔도 치운다
   for (let n = buildings.length - 1; n >= 0; n--) {
@@ -2382,11 +2406,12 @@ const WEAK: Record<string, Weak> = {
   ashen: 'arrow', lostreflection: 'arrow', drownedwraith: 'arrow', loopwraith: 'arrow', paperwraith: 'arrow', starveling: 'arrow', whisperer: 'arrow', formless: 'arrow', nomel: 'arrow', abyssshadow: 'arrow', maskfiend: 'arrow', irene: 'arrow', manette: 'arrow', blankfiend: 'arrow',
   fenrza: 'arrow', formlessking: 'arrow', marcion: 'arrow', insitor: 'arrow', voidgiant: 'arrow', dominion: 'arrow', memcollector: 'arrow', enochra: 'arrow',
   // 빚진 자 · 굶은 자 · 사람이었던 것은 맨주먹에 무너진다
+  evictor: 'blunt', doorcrab: 'blunt', mover: 'blade', pactimp: 'blade', wireman: 'arrow', doorpick: 'fist', makin: 'fist', // 331차 16층
   haggler: 'fist', broker: 'fist', chaindead: 'fist', stillcitizen: 'fist', courtier: 'fist', feastghost: 'fist', hunted: 'fist', lostname: 'fist', blackservant: 'fist', parchmouth: 'fist', waterbailiff: 'fist', dryseeker: 'fist', merk: 'fist', ferron: 'fist', ornel: 'fist', molden: 'fist',
 };
 export function weakOf(key: string): Weak { return WEAK[key] ?? (['blade', 'blunt', 'arrow', 'fist'] as const)[[...key].reduce((s, c) => s + c.charCodeAt(0), 0) % 4]; }
 /** 단단한 놈(갑옷 · 쇠 · 소금 · 큰 몸) 방어 × 1.6 · 무른 놈(벌레 · 반죽 · 부푼 살) × 0.6 */
-const HARD = new Set(['ironclad', 'shardknight', 'headless', 'clockknight', 'fallenknight', 'ironmask', 'argon', 'jailer', 'hammerman', 'palacegiant', 'saltgolem', 'barkan', 'thanator', 'harden', 'puppetsoldier', 'voidgiant']);
+const HARD = new Set(['ironclad', 'shardknight', 'headless', 'clockknight', 'fallenknight', 'ironmask', 'argon', 'jailer', 'hammerman', 'palacegiant', 'saltgolem', 'barkan', 'thanator', 'harden', 'puppetsoldier', 'voidgiant', 'doorcrab', 'evictor']);
 const SOFT = new Set(['mudworm', 'pactworm', 'rotworm', 'ashbug', 'tickbug', 'doughfiend', 'nullmaw', 'glutton', 'bogdead', 'starveling', 'mimic', 'serane']);
 export function armorMulOf(key: string): number { return HARD.has(key) ? 1.6 : SOFT.has(key) ? 0.6 : 1; }
 /** 몹을 쓰러뜨린 경험치의 몫 (경험치 = 10 × 몫): 체력 × 0.044 × (1 + 0.06 × (층 − 1)) — 서버(HellSim)도 이것으로 */

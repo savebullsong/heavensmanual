@@ -148,3 +148,16 @@ export function drawUpWire16(b: Building, open: boolean) {
   else { g.strokeStyle = '#1e1a1e'; g.lineWidth = 5; for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(x - 24, y - 142 + k * 4, 18 - k, 9, 0, 0, 7); g.stroke(); } } // 닫혔을 땐 높은 가로대에 감겨 있다
   cv.finish(); return { canvas: cv.c, x: cv.minX, y: cv.minY };
 }
+/** 집주인의 방 융단 (방 안쪽 칸 기준 i0 · j0 · i1 · j1) */
+export const LAIR_RUG = [5, 3, 19, 13] as const;
+/** 15층 절벽 끝: 바위에 박은 쇠말뚝과 닳은 고리 — 열리면 아래층의 굵은 전선이 걸려 낭떠러지로 늘어진다 (가운데 아래가 고리의 발치) */
+export function drawHook15(open: boolean): { canvas: HTMLCanvasElement; ax: number; ay: number } {
+  const W = 120, H = 330, c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; const g = c.getContext('2d')!; g.scale(2, 2); g.imageSmoothingEnabled = false; const R = (x: number, y: number, w: number, h: number, col: string) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.max(1, w), Math.max(1, h)); }, cx = 60, by = 64;
+  g.fillStyle = 'rgba(10,6,4,0.55)'; g.beginPath(); g.ellipse(cx, by, 30, 10, 0, 0, 7); g.fill();
+  for (const [x, y, w, h] of [[-26, -7, 20, 11], [6, -9, 22, 13], [-10, -4, 18, 9]] as const) { R(cx + x, by + y, w, h, '#6a5238'); R(cx + x, by + y, w, 2, '#a8845a'); R(cx + x, by + y + h - 3, w, 3, '#3a2a1c'); } // 갈라진 바위
+  for (const s of [-1, 1]) { R(cx + s * 13 - 3, by - 38, 6, 36, '#3a3a40'); R(cx + s * 13 - 3, by - 38, 2, 36, '#74747e'); R(cx + s * 13 - 5, by - 41, 10, 4, '#26262a'); } R(cx - 16, by - 34, 32, 5, '#4a4a52'); R(cx - 16, by - 34, 32, 1, '#8a8a94'); // 쇠말뚝 둘과 가로대
+  g.strokeStyle = '#2a2a2e'; g.lineWidth = 6; g.beginPath(); g.ellipse(cx, by - 20, 10, 11, 0, 0, 7); g.stroke(); g.strokeStyle = '#8a8076'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, by - 20, 10, 11, 0, 0, 7); g.stroke(); g.strokeStyle = '#e0c89a'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(cx, by - 20, 10, 11, 0, 0.5, 2.2); g.stroke(); // 닳은 고리
+  R(cx + 24, by - 26, 13, 11, '#c8a03a'); R(cx + 25, by - 25, 11, 9, '#e8c85a'); R(cx + 30, by - 24, 2, 4, '#1a1410'); R(cx + 28, by - 21, 4, 1, '#1a1410'); R(cx + 28, by - 20, 2, 3, '#1a1410'); R(cx + 30, by - 15, 1, 12, '#4a4038'); // 노란 경고판
+  if (open) { for (let k = 0; k < 4; k++) { g.strokeStyle = k % 2 ? '#4a4650' : '#1c181c'; g.lineWidth = 4; g.beginPath(); g.ellipse(cx, by - 12 + k * 1.6, 7 + k, 4, 0, 0, 7); g.stroke(); } for (let y = by - 8; y < H; y++) { const t = (y - by) / (H - by), a = 1 - Math.max(0, t) * 0.96, x = cx + Math.sin(y * 0.03) * 3 - Math.max(0, t) * 6; g.globalAlpha = Math.max(0, a); R(x - 3, y, 6, 1, '#1c181c'); R(x - 3, y, 2, 1, '#6a6470'); if (y % 34 < 5) R(x - 4, y, 8, 1, '#d8a02a'); } g.globalAlpha = 1; for (const [a, b] of [[-12, -6], [9, -2], [-6, 10]] as const) { g.strokeStyle = '#bfe6ff'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx + a, by + b); g.lineTo(cx + a + 4, by + b - 5); g.lineTo(cx + a + 2, by + b - 8); g.stroke(); } }
+  return { canvas: c, ax: 0.5, ay: by / H };
+}

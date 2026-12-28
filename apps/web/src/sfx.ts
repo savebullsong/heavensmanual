@@ -706,6 +706,12 @@ export function heelTap(accent = false) {
   noise(o, t, 0.035, 'bandpass', 3200, 2400, 4, accent ? 0.5 : 0.34, 0.001);
   tone(o, t, 0.05, 'triangle', jit(1500), 900, 0.07);
 }
+/** 331차 16층: 나무 문을 두 번 두드린다 (똑 · 똑) */
+export function knockDoor() {
+  if (!ready()) return;
+  const t = ctx!.currentTime, o = out({ pan: 0, vol: 0.9 }, 1);
+  for (let k = 0; k < 2; k++) { knock(o, t + k * 0.24, jit(300), 1, 0.09); knock(o, t + k * 0.24 + 0.004, jit(520), 0.4, 0.05); noise(o, t + k * 0.24, 0.02, 'bandpass', 1500, 900, 1.4, 0.3, 0.001); }
+}
 /** 검은 문이 열리고 닫힌다 (삐걱 · 쿵) */
 export function doorCreak(close = false) {
   if (!ready()) return;

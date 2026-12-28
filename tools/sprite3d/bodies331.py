@@ -199,13 +199,13 @@ def doorcrab(self, g):
     for k, sx in (('L', 1), ('R', -1)):   # 집게 = 대문 두 짝 (한 짝은 고정 · 한 짝은 경첩)
         c = _grip(self, k); P = Part(f'{g}.claw.{k}')
         blob(P, c + VV((0, 0, .06 * s)), (.09 * s, .09 * s, .1 * s), sh, None, segs=12, rings=8)
-        for q, (dx, tilt) in enumerate(((.0, .0), (.0, -.42))):
-            o = c + VV((sx * .02 * s, -.03 * s - q * .03 * s, .0)); d = VV((sx * .12, -.35 + tilt, -1)).normalized(); u = VV((0, -1, 0)); u = (u - d * u.dot(d)).normalized(); W, H = .13 * s, .46 * s
+        for q, (dx, tilt) in enumerate(((.0, .12), (.0, -.85))):
+            o = c + VV((sx * .02 * s, -.03 * s - q * .03 * s, .0)); d = VV((sx * .12, -.35 + tilt, -1)).normalized(); u = VV((0, -1, 0)); u = (u - d * u.dot(d)).normalized(); W, H = .2 * s, .62 * s
             limb(P, o + d * .02 * s + u * W * (.9 if q == 0 else -.5), o + d * (.02 * s + H) + u * W * (.9 if q == 0 else -.5), [(0, .018 * s, W), (1, .018 * s, W)], door, None, segs=4)
             m = o + u * W * (.9 if q == 0 else -.5)
             for t in (.12, .5, .88): limb(P, m + d * (.02 * s + H * t) - u * W * 1.02 + VV((sx * .022 * s, 0, 0)), m + d * (.02 * s + H * t) + u * W * 1.02 + VV((sx * .022 * s, 0, 0)), [(0, .012 * s, .006 * s), (1, .012 * s, .006 * s)], iron, None, segs=4)
             blob(P, m + d * (.02 * s + H * .5) + u * W * .7 + VV((sx * .034 * s, 0, 0)), (.014 * s, .024 * s, .024 * s), iron, None, segs=8, rings=6)   # 문고리
-            limb(P, m + d * (.02 * s + H * .2) + VV((sx * .026 * s, 0, 0)), m + d * (.02 * s + H * .31) + VV((sx * .026 * s, 0, 0)), [(0, .006 * s, .05 * s), (1, .006 * s, .05 * s)], paper, None, segs=4)   # 긁힌 문패
+            limb(P, m + d * (.02 * s + H * .2) + VV((sx * .026 * s, 0, 0)), m + d * (.02 * s + H * .33) + VV((sx * .026 * s, 0, 0)), [(0, .006 * s, .07 * s), (1, .006 * s, .07 * s)], paper, None, segs=4)   # 긁힌 문패
             for t in (-.8, -.3, .3, .8): _cone(P, m + d * (.02 * s + H) + u * W * t, d, .07 * s, .022 * s, iron, segs=6)   # 문 끝의 이빨
         _done(self, g, P, rigid(f'hand.{k}'))
 
@@ -323,7 +323,7 @@ def mora(self, g):
         for (z0, x0, y0), (z1, x1, y1) in zip(rows, rows[1:]):
             for k in range(10):
                 q0, q1 = math.radians(a0 + (a1 - a0) * k / 10), math.radians(a0 + (a1 - a0) * (k + 1) / 10); f = lambda a, x, y, z: V(math.cos(a) * x, math.sin(a) * y, z)
-                m0, m1 = (f(q0, x0, y0, z0) + f(q1, x0, y0, z0)) / 2, (f(q0, x1, y1, z1) + f(q1, x1, y1, z1)) / 2; limb(P, m0, m1, [(0, (f(q0, x0, y0, z0) - f(q1, x0, y0, z0)).length * .58, .007 * s), (1, (f(q0, x1, y1, z1) - f(q1, x1, y1, z1)).length * .58, .007 * s)], m, None, segs=4, caps=(False, False))
+                m0, m1 = (f(q0, x0, y0, z0) + f(q1, x0, y0, z0)) / 2, (f(q0, x1, y1, z1) + f(q1, x1, y1, z1)) / 2; limb(P, m0, m1, [(0, (f(q0, x0, y0, z0) - f(q1, x0, y0, z0)).length * .92, .007 * s), (1, (f(q0, x1, y1, z1) - f(q1, x1, y1, z1)).length * .92, .007 * s)], m, None, segs=4, caps=(False, False))
     for sx in (1, -1):
         limb(P, V(sx * .1, -.135, 1.33), V(sx * .085, -.06, 1.475), [(0, .014 * s, .006 * s), (1, .014 * s, .006 * s)], apron, None, segs=4); limb(P, V(sx * .085, -.06, 1.475), V(sx * .06, .1, 1.4), [(0, .014 * s, .006 * s), (1, .014 * s, .006 * s)], apron, None, segs=4); blob(P, V(sx * .1, -.146, 1.325), (.013 * s, .006 * s, .013 * s), stain, None, segs=8, rings=5)
     blob(P, V(.07, -.168, 1.2), (.038 * s, .005 * s, .044 * s), tie, None, segs=4, rings=3)
@@ -336,7 +336,7 @@ def mora(self, g):
     for (z0, x0, y0), (z1, x1, y1) in zip(rows, rows[1:]):
         for k in range(14):
             q0, q1 = math.radians(200 + 140 * k / 14), math.radians(200 + 140 * (k + 1) / 14); f = lambda a, x, y, z: V(math.cos(a) * x, math.sin(a) * y - (.004 if k % 2 else 0), z)
-            m0, m1 = (f(q0, x0, y0, z0) + f(q1, x0, y0, z0)) / 2, (f(q0, x1, y1, z1) + f(q1, x1, y1, z1)) / 2; limb(P, m0, m1, [(0, (f(q0, x0, y0, z0) - f(q1, x0, y0, z0)).length * .58, .008 * s), (1, (f(q0, x1, y1, z1) - f(q1, x1, y1, z1)).length * .58, .008 * s)], apron, None, segs=4, caps=(False, False))
+            m0, m1 = (f(q0, x0, y0, z0) + f(q1, x0, y0, z0)) / 2, (f(q0, x1, y1, z1) + f(q1, x1, y1, z1)) / 2; limb(P, m0, m1, [(0, (f(q0, x0, y0, z0) - f(q1, x0, y0, z0)).length * .92, .008 * s), (1, (f(q0, x1, y1, z1) - f(q1, x1, y1, z1)).length * .92, .008 * s)], apron, None, segs=4, caps=(False, False))
     for k in range(12): a = math.radians(rnd.uniform(215, 325)); z = rnd.uniform(.42, .95); blob(P, V(math.cos(a) * .24, math.sin(a) * .212, z), (rnd.uniform(.01, .028) * s, .005 * s, rnd.uniform(.01, .024) * s), stain, None, segs=7, rings=4)
     _done(self, g, P, gown_w(self))
     # 회색 머리: 뒤로 빗어 넘겨 목덜미에 감은 쪽 · 얼굴 주름
@@ -381,7 +381,7 @@ def onsa(self, g):
     for (z0, x0, y0), (z1, x1, y1) in zip(rows, rows[1:]):
         for k in range(12):
             q0, q1 = math.radians(222 + 96 * k / 12), math.radians(222 + 96 * (k + 1) / 12); f = lambda a, x, y, z: V(math.cos(a) * x, .008 + math.sin(a) * (y + .014), z)
-            m0, m1 = (f(q0, x0, y0, z0) + f(q1, x0, y0, z0)) / 2, (f(q0, x1, y1, z1) + f(q1, x1, y1, z1)) / 2; limb(P, m0, m1, [(0, (f(q0, x0, y0, z0) - f(q1, x0, y0, z0)).length * .6, .008 * s), (1, (f(q0, x1, y1, z1) - f(q1, x1, y1, z1)).length * .6, .008 * s)], apron, None, segs=4, caps=(False, False))
+            m0, m1 = (f(q0, x0, y0, z0) + f(q1, x0, y0, z0)) / 2, (f(q0, x1, y1, z1) + f(q1, x1, y1, z1)) / 2; limb(P, m0, m1, [(0, (f(q0, x0, y0, z0) - f(q1, x0, y0, z0)).length * .95, .008 * s), (1, (f(q0, x1, y1, z1) - f(q1, x1, y1, z1)).length * .95, .008 * s)], apron, None, segs=4, caps=(False, False))
     self.torso_band(P, 1.02, apron, grow=1.08, h=.036, add=.01)
     for sx in (1, -1): blob(P, V(.1 + sx * .03, -.13, 1.02), (.032 * s, .012 * s, .02 * s), apron, None, segs=8, rings=5)
     for dx, L in ((.0, .5), (.03, .38)): limb(P, V(.11 + dx, -.15, 1.0), V(.17 + dx * 1.4, -.24, 1.0 - L), [(0, .018 * s, .005 * s), (1, .026 * s, .005 * s)], apron, None, segs=4)

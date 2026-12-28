@@ -67,6 +67,7 @@ import { X277, GHOST_FLOORS, instEnterReset, instLeave, floorClear, instDay, typ
 import { ghostFloorZone, ghostMobs } from './ghostbldg.ts';
 import { XP as XPIT, PIT_ID, PIT_ZONE, PIT_FLOORS, PIT_PURSE, PIT_BETS, PIT_BREAK_HEAL, PIT_BREAK_MS, PIT_ROUNDS, pitFloorZone, pitArrive, pitMobs, pitOdds, isPit } from './pit288.ts'; // 288차 방콕 얼음 밑 링
 import { ISLE_ID, ISLE_FARE_USD, farIsleZone } from './isle319.ts'; // 319차 마지막 진주의 섬
+import { X331 } from './i331.ts'; import { h16Zone, h16Of } from './house16.ts'; import type { House16 } from './hell16.ts'; // 331차 지옥 16층 지워진 문패길
 import { VILLA_ID, VILLA_KIND, ISLE_BACK_USD, X329V } from './villa329.ts'; // 329차 물방울 섬의 별장
 import { X319Q } from './i319q.ts';
 import { prayOut, prayHM } from './pray319.ts';
@@ -4344,9 +4345,31 @@ async function miVaultTalk() {
   if (burn) { recordDeed('burnDebt'); toast(X.loanBurnToast, 'good', 5000); blSuccess(MI_BURN_PAY); }
   else { toast(X.loanToast, 'good', 5000); blSuccess(); }
 }
+/**
+ * 331차 지옥 16층의 문: 장사꾼 · 모라의 집은 그냥 들어가고 · 집주인의 집은 한 번 묻고 층주의 방으로 ·
+ *   빈집은 두드려 본다 — 오늘 문짝게가 아직 나오지 않았으면 그 문이 문짝게일 수 있다 (서버가 굴린다)
+ */
+async function h16Door(k: number, out: { i: number; j: number }) {
+  const w = world, b = w?.zone.buildings[k], X = X331[lang()]; if (!w || !b || busy || dlg.isOpen || w.isDead || w.zone.interior) return;
+  if (w.fighting) { toast(X.noTime); return; }
+  const role = (b.h16 ?? 'empty') as House16, hs = w.zone.hell?.town?.houses ?? [], n = hs.findIndex((q) => q.b === k), v = hs[n]?.v ?? 0;
+  if (role === 'makin') {
+    if (!(await confirmBox(X.ask, X.yes)) || world !== w || w.isDead || w.fighting || busy) return;
+    busy = true; sfx.doorCreak(); const fx = loadFx(X.makin); await fx.covered; if (world === w && !w.isDead) w.lair16In(); fx.done(); busy = false;
+    setTimeout(() => { if (world === w && w.in16Lair() && !w.isDead) w.thought(pick(X.roomIn), 'rest'); }, 500); return;
+  }
+  busy = true;
+  if (role === 'empty') { w.thought(pick(X.knock), 'rest'); sfx.knockDoor(); const crab = await w.knock16(n); if (world !== w || w.isDead) { busy = false; return; } if (crab) { busy = false; toast(X.crab, 'evil', 5200); return; } await sleepMs(260); if (world !== w || w.isDead) { busy = false; return; } }
+  const nm = role === 'empty' ? X.empty : role === 'mora' ? X.mora : X.homeOf.replace('{name}', (t().hvName as Record<string, string[]>)[role]?.[0] ?? '');
+  sfx.doorCreak(); const fx = loadFx(nm); await fx.covered; busy = false;
+  if (world !== w || w.isDead || w.zone.interior) { fx.done(); return; }
+  openRoom(h16Zone(role, v, n, nm, { b: k, out }), null, false); fx.done();
+  setTimeout(() => { const I = h16Of(world?.zone.interior); if (I?.k === n) world!.thought(pick(role === 'empty' ? X.in[v] ?? X.in[0] : role === 'mora' ? X.moraIn : X.shopIn[role] ?? X.in[0]), 'rest'); }, 700);
+}
 function enterInterior(k: number, out: { i: number; j: number }, chaser: { monster: boolean; hp: number } | null, work = false) {
   if (!world || world.zone.interior || busy) return;
   const b = world.zone.buildings[k];
+  if (b.hk === 'h16house') { void h16Door(k, out); return; } // 331차 지옥 16층의 집들
   if ((b as { inst?: string }).inst === 'seoulGhost') { void ghostEnter(k, out); return; } // 277차 명월빌딩
   if ((b as { inst?: string }).inst === PIT_ID) { void pitEnter(k, out); return; } // 288차 얼음 밑 링
   if ((b as { inst?: string }).inst === YACHT_ID) { void yachtEnter(k, out); return; } if ((b as { inst?: string }).inst === WALLED_ID) { void walledEnter(k, out); return; } { const cd = ciOf((b as { inst?: string }).inst); if (cd) { void ciEnter(cd, k, out); return; } } // 294차 홍콩 흑월채 · 295차~ // 292차 두바이 사라브 호
@@ -6423,7 +6446,7 @@ function hellAct(kind: 'up' | 'down' | 'pashar' | 'talus' | 'pawn' | 'ladder') {
     return;
   }
   if (adminPass()) { // 94차 후속: 관리자 투명 — 경비병 · 가 본 층 제한 없이 내려간다 (13층 아래는 아직 없다)
-    if (h.floor + 1 > OPEN_FLOORS) { toast(h.floor === 15 ? X206[lang()].hell16Sealed : L.hell14Sealed); return; }
+    if (h.floor + 1 > OPEN_FLOORS) { toast(h.floor === 16 ? X331[lang()].sealed : L.hell14Sealed); return; }
     const to2 = h.floor + 1;
     void moveAsk(L.moveDown.replace('{n}', String(to2))).then((ok) => { if (ok && inHell() && hellState().floor === to2 - 1 && !busy) { toast(L.adminDoor); enterHell(to2, 'down'); } });
     return;
@@ -6435,12 +6458,12 @@ function hellAct(kind: 'up' | 'down' | 'pashar' | 'talus' | 'pawn' | 'ladder') {
   if (h.floor === 14) { well14Tap(); return; } // 222차: 14층의 내려가는 길은 북쪽 우물 (경비병)
   if (world?.zone.hell?.staff) {
     if (h.floor + 1 > OPEN_FLOORS) { toast(L.hellDeeper); return; }
-    if (lowerOpenUntil() <= Date.now()) { toast(pick(X221[lang()].shut)); return; }
+    if (lowerOpenUntil() <= Date.now()) { toast(pick(h.floor === 15 ? X331[lang()].hookShut : X221[lang()].shut)); return; } // 331차 15층: 절벽 끝의 쇠고리
     const to4 = h.floor + 1;
-    void moveAsk(L.moveDown.replace('{n}', String(to4))).then((ok) => { if (ok && inHell() && hellState().floor === to4 - 1 && !busy && lowerOpenUntil() > Date.now()) { toast(X221[lang()].go); enterHell(to4, 'down'); } });
+    void moveAsk(L.moveDown.replace('{n}', String(to4))).then((ok) => { if (ok && inHell() && hellState().floor === to4 - 1 && !busy && lowerOpenUntil() > Date.now()) { toast(to4 === 16 ? X331[lang()].hookGo : X221[lang()].go); enterHell(to4, 'down'); } });
     return;
   }
-  if (h.floor + 1 > OPEN_FLOORS) { toast(h.floor === 15 ? X206[lang()].hell16Sealed : h.floor === 14 ? L.hell15Sealed : h.floor === 13 ? L.hell14Sealed : L.hellDeeper); return; } // 206차: 15층 아래 갈라진 틈은 봉인 · 147차: 14층 우물은 아직 봉인 // 60차 3단계: 13층 아래는 봉인된 계단
+  if (h.floor + 1 > OPEN_FLOORS) { toast(h.floor === 16 ? X331[lang()].sealed : h.floor === 14 ? L.hell15Sealed : h.floor === 13 ? L.hell14Sealed : L.hellDeeper); return; } // 206차: 15층 아래 갈라진 틈은 봉인 · 147차: 14층 우물은 아직 봉인 // 60차 3단계: 13층 아래는 봉인된 계단
   // 95차: 가 본 적 없는 층으로도 내려갈 수 있다 (25차 '가 본 층까지만' 제한을 풀었다)
   const to = h.floor + 1;
   void moveAsk(L.moveDown.replace('{n}', String(to))).then((ok) => { if (ok && inHell() && hellState().floor === to - 1 && !busy) enterHell(to, 'down'); }); // 88차: 먼저 묻는다
@@ -6918,10 +6941,11 @@ async function passUp() {
   if (exit === 'gate') {
     const beat = f === 5 && (h.gateBeat ?? 0) > Date.now(); // 316차: 문지기 둘을 쓰러뜨린 길
     if (f === 5 && !beat && (h.gateFoe ?? 0) > Date.now()) { toast(X316[lang()].foe.replace('{t}', hhmm(h.gateFoe!)), 'evil', 4200); world?.gateFoeSet(h.gateFoe!); return; }
+    if (f === 16 && !bossDownNow(f)) { toast(pick(X331[lang()].wireHigh)); return; } // 331차: 전선은 아직 높은 가로대에
     if (!beat && !bossDownNow(f)) { toast(L.gateShutToast); world?.gateBreach(); return; }
     if (f === 5 && !beat && !h.bared && !(await bareTrial())) return; // 43차 5층 맨얼굴의 시련 (가면 문 앞에서)
     if (!(await moveAsk(L.moveUp.replace('{n}', String(f - 1))))) { bareWearBack(); return; }
-    toast(L.gateGo);
+    toast(f === 16 ? X331[lang()].wireGo : L.gateGo);
     busy = true; await world?.climbUp(); busy = false; // 94차: 산을 타고 오르는 계단을 몇 단 올라 빛 속으로
     if (f === 5) delete h.gateBeat;
     void enterHell(f - 1, 'up').then(bareWearBack); // 316차: 위층에 닿으면 벗었던 것을 다시 쓴다
@@ -17382,7 +17406,7 @@ async function diaryDusk() {
   else toast(pick(X.duskSoon).replace('{m}', String(Math.max(1, Math.ceil((r.at - Date.now()) / 60_000)))), 'good');
 }
 /** 179차 유황새가 있는 가장 가까운 층 (그 층에 없으면 위로 — 14층 반쪽빵 골목 → 13층) */
-function hellShopFloor(f: number) { let g = f; while (g > 1 && (floorDef(g).theme === 'bakery' || floorDef(g).theme === 'well')) g--; return g; } // 206차: 15층에도 유황새가 없다 (209차: 15층 일기장은 황혼 곁으로 — diaryDusk)
+function hellShopFloor(f: number) { let g = f; while (g > 1 && (floorDef(g).theme === 'bakery' || floorDef(g).theme === 'well' || floorDef(g).theme === 'alley')) g--; return g; } // 206차: 15층에도 유황새가 없다 (209차: 15층 일기장은 황혼 곁으로 — diaryDusk)
 let bagDrop: string | null = null; // 버리기를 묻고 있는 물건
 let bagSort = false; // 61차 후속: 소비품 순서 바꾸는 중
 /**

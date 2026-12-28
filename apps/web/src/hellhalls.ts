@@ -3,6 +3,7 @@
 // · 속죄의 회당: 좁고 높은 돌 회당, 종탑 박공의 종, 금 간 후광 표시, 문 앞 촛불과 무릎 돌
 // · 환생 로비 입구(1층 불탄 도시 골목 끝): 95차부터 잿빛 폐허 빌딩 — 깨진 유리문 틈으로 흰 빛이 아주 가늘게 샌다
 // 층마다 돌 색이 다르다 (1층 그을린 회색 · 2층 이끼 낀 녹회색 · 3층 붉은 갈색) — 깊을수록 금 가고 지저분하다
+import { drawUpWire16 } from './town16.ts'; // 331차
 import { TW, TH } from './gfx.ts';
 import type { Building } from './zone.ts';
 
@@ -344,6 +345,7 @@ export function drawRebirthGate(b: Building) {
  * 9층 맞물린 톱니 · 10층 내리닫이 쇠창살 · 11층 책장(열리면 안으로 돈다) · 12층 해골 얼굴(턱이 떨어진다) · 13층 보랏빛 소용돌이(열리면 별가루만)
  */
 export function drawUpGate(b: Building, floor: number, open: boolean) {
+  if (floor === 16) return drawUpWire16(b, open); // 331차
   const TH9: Record<number, string> = { 4: 'forge', 5: 'mask', 6: 'mirror', 8: 'forest', 9: 'clock', 10: 'rot', 11: 'archive', 12: 'palace', 13: 'abyss', 14: 'bakery', 15: 'well' };
   const th = TH9[floor] ?? 'rot';
   const JH = th === 'forest' ? 120 : 150, FH = 116;

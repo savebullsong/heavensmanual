@@ -512,6 +512,7 @@ export function drawCosmicBirdHeaven(b: Building, name: string): Out {
 
 /** 층마다 그 땅의 재료 · 날씨 (열기 · 냉기는 창을 막는다) — 땅 빛은 그 층 바위 빛 [밑 · 밝은 · 어두운] · 험한 정도(rough: 깊이에 더한다) */
 const HELL: Record<Theme, { pal: [string, string, string]; seal1: Seal; seal2: Seal; side: 'brick' | 'stone'; band: string; logo: string; rough: number }> = {
+  alley: { pal: ['#5a5450', '#7a726a', '#2e2a28'], seal1: 'shutter', seal2: 'board', side: 'brick', band: '#2a2422', logo: '#e8c07a', rough: 0.02 }, // 331차 16층 (유황새는 없다 — 표만 채운다)
   ash: { pal: ['#2e2a28', '#4a4440', '#161210'], seal1: 'shutter', seal2: 'shutter', side: 'brick', band: '#1e1c1a', logo: '#e8964a', rough: 0 },
   swamp: { pal: ['#3a3e30', '#565c46', '#1e2018'], seal1: 'mold', seal2: 'board', side: 'brick', band: '#262a1e', logo: '#b8c47a', rough: 0.02 },
   market: { pal: ['#5a2a22', '#7e4234', '#2e1410'], seal1: 'cloth', seal2: 'cloth', side: 'brick', band: '#3a1410', logo: '#f0c878', rough: 0 },

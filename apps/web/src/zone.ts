@@ -24,6 +24,7 @@ export type Category =
 
 export interface NyInfo { park: { i0: number; j0: number; i1: number; j1: number }; south: { i: number; j: number }; north: { i: number; j: number }; statue: [number, number] | null; books: [number, number, number, number] | null; /** 194차: 시위 없는 조용한 공원 (매디슨스퀘어) */ quiet?: 1; /** 194차: 쐐기 땅의 석조 마천루 (i0 · j0 · w · d) */ wedge?: [number, number, number, number] | null; /** 195차 공원 개 놀이터: 철책 테두리 네모(끝 칸 포함) · 문 칸 · 문 바깥 보도 칸 */ dogrun?: { i0: number; j0: number; i1: number; j1: number; gate: [number, number]; out: [number, number] } | null }
 export interface Building {
+  /** 331차 16층 집의 쓰임 (장사꾼 · 모라 · 집주인 — 없으면 빈집) */ h16?: string;
   /** 31차: 지옥 좌판에 자리 잡은 장사꾼 (좌판 모양이 장사마다 다르다) */
   vend?: HellVendor;
   i0: number; j0: number; w: number; d: number; // 바닥 사각형 (타일)
@@ -185,6 +186,7 @@ export interface InteriorInfo {
   wallI?: number; // 53차: 뒤(j=1) 벽이 어디까지 서는지 (빈 하늘 위로 벽이 떠 있지 않게)
   /** 277차 인스턴스의 한 층 (명월빌딩): 층 번호 · 오르는 계단 앞 칸 · 서윤 자리 · 아직 서 있는 원혼 */
   inst?: { id: string; floor: number; up?: { i: number; j: number }; npc?: { i: number; j: number }; /** 287차 사채 금고 앞 칸 */ vault?: { i: number; j: number }; /** 295차 밟는 자리(촛대 · 석판 …)와 그중 이미 켜진 것 */ marks?: { id: string; i: number; j: number; r?: number }[]; on?: string[]; mobs: { id: string; key: string; i: number; j: number }[] };
+  /** 331차 16층의 집 안: 누구의 집 · 갈래 · 집 번호 */ h16?: { role: string; v: number; k: number };
   hellFloor?: number; // 88차: 지옥 몇 층의 방인지 (속죄의 회당 사제가 층마다 남 · 여 번갈아)
   style?: string; // 120차 업종별 실내 (watch · jewel · optic · tailor · boutique · gadget · travel / pizza · jp · kbbq)
   loc?: 'th' | 'ko' | 'zh'; // 120차 현실 도시의 실내: 벽에 쓴 글은 그 나라 말로만 (방콕 태국어 · 서울 한국어 · 홍콩 한자와 영어)

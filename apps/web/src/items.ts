@@ -471,6 +471,12 @@ export const ITEMS: ItemDef[] = [
   { key: 'chansaemwater', cat: 'goods', price: 2400, heal: 3200, hell: true, floor: 15, store: 'chansaem', icon: 'water', name: { ko: '찬샘물', th: 'น้ำจากตาน้ำเย็น', en: 'Cold-spring water' } },
   { key: 'dewshirt', cat: 'armor', price: 900_000, def: 3, hell: true, floor: 15, store: 'drop', clothes: { part: 'top', col: '#9ab4b6' }, icon: 'tee', tint: '#9ab4b6', heatRes: 0.3, thirstSlow: 0.2, name: { ko: '응로복', th: 'เสื้อน้ำค้างเกาะ', en: 'Dewbound shirt' } }, // 216차 15층 드문 상의 (凝露服 · 이슬이 맺힌 듯 엷은 회청빛)
   { key: 'foulwater', cat: 'goods', price: 40, heal: 300, hell: true, floor: 15, store: 'drop', icon: 'water', tint: '#8a9a5a', foul: true, name: { ko: '오염된 물', th: 'น้ำปนเปื้อน', en: 'Fouled water' } }, // 216차 15층: 갈증은 풀리지만 1분 동안 중독
+  // 331차 16층 지워진 문패길: 저항 · 특수 효과가 붙은 것은 방어력이 그때까지의 가장 좋은 것보다 낮다 (방패 6 · 장갑 4 가 가장 높다)
+  { key: 'coldbun', cat: 'goods', price: 180, heal: 2000, hell: true, floor: 16, store: 'drop', icon: 'cake', name: { ko: '식은 이사떡', th: 'ขนมขึ้นบ้านใหม่เย็นชืด', en: 'Cold moving-day rice cake' } },
+  { key: 'scratchplate', cat: 'goods', price: 260, hell: true, floor: 16, store: 'drop', icon: 'note', kg: 0.3, name: { ko: '이름이 긁힌 문패', th: 'ป้ายชื่อที่ถูกขูด', en: 'Scratched nameplate' } },
+  { key: 'plateshield', cat: 'armor', price: 1_050_000, def: 4, hell: true, floor: 16, store: 'drop', sprite: 'shield', icon: 'shield', tint: '#8a6a44', metal: '#c8b890', res: { burn: 0.15 }, name: { ko: '문패 방패', th: 'โล่ป้ายชื่อ', en: 'Nameplate shield' } },
+  { key: 'rubberglove', cat: 'armor', price: 1_000_000, def: 2, hell: true, floor: 16, store: 'drop', sprite: 'gloves', icon: 'gloves', tint: '#d8a02a', haste: 0.04, name: { ko: '전기기사의 고무장갑', th: 'ถุงมือยางช่างไฟ', en: 'Lineman’s rubber gloves' } },
+  { key: 'wirelash', cat: 'weapon', price: 2_900_000, atk: 15, reach: 2.8, kg: 2.4, hell: true, floor: 16, store: 'drop', sprite: 'whip', icon: 'whip', wtint: '#2a262c#d8a02a', name: { ko: '전선 채찍', th: 'แส้สายไฟ', en: 'Wire whip' } },
   { key: 'saltcrust', cat: 'goods', price: 150, heal: 1800, hell: true, floor: 15, store: 'drop', icon: 'cake', name: { ko: '소금 앉은 마른 떡', th: 'ขนมแห้งเกาะเกลือ', en: 'Salt-crusted dry cake' } },
   { key: 'sawpail', cat: 'weapon', price: 2_700_000, atk: 20, two: true, hell: true, floor: 15, store: 'drop', sprite: 'maul', icon: 'maul', wtint: '#4a3a2a#c8d8e0', name: { ko: '톱니 두레', th: 'ถังตักฟันเลื่อย', en: 'Saw-toothed pail' } },
   { key: 'dripring', cat: 'armor', price: 900_000, wear: 'ring', hell: true, floor: 15, store: 'drop', icon: 'ring', tint: '#9ad8e8', name: { ko: '마르지 않는 이슬 반지', th: 'แหวนน้ำค้างไม่เหือด', en: 'Ring of the never-drying dew' } },
@@ -3055,6 +3061,7 @@ export const FLOOR_LOOT: Record<number, [string, number][]> = {
   12: [['royalcrumb', 8], ['gildedplate', 0.26], ['usurperblade', 0.24], ['nationseal', 0.18], ['gildedboots', 0.26]], // 124차 신발
   13: [['starcrust', 8], ['abysscore', 0.8], ['abyssmail', 0.24], ['voidsaber', 0.22], ['fallenstar', 0.16], ['starsilk', 0.28]],
   14: [['burntcrust', 8], ['halfloaf', 7], ['twinmoon', 0.2], ['halfmoonpendant', 0.16]],
+  16: [['coldbun', 7], ['scratchplate', 5], ['foulwater', 1.6], ['plateshield', 0.18], ['rubberglove', 0.16], ['wirelash', 0.07]], // 331차 지워진 문패길
   15: [['saltcrust', 8], ['dregwater', 1.2], ['foulwater', 1.6], ['sawpail', 0.2], ['dripring', 0.15], ['dewshirt', 0.18]], // 216차 오염된 물 · 응로복 // 206차 15층: 물은 아주 드물게 // 147차 14층 반쪽빵 골목 (반쪽빵은 괴물이 따로 떨군다) // 122차 상의
 };
 /** 25차: 깊을수록 무기·방어구가 잘 나온다 (층마다 장비 무게 +35%) */

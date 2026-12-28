@@ -289,7 +289,7 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     // 끓는 가마솥: 장작불 위 쇠솥, 넘칠 듯 끓는 것 (1층 녹은 쇠 · 2층 담즙 · 3층 피), 밖으로 뻗은 뼈 손
     const p = pen(64, 60);
     const cx = 64, cy = 74;
-    const fill: Record<Theme, [string, string, string]> = { ash: ['#ff7a1a', '#ffc24a', '#b8320e'], swamp: ['#6a8a2a', '#a8c24a', '#3a4a16'], market: ['#9a0e0a', '#d8261a', '#5a0606'], forge: ['#ff9a2a', '#fff0a8', '#c8420e'], mask: ['#c8c0e0', '#f4f0ff', '#6a5a8a'], mirror: ['#a8b0bc', '#eef2f8', '#5a606c'], prison: ['#1a2a30', '#3a5a5e', '#0a1014'], forest: ['#2a3a1e', '#4a6a2a', '#10180a'], clock: ['#6a7a8a', '#a8c0d8', '#2a3440'], rot: ['#5a6a2a', '#a8b84a', '#2a3014'], archive: ['#141018', '#3a3448', '#06040a'], palace: ['#6a0e14', '#b8201e', '#3a0608'], abyss: ['#3a1a6a', '#8a5aff', '#14082a'], bakery: ['#ff8a2a', '#ffd27a', '#a8400e'], well: ['#c8b898', '#f2ead8', '#8a7a60'] };
+    const fill: Record<Theme, [string, string, string]> = { alley: ['#a8782a', '#f0c86a', '#5a3a14'], ash: ['#ff7a1a', '#ffc24a', '#b8320e'], swamp: ['#6a8a2a', '#a8c24a', '#3a4a16'], market: ['#9a0e0a', '#d8261a', '#5a0606'], forge: ['#ff9a2a', '#fff0a8', '#c8420e'], mask: ['#c8c0e0', '#f4f0ff', '#6a5a8a'], mirror: ['#a8b0bc', '#eef2f8', '#5a606c'], prison: ['#1a2a30', '#3a5a5e', '#0a1014'], forest: ['#2a3a1e', '#4a6a2a', '#10180a'], clock: ['#6a7a8a', '#a8c0d8', '#2a3440'], rot: ['#5a6a2a', '#a8b84a', '#2a3014'], archive: ['#141018', '#3a3448', '#06040a'], palace: ['#6a0e14', '#b8201e', '#3a0608'], abyss: ['#3a1a6a', '#8a5aff', '#14082a'], bakery: ['#ff8a2a', '#ffd27a', '#a8400e'], well: ['#c8b898', '#f2ead8', '#8a7a60'] };
     const [m, mh, md] = fill[theme];
     p.E(cx, 112, 46, 8, '#120a08');
     for (const [a, b] of [[-30, 26], [26, -28]]) p.L(cx + a, 110, cx + b, 100, 5, '#3a2416');
@@ -332,6 +332,8 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     out = { canvas: p.c, ax: 18.5 / 96, ay: 110 / 112 };
   } else if (kind === 'sunkoven' || kind === 'crustrock' || kind === 'cartwreck' || kind === 'rollpin' || kind === 'sackheap') {
     out = emberWreck(kind, v, o, r); // 150차 14층 재 구덩이 바다의 잔해
+  } else if (kind.startsWith('h16')) {
+    out = alleyProp(kind, o ?? 0, r); // 331차 16층
   } else if (kind === 'waterjar' || kind === 'drip') {
     out = lairProp(kind, o ?? 0, r); // 206차 15층 우물 밑바닥
   } else if (kind === 'wall') {
@@ -453,7 +455,7 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     const K = 1.4;
     const p = pen(68, 84);
     const cx = 68, by = 146, rx = 40 * K, ry = 13 * K, top = by - 84 * K;
-    const F: Record<Theme, [string, string, string]> = { ash: ['#6a1a2e', '#4a1020', '#c8384e'], swamp: ['#4a2a5a', '#30183e', '#9a5ac8'], market: ['#8a1432', '#5e0a20', '#e83a5e'], forge: ['#5a1a1a', '#3a0e10', '#d84a2a'], mask: ['#5a4a7e', '#3a2e56', '#b8a2ea'], mirror: ['#4a5a7a', '#2e3a56', '#a8c0ea'], prison: ['#2a3a3a', '#1a2626', '#6aa0a0'], forest: ['#3a4a2a', '#24301a', '#8aaa5a'], clock: ['#5a4a3a', '#3a3026', '#d8b048'], rot: ['#4a3a4a', '#2e2430', '#a87aa8'], archive: ['#5a4a3a', '#3a3026', '#e8dcc0'], palace: ['#5a1a2a', '#3a0e1a', '#d8b048'], abyss: ['#2a2040', '#160e28', '#9a7aff'], bakery: ['#4a2a1a', '#2e1a10', '#c8783a'], well: ['#6a4a2e', '#4a321e', '#c8945a'] };
+    const F: Record<Theme, [string, string, string]> = { alley: ['#6a2432', '#481622', '#c83a4e'], ash: ['#6a1a2e', '#4a1020', '#c8384e'], swamp: ['#4a2a5a', '#30183e', '#9a5ac8'], market: ['#8a1432', '#5e0a20', '#e83a5e'], forge: ['#5a1a1a', '#3a0e10', '#d84a2a'], mask: ['#5a4a7e', '#3a2e56', '#b8a2ea'], mirror: ['#4a5a7a', '#2e3a56', '#a8c0ea'], prison: ['#2a3a3a', '#1a2626', '#6aa0a0'], forest: ['#3a4a2a', '#24301a', '#8aaa5a'], clock: ['#5a4a3a', '#3a3026', '#d8b048'], rot: ['#4a3a4a', '#2e2430', '#a87aa8'], archive: ['#5a4a3a', '#3a3026', '#e8dcc0'], palace: ['#5a1a2a', '#3a0e1a', '#d8b048'], abyss: ['#2a2040', '#160e28', '#9a7aff'], bakery: ['#4a2a1a', '#2e1a10', '#c8783a'], well: ['#6a4a2e', '#4a321e', '#c8945a'] };
     const [f1, f2, f3] = F[theme];
     p.E(cx, by + 5, rx + 10, ry + 5, '#120a0c');
     const N = 10;
@@ -1906,7 +1908,7 @@ function thornTree(r: (k: number) => number): HPic {
 /** 바위 무더기: 1층 현무암(틈의 용암 빛) · 2층 이끼 낀 바위 · 3층 붉은 사암과 핏자국 */
 function rock(theme: Theme, r: (k: number) => number): HPic {
   const p = pen(52, 40);
-  const pal: Record<Theme, [string, string, string]> = { ash: ['#2e2a28', '#4a4440', '#161210'], swamp: ['#3a3e30', '#565c46', '#1e2018'], market: ['#5a2a22', '#7e4234', '#2e1410'], forge: ['#262222', '#3e3836', '#0e0c0c'], mask: ['#8a8680', '#b8b2a8', '#3a3634'], mirror: ['#6a7484', '#a8b4c4', '#2a2e38'], prison: ['#2e3234', '#4a5052', '#101214'], forest: ['#3a3a30', '#5a5a48', '#16160e'], clock: ['#6a6660', '#9a948a', '#2a2824'], rot: ['#5a5446', '#7a7460', '#2a2820'], archive: ['#4a4038', '#6a5e50', '#1e1a16'], palace: ['#6a6460', '#948c86', '#2a2624'], abyss: ['#1a1622', '#2e2838', '#06040a'], bakery: ['#3a2e28', '#5a4a40', '#1a1412'], well: ['#6e5a46', '#9a8266', '#3a2e24'] };
+  const pal: Record<Theme, [string, string, string]> = { alley: ['#5a5450', '#7a726a', '#2e2a28'], ash: ['#2e2a28', '#4a4440', '#161210'], swamp: ['#3a3e30', '#565c46', '#1e2018'], market: ['#5a2a22', '#7e4234', '#2e1410'], forge: ['#262222', '#3e3836', '#0e0c0c'], mask: ['#8a8680', '#b8b2a8', '#3a3634'], mirror: ['#6a7484', '#a8b4c4', '#2a2e38'], prison: ['#2e3234', '#4a5052', '#101214'], forest: ['#3a3a30', '#5a5a48', '#16160e'], clock: ['#6a6660', '#9a948a', '#2a2824'], rot: ['#5a5446', '#7a7460', '#2a2820'], archive: ['#4a4038', '#6a5e50', '#1e1a16'], palace: ['#6a6460', '#948c86', '#2a2624'], abyss: ['#1a1622', '#2e2838', '#06040a'], bakery: ['#3a2e28', '#5a4a40', '#1a1412'], well: ['#6e5a46', '#9a8266', '#3a2e24'] };
   const [base, lit, dark] = pal[theme];
   p.E(52, 70, 46, 9, '#0e0a08');
   const n = 2 + Math.floor(r(1) * 2);
@@ -1963,4 +1965,19 @@ function groundMark(theme: Theme, r: (k: number) => number): HPic {
   }
   p.finish(theme === 'ash' ? [16, 8, 6] : theme === 'swamp' ? [12, 10, 6] : theme === 'well' ? [40, 30, 20] : [24, 4, 4]);
   return { canvas: p.c, ax: 0.5, ay: 0.55, flat: true };
+}
+
+/** 331차 16층 빈터 · 문간의 잡동사니: 장독 · 빨랫줄 · 두고 간 이삿짐 · 연탄 · 외등 · 떼어 온 문패 더미 · 집문서 더미 */
+function alleyProp(kind: string, o: number, r: (k: number) => number): HPic {
+  const p = pen(kind === 'h16line' ? 56 : 40, kind === 'h16line' || kind === 'h16lamp' ? 52 : 34), W = kind === 'h16line' ? 112 : 80, cx = W / 2, by = kind === 'h16line' || kind === 'h16lamp' ? 92 : 58, H = kind === 'h16line' || kind === 'h16lamp' ? 104 : 68;
+  let glow: [number, number] | undefined, tint: number | undefined;
+  if (kind !== 'h16lamp') p.E(cx, by + 2, kind === 'h16line' ? 40 : 28, 6, '#120e0e');
+  if (kind === 'h16jars') for (const [x, y, s] of [[-16, -5, 1.05], [2, -9, 1.25], [17, -3, 0.9], [-5, 2, 0.72]] as const) { const X = cx + x, Y = by + y; p.E(X, Y - 9 * s, 10 * s, 10 * s, '#4a2c20'); p.E(X - 3 * s, Y - 11 * s, 4 * s, 6 * s, '#7a4c34'); p.R(X - 8 * s, Y - 9 * s, 16 * s, 1, '#33201a'); p.E(X, Y - 19 * s, 8 * s, 3 * s, '#2a1812'); p.E(X, Y - 20 * s, 8.6 * s, 3 * s, '#6a4430'); p.E(X, Y - 21.5 * s, 2 * s, 1.4, '#8a5c42'); }
+  else if (kind === 'h16line') { p.R(cx - 44, by - 62, 3, 64, '#5a4a3a'); p.R(cx + 42, by - 58, 3, 60, '#5a4a3a'); p.L(cx - 43, by - 60, cx, by - 52, 1, '#c8bca8'); p.L(cx, by - 52, cx + 43, by - 56, 1, '#c8bca8'); const C = ['#c8c0b0', '#7a3a34', '#4a5a72', '#d8c890', '#8a8a82', '#5a3a4a']; for (let k = 0; k < 5; k++) { const x = cx - 34 + k * 16, y = by - 57 + (k === 2 ? 4 : 2), h = 22 + r(k) * 10, c = C[(k + o) % 6]; p.R(x, y, 12, h, c); p.R(x, y, 3, h, 'rgba(255,255,255,0.18)'); if (k % 2) { p.R(x - 4, y, 4, 9, c); p.R(x + 12, y, 4, 9, c); } p.R(x + 8 - r(k + 7) * 4, y + h - 6, 4, 6, '#1a1414'); p.R(x + 2, y - 2, 2, 3, '#b88a4a'); } }
+  else if (kind === 'h16move') { p.R(cx - 24, by - 26, 26, 26, '#8a6a42'); p.R(cx - 24, by - 26, 26, 3, '#a8845a'); p.R(cx - 12, by - 26, 3, 26, '#c8b088'); p.R(cx - 21, by - 14, 8, 6, '#d8ccb0'); p.R(cx + 3, by - 38, 20, 38, '#5a3a26'); p.R(cx + 3, by - 38, 5, 38, '#744e34'); for (let k = 0; k < 3; k++) { p.R(cx + 6, by - 34 + k * 12, 14, 9, '#4a2e1e'); p.R(cx + 12, by - 30 + k * 12, 3, 2, '#c8a04a'); } p.E(cx - 10, by - 32, 13, 7, '#7a2a44'); p.E(cx - 13, by - 34, 6, 4, '#a84a62'); p.R(cx - 11, by - 40, 4, 4, '#a84a62'); p.R(cx + 6, by - 45, 13, 7, '#c83a2a'); p.R(cx + 8, by - 43, 9, 1, '#f0d8b8'); }
+  else if (kind === 'h16briq') { const n = 3; for (let q = 0; q < n; q++) for (let k = 0; k < 4 - q; k++) { const x = cx - 20 + k * 13 + q * 6, y = by - q * 11, c = (k + q + o) % 4 === 0 ? ['#b8a890', '#9a8a74'] : ['#26221f', '#3a3430']; p.R(x - 6, y - 10, 12, 10, c[0]); p.E(x, y - 10, 6, 3, c[1]); for (const [a, b2] of [[-3, 0], [0, -1], [3, 0], [0, 1]] as const) p.R(x + a, y - 10 + b2, 1, 1, '#0e0a0a'); } }
+  else if (kind === 'h16lamp') { p.E(cx, by + 1, 7, 3, '#120e0e'); p.R(cx - 1.5, by - 62, 3, 62, '#4a4440'); p.R(cx - 1.5, by - 62, 1, 62, '#6e665e'); p.L(cx, by - 62, cx - 10, by - 68, 2, '#4a4440'); p.R(cx - 17, by - 70, 13, 4, '#2a2624'); p.R(cx - 15, by - 66, 9, 3, '#fff0c0'); glow = [-11, -62]; tint = 0xffd890; for (let k = 0; k < 3; k++) p.R(cx - 3, by - 20 - k * 9, 5, 6, ['#d8ccb0', '#c83a2a', '#c8b878'][(k + o) % 3]); }
+  else { const deed = kind === 'h16deeds'; for (let k = 0; k < 30; k++) { const t = k / 30, x = cx + (r(k) - 0.5) * 48 * (1 - t * 0.55), y = by - t * 22 - r(k + 40) * 3, w = deed ? 14 : 5 + r(k + 80) * 11; if (deed) { p.R(x - w / 2, y - 4, w, 5, k % 2 ? '#d8cca8' : '#e8dcbc'); p.R(x - w / 2, y + 1, w, 1, '#8a7c5c'); p.R(x - w / 2 + 2, y - 2, w - 6, 1, '#8a7a5c'); if (k % 4 === 0) p.E(x + 4, y - 2, 2, 1.4, '#b8281e'); } else { p.R(x - w / 2, y - 4, w, 5, '#2a1c14'); p.R(x - w / 2, y - 5, w, 5, ['#b8a884', '#c8c0b0', '#8a6a44', '#d8d0c0', '#6a5a4a'][Math.floor(r(k + 120) * 5)]); p.R(x - w / 2 + 1, y - 3, Math.max(2, w - 4), 1, '#3a2a22'); } } }
+  p.finish([10, 8, 8]);
+  return { canvas: p.c, ax: 0.5, ay: by / H, ...(glow ? { glow, glowTint: tint, glowScale: 0.6 } : {}) };
 }

@@ -12,6 +12,7 @@ export type FbPattern = 'charge' | 'ring' | 'pull' | 'leap' | 'coins' | 'slam' |
   | 'snort' | 'blackhole' | 'starfall' | 'shatter' | 'frostfan' | 'flail' | 'cage' | 'javelin' | 'spearsweep' | 'clock' | 'stasis' | 'flour'
   | 'ambush' | 'peelslam' | 'gulp' | 'gatebar' | 'ashkick' | 'emberring' | 'firechain' | 'ashpillars'
   | 'bucketdrop' | 'wellrope' | 'parch' | 'sawbucket' | 'tankspray' | 'mudslide' // 206차 15층 갈쇠 · 두레박메기
+  | 'wirewhip' | 'wiresweep' | 'wirering' | 'sparkfloor' | 'pincer' | 'doorrush' | 'doordrop' // 331차 16층 집주인 막인(전선 채찍) · 문짝게(대문 집게)
   | 'lure' | 'capsize' | 'loom' | 'lostway' | 'grasp'
   | 'armsweep' | 'swampspit' | 'bellyquake' | 'ironclub' | 'clubquake'; // 259차 길목의 두 층주: 구르마(팔 휘두르기 · 늪 침 뱉기 · 주저앉은 배로 땅 울리기) · 아쉬갈(불타는 방망이 마구 치기 · 내리찍어 땅을 가르기) // 230차 두바이: 부 다르야(익사자의 목소리로 끌어당기기 · 배 뒤집기) · 알 탄탈(그림자가 자라 뻗기 · 길 잃게 하기 · 긴 팔로 움켜쥐기)
 export interface FbDef { /** 126차 회복력 (1초) */ regen?: number; hp: number; dmg: [number, number]; size: number; passive: boolean; patterns: FbPattern[]; every: number; cash?: [number, number]; loot: [string, number][]; shards?: number; deed: DeedKey; col: number }
@@ -74,7 +75,7 @@ export function spreadSpots(cx: number, cy: number, n: number, spread: number, r
  * 게임(혼자 · 방장)과 서버(지옥 · 거리)가 같은 표 · 같은 셈(planSkill · skillHit)을 쓴다.
  */
 export type SkFx = 'slash' | 'tail' | 'fire' | 'water' | 'dust' | 'ash' | 'gold' | 'thread' | 'chain' | 'frost' | 'rot' | 'paper' | 'void' | 'star' | 'steam'
-  | 'flour' | 'bullet' | 'root' | 'bell' | 'clock' | 'acid' | 'swarm' | 'spear' | 'glass' | 'bite' | 'bog' | 'ink';
+  | 'flour' | 'bullet' | 'root' | 'bell' | 'clock' | 'acid' | 'swarm' | 'spear' | 'glass' | 'bite' | 'bog' | 'ink' | 'spark'; // 331차 spark: 합선의 불똥 (전기)
 /** 몸짓: swing 젖혔다 휘두르기 · tail 등을 돌렸다 꼬리로 · spin 제자리에서 돌기 · rear 몸을 일으켰다 내뿜기 · stomp 솟았다 내리찍기 · lunge 웅크렸다 튀어나가기 · cast 떨며 기운을 모으기 · throw 젖혔다 던지기 */
 export type SkMo = 'swing' | 'tail' | 'spin' | 'rear' | 'stomp' | 'lunge' | 'cast' | 'throw';
 interface SkStage {
@@ -190,6 +191,15 @@ export const SKILLS: Partial<Record<FbPattern, SkillSpec>> = {
   bucketdrop: { fx: 'water', mo: 'throw', stages: [{ at: 1.05, mult: 1.35, shape: 'circle', from: 'target', r: 1.8 }, { at: 1.3, mult: 0.5, shape: 'donut', from: 'end', inner: 1.8, r: 3.0, slow: 1.5 }] }, // 떨어진 자리에서 물이 튄다 (가운데를 맞고 나면 바깥 고리)
   wellrope: { fx: 'chain', mo: 'throw', stages: [{ at: 0.95, mult: 0.55, shape: 'lines', len: 9, w: 1.0, off: [0], pull: true }, { at: 1.45, mult: 1.3, shape: 'fan', r: 3.2, half: 70, fx: 'slash' }] },
   parch: { fx: 'dust', mo: 'cast', stages: [{ at: 1.25, mult: 1.1, shape: 'donut', inner: 1.7, r: 5.4, slow: 2.5 }] },
+  // 331차 16층 층주 집주인 막인: 전봇대에서 끊어 낸 아주 긴 전선을 채찍으로 — 곧게 내리치고 두 갈래로 튕기고(옆으로 비켜선다) · 크게 휘둘러 앞을 쓸고 되돌리고 · 머리 위로 돌려 둘레를 후린다(몸 곁은 닿지 않는다 — 파고든다) · 바닥을 두드려 젖은 자리마다 불똥
+  wirewhip: { fx: 'spark', mo: 'swing', stages: [{ at: 1.1, mult: 1.2, shape: 'lines', len: 13, w: 1.0, off: [0] }, { at: 1.6, mult: 0.75, shape: 'lines', len: 13, w: 0.9, off: [-17, 17] }] },
+  wiresweep: { fx: 'spark', mo: 'swing', stages: [{ at: 1.1, mult: 1.05, shape: 'fan', r: 7, half: 42, rot: -34 }, { at: 1.65, mult: 1.05, shape: 'fan', r: 7, half: 42, rot: 34 }] },
+  wirering: { fx: 'spark', mo: 'spin', stages: [{ at: 1.3, mult: 1.2, shape: 'donut', inner: 2.3, r: 8 }] },
+  sparkfloor: { fx: 'spark', mo: 'cast', stages: [{ at: 1.1, mult: 0.75, shape: 'spots', n: 7, spread: 9, r: 1.2, seq: 0.14, burn: 2 }] },
+  // 331차 16층 문짝게: 양쪽 대문 집게를 하나씩 후려친 뒤 가운데서 쾅 닫고 · 옆걸음으로 들이받고 · 문짝을 들어 올렸다 발밑에 내리찍는다
+  pincer: { fx: 'bite', mo: 'swing', stages: [{ at: 0.95, mult: 0.8, shape: 'fan', r: 4.4, half: 48, rot: -50 }, { at: 1.25, mult: 0.8, shape: 'fan', r: 4.4, half: 48, rot: 50 }, { at: 1.75, mult: 1.3, shape: 'lines', len: 4.8, w: 1.5, off: [0] }] },
+  doorrush: { fx: 'dust', mo: 'lunge', stages: [{ at: 1.1, mult: 1.2, shape: 'dash', len: 8, w: 2.4, knock: 1.6 }] },
+  doordrop: { fx: 'dust', mo: 'throw', stages: [{ at: 1.15, mult: 1.25, shape: 'circle', from: 'target', r: 2.0, slow: 1.5 }, { at: 1.45, mult: 0.5, shape: 'donut', from: 'end', inner: 2.0, r: 3.4 }] },
   // 206차 15층 두레박메기 (등에 물통을 진 거대한 메기 · 톱니 박힌 두레): 두레를 크게 휘두르고 되돌려 등 뒤까지 · 물통을 기울여 흙탕물을 세 갈래로 쏟고 · 진흙 바닥을 미끄러져 내달린다
   sawbucket: { fx: 'slash', mo: 'swing', stages: [{ at: 1.0, mult: 1.4, shape: 'fan', r: 4.2, half: 100 }, { at: 1.45, mult: 1.0, shape: 'fan', r: 3.4, half: 80, rot: 180 }] },
   tankspray: { fx: 'water', mo: 'rear', stages: [{ at: 1.05, mult: 0.85, shape: 'lines', len: 7.5, w: 1.1, off: [-28, 0, 28], slow: 2 }] },
@@ -306,6 +316,7 @@ export const BOSS_SK: Record<string, FbDef> = {
   // 147차 14층 빵지기 반치: 밀판을 세우면 밀가루 바람이 둥글게 번진다(ring) · 밀판으로 내려찍고(slam) · 반죽귀를 부른다(summon)
   banchi: { hp: 0, dmg: [62, 84], size: 0, passive: false, patterns: ['flour', 'peelslam', 'summon'], every: 5.4, loot: [], deed: 'fbossHell', col: 0xf2ead8 },
   galsoe: { hp: 0, dmg: [64, 87], size: 0, passive: false, patterns: ['bucketdrop', 'wellrope', 'parch', 'summon'], every: 5.2, loot: [], deed: 'fbossHell', col: 0x9ad8e8 }, // 206차 15층
+  makin: { hp: 0, dmg: [66, 90], size: 0, passive: false, patterns: ['wirewhip', 'wiresweep', 'wirering', 'sparkfloor'], every: 4.8, loot: [], deed: 'fbossHell', col: 0x9ae0ff }, // 331차 16층
   insitor: { hp: 0, dmg: [58, 78], size: 0, passive: false, patterns: ['ring', 'pull', 'pillars', 'rain'], every: 5.2, loot: [], deed: 'fbossHell', col: 0xff6a2a },
 };
 // 126차: 혼자 못 잡는 보스 = 막강한 회복력 — 1초에 차는 체력(regen)이 '그 층보다 세 층 깊은 장비를 든 사람' 혼자의 초당 피해보다 크다(1층은 끝 장비 +11도 못 깎게 300).
@@ -339,6 +350,7 @@ export const FB: Record<string, FbDef> = {
   argon: { regen: 376, hp: 23200, dmg: [50, 66], size: 2.2, passive: false, patterns: ['cleave', 'chariot'], every: 4.8, loot: [['crownlessshield', 0.2], ['thronetear', 0.008]], shards: 6, deed: 'fbossHell', col: 0xc8a040 },
   // 147차 14층 검댕등 화덕멧돼지: 콧김이 하얘지면 반죽 수레를 밀어 일직선으로 덮친다(charge — 빈 화덕 틈에 서면 수레가 지나간다) · 콧김(ring)
   bucketcat: { regen: 422, hp: 28600, dmg: [61, 81], size: 1.85, passive: false, patterns: ['sawbucket', 'tankspray', 'mudslide'], every: 4.4, loot: [['dripring', 0.01], ['sawpail', 0.006]], shards: 9, deed: 'fbossHell', col: 0xc8e8f0 }, // 206차 15층 (물통이 터지며 우물 바닥물 수십 개 — 게임 · 서버가 따로 흩는다)
+  doorcrab: { regen: 440, hp: 30000, dmg: [64, 85], size: 1.9, passive: false, patterns: ['pincer', 'doorrush', 'doordrop'], every: 4.4, loot: [['plateshield', 0.03], ['rubberglove', 0.02], ['wirelash', 0.008]], shards: 9, deed: 'fbossHell', col: 0xffb03a }, // 331차 16층 (빈집 문을 두드리면 — 하루 한 번)
   ovenboar: { regen: 405, hp: 26800, dmg: [58, 77], size: 1.75, passive: false, patterns: ['charge', 'charge', 'snort'], every: 4.4, loot: [['halfmoonpendant', 0.01], ['twinmoon', 0.006]], shards: 9, deed: 'fbossHell', col: 0xf2ead8 },
   nullmaw: { regen: 394, hp: 25300, dmg: [56, 74], size: 2.3, passive: false, patterns: ['blackhole', 'starfall'], every: 4.5, loot: [['abysscore', 0.45], ['starlessring', 0.006]], shards: 8, deed: 'fbossHell', col: 0x7a4aff },
   manette: { regen: 227, hp: 11900, dmg: [36, 50], size: 2.0, passive: false, patterns: ['threads', 'snare', 'drop'], every: 5.5, loot: [['manettethread', 0.45], ['porcelainmask', 0.3]], shards: 3, deed: 'fbossHell', col: 0xf2eee6 }, // 43차 5층 실의 어미: 실로 끌어당기고 내리찍는다

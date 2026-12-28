@@ -251,6 +251,20 @@ export function groundRows(q: GroundIn, D: Uint8ClampedArray): (py: number) => v
           bloodLava(X, Yp, n1, n2, n3, grain);
           if (edge < 0.05) set(edge < 0.025 ? '#ff7a6a' : '#e0281e');
         }
+      } else if (theme === 'alley' && (best === 2 || best === 3 || best === 5 || best === 6)) {
+        // 331차 16층 지워진 문패길: 마을 바깥은 불 꺼진 산동네의 밤 (아주 드문 먼 불빛) · 수돗가 마당은 깨진 보도블록 · 층주의 방은 헤링본 마루 · 집 밑은 검다
+        if (best === 2) { lerp('#0b090c', '#131017', n1); if (grain < 0.0008) set(grain < 0.0003 ? '#e8b04a' : '#7a5a3a'); if (second !== 2 && edge < 0.3) lerp('#2a2624', '#0b090c', edge / 0.3); }
+        else if (best === 6) lerp('#1a1716', '#242020', n1);
+        else if (best === 3) {
+          const u = fi * 3 + (Math.floor(fj * 4) % 2) * 0.5, v = fj * 4, du = u - Math.floor(u), dv = v - Math.floor(v), id = hash(Math.floor(u), Math.floor(v), 6);
+          if (du < 0.07 || dv < 0.1) set(id < 0.2 ? '#3e4a2e' : '#26221f'); // 줄눈 (군데군데 이끼)
+          else if (id > 0.94) { lerp('#3a322a', '#2a2420', n1); } // 빠진 블록
+          else { if (id < 0.32) lerp('#6e4a40', '#5a3a34', n1); else lerp('#6a6660', '#56524c', id * 0.7 + n1 * 0.4); if (dv < 0.24 || du < 0.16) shade(1.13); else if (dv > 0.86 || du > 0.9) shade(0.8); if (n2 > 0.68) shade(0.82); }
+        } else {
+          const a = Math.floor(fi * 2), b = Math.floor(fj * 2), odd = (a + b) % 2 === 0, u = odd ? fi * 8 : fj * 8, w2 = odd ? fj * 2 : fi * 2, pu = u - Math.floor(u), pw = w2 - Math.floor(w2), id = hash(Math.floor(u), (odd ? b : a) * 7 + (odd ? 1 : 0), 13);
+          if (pu < 0.13 || pw < 0.035) set('#1c100a'); else { lerp('#6a3e24', '#4c2a18', id * 0.9 + n1 * 0.25); if (pu < 0.3) shade(1.16); if (Math.abs(Math.sin(w2 * 26 + id * 9)) < 0.1) shade(0.86); }
+          if (n3 > 0.74) shade(1.12); // 기름칠의 번들거림
+        }
       } else if (best === 3 && theme === 'well') {
         // 206차 15층: 모래 먼지가 앉은 넓적한 사암 판석 (줄눈마다 고운 흙 · 판마다 금 하나쯤)
         const u = fi * 2 + (Math.floor(fj * 2) % 2) * 0.5, du = u - Math.floor(u), dv = fj * 2 - Math.floor(fj * 2), id = hash(Math.floor(u), Math.floor(fj * 2), 6);
@@ -464,6 +478,20 @@ export function groundRows(q: GroundIn, D: Uint8ClampedArray): (py: number) => v
           if (grain < 0.008) set('#b89c78');
         }
         if (second === 6 && edge < 0.22) shade(0.5 + edge * 2.2); // 낭떠러지 쪽으로 어두워진다
+      } else if (theme === 'alley') {
+        // 331차 16층: 골목은 금 가고 기운 자국이 난 시멘트 · 고인 물(노란 창빛이 비친다) / 큰길은 누더기 아스팔트 · 지워진 차선
+        if (best === 4) {
+          lerp('#34323a', '#26242a', n1); if (grain < 0.05) set(grain < 0.02 ? '#4a4850' : '#1c1a20'); const pg = hash(Math.floor(fi / 2.5), Math.floor(fj / 3.5), 44); if (pg < 0.3) shade(0.76); else if (pg > 0.86) shade(1.16);
+          const gp = mudCrack(X, Yp, 64, 91); if (gp < 1) set('#121014'); else if (gp < 2) shade(0.85);
+          if (n3 > 0.77) { lerp('#1c2230', '#3a4258', (n3 - 0.77) * 4); if (Math.abs(Math.sin(X * 0.16 + Yp * 0.02)) < 0.05) set('#a88a4a'); } // 웅덩이
+        } else {
+          lerp('#5e5850', '#4a453f', n1 * 1.1 - 0.05); const sx = fi / 2, sy = fj / 2, dx = sx - Math.floor(sx), dy = sy - Math.floor(sy), id = hash(Math.floor(sx), Math.floor(sy), 33);
+          if (id < 0.18) shade(1.12); else if (id > 0.82) shade(0.84); if (dx < 0.018 || dy < 0.018) set('#2e2a27'); else if (dx < 0.04 || dy < 0.04) shade(1.12); // 부어 만든 판의 이음매
+          const gp = mudCrack(X, Yp, 46, 81); if (gp < 0.9 && n2 > 0.4) set('#241f1c'); else if (gp < 1.9 && n2 > 0.4) shade(0.86);
+          if (n3 > 0.79) { lerp('#20262e', '#3c4652', (n3 - 0.79) * 4); if (Math.abs(Math.sin(X * 0.2 + Yp * 0.03)) < 0.05) set('#b8924a'); } else if (n2 > 0.72) shade(0.84);
+          if (grain < 0.012) set(grain < 0.004 ? '#8a8276' : '#38332f'); if (grain > 0.9985) set('#b83a2a'); // 떨어진 붉은 딱지 조각
+        }
+        if (second === 6 && edge < 0.2) shade(0.66 + edge * 1.7); // 담 밑의 그늘
       } else if (theme === 'bakery') {
         // 147차 14층 반쪽빵 골목: 식은 재 더미(검은 숯 · 드문 불씨) · 그을린 벽돌 골목(줄눈에 밀가루) · 재와 밀가루가 섞인 잿빛 바닥
         if (best === 1) { lerp('#2a2420', '#3a322c', n1); if (n2 > 0.6) shade(0.72); const ch = hash(X, Y >> 1, 23); if (ch < 0.04) set('#141010'); else if (ch < 0.046) set('#ff6a1a'); else if (grain < 0.004) set('#8a7a6a'); }

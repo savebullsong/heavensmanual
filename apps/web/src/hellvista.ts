@@ -33,6 +33,7 @@ const css = (c: RGB, a = 1) => `rgba(${Math.max(0, Math.min(255, Math.round(c[0]
 type Deco = 'embers' | 'swamp' | 'blood' | 'lava' | 'masks' | 'shards' | 'cells' | 'trees' | 'gears' | 'mold' | 'paper' | 'ruins' | 'stars' | 'dry';
 interface Pal { rock: RGB; top: RGB; haze: RGB; deep: RGB; step: RGB; riser: RGB; crack?: RGB; light: RGB; low: RGB; deco: Deco }
 const PAL: Record<Theme, Pal> = {
+  alley: { rock: [86, 80, 76], top: [110, 102, 94], haze: [44, 36, 40], deep: [10, 8, 12], step: [120, 112, 102], riser: [70, 64, 60], light: [255, 226, 170], low: [200, 130, 80], deco: 'dry' }, // 331차 16층
   ash: { rock: [78, 70, 66], top: [104, 96, 88], haze: [40, 26, 22], deep: [12, 6, 6], step: [104, 98, 90], riser: [54, 50, 48], crack: [255, 112, 36], light: [255, 222, 176], low: [255, 96, 36], deco: 'embers' },
   swamp: { rock: [60, 64, 46], top: [64, 82, 42], haze: [30, 38, 28], deep: [8, 12, 8], step: [96, 76, 52], riser: [52, 40, 28], light: [214, 232, 176], low: [130, 176, 86], deco: 'swamp' },
   market: { rock: [92, 42, 36], top: [112, 56, 44], haze: [46, 14, 12], deep: [14, 2, 2], step: [118, 86, 74], riser: [62, 36, 30], crack: [196, 22, 16], light: [255, 206, 176], low: [210, 34, 22], deco: 'blood' },

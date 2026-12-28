@@ -35,7 +35,7 @@ export const ELEC_EACH = 0.02;
 /** 전기에는 방어력의 이 몫만 듣는다 */
 export const ELEC_DR = 0.5;
 /** 재질 셈은 사슬 · 판금이지만 쇠가 아닌 것 (방탄 천 · 세라믹 · 폴리카보네이트 · 도자기) */
-const NOT_METAL = new Set(['ballhelmet', 'armorsuit', 'combatcoat', 'vest4', 'riotshield', 'maskhelm']);
+const NOT_METAL = new Set(['ballhelmet', 'armorsuit', 'combatcoat', 'vest4', 'riotshield', 'maskhelm', 'plateshield', 'rubberglove' /* 331차 16층: 나무 · 고무 */]);
 export function nonMetal(it: ItemDef | undefined | null): boolean {
   if (!it || it.cat !== 'armor') return false;
   const m = armorMat(it); if (!m) return false; // 장신구
