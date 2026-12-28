@@ -1,9 +1,9 @@
 {
  "game": "Heaven's Manual",
  "round": 332,
- "made": "2026-12-28T08:19:31.250Z",
+ "made": "2026-12-28T08:28:39.124Z",
  "counts": {
-  "added": 348,
+  "added": 350,
   "changed": 0,
   "removed": 0
  },
@@ -2594,6 +2594,28 @@
    "ko": "오늘도 16층으로 한 통 썼어요. 부치지는 못했지만 주소 칸을 채운 건 처음이에요.",
    "th": "วันนี้ก็เขียนถึงชั้น 16 อีกฉบับ ยังส่งไม่ได้หรอกครับ แต่เป็นครั้งแรกที่ได้กรอกช่องที่อยู่",
    "en": "I wrote another one to floor 16 today. I can’t send it, but it’s the first time I’ve been able to fill in the address.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i332.ts:X332.bunker[0]",
+   "kind": "added",
+   "ko": "벽돌 틈으로 기어 나왔다. 뒤에서 돌이 도로 굴러와 막힌다.",
+   "th": "คลานออกมาทางช่องอิฐ ก้อนหินกลิ้งกลับมาปิดข้างหลัง",
+   "en": "You crawl out through a gap in the bricks. The stones roll back into place behind you.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i332.ts:X332.bunker[1]",
+   "kind": "added",
+   "ko": "축대 뒤가 비어 있었다. 이 동네는 벽도 믿을 게 못 된다.",
+   "th": "หลังกำแพงกันดินว่างเปล่า ย่านนี้แม้แต่กำแพงก็ไว้ใจไม่ได้",
+   "en": "The retaining wall was hollow. In this neighbourhood you can’t even trust the walls.",
    "ko_fix": "",
    "th_fix": "",
    "en_fix": "",

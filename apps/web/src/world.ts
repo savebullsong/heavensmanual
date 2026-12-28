@@ -19433,7 +19433,7 @@ export class WorldScene {
     const o = this.zone.hell?.staffOut; if (!o) return;
     const sp = this.spotAt(o.i + 0.5, o.j); this.player.dir = 'sw';
     sfx.doorCreak(); this.burst(o.i - 0.2, o.j - 0.3, 0x8a7a66, 26); this.later(0.35, () => { sfx.thud(sp); this.burst(o.i + 0.2, o.j - 0.1, 0x6a5e50, 18); });
-    const T = X328[lang()].bunkerOut; this.later(0.9, () => this.thought(T[Math.floor(Math.random() * T.length)], 'rest'));
+    const T = this.zone.hell?.town ? X332[lang()].bunker : X328[lang()].bunkerOut; this.later(0.9, () => this.thought(T[Math.floor(Math.random() * T.length)], 'rest'));
   }
   upGateOpen(): boolean { if (this.gateOpenV === null) this.gateOpenV = !!this.hooks.gateOpen?.(); return this.gateOpenV; }
   /** 층주가 쓰러졌다: 문이 열리는 소리 · 흙먼지 · 흔들림 → 열린 문 그림 · 영혼들이 우르르 몰려간다 */

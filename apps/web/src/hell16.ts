@@ -38,6 +38,7 @@ export function alleyZone(): Zone {
   for (let j = OY - 6; j < OY; j++) for (let i = MI - 2; i < MI + 8; i++) set(i, j, 'walk');
   B(MI - 3, OY - 7, 12, 1, 84, { hk: 'h16wall', n: 4 } as Partial<Building>); B(MI - 3, OY - 6, 1, 6, 84, { hk: 'h16wall', n: 2 } as Partial<Building>); B(MI + 8, OY - 6, 1, 6, 20, { hk: 'h16wall', n: 3 } as Partial<Building>);
   const up = { i: MI + 2, j: OY - 3 };
+  B(MI - 1, OY - 8, 2, 2, 34, { cat: 'staffdoor', color: '#2a2422', hk: 'bunkerout', n: 1 } as Partial<Building>); // 332차: 15층 직원 통로의 숨은 출구 — 북쪽 축대의 벽돌이 무너진 틈
   B(MI + 2, OY - 5, 2, 2, 190, { cat: 'upgate', color: '#2a2622' } as Partial<Building>);
   // 집: 다섯 칸 깊이의 줄이 네 칸 골목을 두고 여섯 · 줄마다 끊기는 자리가 달라 골목이 어긋난다
   const slots: { i: number; j: number; w: number }[] = [];
@@ -98,7 +99,7 @@ export function alleyZone(): Zone {
   memo = finalize({
     id: 'hell-16', W, H, tiles, buildings, props, lanes: [], door: { i: rest.i, j: rest.j + 3 }, spawn: { i: rest.i, j: rest.j + 3 }, shop: false,
     hell: { floor: 16, rest, up, down, boss, spawns, exit: 'gate', shape: 'square', souls, vendors: [], posts: [[MI - 1, OY - 1], [MI + 6, OY - 1]], villages: [rest], region,
-      safes: [{ i: up.i, j: up.j + 1, r: 5, kind: 'stairUp' }, ...houses.filter((q) => q.role === 'mora').map((q) => ({ i: q.front[0], j: q.front[1] + 1, r: 2, kind: 'stoop' as const }))] /* 332차 모라의 문간: 악마도 밥 주는 사람 앞에서는 주먹을 내린다 */, staffOut: { i: MI - 1, j: OY - 4 }, town: { houses, lair: L, land, out, poles, wires, pole: { i: MI + 3, j: OY - 4 } } },
+      safes: [{ i: up.i, j: up.j + 1, r: 5, kind: 'stairUp' }, ...houses.filter((q) => q.role === 'mora').map((q) => ({ i: q.front[0], j: q.front[1] + 1, r: 2, kind: 'stoop' as const }))] /* 332차 모라의 문간: 악마도 밥 주는 사람 앞에서는 주먹을 내린다 */, staffOut: { i: MI, j: OY - 6 }, town: { houses, lair: L, land, out, poles, wires, pole: { i: MI + 3, j: OY - 4 } } },
   } as Omit<Zone, 'blocked'>);
   return memo;
 }
