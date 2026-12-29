@@ -7,7 +7,7 @@ import './about.css';
 import { pageLang, LANG_NAMES, type PageLang } from './abouttext.ts';
 import { ABOUT, wireGameLink, fromGameParam } from './abouttext.ts';
 import { startSky } from './heavensky.ts';
-import { legalText, DOC_TITLE, COMPANY_LABELS, fmtDate, CONTACT_DEFAULT, EFFECTIVE_DEFAULT, type LegalCfg, type LegalDoc } from './legaltext.ts';
+import { legalText, DOC_TITLE, COMPANY_LABELS, fmtDate, CONTACT_DEFAULT, effectiveOf, type LegalCfg, type LegalDoc } from './legaltext.ts';
 import { SB_URL, SB_ANON } from './sbpublic.ts';
 import { HELP } from './helptext.ts';
 
@@ -51,7 +51,7 @@ function render() {
   const q = `?lang=${lang}${new URLSearchParams(location.search).get('from') === 'game' ? '&from=game' : ''}`;
   (document.querySelector('.lg-logo') as HTMLAnchorElement).href = `./about${q}`;
   document.querySelector('.lg-head h1')!.textContent = T;
-  document.querySelector('.lg-eff')!.textContent = `${C.effective} ${fmtDate(cfg.effective?.trim() || EFFECTIVE_DEFAULT, lang)}`;
+  document.querySelector('.lg-eff')!.textContent = `${C.effective} ${fmtDate(cfg.effective?.trim() || effectiveOf(doc), lang)}`;
   const panel = document.querySelector('.lg-panel') as HTMLElement;
   panel.innerHTML = '';
   body(legalText(doc, cfg, lang), panel);

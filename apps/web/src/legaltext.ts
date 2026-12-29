@@ -25,6 +25,8 @@ export interface LegalCfg {
 export type LegalDoc = 'terms' | 'privacy';
 export const CONTACT_DEFAULT = 'abyss@heavensmanual.com';
 export const EFFECTIVE_DEFAULT = '2026-12-01';
+/** 339차: 개인정보처리방침만 바뀌었다 (구글로 로그인) */
+export const effectiveOf = (doc: LegalDoc) => (doc === 'privacy' ? '2026-12-30' : EFFECTIVE_DEFAULT);
 
 const FALLBACK: Record<PageLang, { company: string; officer: string; law: Record<'TH' | 'KR', string> }> = {
   ko: { company: 'Heaven’s Manual 운영자', officer: '개인정보 담당자', law: { TH: '태국', KR: '대한민국' } },
@@ -70,7 +72,7 @@ export function fillLegal(text: string, cfg: LegalCfg, l: PageLang) {
 
 export function legalText(doc: LegalDoc, cfg: LegalCfg, l: PageLang) {
   const own = cfg[doc]?.[l]?.trim();
-  return fillLegal(own || DEFAULTS[doc][l], cfg, l);
+  return fillLegal(own || DEFAULTS[doc][l], { ...cfg, effective: cfg.effective?.trim() || effectiveOf(doc) }, l);
 }
 
 export const DEFAULTS: Record<LegalDoc, Record<PageLang, string>> = {
@@ -264,6 +266,7 @@ These terms take effect on {effective}.`,
 
 ## 1. 수집하는 정보
 - 회원가입: 아이디, 비밀번호(일방향 암호화하여 저장하며 회사도 원문을 알 수 없습니다), 게임 속 이름
+- 구글로 로그인할 때: 구글이 알려 주는 계정 고유번호와 이메일 주소. 구글 비밀번호는 회사에 전달되지 않으며, 이름과 사진은 저장하지 않습니다.
 - 선택: 이메일 주소(인증과 비밀번호 다시 정하기), 프로필에 직접 적은 소개 · 연락처 · 링크
 - 이용 중 생기는 정보: 게임 진행 기록(캐릭터, 소지품, 위치, 거래), 게임 안에서 쓴 대화 · 편지 · 광고, 비회원 기기 번호(무작위로 만든 번호)
 - 서버 기록: 접속 일시, IP 주소, 브라우저 · 기기 정보가 자동으로 남을 수 있습니다.
@@ -288,12 +291,13 @@ These terms take effect on {effective}.`,
 - Supabase, Inc. — 데이터베이스 · 실시간 접속 — 싱가포르 서버 — 계정 정보와 게임 기록
 - Vercel Inc. — 웹사이트 호스팅 · 서버 기능 — 미국 등 Vercel 서버 — 접속 기록
 - Resend, Inc. — 인증 · 비밀번호 메일 발송 — 미국 — 이메일 주소, 아이디, 게임 속 이름
+구글로 로그인을 고르면 로그인 확인은 Google LLC(미국)가 자신의 개인정보처리방침에 따라 직접 처리하며, 회사는 게임 정보를 구글에 보내지 않습니다.
 전송 시기와 방법은 서비스를 이용할 때 암호화된 네트워크로 수시로 전송되며, 탈퇴하거나 위탁이 끝날 때까지 보관됩니다. 국외 이전을 원하지 않으면 가입하지 않거나 탈퇴할 수 있으나, 이 경우 회원 기능을 쓸 수 없습니다.
 
 ## 6. 이용자의 권리
 - 언제든 자신의 개인정보를 열람 · 정정 · 삭제하거나 처리 정지, 동의 철회를 요청할 수 있습니다.
 - 이름 · 이메일 · 프로필은 게임 설정의 '내 영혼'에서 직접 고칠 수 있습니다.
-- 탈퇴는 웹사이트의 '서비스 탈퇴'(heavensmanual.com/leave)에서 아이디와 비밀번호를 넣으면 바로 처리됩니다. 그 밖의 요청은 {email}로 보내 주시면 본인 확인 뒤 지체 없이 처리합니다.
+- 탈퇴는 웹사이트의 '서비스 탈퇴'(heavensmanual.com/leave)에서 아이디와 비밀번호를 넣거나, 구글로 확인하면 바로 처리됩니다. 그 밖의 요청은 {email}로 보내 주시면 본인 확인 뒤 지체 없이 처리합니다.
 - 미성년자는 부모 등 법정대리인의 동의를 받아 이용해야 하며, 만 14세 미만 아동의 정보가 동의 없이 수집된 것을 알게 되면 바로 삭제합니다.
 
 ## 7. 쿠키와 기기 저장소
@@ -316,6 +320,7 @@ These terms take effect on {effective}.`,
 
 ## 1. ข้อมูลที่เก็บรวบรวม
 - การสมัครสมาชิก: ไอดี รหัสผ่าน (จัดเก็บแบบเข้ารหัสทางเดียว บริษัทเองก็ไม่สามารถทราบรหัสผ่านจริงได้) และชื่อในเกม
+- เมื่อลงชื่อเข้าใช้ด้วย Google: หมายเลขเฉพาะของบัญชีและที่อยู่อีเมลที่ Google แจ้งให้ทราบ รหัสผ่าน Google จะไม่ถูกส่งมาที่บริษัท และบริษัทไม่จัดเก็บชื่อหรือรูปภาพ
 - ข้อมูลที่ให้โดยสมัครใจ: อีเมล (สำหรับยืนยันตัวตนและตั้งรหัสผ่านใหม่) และคำแนะนำตัว ช่องทางติดต่อ หรือลิงก์ที่เขียนไว้ในโปรไฟล์
 - ข้อมูลที่เกิดขึ้นระหว่างใช้งาน: บันทึกความคืบหน้าในเกม (ตัวละคร ไอเทม ตำแหน่ง การซื้อขาย) บทสนทนา จดหมาย และโฆษณาที่เขียนในเกม และหมายเลขอุปกรณ์ของผู้ที่ไม่ได้เป็นสมาชิก (ตัวเลขที่สร้างแบบสุ่ม)
 - บันทึกของเซิร์ฟเวอร์: วันเวลาที่เข้าใช้ ที่อยู่ IP และข้อมูลเบราว์เซอร์และอุปกรณ์ อาจถูกบันทึกโดยอัตโนมัติ
@@ -340,12 +345,13 @@ These terms take effect on {effective}.`,
 - Supabase, Inc. — ฐานข้อมูลและการเชื่อมต่อแบบเรียลไทม์ — เซิร์ฟเวอร์ในสิงคโปร์ — ข้อมูลบัญชีและบันทึกในเกม
 - Vercel Inc. — โฮสติ้งเว็บไซต์และฟังก์ชันเซิร์ฟเวอร์ — เซิร์ฟเวอร์ของ Vercel ในสหรัฐอเมริกาและประเทศอื่น — บันทึกการเข้าใช้
 - Resend, Inc. — ส่งอีเมลยืนยันและอีเมลเกี่ยวกับรหัสผ่าน — สหรัฐอเมริกา — อีเมล ไอดี และชื่อในเกม
+หากเลือกลงชื่อเข้าใช้ด้วย Google ทาง Google LLC (สหรัฐอเมริกา) จะเป็นผู้ยืนยันตัวตนโดยตรงตามนโยบายความเป็นส่วนตัวของ Google และบริษัทไม่ส่งข้อมูลในเกมให้ Google
 ข้อมูลถูกส่งผ่านเครือข่ายที่เข้ารหัสเป็นระยะระหว่างการใช้บริการ และเก็บไว้จนกว่าจะลบบัญชีหรือสิ้นสุดการมอบหมาย หากไม่ต้องการให้โอนข้อมูลไปต่างประเทศ สามารถไม่สมัครหรือลบบัญชีได้ แต่จะไม่สามารถใช้ฟังก์ชันสำหรับสมาชิก
 
 ## 6. สิทธิของผู้ใช้
 - ผู้ใช้สามารถขอเข้าถึง แก้ไข ลบ ระงับการประมวลผล หรือถอนความยินยอมเกี่ยวกับข้อมูลส่วนบุคคลของตนได้ทุกเมื่อ
 - ชื่อ อีเมล และโปรไฟล์ แก้ไขได้เองที่ 'วิญญาณของฉัน' ในการตั้งค่าเกม
-- ยกเลิกบัญชีได้ทันทีที่ 'ยกเลิกบัญชี' บนเว็บไซต์ (heavensmanual.com/leave) โดยใส่ไอดีและรหัสผ่าน คำขออื่น ๆ โปรดส่งมาที่ {email} บริษัทจะดำเนินการโดยไม่ชักช้าหลังยืนยันตัวตน
+- ยกเลิกบัญชีได้ทันทีที่ 'ยกเลิกบัญชี' บนเว็บไซต์ (heavensmanual.com/leave) โดยใส่ไอดีและรหัสผ่าน หรือยืนยันกับ Google คำขออื่น ๆ โปรดส่งมาที่ {email} บริษัทจะดำเนินการโดยไม่ชักช้าหลังยืนยันตัวตน
 - ผู้เยาว์ต้องได้รับความยินยอมจากผู้ปกครองหรือผู้แทนโดยชอบธรรมก่อนใช้บริการ หากพบว่ามีการเก็บข้อมูลของเด็กอายุต่ำกว่า 14 ปีโดยไม่ได้รับความยินยอม บริษัทจะลบทันที
 
 ## 7. คุกกี้และพื้นที่จัดเก็บในอุปกรณ์
@@ -368,6 +374,7 @@ These terms take effect on {effective}.`,
 
 ## 1. What we collect
 - Sign-up: ID, password (stored with one-way encryption — even the Company cannot read it) and in-game name
+- When you sign in with Google: the unique account number and email address that Google gives us. Your Google password is never passed to the Company, and we do not store your name or photo.
 - Optional: email address (for verification and password reset), and the intro, contact or link you write in your profile
 - Created while you play: game progress (characters, items, location, trades), chats, letters and ads you write in the game, and a device number for guests (a randomly generated number)
 - Server logs: the date and time of access, IP address, browser and device information may be logged automatically.
@@ -392,12 +399,13 @@ To run the Service, the Company uses the providers below, so personal data is st
 - Supabase, Inc. — database and real-time connections — servers in Singapore — account data and game records
 - Vercel Inc. — website hosting and server functions — Vercel servers in the United States and elsewhere — access logs
 - Resend, Inc. — sending verification and password emails — United States — email address, ID and in-game name
+If you choose to sign in with Google, Google LLC (United States) carries out the sign-in check itself under its own privacy policy. The Company does not send your game data to Google.
 Data is transmitted over encrypted connections as needed while you use the Service and retained until you delete your account or the processing arrangement ends. If you do not want your data transferred abroad, you may choose not to register or may delete your account. In either case, you will not be able to use members-only features.
 
 ## 6. Your rights
 - You may ask at any time to access, correct or delete your personal data, to stop its processing or to withdraw consent.
 - You can edit your name, email and profile yourself in "My soul" in the game settings.
-- You can delete your account at once on the website's "Delete account" page (heavensmanual.com/leave) by entering your ID and password. For any other request, write to {email}; we will act on it without delay after confirming it is you.
+- You can delete your account at once on the website's "Delete account" page (heavensmanual.com/leave) by entering your ID and password or by confirming with Google. For any other request, write to {email}; we will act on it without delay after confirming it is you.
 - Minors must have the consent of a parent or other legal representative to use the Service. If we learn that we collected personal data from a child under 14 without consent, we delete that data immediately.
 
 ## 7. Cookies and device storage

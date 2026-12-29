@@ -69,6 +69,8 @@ import { XP as XPIT, PIT_ID, PIT_ZONE, PIT_FLOORS, PIT_PURSE, PIT_BETS, PIT_BREA
 import { ISLE_ID, ISLE_FARE_USD, farIsleZone } from './isle319.ts'; // 319차 마지막 진주의 섬
 import { onsaFloor } from './onsa332.ts';
 import { X334 } from './i334.ts'; import { lodgeZone, tentZone, LODGE_KIND, TENT_KIND, type LodgeTier as RoomTier } from './stay334.ts'; import { innRoll, innLeft, INN_SLOT, type Inn16 } from './inn334.ts'; import { X337 } from './i337.ts'; import { classZone, CLASS_KIND, memOf, ChopClose, type Mem337 } from './room337.ts'; import { X332 } from './i332.ts'; // 332차 모라 · 온사 · 할 일 19
+import { X339 } from './i339.ts'; // 339차 구글로 로그인
+import { googleButton, googleCall, inApp, outsideUrl } from './google339.ts';
 import { X331 } from './i331.ts'; import { h16Zone, h16Of } from './house16.ts'; import type { House16 } from './hell16.ts'; // 331차 지옥 16층 지워진 문패길
 import { VILLA_ID, VILLA_KIND, ISLE_BACK_USD, X329V } from './villa329.ts'; // 329차 물방울 섬의 별장
 import { questSpots, type QSpot, type QWhere } from './tpquest335.ts'; // 335차
@@ -1712,7 +1714,7 @@ async function boot() {
     wear: (n: number) => { for (let q = 0; q < n; q++) wear('weapon'); return state.dura?.[state.equip?.weapon ?? ''] ?? null; },
     nl: (pt: PortraitSlot) => { dlg.open({ name: 'nl', portrait: pt, noMemo: true }); return prepareNextLife({ name: 'nl', portrait: pt }, null); },
     look: () => { const g = state.bag ?? {}; return { bag: { ...g }, equip: { ...(state.equip ?? {}) }, vault: JSON.parse(JSON.stringify(state.vault ?? {})), cap: cageCap() }; },
-  }, k337: { ready: (id: QId) => { devTp = true; adminReady(id); }, next: (id: QId) => { devTp = true; adminNext(id); }, tip: (id: QId) => qTip(id), force: () => qForce, go: (g: 'street' | 'faith' | 'school' | 'stair') => { devTp = true; adminGo337(g); }, places: (c?: string) => faithPlaces(c as never), cities: () => Object.keys(CITY_IDS), on: (id: QId) => qOn(id) ?? null, done: (id: QId) => qDone(id), open: () => [evOpen(), evNever(), evStill, evHeld()], unforce: () => { qForce = ''; }, room: () => chopRoom(), kwCall: () => void kwonsaCall(t().kwonsaName), report: () => void qReport(t().noeulName), use: (k: string) => qUse(k), key: () => void staffGuardTalk(''), hen: () => qHenTap(), dead: () => void babaTalk('busman', X311[lang()].names.busman, Number(qOn('busenv')?.d?.k ?? 0), true), ripple: () => { const q = sackRips().find((x) => x.type === 2 && !x.done) ?? sackRips().find((x) => x.type === 1 && !x.done); if (q) sackRipple(q.k); return q ?? null; }, glow: () => isleMark('glow'), name: (k: string) => ({ carp: X311[lang()].names.carp, keeper: X318[lang()].keeper.n, son: X319Q[lang()].pearl.sonName, dad: X319Q[lang()].pearl.dadName, boat: X230[lang()].names.boatman, goat: X200[lang()].goatName } as Record<string, string>)[k]
+  }, k339: { open: (t0: 'signup' | 'login' | 'forgot') => openSignup(t0), soul: () => { document.querySelector('.set-panel')?.remove(); toggleSettings(); } }, k337: { ready: (id: QId) => { devTp = true; adminReady(id); }, next: (id: QId) => { devTp = true; adminNext(id); }, tip: (id: QId) => qTip(id), force: () => qForce, go: (g: 'street' | 'faith' | 'school' | 'stair') => { devTp = true; adminGo337(g); }, places: (c?: string) => faithPlaces(c as never), cities: () => Object.keys(CITY_IDS), on: (id: QId) => qOn(id) ?? null, done: (id: QId) => qDone(id), open: () => [evOpen(), evNever(), evStill, evHeld()], unforce: () => { qForce = ''; }, room: () => chopRoom(), kwCall: () => void kwonsaCall(t().kwonsaName), report: () => void qReport(t().noeulName), use: (k: string) => qUse(k), key: () => void staffGuardTalk(''), hen: () => qHenTap(), dead: () => void babaTalk('busman', X311[lang()].names.busman, Number(qOn('busenv')?.d?.k ?? 0), true), ripple: () => { const q = sackRips().find((x) => x.type === 2 && !x.done) ?? sackRips().find((x) => x.type === 1 && !x.done); if (q) sackRipple(q.k); return q ?? null; }, glow: () => isleMark('glow'), name: (k: string) => ({ carp: X311[lang()].names.carp, keeper: X318[lang()].keeper.n, son: X319Q[lang()].pearl.sonName, dad: X319Q[lang()].pearl.dadName, boat: X230[lang()].names.boatman, goat: X200[lang()].goatName } as Record<string, string>)[k]
   }, k335: { // 335차 시험용: 인스턴스의 어느 층이든 거리에서 바로 · 장면
     tp: (tab?: 'quest' | 'here') => { devTp = true; if (tab) tpTab = tab; openAdminTp(); }, qgo: (n: number) => { devTp = true; const s = questList()[n]; if (s) adminQuestGo(s); return s ? { q: s.q, name: s.name, who: s.who, at: s.at } : null; },
     qat: (who: string) => { const a = world?.questAt(who), p = world?.playerTile(); return a && p ? [a, [p.i, p.j], Math.hypot(a[0] - p.i, a[1] - p.j)] : null; },
@@ -25220,14 +25222,15 @@ function renderAccountSettings(box: Element) {
     <div class="set-row"><span class="lbl"></span><span class="val id"></span></div>
     <div class="set-field f-name"><label><span class="lbl"></span><div class="inline"><input class="name" maxlength="12" autocomplete="nickname" spellcheck="false"><button class="name-go"></button></div></label><small class="hint"></small><small class="f-err"></small></div>
     <div class="set-field f-mail"><label><span class="lbl"></span><span class="chip"></span><div class="inline"><input class="mail" type="email" inputmode="email" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false"><button class="mail-go"></button></div></label><small class="hint"></small><small class="f-err"></small></div>
+    <div class="set-field f-goog" hidden><span class="lbl"></span><div class="g-row"><span class="chip"></span><span class="g-mail"></span><button class="g-cut"></button></div><div class="gbtn"></div><small class="hint"></small><small class="f-err"></small></div>
     <details class="set-field f-pw"><summary></summary><div class="pw-box"><span class="pw-slot"></span><small class="f-err"></small><div class="row"><button class="pw-go"></button></div></div></details>
     <div class="set-field f-prof"><span class="lbl"></span><span class="pf-k k-msg"></span><textarea class="intro" maxlength="140" rows="2"></textarea><div class="pf-sw"><div class="set-row"><span class="pf-k k-bub"></span><div class="seg s-bub2"></div></div><p class="note n-bub2"></p></div><span class="pf-k k-looks"></span><div class="pick-row p-theme"></div><div class="pick-row p-frame"></div><p class="note n-looks"></p><span class="pf-k k-sns"></span><input class="contact" maxlength="80"><span class="pf-k k-link"></span><input class="plink" maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false"><div class="p-stall"></div><div class="pf-sw pf-pub"><div class="set-row"><span class="pf-k k-pub"></span><div class="seg s-pub"></div></div><p class="note n-pub"></p></div><small class="pf-auto"></small></div>`; // 280차 · 284차: 메시지 → 말풍선 → 색 · 무늬 → SNS → 링크 → 판매가판 → 정보 공개(맨 아래) · 칭호는 없앴다: 저장 · 미리 보기 단추 없이 — 닫으면 저장 · 정보 공개 · 말풍선 · 판매가판 세 칸
   const q = <T extends Element>(s: string) => box.querySelector(s) as T;
   const lbls = box.querySelectorAll('.lbl');
-  lbls[0].textContent = L.setId; lbls[1].textContent = L.setName; lbls[2].textContent = L.setEmail; lbls[3].textContent = L.profileTitle;
+  lbls[0].textContent = L.setId; lbls[1].textContent = L.setName; lbls[2].textContent = L.setEmail; lbls[3].textContent = X339[lang()].lbl; lbls[4].textContent = L.profileTitle;
   q<HTMLElement>('.val.id').textContent = acc.username;
   const nameIn = q<HTMLInputElement>('.name'), nameGo = q<HTMLButtonElement>('.name-go'), nameErr = q<HTMLElement>('.f-name .f-err');
-  const mailIn = q<HTMLInputElement>('.mail'), mailGo = q<HTMLButtonElement>('.mail-go'), mailErr = q<HTMLElement>('.f-mail .f-err'), chip = q<HTMLElement>('.chip');
+  const mailIn = q<HTMLInputElement>('.mail'), mailGo = q<HTMLButtonElement>('.mail-go'), mailErr = q<HTMLElement>('.f-mail .f-err'), chip = q<HTMLElement>('.f-mail .chip');
   const intro = q<HTMLInputElement>('.intro'), contact = q<HTMLInputElement>('.contact');
   nameIn.placeholder = L.setNamePh;
   nameIn.value = acc.name ?? '';
@@ -25236,6 +25239,7 @@ function renderAccountSettings(box: Element) {
   mailIn.placeholder = L.emailPh;
   q<HTMLElement>('.f-mail .hint').textContent = L.emailRule;
   q<HTMLElement>('.f-pw summary').textContent = L.setPw;
+  let hasPw = true; // 339차: 구글로 가입한 계정은 비밀번호가 없을 수 있다
   // 210차: 암호 칸은 '암호 바꾸기'를 펼 때만 만든다 — 늘 있던 칸에 브라우저가 저장된 암호를 몰래 채워 두었다가,
   //   설정을 닫으면 '암호를 저장할까요?'가 뜨던 것 (PC 설치판). 접으면 칸을 거둔다
   { const fp = q<HTMLDetailsElement>('.f-pw'), slot = q<HTMLElement>('.pw-slot');
@@ -25243,7 +25247,8 @@ function renderAccountSettings(box: Element) {
       slot.textContent = '';
       if (!fp.open) return;
       const mk = (c: string, ac: string, ph: string) => { const i = document.createElement('input'); i.className = c; i.type = 'password'; i.autocomplete = ac as AutoFill; i.maxLength = 72; i.placeholder = ph; return i; };
-      slot.append(mk('pw-old', 'current-password', L.pwOld), mk('pw-new', 'new-password', L.pwNew));
+      if (hasPw) slot.append(mk('pw-old', 'current-password', L.pwOld)); // 339차: 구글로 가입해 비밀번호가 없으면 새것만
+      slot.append(mk('pw-new', 'new-password', L.pwNew));
     }); }
   q<HTMLButtonElement>('.pw-go').textContent = L.pwBtn;
   intro.placeholder = X280[lang()].phMsg; contact.placeholder = X280[lang()].phSns; // 280차
@@ -25314,7 +25319,32 @@ function renderAccountSettings(box: Element) {
     mailIn.value = r.email ?? '';
     if (r.name && !nameIn.value) nameIn.value = r.name;
     drawMail();
+    if (r.google !== undefined) { hasPw = r.has_pw !== false; drawGoog(r.google); } // 339차 (장부가 아직 모르면 자리째 숨긴다)
   });
+  // 339차 구글 잇기 · 끊기
+  const drawGoog = (g: string | null) => {
+    const G = X339[lang()], fg = q<HTMLElement>('.f-goog'), gb = q<HTMLElement>('.f-goog .gbtn'), ge = q<HTMLElement>('.f-goog .f-err'), gc = q<HTMLElement>('.f-goog .chip'), cut = q<HTMLButtonElement>('.g-cut');
+    q<HTMLElement>('.f-pw summary').textContent = hasPw ? L.setPw : G.pwMake; q<HTMLButtonElement>('.pw-go').textContent = hasPw ? L.pwBtn : G.pwMakeBtn;
+    const on = g !== null; ge.textContent = '';
+    gc.textContent = on ? G.on : G.off; gc.className = 'chip' + (on ? ' ok' : '');
+    q<HTMLElement>('.g-mail').textContent = g && g !== savedMail ? g : ''; // 위 이메일 칸과 같은 주소면 두 번 적지 않는다
+    q<HTMLElement>('.f-goog .hint').textContent = on ? '' : inApp() ? G.inappLogin : G.note;
+    cut.textContent = G.cut; cut.hidden = !on; gb.hidden = on; gb.textContent = '';
+    fg.hidden = false;
+    cut.onclick = async () => {
+      if (!hasPw) { ge.textContent = G.err.need_pw; return; }
+      if (!(await confirmBox(G.cutAsk, G.cut))) return;
+      const r = await busyBtn(cut, () => net.unlinkGoogle());
+      if (r.ok) { toast(G.cutDone, 'good'); drawGoog(null); } else ge.textContent = G.err[r.error ?? 'net'] ?? G.err.net;
+    };
+    if (!on && !inApp()) void googleButton(gb, lang(), 240, async (c) => {
+      const a = net.account(); if (!a || !gb.isConnected) return;
+      ge.textContent = '';
+      const r = await googleCall('link', c, { token: a.token });
+      if (r.ok) { toast(G.linked, 'good'); const s2 = await net.loadServer(); if (s2) { savedMail = (s2.email ?? '').toLowerCase(); verified = !!s2.email_verified; if (!mailIn.value) mailIn.value = s2.email ?? ''; drawMail(); } drawGoog(r.google ?? ''); }
+      else ge.textContent = G.err[r.error ?? 'net'] ?? G.err.net;
+    }, 'continue_with').then((ok) => { if (!ok && gb.isConnected && !gb.childElementCount) fg.hidden = true; });
+  };
   drawMail();
   mailIn.oninput = () => { mailErr.textContent = ''; drawMail(); };
   nameIn.oninput = () => { nameErr.textContent = ''; nameIn.classList.remove('bad'); };
@@ -25344,7 +25374,7 @@ function renderAccountSettings(box: Element) {
     const o = box.querySelector<HTMLInputElement>('.pw-old')?.value ?? '', n = box.querySelector<HTMLInputElement>('.pw-new')?.value ?? '';
     if (n.length < 6 || n.length > 72) { pwErr.textContent = L.pwErr.bad_pw; return; }
     const r = await busyBtn(pwGo, () => net.setPassword(o, n));
-    if (r.ok) { pwErr.textContent = ''; (q<HTMLDetailsElement>('.f-pw')).open = false; toast(L.pwDone, 'good'); }
+    if (r.ok) { pwErr.textContent = ''; (q<HTMLDetailsElement>('.f-pw')).open = false; toast(hasPw ? L.pwDone : X339[lang()].pwMade, 'good'); if (!hasPw) { hasPw = true; q<HTMLElement>('.f-pw summary').textContent = L.setPw; pwGo.textContent = L.pwBtn; q<HTMLElement>('.f-goog .f-err').textContent = ''; } }
     else pwErr.textContent = L.pwErr[r.error ?? 'net'] ?? L.pwErr.net;
   };
   // 280차: 닫으면 저장 — 고칠 때마다 조금 뒤에도 (창이 다른 길로 닫혀도 잃지 않게) · 설정을 읽기 전엔 저장하지 않는다 (빈 칸으로 덮어쓰지 않게)
@@ -27521,7 +27551,7 @@ let installEvt: (Event & { prompt(): Promise<void> }) | null = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e as Event & { prompt(): Promise<void> }; });
 const standalone = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-function openSignup(tab: 'signup' | 'login' | 'forgot') {
+function openSignup(tab: 'signup' | 'login' | 'forgot' | 'pick') {
   document.querySelector('.signup')?.remove();
   closeMenus();
   const L = t();
@@ -27529,12 +27559,13 @@ function openSignup(tab: 'signup' | 'login' | 'forgot') {
   el.className = 'signup';
   el.innerHTML = `<div class="signup-box">
     <div class="tabs"><button data-t="signup"></button><button data-t="login"></button></div>
-    <h2></h2><p class="sub"></p>
+    <h2></h2><p class="sub"></p><div class="same" hidden></div>
     <label><span class="l-id"></span><input class="id" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="16"><small class="r-id"></small><small class="f-err e-id"></small></label>
     <label class="pw-row"><span class="l-pw"></span><input class="pw" type="password" autocomplete="new-password" maxlength="72"><small class="r-pw"></small><small class="f-err e-pw"></small></label>
     <label class="pw2-row"><span class="l-pw2"></span><input class="pw2" type="password" autocomplete="new-password" maxlength="72"><small class="f-err e-pw2"></small></label>
     <p class="err"></p><button class="forgot linkish"></button>
-    <div class="row"><button class="go primary"></button><button class="cancel"></button></div>
+    <p class="inapp" hidden></p>
+    <div class="row"><div class="gbtn wait"></div><button class="go primary"></button></div><button class="cancel"></button>
     <div class="refuse-row"><button class="refuse"></button><small class="refuse-sub"></small></div></div>`;
   const q = <T extends Element>(s: string) => el.querySelector(s) as T;
   // 31차: 살기로 결정 ↔ 살지 않기로 결정 (지옥 3층에서 시작 · 염소대왕을 만난다). 현실에서 사는 중일 때만
@@ -27551,16 +27582,23 @@ function openSignup(tab: 'signup' | 'login' | 'forgot') {
   q<HTMLElement>('.l-id').textContent = L.idLabel; q<HTMLElement>('.l-pw').textContent = L.pwLabel; q<HTMLElement>('.l-pw2').textContent = L.pw2Label;
   q<HTMLElement>('.r-id').textContent = L.idRule; q<HTMLElement>('.r-pw').textContent = L.pwRule;
   q<HTMLButtonElement>('.cancel').textContent = L.later;
-  const setTab = (tb: 'signup' | 'login' | 'forgot') => {
+  // 339차 구글로 로그인: 단추는 '살기로 결정' 왼쪽. gcred = 구글이 준 확인표 (처음 온 사람이 아이디를 정하는 동안 들고 있는다)
+  const G = X339[lang()], gbtn = q<HTMLElement>('.gbtn'), same = q<HTMLElement>('.same'), inapp = q<HTMLElement>('.inapp'), appKind = inApp();
+  let gcred = '', gmail = '', gok = !appKind; // gok: 구글 단추를 쓸 수 있나 (못 받으면 안내 글에서도 뺀다)
+  const setTab = (tb: 'signup' | 'login' | 'forgot' | 'pick') => {
     tab = tb;
     el.dataset.tab = tb;
-    q<HTMLElement>('h2').textContent = tb === 'signup' ? L.signupTitle : tb === 'forgot' ? L.forgot : L.loginTab;
+    if (tb !== 'pick') { gcred = ''; same.hidden = true; }
+    inapp.hidden = !appKind || (tb !== 'signup' && tb !== 'login');
+    if (appKind) { inapp.textContent = tb === 'login' ? G.inappLogin : G.inappSign; const out = outsideUrl(appKind); if (tb === 'login' && out) { const a = document.createElement('a'); a.href = out; a.textContent = G.outside; inapp.append(' ', a); } }
+    q<HTMLElement>('h2').textContent = tb === 'signup' ? L.signupTitle : tb === 'pick' ? G.pickTitle : tb === 'forgot' ? L.forgot : L.loginTab;
     q<HTMLElement>('h2').hidden = tb === 'login'; // 89차: 로그인은 위 탭 이름과 같은 제목이 두 번 보였다
-    q<HTMLElement>('.sub').textContent = tb === 'signup' ? L.signupSub : tb === 'forgot' ? L.forgotSub : '';
-    q<HTMLButtonElement>('.go').textContent = tb === 'signup' ? L.signup : tb === 'forgot' ? L.forgotBtn : L.login;
+    q<HTMLElement>('.sub').textContent = tb === 'signup' ? (gok ? G.sub : L.signupSub) : tb === 'pick' ? (gmail ? G.pickSub.replace('{email}', gmail) : G.pickSubNo) : tb === 'forgot' ? L.forgotSub : '';
+    q<HTMLButtonElement>('.go').textContent = tb === 'signup' || tb === 'pick' ? L.signup : tb === 'forgot' ? L.forgotBtn : L.login;
     q<HTMLElement>('.err').textContent = '';
     q<HTMLElement>('.err').classList.remove('info');
-    tSign.classList.toggle('on', tb === 'signup'); tLogin.classList.toggle('on', tb !== 'signup');
+    tSign.classList.toggle('on', tb === 'signup' || tb === 'pick'); tLogin.classList.toggle('on', tb !== 'signup' && tb !== 'pick');
+    fieldErr(null);
   };
   q<HTMLButtonElement>('.forgot').textContent = L.forgot;
   q<HTMLButtonElement>('.forgot').onclick = () => setTab('forgot');
@@ -27581,6 +27619,57 @@ function openSignup(tab: 'signup' | 'login' | 'forgot') {
     const v = idIn.value.trim().toLowerCase();
     fieldErr(/^[a-z0-9_]*$/.test(v) ? null : 'id', L.idBadChar);
   });
+  /** 가입을 마쳤다: 이 기기의 삶을 새 계정에 올린다 */
+  const settled = (id: string) => { try { localStorage.setItem(LAST_ACC, id); } catch { /* 무시 */ } void net.claim().then(() => net.pushSave(state, true)); el.remove(); welcome(id); renderHud(); };
+  /** 로그인을 마쳤다 (아이디 · 구글 함께): 부르기 전에 net.holdPush(true) */
+  const enter = async (id: string, saved: unknown) => {
+    // 서버에 남은 삶이 있으면 그것을 이어서 한다. 40차: 이 기기에도 (같은 계정이거나 손님으로) 살던 삶이 있으면 어느 쪽인지 묻는다
+    const server = saved && typeof saved === 'object' ? (saved as typeof state) : null;
+    let last = '';
+    try { last = localStorage.getItem(LAST_ACC) ?? ''; } catch { /* 무시 */ }
+    const other = !!last && last !== id; // 이 기기의 삶은 다른 계정의 것 — 이 계정에 절대 올리지 않는다
+    let keepDevice = !server && !other;
+    if (server && !other && livedIn(state)) keepDevice = (await chooseLife(id, lifeLine(server), lifeLine(state))) === 'dev';
+    try { localStorage.setItem(LAST_ACC, id); } catch { /* 무시 */ }
+    if (!keepDevice) {
+      // 계정의 삶(없으면 새 삶)으로 다시 연다 — 다시 여는 사이(화면 가림 저장 · 20초 저장) 지금 몸이 그 삶을 덮어쓰지 않게 저장 · 올리기를 먼저 멈춘다
+      net.freezePush();
+      save(server ?? ({ visits: 0, lang: state.lang, openingSeen: true } as typeof state));
+      freezeSaves();
+      if (server) try { sessionStorage.setItem(LOGIN_NOTE, JSON.stringify({ id, line: lifeLine(server) })); } catch { /* 무시 */ }
+      location.reload();
+      return;
+    }
+    net.holdPush(false);
+    await net.claim(); await net.pushSave(state, true); // 101차 후속: 이 기기의 삶으로 이어 간다 — 먼저 자리를 잡는다
+    el.remove(); welcome(id); renderHud();
+  };
+  /** 339차: 구글이 확인해 주었다 — 이어진 계정이면 들어가고, 처음이면 아이디를 정한다 */
+  const byGoogle = async (cred: string, claimId = '') => {
+    if (!el.isConnected || go.disabled) return;
+    const err = q<HTMLElement>('.err');
+    fieldErr(null); err.classList.add('info'); err.textContent = G.working;
+    go.disabled = true; el.classList.add('busy');
+    net.holdPush(true); // 계정이 바뀌는 순간부터 고를 때까지 이 기기의 삶을 올리지 않는다
+    const r = await googleCall(claimId ? 'claim' : 'login', cred, claimId ? { username: claimId } : {});
+    go.disabled = false; el.classList.remove('busy');
+    err.classList.remove('info'); err.textContent = '';
+    if (!el.isConnected) { net.holdPush(false); return; } // 기다리는 사이 창을 닫았다
+    if (r.token && r.username) { net.adopt(r); await enter(r.username, r.save); return; }
+    net.holdPush(false);
+    if (r.fresh) {
+      gmail = r.email ?? '';
+      setTab('pick'); gcred = cred;
+      same.textContent = ''; same.hidden = !r.same?.length;
+      if (r.same?.length) {
+        const p1 = document.createElement('p'); p1.textContent = G.same; same.append(p1);
+        for (const u of r.same) { const b = document.createElement('button'); b.type = 'button'; b.className = 'primary'; b.textContent = G.sameGo.replace('{id}', u); b.onclick = () => void byGoogle(cred, u); same.append(b); }
+        const p2 = document.createElement('p'); p2.textContent = G.sameNew; same.append(p2);
+      } else idIn.focus();
+      return;
+    }
+    err.textContent = G.err[r.error ?? 'net'] ?? G.err.net;
+  };
   go.onclick = async () => {
     const id = idIn.value.trim().toLowerCase(), pw = q<HTMLInputElement>('.pw').value, pw2 = q<HTMLInputElement>('.pw2').value;
     const err = q<HTMLElement>('.err');
@@ -27596,14 +27685,27 @@ function openSignup(tab: 'signup' | 'login' | 'forgot') {
       err.textContent = r.ok ? L.forgotSent : r.error === 'wait' ? L.forgotWait : L.errNet;
       return;
     }
-    if (tab === 'signup' && isNpcName(id)) { fieldErr('id', L.idNpc); idIn.focus(); return; } // 123차: 게임 속 인물의 이름은 아이디로 못 쓴다
+    if ((tab === 'signup' || tab === 'pick') && isNpcName(id)) { fieldErr('id', L.idNpc); idIn.focus(); return; } // 123차: 게임 속 인물의 이름은 아이디로 못 쓴다
+    if (tab === 'pick') { // 339차: 구글로 온 사람 — 아이디만 정하면 된다
+      go.disabled = true;
+      const r = await googleCall('join', gcred, { username: id, save: state });
+      if (!el.isConnected) return;
+      go.disabled = false;
+      if (r.token && r.username) { net.adopt(r); settled(r.username); }
+      else if (r.error === 'taken') fieldErr('id', L.errTaken);
+      else if (r.error === 'bad_id') fieldErr('id', L.idBadChar);
+      else if (r.error === 'reserved') fieldErr('id', L.idNpc);
+      else if (r.error === 'linked') void byGoogle(gcred); // 그사이 다른 창에서 이미 가입했다 — 그대로 들어간다
+      else err.textContent = G.err[r.error ?? 'net'] ?? G.err.net;
+      return;
+    }
     if (pw.length < 6) { fieldErr('pw', L.pwRule); return; }
     if (tab === 'signup' && pw !== pw2) { fieldErr('pw2', L.pwMismatch); return; }
     go.disabled = true;
     if (tab === 'signup') {
       const r = await net.register(id, pw, state);
       go.disabled = false;
-      if ('token' in r && r.token) { try { localStorage.setItem(LAST_ACC, id); } catch { /* 무시 */ } void net.claim().then(() => net.pushSave(state, true)); el.remove(); welcome(id); renderHud(); }
+      if ('token' in r && r.token) settled(id);
       else {
         const e = 'error' in r ? r.error : 'net';
         if (e === 'taken') fieldErr('id', L.errTaken);
@@ -27617,33 +27719,16 @@ function openSignup(tab: 'signup' | 'login' | 'forgot') {
       net.holdPush(true);
       const r = await net.login(id, pw);
       go.disabled = false;
-      if ('token' in r && r.token) {
-        // 서버에 남은 삶이 있으면 그것을 이어서 한다. 40차: 이 기기에도 (같은 계정이거나 손님으로) 살던 삶이 있으면 어느 쪽인지 묻는다
-        const server = r.save && typeof r.save === 'object' ? (r.save as typeof state) : null;
-        let last = '';
-        try { last = localStorage.getItem(LAST_ACC) ?? ''; } catch { /* 무시 */ }
-        const other = !!last && last !== id; // 이 기기의 삶은 다른 계정의 것 — 이 계정에 절대 올리지 않는다
-        let keepDevice = !server && !other;
-        if (server && !other && livedIn(state)) keepDevice = (await chooseLife(id, lifeLine(server), lifeLine(state))) === 'dev';
-        try { localStorage.setItem(LAST_ACC, id); } catch { /* 무시 */ }
-        if (!keepDevice) {
-          // 계정의 삶(없으면 새 삶)으로 다시 연다 — 다시 여는 사이(화면 가림 저장 · 20초 저장) 지금 몸이 그 삶을 덮어쓰지 않게 저장 · 올리기를 먼저 멈춘다
-          net.freezePush();
-          save(server ?? ({ visits: 0, lang: state.lang, openingSeen: true } as typeof state));
-          freezeSaves();
-          if (server) try { sessionStorage.setItem(LOGIN_NOTE, JSON.stringify({ id, line: lifeLine(server) })); } catch { /* 무시 */ }
-          location.reload();
-          return;
-        }
-        net.holdPush(false);
-        await net.claim(); await net.pushSave(state, true); // 101차 후속: 이 기기의 삶으로 이어 간다 — 먼저 자리를 잡는다
-        el.remove(); welcome(id); renderHud();
-      } else { net.holdPush(false); err.textContent = 'error' in r && r.error === 'bad' ? L.errBad : L.errNet; }
+      if ('token' in r && r.token) await enter(id, r.save);
+      else { net.holdPush(false); err.textContent = 'error' in r && r.error === 'bad' ? L.errBad : L.errNet; }
     }
   };
   setTab(tab);
   document.body.appendChild(el);
   q<HTMLInputElement>('.id').focus();
+  // 단추 너비: 줄에서 '살기로 결정'이 제 글자만큼 차지하고 남는 자리 (언어마다 다르다)
+  const goW = Math.ceil(Math.max(...[L.signup, L.login].map((s) => { const p = go.cloneNode() as HTMLElement; p.textContent = s; p.style.cssText = 'position:absolute;visibility:hidden;flex:none'; go.parentElement!.append(p); const w = p.getBoundingClientRect().width; p.remove(); return w; })));
+  void googleButton(gbtn, lang(), go.parentElement!.clientWidth - 8 - goW, (c) => void byGoogle(c)).then((ok) => { gbtn.classList.remove('wait'); if (!ok) { gbtn.remove(); gok = false; if (tab === 'signup') q<HTMLElement>('.sub').textContent = L.signupSub; } });
 }
 // ───────────────────────── 40차: 어느 삶을 이어갈까 (로그인할 때) ─────────────────────────
 const LAST_ACC = 'heavensmanual.lastacc'; // 이 기기의 삶이 마지막으로 어느 계정 것이었는지

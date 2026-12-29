@@ -392,11 +392,11 @@ export async function logout() {
 export async function loadServer() {
   const a = account();
   if (!a) return null;
-  const r = await rpc<{ username: string; name: string | null; save: unknown; profile: ProfileDecor; email: string | null; email_verified: boolean; admin?: boolean; error?: Err }>('hm_load', { p_token: a.token });
+  const r = await rpc<{ username: string; name: string | null; save: unknown; profile: ProfileDecor; email: string | null; email_verified: boolean; google?: string | null; has_pw?: boolean; admin?: boolean; error?: Err }>('hm_load', { p_token: a.token });
   if (!r || typeof r !== 'object') return null; // 103차: 빈 대답에도 멈추지 않게
   if ('error' in r && r.error === 'session') sessionLost();
   if ('error' in r && r.error) return null;
-  const ok = r as { username: string; name: string | null; save: unknown; profile: ProfileDecor; email: string | null; email_verified: boolean; admin?: boolean };
+  const ok = r as { username: string; name: string | null; save: unknown; profile: ProfileDecor; email: string | null; email_verified: boolean; google?: string | null; has_pw?: boolean; admin?: boolean };
   // 게임 속 이름과 관리자 지정은 기기에도 적어 둔다
   if ((ok.name ?? undefined) !== a.name || !!ok.admin !== !!a.admin) setAccount({ ...a, name: ok.name ?? undefined, admin: !!ok.admin || undefined });
   return ok;
@@ -484,6 +484,13 @@ export async function setPassword(oldPw: string, newPw: string): Promise<{ ok?: 
   const a = account();
   if (!a) return { error: 'session' };
   return (await rpc<{ ok?: boolean; error?: string }>('hm_password_set', { p_token: a.token, p_old: oldPw, p_new: newPw })) as { ok?: boolean; error?: string };
+}
+/** 339차 구글로 로그인: /api/google 이 돌려준 표로 이 기기의 계정을 정한다 */
+export function adopt(r: { token?: string; username?: string }) { if (r.token && r.username) setAccount({ token: r.token, username: r.username }); }
+export async function unlinkGoogle(): Promise<{ ok?: boolean; error?: string }> {
+  const a = account();
+  if (!a) return { error: 'session' };
+  return (await rpc<{ ok?: boolean; error?: string }>('hm_google_unlink', { p_token: a.token })) as { ok?: boolean; error?: string };
 }
 /** 메일 함수 (인증 메일 · 비밀번호 다시 정하기) */
 async function mail(body: Record<string, unknown>): Promise<{ ok?: boolean; error?: string; email?: string; username?: string }> {

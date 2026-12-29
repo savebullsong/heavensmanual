@@ -9,6 +9,7 @@ import { startSky } from './heavensky.ts';
 import { featherSvg } from './feather.ts';
 import { DOC_TITLE } from './legaltext.ts';
 import { SB_URL, SB_ANON } from './sbpublic.ts';
+import { googleButton, googleCall } from './google339.ts'; // 339차 구글로 가입한 계정은 비밀번호가 없다
 
 const T: Record<PageLang, Record<string, string | string[]>> = {
   ko: {
@@ -25,6 +26,7 @@ const T: Record<PageLang, Record<string, string | string[]>> = {
     byeTitle: '안녕히 가세요',
     bye: ['그동안 이 세계를 함께 걸어 주셔서 고맙습니다.', '모든 기록은 깨끗이 지워졌습니다.', '이 세계의 일은 이 세계에 두고, 즐겁고 행복하게 사세요.'],
     byeGuest: ['이 기기에 남아 있던 기록을 지웠습니다.', '그동안 함께해 주셔서 고맙습니다.', '즐겁고 행복하게 사세요.'],
+    google: '구글로 가입했다면 비밀번호 없이, 구글로 한 번 확인하고 탈퇴할 수 있습니다.', gWho: '지울 아이디', gNone: '이 구글 계정에 이어진 아이디가 없습니다.', gBad: '구글 확인이 맞지 않거나 시간이 지났습니다. 구글 단추를 다시 눌러 주세요.',
     home: '웹사이트로',
   },
   th: {
@@ -41,6 +43,7 @@ const T: Record<PageLang, Record<string, string | string[]>> = {
     byeTitle: 'ลาก่อน',
     bye: ['ขอบคุณที่เดินทางในโลกนี้ด้วยกัน', 'บันทึกทั้งหมดถูกลบเรียบร้อยแล้ว', 'ทิ้งเรื่องของโลกนี้ไว้ที่โลกนี้ แล้วใช้ชีวิตอย่างสนุกและมีความสุขนะ'],
     byeGuest: ['ลบบันทึกที่เหลืออยู่ในอุปกรณ์นี้แล้ว', 'ขอบคุณที่อยู่ด้วยกันมา', 'ใช้ชีวิตอย่างสนุกและมีความสุขนะ'],
+    google: 'ถ้าสมัครด้วย Google ไม่ต้องใช้รหัสผ่าน ยืนยันกับ Google หนึ่งครั้งก็ยกเลิกบัญชีได้', gWho: 'ไอดีที่จะลบ', gNone: 'ไม่มีไอดีที่ผูกกับบัญชี Google นี้', gBad: 'การยืนยันกับ Google ไม่ถูกต้องหรือหมดเวลาแล้ว โปรดกดปุ่ม Google อีกครั้ง',
     home: 'ไปที่เว็บไซต์',
   },
   en: {
@@ -57,6 +60,7 @@ const T: Record<PageLang, Record<string, string | string[]>> = {
     byeTitle: 'Farewell',
     bye: ['Thank you for walking this world with us.', 'Every record has been wiped clean.', 'Leave this world’s matters in this world, and live a joyful, happy life.'],
     byeGuest: ['The records left on this device have been cleared.', 'Thank you for being with us.', 'Live a joyful, happy life.'],
+    google: 'If you signed up with Google, you can confirm once with Google and leave without a password.', gWho: 'ID to delete', gNone: 'No ID is linked to this Google account.', gBad: 'Google could not confirm this, or it took too long. Please press the Google button again.',
     home: 'To the website',
   },
 };
@@ -90,12 +94,13 @@ function clearDevice() {
   } catch { /* 무시 */ }
 }
 
-type Step = 'form' | 'ask' | 'bye' | 'byeGuest';
+type Step = 'form' | 'ask' | 'gask' | 'bye' | 'byeGuest';
 let step: Step = 'form';
 let msg = '';
 let idVal = deviceAccount()?.username ?? '';
 let pwVal = '';
 let busy = false;
+let gcred = '', gid = ''; // 339차: 구글이 준 확인표 · 그 구글에 이어진 아이디
 
 function feathers() {
   const back = document.querySelector('.ab-back') as HTMLElement;
@@ -126,6 +131,18 @@ async function remove() {
   busy = false; render();
 }
 
+/** 339차: 구글로 확인 → 어느 아이디인지 먼저 보여 주고 → 한 번 더 묻고 지운다 */
+async function byGoogle(cred: string, sure: boolean) {
+  if (busy) return;
+  busy = true; msg = ''; render();
+  const r = await googleCall('leave', cred, sure ? { sure: true } : {});
+  busy = false;
+  if (r.ok && sure) { clearDevice(); step = 'bye'; gcred = ''; pwVal = ''; feathers(); }
+  else if (r.ok) { gcred = cred; gid = r.username ?? ''; step = 'gask'; }
+  else { step = 'form'; gcred = ''; msg = (r.error === 'none' ? T[lang].gNone : r.error === 'bad' || r.error === 'expired' ? T[lang].gBad : T[lang].fail) as string; }
+  render();
+}
+
 function render() {
   const L = T[lang], A = ABOUT[lang], s = (k: string) => L[k] as string;
   document.documentElement.lang = lang;
@@ -138,6 +155,14 @@ function render() {
     const box = el('div', 'lv-bye');
     for (const line of (step === 'bye' ? L.bye : L.byeGuest) as string[]) box.appendChild(el('p', '', line));
     panel.appendChild(box);
+  } else if (step === 'gask') {
+    const form = el('div', 'lv-form');
+    const who = el('p', 'lv-who'); who.append(el('span', '', s('gWho')), el('b', '', gid)); form.appendChild(who);
+    const ask = el('div', 'lv-ask'); ask.appendChild(el('p', '', s('ask')));
+    const row = el('div', 'lv-row');
+    const no = el('button', 'lv-no', s('no')) as HTMLButtonElement; no.type = 'button'; no.disabled = busy; no.onclick = () => { step = 'form'; gcred = ''; render(); };
+    const yes = el('button', 'lv-yes', busy ? s('working') : s('yes')) as HTMLButtonElement; yes.type = 'button'; yes.disabled = busy; yes.onclick = () => void byGoogle(gcred, true);
+    row.append(no, yes); ask.appendChild(row); form.appendChild(ask); panel.appendChild(form);
   } else {
     panel.appendChild(el('p', 'lv-lead', s('lead')));
     const ul = el('ul'); for (const pnt of L.points as string[]) ul.appendChild(el('li', '', pnt)); panel.appendChild(ul);
@@ -165,6 +190,11 @@ function render() {
     }
     panel.appendChild(form);
     panel.appendChild(el('p', 'lv-note', s('forgot')));
+    if (step === 'form' && !busy) {
+      const g = el('div', 'lv-google'); g.hidden = true; g.appendChild(el('span', '', s('google')));
+      const host = el('div', 'gbtn'); g.appendChild(host); panel.appendChild(g);
+      void googleButton(host, lang, 220, (c) => void byGoogle(c, false)).then((ok) => { if (ok) g.hidden = false; });
+    }
     // 계정 없이 이 기기에서만 — 기기 기록만 지우기
     if (!deviceAccount() && step === 'form') {
       const g = el('div', 'lv-guest'); g.appendChild(el('span', '', s('guest')));

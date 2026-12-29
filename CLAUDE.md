@@ -102,6 +102,15 @@
 - `dictFor(`를 새로 쓰면 빌드가 멈춘다 — 그곳에서 읽는 열쇠를 `KEEP`에 넣고 `DICT_CALLS`를 고친다.
 - 언어를 바꾸면 그 언어로 다시 연다 (`langpick.ts reopenIn`). 고친 뒤엔 `npx tsx tools/langsplit-check.ts` (원본과 모든 글을 견준다).
 
+## 구글로 로그인 (339차~)
+
+- 길: 구글의 공식 단추(`google339.ts`) → 확인표 → `api/google.ts`(서명 · 받는 앱 · 발행자 · 시간 검증) → 장부 함수 `hm_google_*`(`tools/sql/r339_google.sql`, `MAILER_SECRET` 없이는 거절). 클라이언트 아이디는 공개된 값이라 두 파일에 적혀 있고, 클라이언트 **비밀번호(secret)는 쓰지 않는다** — 달라고 하지 않는다.
+- 계정은 이메일이 아니라 구글의 고유번호(`players.google_sub`)로 찾는다. 같은 이메일의 옛 아이디에 잇는 것은 그쪽 이메일도 인증되어 있고 구글이 그 주소를 책임질 때(gmail.com · 워크스페이스)만.
+- 구글로 가입한 계정은 비밀번호가 없다 (`has_pw = false`) — 비밀번호를 다시 묻는 새 기능을 만들면 이 계정의 길도 함께 만든다. 탈퇴는 `hm_player_wipe` 하나로 (비밀번호 · 구글이 함께 쓴다): 사람에 매인 새 표를 만들면 여기도 본다.
+- 가입 · 로그인 뒤의 처리는 `openSignup`의 `settled`(새 계정) · `enter`(있는 계정, 어느 삶을 이을지) 둘뿐이다. `enter`를 부르기 전엔 `net.holdPush(true)`.
+- 카카오톡 · 라인 같은 앱 안 브라우저에서는 구글이 막는다 → `inApp()`. 구글을 못 받으면 단추와 안내 글이 함께 빠진다.
+- 시험: `tools/google339/` (장부 · 위조 확인표). 여기서는 진짜 구글에 닿지 않는다 — 화면 시험은 가짜 단추로.
+
 ## 배포
 
 - 웹: `git push origin main` 뒤 Vercel `create_deployment` (프로젝트 heavensmanual). '배포'라고 할 때만.
