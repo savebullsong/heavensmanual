@@ -179,7 +179,7 @@ import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cui
 import { elemMul, ELEC_DR, type Elem, type ResSum } from './resist.ts'; // 330차 공격의 갈래 · 저항
 import { X329, type GazeRole } from './i329.ts'; // 329차 거리의 눈길
 import { X334 } from './i334.ts'; import { isHole, isStair, HOLE_RISE, HOLE_STEPS } from './stair335.ts'; // 335차 내려가는 계단
-import { X335 } from './i335.ts'; import { stayOf, LODGE_KIND } from './stay334.ts'; import { INN_SPOTS, type Inn16, type InnWho } from './inn334.ts'; import { X332 } from './i332.ts'; import { onsaFloor, ONSA_LOOK, MORA_LOOK, drawMeal332 } from './onsa332.ts'; // 332차
+import { X335 } from './i335.ts'; import { X337 } from './i337.ts'; import { CLASS_KIND, CLASS_KIDS, classKids, memOf, EVANG_LOOK, EVANG_COAT, EVANG_COAT_HELL, drawFloorSciss } from './room337.ts'; import { stayOf, LODGE_KIND } from './stay334.ts'; import { INN_SPOTS, type Inn16, type InnWho } from './inn334.ts'; import { X332 } from './i332.ts'; import { onsaFloor, ONSA_LOOK, MORA_LOOK, drawMeal332 } from './onsa332.ts'; // 332차
 import { X331 } from './i331.ts'; import { h16Of, H16_VEND, MORA_DEAD } from './house16.ts'; import { POLE_ARMS, drawHook15, LAIR_RUG } from './town16.ts'; // 331차 16층
 import { VILLA_ID, VILLA_CASH, VILLA_RARE, ISLE_CASH, ISLE_POSTS, ISLE_WARN_S, VILLA_WARN_S, X329V } from './villa329.ts'; // 329차 물방울 섬의 별장
 import { X328 } from './i328.ts'; // 328차
@@ -960,7 +960,7 @@ interface Walker {
   /** 308차: 나에게 손을 댄 때 (빗나가도) */
   swungT?: number;
   /** 308차 할 일의 몸 (future 미래에서 온 남자 · pet 날개 달린 짐승 · lion 믿음의 사자 · om 오르멧 · tb/tg 놀이공원의 쌍둥이 · zero 민원인 · cust 미용실 손님) — 나만의 것 */
-  q308?: string; qEye?: Graphics; qBread?: boolean; qAlly?: { h: Walker; t: number; n: number };
+  q308?: string; qEye?: Graphics; /** 337차 품에 안은 전단지 */ flyer?: Graphics; qBread?: boolean; qAlly?: { h: Walker; t: number; n: number };
   /** 212차: 서버 몹(거울)을 마지막으로 친 것이 내 권속인가 — 권속이 쓰러뜨린 것은 내 화면을 흔들지 않는다 */
   famHitT?: number; meHitT?: number;
   netActRef?: unknown; netActN?: number;
@@ -1401,6 +1401,7 @@ export interface WorldHooks {
   homeAlley(): void;
   sickTap?(look: boolean): void; // 302차 문가의 병든 사람을 눌렀다
   duoNear?(): void; // 301차 겨울밤 놀이터의 두 아이 곁
+  /** 337차: 교실의 두 아이 곁 · 빈 미용실의 떨어진 가위 */ classNear?(): void; sciss?(): void;
   /** 방의 나가는 매트를 밟았다 */
   leaveBuilding(): void;
   /** 방의 직원에게 말을 걸었다 */
@@ -1863,6 +1864,7 @@ export class WorldScene {
     if (this.zone.interior?.kind === 'goatroom') return Math.min(Math.min(this.app.screen.width, this.app.screen.height) < 600 ? 0.8 : 1, this.zoomPref !== 'auto' ? Number(this.zoomPref) || 1 : 1); // 50차: 휴대폰은 0.8배 (환전상 탁자까지 한 화면에)
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     if (this.zone.interior?.duo) return Math.min(this.app.screen.width, this.app.screen.height) < 600 ? 1.45 : 1.9; // 301차: 두 아이가 작아 가까이 본다
+    if (this.zone.interior?.kind === CLASS_KIND) return Math.min(this.app.screen.width, this.app.screen.height) < 600 ? 1.2 : 1.55; if (memOf(this.zone.interior) === 'cut') return Math.min(this.app.screen.width, this.app.screen.height) < 600 ? 1.5 : 2; // 337차 회상
     // 47차 후속: 휴대폰 · 태블릿은 실내에서 1.2배까지만 (당겨 보면 나가는 문이 화면 밖이라 누르기 힘들었다)
     if (coarse && this.zone.interior) return Math.min(1.2, this.zoomPref !== 'auto' ? Math.max(1, Number(this.zoomPref) || 1) : Math.min(this.app.screen.width, this.app.screen.height) < 600 ? 1 : 1.2); // 50차: 휴대폰 실내는 1배 (직원 · 문이 한 화면에)
     if (this.zoomPref !== 'auto') return Math.max(1, Math.min(2.6, Number(this.zoomPref) || 1));
@@ -2202,6 +2204,7 @@ export class WorldScene {
       else { cm.sepia(false); cm.brightness(0.93, true); }
       this.camera.filters = [cm];
     }
+    if (this.zone.interior?.kind === CLASS_KIND || memOf(this.zone.interior) === 'cut') { const cm = new ColorMatrixFilter(); if (memOf(this.zone.interior)) { cm.saturate(-0.62, false); cm.tint(0xffe2bc, true); cm.brightness(0.82, true); } else { cm.saturate(-0.12, false); cm.tint(0xffe6cc, true); } this.camera.filters = [cm]; } // 337차 회상: 미용실은 바랜 사진 · 교실은 노을빛
     if (this.realm === 'ghost') {
       // 귀신: 세상이 잿빛으로. 돌아다니기만 하고 우주새 말고는 아무것도 만질 수 없다
       const cm = new ColorMatrixFilter();
@@ -5098,10 +5101,141 @@ export class WorldScene {
     const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), i, j);
     if (path && path.every(([a, b]) => a >= c.i0 && a <= c.i1 && b >= c.j0 && b <= c.j1)) w.path = path;
   }
+  // ───────── 337차 할 일 20 · 21: 여성전도사 · 교실의 두 아이 · 빈 미용실의 가위 · 가위를 든 유내 ─────────
+  /** 남은 초: 누구도 나를 해치지 못한다 (전도사가 붙잡고 말하는 동안 — 길어도 석 달음) */
+  private calmT = 0;
+  evCalm(sec: number) { this.calmT = sec; if (sec > 0) this.calmAll(); }
+  /** 관리자가 할 일을 점검하는 동안 (남은 초를 줄이지는 않는다) */ calmFor(sec: number) { if (this.calmT < sec) this.evCalm(sec); }
+  private calmAll() { const p = this.player; p.target = null; for (const w of this.walkers) if (w.target === p) { w.target = null; w.path = []; w.pend = null; if (w.act && w.act.anim !== 'fall') w.act = null; } }
+  private evBody(id: 'evang' | 'evhell', at: [number, number]): Walker {
+    const w = this.qMake(id, EVANG_LOOK, at, X337[lang()].faith.name); this.prioDress = true; this.dress(w, w.look, null, id === 'evhell' ? EVANG_COAT_HELL : EVANG_COAT); this.prioDress = false;
+    const g = w.flyer = new Graphics(); g.eventMode = 'none'; this.objects.addChild(g); // 품에 안은 전단지 (16층에서는 빈 봉투)
+    if (id === 'evang') { g.poly([-5, -4, 3, -6, 5, 4, -3, 6]).fill(0x2a2018); g.poly([-4, -3, 3, -5, 4, 3, -3, 5]).fill(0xf6f0e0); g.poly([-3, -1.6, 2.4, -3, 2.7, -1.8, -2.7, -0.4]).fill(0xd8a83a); g.poly([-2.6, 0.8, 2.8, -0.6, 3, 0, -2.4, 1.4]).fill(0x9a948a); g.poly([-2.3, 2.4, 2, 1.3, 2.2, 1.9, -2.1, 3]).fill(0x9a948a); }
+    else { g.poly([-5, -3, 3, -5, 4, 3, -4, 5]).fill(0x2a2018); g.poly([-4, -2, 2.6, -4, 3.4, 2.4, -3.2, 4.2]).fill(0xb8a88a); g.poly([-4, -2, 2.6, -4, 0, 0.6]).fill(0x8e7e62); }
+    return w;
+  }
+  /** 거리: 멀리서 걸어와 앞에 선다 → then */
+  evCome(then: () => void): boolean {
+    if (this.zone.interior || this.dead || this.qCome) return false; this.evGone(); const at = this.qSpot(9.5); if (!at) return false;
+    const w = this.evBody('evang', at); w.speed = 1.3; w.wait = 0; this.qCome = { w, then, t: 0, r: 1.5 }; return true;
+  }
+  /** 종교시설 문 앞: 이미 와서 기다리고 있다 */
+  evWait(): boolean {
+    this.evGone(); const p = this.player; let at: [number, number] | null = null, bs = 1e9;
+    for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const a = Math.floor(p.x) + i, b = Math.floor(p.y) + j, d = Math.hypot(i, j); if (d < 1.2 || !walkable(this.zone, a, b) || this.walkers.some((o) => o !== p && o.down <= 0 && Math.hypot(o.x - a - 0.5, o.y - b - 0.5) < 0.8)) continue; const s = Math.abs(d - 1.8) + (i + j < 0 ? 1.2 : 0) + Math.abs(i - j) * 0.02; if (s < bs) { bs = s; at = [a, b]; } } // 건물 앞쪽(화면 아래)에 — 벽에 가리지 않게
+    if (!at) return false; const w = this.evBody('evang', at); w.speed = 0; w.wait = 1e9; this.qFace(w); p.dir = dirFromTile(w.x - p.x, w.y - p.y, p.dir); return true;
+  }
+  evSay(line: string) { this.qSay('evang', line); }
+  /** 볼일을 마치고 걸어서 사라진다 */
+  evGo() {
+    const w = this.qW('evang'); if (!w) return; w.flyer?.destroy(); w.flyer = undefined; if (this.qCome?.w === w) this.qCome = null; w.q308 = 'bbout'; w.speed = 1.25; w.wait = 0; const to = this.qSpot(12, w); if (to) w.path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]) ?? [];
+    let a = 2.6; const iv = setInterval(() => { if (w.sprite.destroyed || this.objects.destroyed) { clearInterval(iv); return; } a -= 0.05; w.sprite.alpha = Math.max(0, Math.min(1, a)); if (a <= 0) { clearInterval(iv); this.removeWalker(w); } }, 110);
+  }
+  /** 흔적 없이 없어진다 (멈춘 화면이 풀린 순간) */
+  evGone() { if (this.qCome?.w.q308 === 'evang') this.qCome = null; this.qGone('evang'); }
+  /** 16층: 15층으로 오르는 계단의 대기소에 서서 계단만 올려다본다 (누구에게나 있다 — 나를 기억하지 못한다) */
+  evHell() {
+    const h = this.zone.hell; if (!h || h.floor !== 16 || this.zone.interior || this.qHas('evhell')) return; const u = h.up;
+    const at = ([[-3, 3], [3, 3], [-2, 4], [2, 4], [-3, 2], [3, 2], [0, 5]] as const).map(([a, b]) => [u.i + a, u.j + b] as [number, number]).find(([a, b]) => walkable(this.zone, a, b) && this.inSafe(a + 0.5, b + 0.5)?.kind === 'stairUp') ?? this.nearestWalkable(u.i - 2, u.j + 4); if (!at) return;
+    const w = this.evBody('evhell', at); w.speed = 0; w.wait = 1e9; w.dir = 'ne';
+  }
+  // 교실의 두 아이
+  private kids: { s: Sprite[]; y0: number[]; bob: number[]; t: number; g: Graphics; dust: { x: number; y: number; z: number; ph: number; v: number }[] } | null = null;
+  private setupClass() {
+    const g = new Graphics(); g.zIndex = 1e6; g.eventMode = 'none'; this.objects.addChild(g);
+    const K = this.kids = { s: [] as Sprite[], y0: [] as number[], bob: [0, 0], t: 0, g, dust: Array.from({ length: 46 }, () => ({ x: 1.2 + Math.random() * 6, y: 3 + Math.random() * 5.5, z: 6 + Math.random() * 60, ph: Math.random() * 6.28, v: 0.5 + Math.random() })) };
+    void classKids().then((arts) => {
+      if (this.root.destroyed) return;
+      arts.forEach((k, n) => {
+        const [a, b] = CLASS_KIDS[n], [x, y] = iso(a, b), sh = new Graphics().ellipse(x, y, 9, 4).fill({ color: 0x2a1408, alpha: 0.36 }); sh.zIndex = a + b - 0.4; sh.eventMode = 'none'; this.objects.addChild(sh);
+        const s = new Sprite(tex(k.canvas)); s.anchor.set(k.ax, k.ay); s.scale.set(0.5); s.position.set(x, y); s.zIndex = a + b; s.eventMode = 'none'; this.objects.addChild(s); K.s.push(s); K.y0.push(y);
+      });
+    });
+  }
+  classSay(n: 0 | 1) { if (this.kids) this.kids.bob[n] = 1; }
+  // 빈 미용실의 가위 · 가위를 든 유내
+  private sci: { s: Sprite; g: Graphics; x: number; y: number; t: number; go: boolean } | null = null;
+  private mem: { who: Walker | null; y: Walker | null; g: Graphics; t: number; next: number; blood: number; stage: 1 | 2; hair: { x: number; y: number; vx: number; vy: number; t: number }[] } | null = null;
+  private setupMem() {
+    const info = this.zone.interior!; if (memOf(info) === 'cut') { this.memSet(1); return; }
+    const ch = info.furn.find((f) => f.kind === 'schair' && f.v === 1); if (!ch) return; 
+    const s = new Sprite(Texture.from(drawFloorSciss())), x = ch.i + 0.42, y = ch.j + 1.12; s.anchor.set(0.5, 0.6); s.scale.set(1 / 3); const [sx, sy] = iso(x, y); s.position.set(sx, sy); s.zIndex = x + y - 0.5; s.eventMode = 'none'; this.objects.addChild(s);
+    const g = new Graphics(); g.zIndex = 1e6; g.eventMode = 'none'; this.objects.addChild(g); this.sci = { s, g, x, y, t: 0, go: false };
+  }
+  sciAt(): [number, number] | null { return this.sci ? [this.sci.x, this.sci.y] : null; }
+  sciTake() { const c = this.sci; if (!c) return; this.sci = null; c.s.destroy(); c.g.destroy(); }
+  private sciGo() { const c = this.sci; if (!c || this.dead) return; if (Math.hypot(this.player.x - c.x, this.player.y - c.y) < 1.7) { c.go = false; this.cancelActs(); this.player.path = []; this.player.dir = dirFromTile(c.x - this.player.x, c.y - this.player.y, this.player.dir); this.hooks.sciss?.(); return; } this.cancelActs(); c.go = true; const at = this.nearestWalkable(Math.floor(c.x), Math.floor(c.y)); if (at) this.walkTo(at[0], at[1]); }
+  private tap337(gx: number, gy: number): boolean {
+    const { wx, wy } = this.toWorld(gx, gy);
+    if (this.sci) { const [x, y] = iso(this.sci.x, this.sci.y); if (Math.abs(wx - x) < 15 && Math.abs(wy - y) < 11) { this.sciGo(); return true; } this.sci.go = false; }
+    if (this.kids) for (const [a, b] of CLASS_KIDS) { const [x, y] = iso(a, b); if (Math.abs(wx - x) < 13 && wy < y + 5 && wy > y - 42) { if (Math.hypot(this.player.x - a, this.player.y - b) < 2.4) this.hooks.classNear?.(); else { this.cancelActs(); const at = this.nearestWalkable(4, 6); if (at) this.walkTo(at[0], at[1]); } return true; } }
+    return false;
+  }
+  /** 회상의 미용실: 1 = 나는 의자에 · 유내가 곁에서 자른다 · 2 = 둘이 마주 서서 젓가락을 든다 */
+  memSet(stage: 1 | 2) {
+    const info = this.zone.interior!, me = this.player, L = t();
+    if (this.mem) { if (this.mem.who) this.removeWalker(this.mem.who); if (this.mem.y) this.removeWalker(this.mem.y); this.mem.g.destroy(); this.mem = null; }
+    this.qFreeze(true); me.cloak = true;
+    const g = new Graphics(); g.zIndex = 1e6; g.eventMode = 'none'; this.objects.addChild(g);
+    // 그때의 나는 남자였다 (누나라고 부른다) — 지금 남자면 지금의 얼굴 그대로
+    const lk: Look = { ...(me.look.sex === 'm' ? me.look : { sex: 'm' as const, build: 1 as const, skin: me.look.skin, hair: 1, hairColor: me.look.hairColor, top: 0, bottom: 0 }), outfit: 'casualL', cols: { ...(me.look.sex === 'm' ? me.look.cols : {}), 3: '#7a8a6a', 9: '#7a8a6a', 4: '#3a3f4e', 5: '#2a2422' } } as Look;
+    this.prioDress = true; let who: Walker | null = null, y: Walker | null = null;
+    if (stage === 1) {
+      const s = info.furn.find((f) => f.kind === 'schair' && f.v === 1);
+      if (s) { who = this.makeWalker(lk, s.i, s.j, 'soul'); who.q308 = 'cust'; this.dress(who, who.look, null, []); who.x = s.i + 0.5; who.y = s.j + 0.5; who.seatDy = -20; who.dir = 'ne'; }
+      y = this.makeWalker(yunaeLook(1), 3, 2, 'soul'); y.x = (s?.i ?? 2) + 1.02; y.y = (s?.j ?? 2) + 0.4; y.dir = 'w';
+      me.x = 3.2; me.y = 3.6;
+    } else {
+      who = this.makeWalker(lk, 4, 5, 'soul'); who.q308 = 'memme'; who.x = 4.15; who.y = 5.35; who.dir = 'e'; y = this.makeWalker(yunaeLook(1), 5, 4, 'soul'); y.x = 5.05; y.y = 4.45; y.dir = 'w'; me.x = 4.5; me.y = 5.5;
+    }
+    this.prioDress = false; this.dotArt(y, 'sprite-yunae-20s'); if (y) { y.q308 = 'memy'; y.title = L.yunae; }
+    for (const w of [who, y]) if (w) { w.speed = 0; w.wait = 1e9; w.maxHp = w.hp = 99999; this.walkers.push(w); }
+    this.mem = { who, y, g, t: 0, next: 0.8, blood: 0, stage, hair: [] };
+  }
+  /** 가위 한 번 · 귀를 베었다 · 다 끝났다 */
+  memSnip() { if (this.mem) this.mem.next = 0; }
+  memBlood() { const m = this.mem; if (!m) return; m.blood = 0.01; m.next = 1e9; this.shakeT = 0.25; this.shakeA = 5; if (m.y) { m.y.act = null; } }
+  memEnd() { const m = this.mem; if (m) { if (m.who) this.removeWalker(m.who); if (m.y) this.removeWalker(m.y); m.g.destroy(); this.mem = null; } this.player.cloak = false; this.qFreeze(false); }
+  private tick337(dt: number) {
+    if (this.calmT > 0) { this.calmT -= dt; this.calmAll(); }
+    for (const w of this.walkers) if (w.flyer && !w.flyer.destroyed) { const [x, y] = iso(w.x, w.y), back = w.dir === 'ne' || w.dir === 'nw' || w.dir === 'n'; w.flyer.visible = w.sprite.visible && !back; w.flyer.position.set(x + (w.dir === 'e' || w.dir === 'se' ? 3 : w.dir === 'w' || w.dir === 'sw' ? -3 : 0), y - 24.5); w.flyer.scale.set(w.dir === 'e' || w.dir === 'se' ? -0.8 : 0.8, 0.8); w.flyer.zIndex = w.sprite.zIndex + 0.05; w.flyer.alpha = w.sprite.alpha; }
+    const K = this.kids;
+    if (K && !K.g.destroyed) {
+      K.t += dt; K.g.clear();
+      for (const d of K.dust) { d.z += Math.sin(K.t * 0.5 + d.ph) * dt * 2.4 * d.v; d.x += dt * 0.05 * d.v; if (d.x > 7.4) { d.x = 1.2; d.y = 3 + Math.random() * 5.5; } const [x, y] = iso(d.x, d.y); K.g.circle(x, y - d.z, 0.9).fill({ color: 0xfff0c8, alpha: 0.22 + 0.3 * Math.max(0, Math.sin(K.t * 0.8 + d.ph)) }); } // 빛 속의 분필 가루
+      for (const n of [0, 1] as const) { K.bob[n] = Math.max(0, K.bob[n] - dt * 1.6); const s = K.s[n]; if (s && !s.destroyed) s.position.y = K.y0[n] - Math.abs(Math.sin(K.bob[n] * Math.PI * 2)) * 1.6 - (Math.sin(K.t * 1.7 + n * 1.9) > 0.9 ? 0.5 : 0); }
+    }
+    const c = this.sci;
+    if (c && !c.g.destroyed) {
+      c.t += dt; c.g.clear(); const [x, y] = iso(c.x, c.y), u = (c.t * 0.55) % 1; // 가끔 날이 반짝인다
+      if (u < 0.22) { const a = Math.sin((u / 0.22) * Math.PI); for (const [dx, dy] of [[1, 0], [0, 1]] as const) c.g.poly([x + 6 - dx * 6 * a, y - 3 - dy * 6 * a, x + 6 - dy * 0.8, y - 3 - dx * 0.8, x + 6 + dx * 6 * a, y - 3 + dy * 6 * a, x + 6 + dy * 0.8, y - 3 + dx * 0.8]).fill({ color: 0xffffff, alpha: 0.9 * a }); }
+      if (c.go && Math.hypot(this.player.x - c.x, this.player.y - c.y) < 1.7) this.sciGo(); else if (c.go && !this.player.path.length && c.t > 0.4) c.go = Math.hypot(this.player.x - c.x, this.player.y - c.y) < 3;
+    }
+    const m = this.mem;
+    if (m && !m.g.destroyed) {
+      m.t += dt; const g = m.g; g.clear();
+      if (m.stage === 1 && m.who) {
+        const [hx, hy] = iso(m.who.x, m.who.y), hy1 = hy - 47;
+        if (m.t > m.next) { m.next = m.t + 0.75 + Math.random() * 1.1; sfx.snip(0.8); if (m.y) m.y.x += m.y.x > m.who.x + 0.53 ? -0.03 : 0.03; for (let k = 0; k < 4; k++) m.hair.push({ x: hx + 3 + Math.random() * 7, y: hy1 + 2 + Math.random() * 5, vx: (Math.random() - 0.3) * 12, vy: -4 + Math.random() * 6, t: 1.1 }); }
+        m.hair = m.hair.filter((q) => (q.t -= dt) > 0); for (const q of m.hair) { q.vy += 60 * dt; q.x += q.vx * dt; q.y = Math.min(hy + 6, q.y + q.vy * dt); g.rect(q.x, q.y, 2, 1).fill({ color: 0x241a16, alpha: Math.min(1, q.t * 2) }); }
+        { const s = Math.sin(m.t * 9) * (m.blood ? 0.4 : 1.6), x = hx + 11, y = hy1 + 5; if (m.y) { const [ax, ay] = iso(m.y.x, m.y.y); g.moveTo(ax - 4, ay - 33).lineTo(ax - 7, ay - 38).lineTo(x + 2, y + 1).stroke({ color: 0x2a1812, width: 4.2, join: 'round', cap: 'round' }); g.moveTo(ax - 4, ay - 33).lineTo(ax - 7, ay - 38).lineTo(x + 2, y + 1).stroke({ color: 0xe8bf9c, width: 2.8, join: 'round', cap: 'round' }); } g.moveTo(x, y).lineTo(x - 7, y - 2 - s).stroke({ color: 0xe6ebef, width: 1.4 }); g.moveTo(x, y).lineTo(x - 7, y + 1 + s).stroke({ color: 0xb8c0c8, width: 1.4 }); g.circle(x + 2, y - 1, 1.5).stroke({ color: 0x1a181c, width: 1 }); g.circle(x + 2, y + 2, 1.5).stroke({ color: 0x1a181c, width: 1 }); } // 유내의 가위
+        if (m.blood > 0) { m.blood = Math.min(1, m.blood + dt * 0.16); const b = m.blood, x = hx + 5.4, y = hy1 + 6; g.rect(x - 1, y - 1, 2.6, 2.4).fill(0xc01c20); g.rect(x, y, 1.3, 4 + b * 15).fill(0xb01418); if (b > 0.3) { g.rect(x + 2, y + 9, 1.2, (b - 0.3) * 14).fill(0x9a1014); g.ellipse(x + 1.4, y + 15, 2 + b * 4.5, 1.6 + b * 3.4).fill({ color: 0xb8181c, alpha: 0.85 }); g.ellipse(x + 0.6, y + 14.4, 1 + b * 2, 0.8 + b * 1.4).fill({ color: 0xe0484a, alpha: 0.6 }); } }
+      }
+      if (m.stage === 2 && m.who && m.y) for (const [w, d] of [[m.who, 1], [m.y, -1]] as const) { const [x, y] = iso(w.x, w.y), hx = x + d * 8, hy = y - 32, tip = d > 0 ? 0 : Math.sin(m.t * 6) * 1.6; g.moveTo(hx, hy + 4).lineTo(hx + d * 3 + tip, hy - 14).stroke({ color: 0x6a4420, width: 2.4 }); g.moveTo(hx, hy + 4).lineTo(hx + d * 3 + tip, hy - 14).stroke({ color: 0xe8bc7a, width: 1.3 }); }
+    }
+  }
+  /** 337차: 노을이 떠난다 (세 분 뒤에야 다시 내려앉는다) */
+  private noeulHold = 0;
+  noeulAway() {
+    const w = this.walkers.find((x) => x.kind === 'noeul' && !x.sprite.destroyed); this.noeulHold = Date.now() + 180e3; if (!w) return;
+    w.kind = 'soul'; w.q308 = 'bbout'; w.title = t().noeulName; w.speed = 1.7; w.wait = 0; w.watchT = 0; if (this.player.target === w) this.player.target = null; const to = this.qSpot(13, w); if (to) w.path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]) ?? [];
+    let a = 3; const iv = setInterval(() => { if (w.sprite.destroyed || this.objects.destroyed) { clearInterval(iv); return; } a -= 0.05; w.sprite.alpha = Math.max(0, Math.min(1, a)); if (a <= 0) { clearInterval(iv); this.burst(w.x, w.y, 0xffffff, 14); this.removeWalker(w); } }, 110);
+    setTimeout(() => { if (!this.root.destroyed && !this.zone.interior) this.spawnNoeul(); }, 181e3);
+  }
   // ───────── 43차: 천국의 신앙 감시자 노을 (유내와 똑같은 얼굴 · 긴 장검) ─────────
   /** 아무 데나 서 있다가, 내가 움직이면 가끔 멀찍이(9~15칸) 따라와 어슬렁거리며 지켜본다. 먼저 다가오지는 않는다 */
   private spawnNoeul() {
-    if (this.zone.interior || this.walkers.some((w) => w.kind === 'noeul')) return;
+    if (this.zone.interior || this.walkers.some((w) => w.kind === 'noeul') || Date.now() < this.noeulHold) return; // 337차: 막 떠난 노을은 잠시 뒤에
     const p = this.player;
     let s = randomWalkTileNear(this.zone, Math.floor(p.x), Math.floor(p.y), 30, ['walk', 'park', 'lot']);
     if (!s || Math.hypot(s[0] - p.x, s[1] - p.y) < 9) s = randomWalkTileNear(this.zone, Math.floor(p.x) + 14, Math.floor(p.y) - 6, 8, ['walk', 'park', 'lot']);
@@ -6951,7 +7085,7 @@ export class WorldScene {
   // ───────── 308차 할 일(퀘스트)의 몸들 — 나만의 것 (다른 사람 화면 · 서버와 상관없다) ─────────
   qW(id: string): Walker | null { return this.walkers.find((w) => w.q308 === id && !w.sprite.destroyed) ?? null; }
   qHas(id: string) { return !!this.qW(id); }
-  qGone(id: string, puff = 0) { for (const w of this.walkers.filter((x) => x.q308 === id)) { if (puff) this.burst(w.x, w.y, puff, 16); w.qEye?.destroy(); if (this.player.target === w) this.player.target = null; this.removeWalker(w); } }
+  qGone(id: string, puff = 0) { for (const w of this.walkers.filter((x) => x.q308 === id)) { if (puff) this.burst(w.x, w.y, puff, 16); w.qEye?.destroy(); w.flyer?.destroy(); if (this.player.target === w) this.player.target = null; this.removeWalker(w); } }
   private qFace(w: Walker) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); }
   qSay(id: string, line: string) { const w = this.qW(id); if (w) this.bubble(w, line, true); }
   qNear(id: string, r = 3) { const w = this.qW(id); return !!w && Math.hypot(w.x - this.player.x, w.y - this.player.y) <= r; }
@@ -7417,14 +7551,15 @@ export class WorldScene {
   get kwonsaFighting() { return !!this.kwF; }
   private kwLions() { return this.walkers.filter((x) => x.q308 === 'lion' && !x.sprite.destroyed); }
   private updateQ(dt: number) {
-    this.updatePill(dt);
+    this.updatePill(dt); this.tick337(dt);
     const p = this.player, c = this.qCome;
     if (c) {
       c.t += dt;
       if (c.w.sprite.destroyed) { this.qCome = null; c.then(); }
       else {
         const d = Math.hypot(c.w.x - p.x, c.w.y - p.y);
-        if (d <= c.r || c.t > 14) { if (d > c.r + 1) { const at = this.qSpot(1.4); if (at) { c.w.x = at[0] + 0.5; c.w.y = at[1] + 0.5; } } c.w.path = []; this.qFace(c.w); c.w.wait = 20; p.dir = dirFromTile(c.w.x - p.x, c.w.y - p.y, p.dir); this.qCome = null; c.then(); }
+        if (c.w.q308 === 'evang' && d > c.r && (d > 17 || c.t > 16)) this.evGo(); // 337차: 걸어가 버린 사람은 쫓지 않는다
+        else if (d <= c.r || c.t > 14) { if (d > c.r + 1) { const at = this.qSpot(1.4); if (at) { c.w.x = at[0] + 0.5; c.w.y = at[1] + 0.5; } } c.w.path = []; this.qFace(c.w); c.w.wait = 20; p.dir = dirFromTile(c.w.x - p.x, c.w.y - p.y, p.dir); this.qCome = null; c.then(); }
         else if (!c.w.path.length) c.w.path = findPath(this.zone, Math.floor(c.w.x), Math.floor(c.w.y), Math.floor(p.x), Math.floor(p.y))?.slice(0, -1) ?? [];
       }
     }
@@ -7725,6 +7860,8 @@ export class WorldScene {
   qFreeze(on: boolean) { this.cutscene = on; if (on) { this.cancelActs(); this.player.path = []; this.player.target = null; } }
   private thinkQ(w: Walker, moving: boolean, dt: number) {
     const X = Q308T[lang()], p = this.player, d = Math.hypot(p.x - w.x, p.y - w.y);
+    if (w.q308 === 'evang' && this.qCome?.w !== w) { this.qFace(w); return; } if (w.q308 === 'memy' || w.q308 === 'memme') return; // 337차
+    if (w.q308 === 'evhell') { if (d < 3.4) this.qFace(w); else w.dir = 'ne'; if (!w.bubble && d < 9 && Math.random() < dt * 0.09) { const l = X337[lang()].faith.idle; this.bubble(w, l[Math.floor(Math.random() * l.length)]); } return; }
     if (w.q308 === 'cust' || w.q308 === 'dump' || w.q308 === 'lion' || w.q308 === 'om' || w.q308 === 'kwrun' || w.q308 === 'chase' || w.q308 === 'bbout' || w.q308 === 'bcob' || w.q308 === 'bjefe' || w.q308 === 'bcarp' || this.qCome?.w === w || this.kwF?.w === w) return;
     if (w.q308 === 'pet') {
       if (w.flee > 0) { w.flee -= dt; if (w.flee <= 0) w.speed = 1.05; return; }
@@ -11932,7 +12069,8 @@ export class WorldScene {
     }
     this.stairSetup(); // 335차
     if (info.duo) this.setupDuo(); // 301차 겨울밤의 두 아이
-    if (info.kind === 'ysalon') { // 308차: 거울 앞에 진짜 손님이 앉아 있다 (등을 보이고 거울을 본다 — 보자기 어깨는 의자 그림이 덮는다)
+    if (info.kind === CLASS_KIND) this.setupClass(); if (memOf(info)) this.setupMem(); // 337차
+    if (info.kind === 'ysalon' && !memOf(info)) { // 308차: 거울 앞에 진짜 손님이 앉아 있다 (등을 보이고 거울을 본다 — 보자기 어깨는 의자 그림이 덮는다)
       const s = info.furn.find((f) => f.kind === 'schair' && f.v === 1);
       if (s) { const c = this.makeWalker({ sex: 'f', build: 0, skin: 1, hair: 2, hairColor: 0, top: 0, bottom: 0, outfit: 'casualL', cols: { 2: '#2c2220', 3: '#dfe5ea', 9: '#dfe5ea', 4: '#5a6478', 5: '#2a2422' } }, s.i, s.j, 'soul'); c.q308 = 'cust'; c.title = Q308T[lang()].custName; this.dress(c, c.look, null, []); c.x = s.i + 0.5; c.y = s.j + 0.5; c.seatDy = -20; c.dir = 'ne'; c.speed = 0; c.wait = 1e9; c.maxHp = c.hp = 99999; this.walkers.push(c); }
     }
@@ -20574,7 +20712,7 @@ export class WorldScene {
    */
   talkLock(): number {
     const p = this.player;
-    if (!p || this.dead || this.zone.interior) return 0;
+    if (!p || this.dead || this.zone.interior || this.calmT > 0) return 0; // 337차: 누구도 나를 해치지 못하는 동안(전도사의 이야기 · 관리자 점검)은 싸움이 아니다
     const tg = p.target;
     if (tg && tg.down <= 0 && (this.isFoe(tg) || tg.kind === 'remote') && Math.hypot(tg.x - p.x, tg.y - p.y) < 9) return 3; // 멀리 두고 온 대상은 싸움이 아니다
     for (const w of this.walkers) if (w !== p && w.target === p && w.down <= 0 && !w.isPlayer && (this.isFoe(w) || !!w.mdef) && Math.hypot(w.x - p.x, w.y - p.y) < 9) return 3;
@@ -21602,6 +21740,7 @@ export class WorldScene {
     const p = this.player;
     const [k0, flag] = kind.split(':');
     if (this.dead || (flag !== 'g' && flag !== 'k' && this.safeAt(p.x, p.y))) return; /* 316차 'k' = 덤빈 문지기 (보호구역에서도 · 봐주지 않는다) */ // 134차: 경비병은 마을 안에서도 제압한다 (내 기기의 경비병처럼)
+    if (this.calmT > 0) return; // 337차
     if (this.wardUntil > this.time || this.riseUntil > this.time) return; // 335차: 거울이 아직 없는 몹의 한 대도 가호 · 부활 보호가 막는다 (이 길만 새고 있었다)
     const k = (['fist', 'blunt', 'blade', 'gun'].includes(k0) ? k0 : 'fist') as sfx.HitKind;
     const m = this.mirrors.get(id);
@@ -23633,6 +23772,8 @@ export class WorldScene {
     return out;
   }
   /** 335차: 이 장면에 그 이름의 사람이 있나 — 그 자리 ('#shoe' = 짝짝이 신발의 사람) */
+  /** 337차 관리자: 서 있는 싸우는 영혼 곁으로 */
+  nearFighter() { const far = (q: Walker) => Math.hypot(q.x - this.player.x, q.y - this.player.y) + (q.target ? 60 : 0) /* 싸우고 있지 않은 영혼부터 — 난투 한가운데로 보내지 않게 */, w = this.walkers.filter((q) => q.kind === 'fighter' && q.down <= 0 && !q.qBread && !q.sprite.destroyed).sort((a, b) => far(a) - far(b))[0]; if (w) this.placeNear(Math.floor(w.x), Math.floor(w.y) + 1, this.player.hp); }
   questAt(name: string): [number, number] | null {
     const w = this.walkers.find((q) => !q.isPlayer && q.kind !== 'remote' && q.down <= 0 && !q.sprite.destroyed && (name === '#shoe' ? !!q.shoe319 : this.npcName(q) === name));
     return w ? [Math.floor(w.x), Math.floor(w.y)] : null;
@@ -23640,6 +23781,7 @@ export class WorldScene {
   private talkable(w: Walker, list = false) {
     if (this.fighting && !list) return false; // 89차: 싸우는 동안에는 누구에게도 말을 걸지 않는다 (말풍선도 뜨지 않는다)
     if (w.isPlayer || w.down > 0 || w.kind === 'remote' || w.invader || w.kind === 'oremet' || w.hguard || w.gunEater || w.newClerk) return false; // 81차: 싸우러 온 치안 천사 · 총을 든 대식자 · 계산대로 가는 중인 새 직원은 말을 걸 수 없다
+    if (w.q308 === 'evang' || w.q308 === 'memy' || w.q308 === 'memme') return false; // 337차
     if (w.kind === 'clerk') return true;
     if (w.judge) return (w.mirror && !w.srv ? true : !!w.untilHit) && w.target !== this.player; // 141차 법관: 덤비기 전까지 (2-2b: 서버의 법관은 서버가 알려 준 대로)
     if (w.mdef && w.mdef.key !== 'gurma') return false;
@@ -23817,6 +23959,7 @@ export class WorldScene {
   pickNearby(): 'got' | 'walk' | 'none' {
     const p = this.player;
     if (this.dead || this.realm === 'ghost') return 'none';
+    if (this.sci) { this.sciGo(); return 'walk'; } // 337차 떨어진 가위
     let got = 0, best: { x: number; y: number } | null = null, bd = 3.5;
     const take = (o: { x: number; y: number; hold?: boolean }) => {
       const d = Math.hypot(o.x - p.x, o.y - p.y);
@@ -23905,6 +24048,7 @@ export class WorldScene {
     // 출입 아이콘(가게 문 앞에 서 있을 때만 뜬다)과 말풍선은 사람보다 먼저 — 일부러 누른 것이니까
     if (this.onDoorIcon(gx, gy)) { this.interact(this.doorFor!); return; }
     if (this.duo && this.duoTap(gx, gy)) return; // 301차
+    if ((this.kids || this.sci) && this.tap337(gx, gy)) return; // 337차
     if (this.wellRopeTap(gx, gy)) return; // 206차 15층 우물 밑바닥: 두레박줄
     if (!sword && this.iconWho && this.onTalkIcon(gx, gy)) { const tw = this.iconWho; this.tipFor = null; this.talkTo(tw); return; }
     this.tipFor = null; // 80차: 다른 곳을 누르면 말풍선은 사라진다
@@ -25091,6 +25235,7 @@ export class WorldScene {
     const L = t(), M = L.lookMain as Record<string, string>, J = { ...(L.lookJob as Record<string, string>), ...(L.lookJob2 as Record<string, string>) };
     const one = (a: string[]) => a[Math.floor(Math.random() * a.length)];
     const ik = this.zone.interior?.kind;
+    if (w.q308 === 'evang' || w.q308 === 'evhell') return X337[lang()].faith[w.q308 === 'evang' ? 'look' : 'hellLook']; // 337차
     if (w.q308 === 'mora') return X332[lang()].moraLook; if (w.q308 === 'onsa') return X332[lang()].onsaLook; // 332차
     if (w.pawn) return LB[lang()].pawnLook; // 123차
     if (w.merc) return X173[lang()].merc[w.merc.kind].look; // 173차 깃털 용병
@@ -25337,6 +25482,7 @@ export class WorldScene {
     if (w.vend === 'succubus') return succRegion(this.zone.hell?.floor ?? 1) === 'ration' ? 'rsuccubus' : 'succubus';
     if (w.kwonsa) return 'kwonsa';
     if (w.q308 === 'mora' || w.q308 === 'onsa') return w.q308; // 332차
+    if (w.q308 === 'evang' || w.q308 === 'evhell') return 'evangel'; // 337차
     if (w.judge) return 'harden';
     if (w.ferum) return 'ferum';
     if (w.vend === 'parlo') return 'parlo';
@@ -25686,6 +25832,7 @@ export class WorldScene {
     if (w.kind === 'marionette' && w.petName) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const n = t().petNoFight; this.bubble(w, n[Math.floor(Math.random() * n.length)]); return; } // 60차: 내 짐승은 PK여도 치지 않는다
     if (w.merc) { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (!w.bubble) this.bubble(w, this.mercLine(w, 'idle')); return; } // 173차: 내 용병은 치지 않는다
     if (w.stallM && (w.stallM.mine || w.stallM.safe !== 2 || !this.hooks.stallHit)) { this.float(this.player, X225[lang()].stallNoHit, '#e8e0c8'); this.player.target = null; return; } // 225차: 마을 안 · 내 권속은 칠 수 없다
+    if (w.q308 === 'evhell' || w.q308 === 'evang') { this.qFace(w); const n = X337[lang()].faith.noFight; if (!w.bubble) this.bubble(w, n[Math.floor(Math.random() * n.length)]); this.player.target = null; return; } // 337차
     if (w.q308 === 'mora' || w.q308 === 'onsa') { this.qFace(w); const n = X332[lang()][w.q308 === 'mora' ? 'noFight' : 'onsaNoFight']; if (!w.bubble && w.down <= 0) this.bubble(w, n[Math.floor(Math.random() * n.length)]); this.player.target = null; return; } // 332차
     if (w.kind === 'chansaem' || w.kind === 'dusk') { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); const X = X206[lang()], n = w.kind === 'chansaem' ? X.chanNoFight : X.duskNoFight; this.bubble(w, n[Math.floor(Math.random() * n.length)]); this.player.target = null; return; } // 206차: 찬샘 · 황혼은 맞지 않는다
     if ((w.kind === 'grete' || w.kind === 'goatking' || w.kind === 'gkwalk' || this.zone.interior?.kind === 'goatroom') && this.stance === 'all') { this.goatWrath(w); return; } // 80차: 손을 들면 둘이 함께 친다 · 81차: 대왕의 방에서는 누구에게 손을 들든 (환전상도)
@@ -26228,6 +26375,7 @@ export class WorldScene {
   /** 126차: 지금 맞히는 것이 범위 공격(보스 기술의 표식 · 불길)이면 빗나가도 이만큼은 스친다 */
   private splash = 0;
   private hit(from: Walker, to: Walker, dmg: number, crit = false, kind?: sfx.HitKind) {
+    if (to.isPlayer && this.calmT > 0) return; // 337차 전도사의 이야기를 듣는 동안
     let grazed = false; // 212차: 빗나갔지만 범위 공격에 스쳤다
     if (to !== from && this.blSafe(to)) { this.blDrop(from, to); return; } // 334차: 빌고 있는 이 · 놓아준 이는 누구의 손에도 맞지 않는다 (놓아준 뒤에도 자동 반격 · 경호원이 이어서 치면 돌아와 싸우다 죽던 것)
     if (to.emerging) to.emerging = false;
@@ -29952,7 +30100,7 @@ export class WorldScene {
     const low = p.still === 'doze' ? 22 : p.still === 'lotus' ? 17 : p.still === 'sit' ? 9 : 0; // 155차: 쭈그리거나 앉으면 화살도 머리를 따라 내려온다 (예전엔 선 키 높이에 떠 있었다)
     this.arrow.position.set(px, py - ((this.combatT < 6 || isDanger(p.hp, p.maxHp) ? 60 : 52) - low) * bk(p) + bob + this.stairDrop(p.x, p.y) - this.stairRise(p.x, p.y)); this.arrow.alpha = p.climb ? p.sprite.alpha : 1;
     this.arrow.zIndex = 1e6 - 5;
-    const inside = !!this.working?.on || (!!this.shipGo && this.shipGo.phase !== 'walk'); // 26차: 우주선에 오르면 표시도 함께 사라진다
+    const inside = !!this.working?.on || (!!this.shipGo && this.shipGo.phase !== 'walk') || !!this.mem; /* 337차 회상 속의 나는 따로 있다 */ // 26차: 우주선에 오르면 표시도 함께 사라진다
     this.arrow.visible = !this.dead && !inside && !this.myTag; // 238차: 내 이름이 서 있으면 화살은 걷는다
     this.ring.visible = !inside;
     this.reachRing.visible = false; // 61차 후속: 쏘는 무기의 사거리 테는 걷어 냈다 (화면이 어지럽다)
@@ -30034,6 +30182,7 @@ export class WorldScene {
     const zw = this.peekZ ?? this.wantZoom();
     if (zw !== this.zoom) { this.zoom = zw; this.camera.scale.set(zw); this.lights.scale.set(zw); this.talkLayer.scale.set(zw); this.cullT = 0; if (this.peekZ === null) { this.crispT = 0; if (this.zone.buildings.some((q) => q.cat === 'staffdoor')) this.clearBuildings(); } } // 96차: 팻말 해상도를 새 배율에 맞춘다
     const z = this.zoom;
+    if (this.mem?.who && this.mem.y && vw < 700) { const a = this.mem.who, c = this.mem.y, [mx, my] = iso((a.x + c.x) / 2, (a.y + c.y) / 2); cpx = mx; cpy = my + 6; } // 337차: 좁은 화면에서도 두 사람이 한가운데에
     { const rs = this.app.renderer.resolution || 1; this.camera.position.set(Math.round((vw / 2 - cpx * z + shx) * rs) / rs, Math.round((vh / 2 - cpy * z + 20 + shy + lift) * rs) / rs); } // 101차: 기기 화소에 맞춘다 (배율 2.625 같은 휴대폰에서 글자가 번지던 것)
     this.lights.position.copyFrom(this.camera.position);
     this.talkLayer.position.copyFrom(this.camera.position);

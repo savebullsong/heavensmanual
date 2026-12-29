@@ -3587,3 +3587,21 @@ body.dreaming .stance, body.dreaming .store-panel { display: none !important; }
 .tp-panel .tp-qh b { font-size: 13px; color: #eadbb8; }
 .tp-panel .tp-qh small { font-size: 11px; color: #9a865e; }
 .tp-panel .tp-q.on .tp-qh small { color: #ffcf4a; }
+/* 337차: 화면이 멈춘 순간의 글 · 젓가락 두 개를 가까이서 · 관리자의 조건 충족 */
+.frz337 { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(8, 8, 12, .5) 0%, rgba(4, 4, 8, .82) 78%); opacity: 0; transition: opacity .7s ease; cursor: default; touch-action: none; }
+.frz337.on { opacity: 1; }
+.frz337 p { margin: 0; padding: 0 28px; max-width: min(720px, 90vw); text-align: center; color: #f4f1ea; font-size: clamp(20px, 3.4vw, 34px); line-height: 1.6; letter-spacing: .06em; text-shadow: 0 2px 18px rgba(0, 0, 0, .9); opacity: 0; filter: blur(5px); transition: opacity 1.1s ease, filter 1.1s ease; word-break: keep-all; overflow-wrap: anywhere; }
+.frz337 p.on { opacity: 1; filter: blur(0); }
+body.frozen337 canvas { filter: grayscale(.92) brightness(.72); }
+body.frozen337 #hud, body.frozen337 .nav-chip, body.frozen337 .stance, body.frozen337 .chat-key, body.frozen337 .toast { opacity: 0 !important; pointer-events: none; }
+body.mem337 #hud, body.mem337 .stance, body.mem337 .chat-key, body.mem337 .nav-chip, body.mem337 .toasts, body.frozen337 .toasts { display: none !important; }
+.chop337 { position: fixed; left: 50%; top: max(12px, 7vh); transform: translate(-50%, -14px); z-index: 58; width: min(560px, 86vw, 92vh); border: 1px solid #7a5a3a; border-radius: 10px; overflow: hidden; box-shadow: 0 12px 44px rgba(0, 0, 0, .65); opacity: 0; transition: opacity .6s ease, transform .6s ease; pointer-events: none; }
+.chop337.on { opacity: 1; transform: translate(-50%, 0); }
+.chop337 canvas { display: block; width: 100%; image-rendering: pixelated; }
+.fade337 { position: fixed; inset: 0; z-index: 57; background: #050304; opacity: 0; transition: opacity .65s ease; }
+.fade337.on { opacity: 1; }
+.tp-panel .tp-adm { display: flex; gap: 6px; margin-left: auto; }
+.tp-panel .tp-adm button { font: inherit; font-size: 11.5px; line-height: 1; padding: 6px 9px; border-radius: 6px; border: 1px solid #8a6a34; background: #3a2a16; color: #ffdf9a; cursor: pointer; white-space: nowrap; }
+.tp-panel .tp-adm button.nx { border-color: #4a6a7a; background: #1a2a34; color: #bfe2f2; }
+.tp-panel .tp-adm button:hover { filter: brightness(1.2); }
+.tp-panel .tp-tip { margin: 6px 0 0; font-size: 11.5px; line-height: 1.5; color: #b8a684; word-break: keep-all; overflow-wrap: anywhere; }

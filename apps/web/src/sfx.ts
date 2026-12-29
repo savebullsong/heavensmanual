@@ -492,6 +492,13 @@ export function sift() {
   noise(o, t + 0.1, 0.7, 'highpass', 2600, 6400, 0.7, 0.18, 0.2);
   for (let k = 0; k < 9; k++) { const dt = 0.06 + Math.random() * 0.8; noise(o, t + dt, 0.018, 'bandpass', jit(5200, 0.3), 3800, 6, 0.28 * Math.random() + 0.08, 0.0008); }
 }
+/** 337차 가위질: 두 날이 스치는 짧은 두 마디 (사각, 사각) */
+export function snip(vol = 1) {
+  if (!ready()) return;
+  const t = ctx!.currentTime, o = out({ pan: 0, vol: 0.7 * vol }, 1);
+  for (const [dt, f] of [[0, 3200], [0.11, 4600]] as const) { noise(o, t + dt, 0.07, 'bandpass', jit(f, 0.12), f * 1.5, 3.2, 0.3, 0.004); noise(o, t + dt + 0.05, 0.02, 'highpass', 6400, 5200, 1, 0.24, 0.001); }
+  tone(o, t + 0.16, 0.12, 'sine', jit(5400, 0.05), 5100, 0.035);
+}
 /** 88차 에틸라 가루를 뿌릴 때: 내려앉는 작은 빛 알갱이 소리 (높고 맑게 흩어진다) · 붙으면(ok) 아래에서 위로 맑게 차오른다 */
 export function sparkle(ok?: boolean) {
   if (!ready()) return;

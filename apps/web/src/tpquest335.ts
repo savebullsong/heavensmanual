@@ -1,5 +1,5 @@
 /**
- * 335차 관리자 순간이동의 '할 일' — 할 일 열여덟마다 만나야 하는 사람과 곳.
+ * 335차 관리자 순간이동의 '할 일' — 할 일(337차 스물)마다 만나야 하는 사람과 곳.
  *   이름은 저마다의 글 파일에서 읽는다(이름을 바꾸면 여기도 따라 바뀐다). 자리는 적지 않는다 — 그 세계로 건너간 뒤 이름(w)이나 건물(b)로 찾는다.
  *   새 할 일을 만들면 여기에 한 줄을 더한다.
  */
@@ -13,6 +13,7 @@ import { X318 } from './i318.ts';
 import { X319Q } from './i319q.ts';
 import { X332 } from './i332.ts';
 import { X335 } from './i335.ts';
+import { X337 } from './i337.ts';
 import type { Building } from './zone.ts';
 
 export type QWhere = { w: 'real'; zone: string } | { w: 'hell'; floor: number } | { w: 'heaven' } | { w: 'isle' };
@@ -22,12 +23,13 @@ export interface QSpot {
   at: QWhere;
   /** 이 건물 안에 있다 */ inn?: (b: Building) => boolean;
   /** 언제 · 어떤 때 나오나 (늘 있는 이는 비운다) */ when?: string;
+  /** 337차: 찾아가는 길이 따로 있는 곳 (거리에서 다가오는 전도사 · 가까운 종교시설 · 집의 회상 · 16층 계단) */ go?: 'street' | 'faith' | 'school' | 'stair';
 }
 type B2 = Building & { yunae?: boolean; lmk?: string };
 
 /** 할 일마다의 사람과 곳 (fut = 미래에서 온 남자가 지금 있는 구역 · owner = 신발 주인을 찾는 구역) */
 export function questSpots(l: Lang, fut: string, owner: string | null): QSpot[] {
-  const L = t(), Q = Q308T[l], X = X335[l], M = X318[l].keeper.n, P = X319Q[l].pearl, BB = X311[l].names;
+  const L = t(), Q = Q308T[l], X = X335[l], M = X318[l].keeper.n, P = X319Q[l].pearl, BB = X311[l].names, A = X337[l].admin, EV = X337[l].faith.name;
   const mosque = (b: Building) => (b as B2).lmk === 'dxmosque', tower = (b: Building) => b.cat === 'palace'; // 천국의 지붕 빌딩
   return [
     { q: 'book', name: Q.custName, who: Q.custName, at: { w: 'real', zone: 'seoul-gangnam' }, inn: (b) => !!(b as B2).yunae, when: X.tpSalon },
@@ -58,5 +60,11 @@ export function questSpots(l: Lang, fut: string, owner: string | null): QSpot[] 
     { q: 'letter', name: L.tempoName, who: L.tempoName, at: { w: 'hell', floor: 9 } },
     { q: 'letter', name: X.tpOffice, at: { w: 'heaven' }, inn: tower },
     { q: 'letter', name: X332[l].mora, who: X332[l].mora, at: { w: 'hell', floor: 16 } },
+    { q: 'faith', name: A.street, at: { w: 'real', zone: 'seoul-gangnam' }, go: 'street' },
+    { q: 'faith', name: A.faithDoor, at: { w: 'real', zone: 'seoul-gangnam' }, go: 'faith' },
+    { q: 'faith', name: A.school, at: { w: 'real', zone: 'seoul-gangnam' }, go: 'school' },
+    { q: 'faith', name: A.stair, who: EV, at: { w: 'hell', floor: 16 }, go: 'stair' },
+    { q: 'chop', name: A.salon, at: { w: 'real', zone: 'seoul-gangnam' }, inn: (b) => !!(b as B2).yunae },
+    { q: 'chop', name: L.noeulName, who: L.noeulName, at: { w: 'heaven' } },
   ];
 }

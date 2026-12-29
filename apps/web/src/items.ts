@@ -509,6 +509,8 @@ export const ITEMS: ItemDef[] = [
   // 308차 할 일(퀘스트)의 물건 — 이름은 quest308.ts 의 item 과 같다
   { key: 'qpage', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qpage', name: { ko: '찢어진 예약장부', th: 'สมุดจองที่ขาด', en: 'Torn appointment book' } },
   { key: 'qletter', cat: 'goods', price: 0, kg: 0.05, cross: true, keep: true, quest: true, store: 'drop', icon: 'qpage', name: { ko: '템포의 편지', th: 'จดหมายของเทมโป', en: 'Tempo’s letter' } }, // 332차 할 일 19
+  { key: 'qcard', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qcard', name: { ko: '천국보장보험 명함', th: 'นามบัตรประกันรับรองสวรรค์', en: 'Heaven Guarantee Insurance card' } }, // 337차 천국을 믿을 건가요?
+  { key: 'qsciss', cat: 'goods', price: 0, kg: 0.2, cross: true, keep: true, quest: true, store: 'drop', icon: 'qsciss', name: { ko: '피 묻은 가위', th: 'กรรไกรเปื้อนเลือด', en: 'Bloody scissors' } }, // 337차 두 개의 나무 젓가락 끝 맞추기
   { key: 'qpaper', cat: 'goods', price: 0, kg: 0.2, cross: true, keep: true, quest: true, store: 'drop', icon: 'qpaper', name: { ko: '신문봉투', th: 'ซองหนังสือพิมพ์', en: 'Newspaper envelope' } },
   { key: 'qcollar', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qcollar', name: { ko: '애완동물 목걸이', th: 'ปลอกคอสัตว์เลี้ยง', en: 'Pet collar' } },
   { key: 'qpet', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qpet', name: { ko: '날개 달린 짐승', th: 'สัตว์มีปีก', en: 'Winged animal' } },
@@ -1688,6 +1690,15 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       for (let y = 11; y < 27; y += 3) R(9, y, 11, 1, '#a9b6c4'); R(12, 7, 1, 21, '#d99a8a');
       R(14, 13, 5, 1, '#2c2a34'); R(14, 14, 1, 1, '#2c2a34'); R(17, 14, 2, 1, '#2c2a34'); E(20, 24, 2.4, 1.6, '#cfe0d2'); R(21, 9, 2, 1, '#fff8e2');
       break;
+    case 'qcard': // 337차 천국보장보험 명함: 구름 테두리의 흰 명함 · 금박 문 · 모서리가 접혔다
+      P([[3, 11], [27, 5], [30, 20], [6, 27]], '#8a8272'); P([[3, 10], [27, 4], [30, 19], [6, 26]], '#fbf7ea'); P([[27, 4], [30, 19], [24, 15]], '#e2dac6'); Ln(5, 12, 26, 6.6, 1, '#d8b04a'); Ln(8, 24, 28, 18.6, 1, '#d8b04a');
+      P([[8, 20], [8, 14], [10, 12], [12, 13], [12.6, 19]], '#d8b04a'); P([[9, 19.4], [9.2, 14.6], [10.2, 13.6], [11.2, 14.2], [11.6, 18.8]], '#fff6d2'); Ln(15, 12.6, 25, 10, 2, '#3a4a6a'); Ln(15.4, 15.6, 23, 13.6, 1, '#9aa4b4'); Ln(15.8, 18, 21, 16.7, 1, '#9aa4b4'); R(24, 14, 2, 1, '#c83a3a');
+      break;
+    case 'qsciss': { // 337차 피 묻은 가위: 벌어진 두 날 · 검은 손잡이 둘 · 날 끝에서 흐른 피
+      Ln(9, 21, 25, 4, 4, '#4e555e'); Ln(9, 21, 25, 4, 2, '#cfd6dd'); Ln(23, 21, 7, 4, 4, '#4e555e'); Ln(23, 21, 7, 4, 2, '#e6ebef'); Ln(8, 5, 14, 11.6, 1, '#ffffff');
+      for (const x of [8, 24]) { E(x, 25, 5, 5.2, '#17151a'); E(x, 25, 3.8, 4, '#2e2a32'); } g.globalCompositeOperation = 'destination-out'; for (const x of [8, 24]) E(x, 25, 2.2, 2.5, '#000'); g.globalCompositeOperation = 'source-over'; E(16, 13.6, 1.9, 1.9, '#3a4048'); E(15.6, 13.2, 0.8, 0.8, '#f2f5f7');
+      Ln(20, 10.4, 25, 4.6, 3, '#8a0e12'); Ln(21, 8.8, 25, 4.4, 1, '#e0343a'); R(22, 9, 1, 5, '#a81418'); E(22.5, 15, 1.4, 1.8, '#a81418'); R(18, 12, 1, 4, '#8a0e12'); E(8, 6, 1.4, 1.6, '#a81418'); R(8, 7, 1, 3, '#a81418');
+      break; }
     case 'qpaper': // 신문봉투: 누런 봉투 밖으로 비죽 나온 신문 · 붉은 봉인
       P([[8, 3], [24, 3], [24, 12], [8, 12]], '#e6e3da'); R(10, 5, 12, 2, '#2c2a2c'); R(10, 8, 5, 1, '#8c8a86'); R(17, 8, 5, 1, '#8c8a86'); R(10, 10, 5, 1, '#8c8a86');
       P([[4, 11], [28, 11], [28, 28], [4, 28]], '#c79a5c'); P([[4, 11], [28, 11], [16, 21]], '#dcb274'); Ln(4, 11, 16, 21, 1, '#9a7238'); Ln(28, 11, 16, 21, 1, '#9a7238');

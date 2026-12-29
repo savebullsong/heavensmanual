@@ -68,7 +68,7 @@ import { ghostFloorZone, ghostMobs } from './ghostbldg.ts';
 import { XP as XPIT, PIT_ID, PIT_ZONE, PIT_FLOORS, PIT_PURSE, PIT_BETS, PIT_BREAK_HEAL, PIT_BREAK_MS, PIT_ROUNDS, pitFloorZone, pitArrive, pitMobs, pitOdds, isPit } from './pit288.ts'; // 288차 방콕 얼음 밑 링
 import { ISLE_ID, ISLE_FARE_USD, farIsleZone } from './isle319.ts'; // 319차 마지막 진주의 섬
 import { onsaFloor } from './onsa332.ts';
-import { X334 } from './i334.ts'; import { lodgeZone, tentZone, LODGE_KIND, TENT_KIND, type LodgeTier as RoomTier } from './stay334.ts'; import { innRoll, innLeft, INN_SLOT, type Inn16 } from './inn334.ts'; import { X332 } from './i332.ts'; // 332차 모라 · 온사 · 할 일 19
+import { X334 } from './i334.ts'; import { lodgeZone, tentZone, LODGE_KIND, TENT_KIND, type LodgeTier as RoomTier } from './stay334.ts'; import { innRoll, innLeft, INN_SLOT, type Inn16 } from './inn334.ts'; import { X337 } from './i337.ts'; import { classZone, CLASS_KIND, memOf, ChopClose, type Mem337 } from './room337.ts'; import { X332 } from './i332.ts'; // 332차 모라 · 온사 · 할 일 19
 import { X331 } from './i331.ts'; import { h16Zone, h16Of } from './house16.ts'; import type { House16 } from './hell16.ts'; // 331차 지옥 16층 지워진 문패길
 import { VILLA_ID, VILLA_KIND, ISLE_BACK_USD, X329V } from './villa329.ts'; // 329차 물방울 섬의 별장
 import { questSpots, type QSpot, type QWhere } from './tpquest335.ts'; // 335차
@@ -230,7 +230,7 @@ import { openTelescope } from './telescope.ts';
 import { openCityView } from './cityview.ts';
 import { playArcade } from './arcade.ts';
 import * as sfx from './sfx.ts';
-import { bgmMode, setBgmMode, setIndoor, bgmVolume, setBgmVolume, type BgmMode } from './bgm.ts';
+import { duckBgm, bgmMode, setBgmMode, setIndoor, bgmVolume, setBgmVolume, type BgmMode } from './bgm.ts';
 import * as bgm from './bgm.ts';
 import { X316 } from './i316.ts'; // 316차
 import { ecEx, ecHourly, ecInherit, ecYear } from './ec315.ts'; // 315차
@@ -1712,6 +1712,7 @@ async function boot() {
     wear: (n: number) => { for (let q = 0; q < n; q++) wear('weapon'); return state.dura?.[state.equip?.weapon ?? ''] ?? null; },
     nl: (pt: PortraitSlot) => { dlg.open({ name: 'nl', portrait: pt, noMemo: true }); return prepareNextLife({ name: 'nl', portrait: pt }, null); },
     look: () => { const g = state.bag ?? {}; return { bag: { ...g }, equip: { ...(state.equip ?? {}) }, vault: JSON.parse(JSON.stringify(state.vault ?? {})), cap: cageCap() }; },
+  }, k337: { ready: (id: QId) => { devTp = true; adminReady(id); }, next: (id: QId) => { devTp = true; adminNext(id); }, tip: (id: QId) => qTip(id), force: () => qForce, go: (g: 'street' | 'faith' | 'school' | 'stair') => { devTp = true; adminGo337(g); }, places: (c?: string) => faithPlaces(c as never), cities: () => Object.keys(CITY_IDS), on: (id: QId) => qOn(id) ?? null, done: (id: QId) => qDone(id), open: () => [evOpen(), evNever(), evStill, evHeld()], unforce: () => { qForce = ''; }, room: () => chopRoom(), kwCall: () => void kwonsaCall(t().kwonsaName), report: () => void qReport(t().noeulName), use: (k: string) => qUse(k), key: () => void staffGuardTalk(''), hen: () => qHenTap(), dead: () => void babaTalk('busman', X311[lang()].names.busman, Number(qOn('busenv')?.d?.k ?? 0), true), ripple: () => { const q = sackRips().find((x) => x.type === 2 && !x.done) ?? sackRips().find((x) => x.type === 1 && !x.done); if (q) sackRipple(q.k); return q ?? null; }, glow: () => isleMark('glow'), name: (k: string) => ({ carp: X311[lang()].names.carp, keeper: X318[lang()].keeper.n, son: X319Q[lang()].pearl.sonName, dad: X319Q[lang()].pearl.dadName, boat: X230[lang()].names.boatman, goat: X200[lang()].goatName } as Record<string, string>)[k]
   }, k335: { // 335차 시험용: 인스턴스의 어느 층이든 거리에서 바로 · 장면
     tp: (tab?: 'quest' | 'here') => { devTp = true; if (tab) tpTab = tab; openAdminTp(); }, qgo: (n: number) => { devTp = true; const s = questList()[n]; if (s) adminQuestGo(s); return s ? { q: s.q, name: s.name, who: s.who, at: s.at } : null; },
     qat: (who: string) => { const a = world?.questAt(who), p = world?.playerTile(); return a && p ? [a, [p.i, p.j], Math.hypot(a[0] - p.i, a[1] - p.j)] : null; },
@@ -1850,7 +1851,7 @@ function hpTop() { return maxHp() * capFrac(); }
 /** 31차 수쿰빗 필드 보스가 나올 수 있는 구역 · 다시 나올 때까지의 시간 · 구역을 열 때 나올 확률 */
 /** 179차 건물 안을 함께 쓰는 방 키: 바깥 구역 · 건물 번호 · 방 종류(몰은 층까지) · 파티(먼저) 또는 길드 — 혼자면 null (인스턴트).
  *  나만의 방(내 집 · 오두막 · 환생 로비 · 지하 감옥 · 지옥 정벌 중)은 늘 혼자 */
-const SOLO_ROOMS = new Set(['rebirth', 'home', 'myhome', 'hhome', 'thome', 'prison', 'hlobby', LODGE_KIND, TENT_KIND]); // 200차 쌍둥이네
+const SOLO_ROOMS = new Set(['rebirth', 'home', 'myhome', 'hhome', 'thome', 'prison', 'hlobby', LODGE_KIND, TENT_KIND, CLASS_KIND]); // 200차 쌍둥이네
 /** 181차: 지금 들어가 있는 건물 안 방 키 ('' = 혼자) — 건물 안에서 파티 · 길드가 바뀌면 바로 다시 잡는다 (다음 입장까지 기다리던 것) */
 let roomKeyNow = '';
 function roomRecheck() {
@@ -1862,7 +1863,7 @@ function roomRecheck() {
   else { roomKeyNow = ''; net.leaveZone(); w.dropAllRemotes(); }
 }
 function roomNetKey(w: WorldScene): string | null {
-  const info = w.zone.interior; if (!info || SOLO_ROOMS.has(info.kind) || state.crusade || h16Of(info)?.role === 'empty') return null; // 334차: 16층 빈집은 저마다 (안의 악마를 제 기기가 굴린다)
+  const info = w.zone.interior; if (!info || SOLO_ROOMS.has(info.kind) || state.crusade || h16Of(info)?.role === 'empty' || memOf(info)) return null; /* 337차 회상 · 빈 미용실은 나만의 방 */ // 334차: 16층 빈집은 저마다 (안의 악마를 제 기기가 굴린다)
   if (info.kind === 'rental') return rentNetKey(info.from.b); // 200차 임대 상가: 모두가 같은 방 (손님 수 제한)
   const me = net.myId(), pt = partyNow(), mates = (pt?.members ?? []).filter((m) => m.id !== me);
   const grp = mates.length && pt ? `p~${pt.id}` : myGid !== undefined ? `g~${myGid}` : '';
@@ -2358,6 +2359,7 @@ let questGoIv = 0;
 function adminQuestGo(s: QSpot) {
   if (!net.account()?.admin && !(import.meta.env.DEV && devTp)) return;
   clearInterval(questGoIv);
+  if (s.go) { adminGo337(s.go); return; } // 337차
   const X = X335[lang()], hp = () => state.hp ?? maxHp(), who = s.who;
   const near = (): boolean => { const at = who ? world?.questAt(who) : null; if (!at || !world) return false; world.placeNear(at[0], at[1] + 1, hp()); return true; };
   if (questHere(s.at) && near()) return;
@@ -2365,6 +2367,7 @@ function adminQuestGo(s: QSpot) {
   let ph: 'go' | 'isle' | 'door' | 'seek' = 'go', t0 = Date.now(), sent = false;
   questGoIv = window.setInterval(() => {
     const w = world, now = Date.now();
+    if (!who && ((ph === 'door' && sent && w?.zone.interior) || ph === 'seek')) { clearInterval(questGoIv); return; } if (busy || dlg.isOpen) { t0 = Math.max(t0, now - 400); return; } // 337차: 들어서자마자 이야기가 열리면 '지금은 없다'가 뜨던 것
     if (now - t0 > (ph === 'seek' ? 5000 : 26e3)) { clearInterval(questGoIv); toast(X.tpGone.replace('{n}', s.name) + (s.when ? ` · ${X.tpWhen.replace('{w}', s.when)}` : ''), '', 5200); return; }
     if (busy || dlg.isOpen || !w || scene !== 'world') return;
     if (ph === 'go') {
@@ -2379,7 +2382,7 @@ function adminQuestGo(s: QSpot) {
       if (w.zone.interior) { ph = 'seek'; t0 = now; return; }
       if (sent) return; sent = true;
       const k = w.zone.buildings.findIndex((b) => s.inn!(b)), f = k >= 0 ? buildingFront(w.zone, w.zone.buildings[k]) : null; if (!f) { t0 = 0; return; }
-      w.placeNear(f[0], f[1], hp()); setTimeout(() => { if (world === w && !w.zone.interior && !busy) enterInterior(k, { i: f[0], j: f[1] }, null); }, 150);
+      w.placeNear(f[0], f[1], hp()); setTimeout(() => { if (world === w && !w.zone.interior && !busy) { admIn = Date.now() + 1500; enterInterior(k, { i: f[0], j: f[1] }, null); } }, 150);
     } else { if (now - t0 < 500) return; if (!who || near()) clearInterval(questGoIv); }
   }, 250);
 }
@@ -2410,12 +2413,14 @@ function openAdminTp() {
     if (tpTab === 'quest') { // 335차 할 일마다 만나야 하는 사람과 곳 (진행 중 → 시작 전 → 끝냄)
       const Y = X335[lang()], all = questList(), rank = (q: QId) => (qOn(q) ? 0 : qDone(q) ? 2 : 1), short = (zid: string) => { const n = L.zones[zid] ?? zid, k = n.lastIndexOf(' · '); return k >= 0 ? n.slice(k + 3) : n; };
       const place = (a: QWhere) => (a.w === 'real' ? short(a.zone) : a.w === 'hell' ? X.tpFloor.replace('{n}', String(a.floor)) : X.tpHeaven);
-      const note = document.createElement('p'); note.className = 'tp-note'; note.textContent = Y.tpNote; list.appendChild(note);
+      const note = document.createElement('p'); note.className = 'tp-note'; note.textContent = `${Y.tpNote} ${X337[lang()].admin.note}`; list.appendChild(note);
       for (const q of [...new Set(all.map((s) => s.q))].sort((a, b) => rank(a) - rank(b))) {
         const r = rank(q), h = document.createElement('div'); h.className = 'tp-q' + (r === 0 ? ' on' : r === 2 ? ' done' : '');
         const hd = document.createElement('div'); hd.className = 'tp-qh'; hd.innerHTML = '<b></b><small></small>'; hd.querySelector('b')!.textContent = qT().title[q]; hd.querySelector('small')!.textContent = r === 0 ? Y.tpOn : r === 2 ? Y.tpDone : Y.tpIdle; h.appendChild(hd);
+        { const A = X337[lang()].admin, bx = document.createElement('div'); bx.className = 'tp-adm'; const mk = (lb: string, cls: string, fn: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = lb; b.dataset.q = q; b.onclick = () => { el.remove(); fn(); }; bx.appendChild(b); }; if (r === 0) mk(A.next, 'nx', () => adminNext(q)); mk(A.ready, 'rd', () => adminReady(q)); hd.appendChild(bx); } // 337차 조건 충족 · 다음 단계
         const g = document.createElement('div'); g.className = 'tp-grid'; h.appendChild(g);
         for (const s of all.filter((x) => x.q === q)) { const b = chip('', () => adminQuestGo(s), 'star'); b.innerHTML = '<i>★</i><span></span><small></small>'; b.querySelector('span')!.textContent = s.name; b.querySelector('small')!.textContent = place(s.at); if (s.when) b.title = s.when; g.appendChild(b); }
+        const tip = document.createElement('p'); tip.className = 'tp-tip'; tip.textContent = qOn(q) ? qStepText(q, qOn(q)!) : X337[lang()].admin.tip[q][0]; h.appendChild(tip); // 337차 지금 할 것
         list.appendChild(h);
       }
     } else if (tpTab === 'real') {
@@ -2979,6 +2984,7 @@ const hooks: WorldHooks = {
   hutDoor(which, direct) { void hutDoor(which, direct); },
   sickTap(look) { sickTap(look); }, // 302차
   duoNear() { void duoNear(); }, // 301차
+  classNear() { void classNear(); }, sciss() { void chopPick(); }, // 337차
   hutName(which) { return which === 'mine' ? state.homeNames?.hut || t().hutMine : t().hutTwins; }, // 201차 문 아이콘 이름
   cityDev() { void cityDevTalk(); }, // 200차 하계국 건설부 팀장
   palaceSpot(kind) { void palaceSpot(kind); }, // 52차 주민센터 번호표 · 창구 · 배식대
@@ -4470,6 +4476,8 @@ async function h16Door(k: number, out: { i: number; j: number }) {
   if (role === 'mora') { qSetN('moraIn', 1); save(state); }
   setTimeout(() => { const I = h16Of(world?.zone.interior); if (I?.k === n) world!.thought(pick(role === 'empty' ? (left ? (inn!.kind === 'squat' ? Y.inSquat : inn!.kind === 'lost' ? Y.inLost : Y.inDemon) : inn ? [Y.inClear] : X.in[v] ?? X.in[0]) : role === 'mora' ? X.moraIn : X.shopIn[role] ?? X.in[0]), 'rest'); }, 700);
 }
+/** 337차: 관리자 단추로 들어서는 동안은 '들어가시겠습니까?'를 묻지 않는다 */
+let admIn = 0;
 function enterInterior(k: number, out: { i: number; j: number }, chaser: { monster: boolean; hp: number } | null, work = false) {
   if (!world || world.zone.interior || busy) return;
   const b = world.zone.buildings[k];
@@ -4496,6 +4504,7 @@ function enterInterior(k: number, out: { i: number; j: number }, chaser: { monst
   const bond = b.cat === 'home' && (state.bond ?? 0) > 0;
   if (bond) state.bond = (state.bond ?? 0) - 1;
   // 301차: 겨울밤 놀이터의 어린 유내와 시연 — 아직 못 본 사람은 열에 여섯, 본 뒤로는 드물게
+  if (b.cat === 'home' && classDue()) { openRoom(classZone(X337[lang()].faith.room, { b: k, out }), chaser, work, true); void classScene(); return; } // 337차: 노을 진 교실의 두 아이
   const duo = b.cat === 'home' && (k301Duo || Math.random() < (state.duo301 ? 0.1 : 0.6)); k301Duo = false;
   const age: 0 | 1 | 2 | 3 = duo ? 0 : b.cat === 'home' && Math.random() < (bond ? 0.75 : 0.4) ? (Math.floor(Math.random() * 3) as 0 | 1 | 2) : 3;
   // 43차: 10대 놀이터의 열에 셋은 내가 없는 날 — 어린 나는 그때 이미 죽었다 (유내 혼자 빈 그네를 민다)
@@ -4524,12 +4533,13 @@ function enterInterior(k: number, out: { i: number; j: number }, chaser: { monst
     }
   }
   const rz = interiorZone(b, k, out, b.mafia ? L0.mafiaOffice : b.cat === 'estate' ? L0.myHomeName.replace('{name}', buildingName(b, lang())) : b.cat === 'loan' ? L0.beskHouse : b.cat === 'hbank' ? L0.hbankName : b.cat === 'atone' ? L0.atoneName : b.cat === 'dtemple' ? (L0.bld60 as Record<string, string[]>).demontemple[0] : b.cat === 'rebirth' ? L0.rebirthName : b.hk === 'watertax' ? X206[lang()].taxName : b.hk === 'ration' ? L0.rationName : roomKindOf(b) === 'bank' && bankName(b, lang()) ? bankName(b, lang()) : b.cat === 'home' ? (age === 3 ? L0.homeName : L0.flashTag.replace('{place}', L0.yunaePlace[age])) : buildingName(b, lang()), b.cat === 'home' ? age : undefined, state.furn ?? []);
+  const mem = b.yunae ? chopRoom() : ''; if (mem && rz.interior) { (rz.interior as { mem337?: Mem337 }).mem337 = mem; delete (rz.interior as { clerk?: unknown }).clerk; if (mem === 'empty') for (const fu of rz.interior.furn) if (fu.kind === 'svanity' || fu.kind === 'schairb') fu.v = 0; /* 손님이 없으니 보자기도 거울 속 얼굴도 없다 */ if (mem === 'cut') for (const fu of rz.interior.furn) if (fu.kind === 'svanity' && fu.v === 1) fu.v = 2; } // 337차: 아무도 없는 미용실 · 그날의 미용실
   if (duo && rz.interior) { rz.interior.duo = true; delete (rz.interior as { clerk?: unknown }).clerk; } // 301차: 이 밤엔 두 아이뿐이다
   if (world?.zone.hell && rz.interior && !rz.interior.rest && rz.interior.kind !== 'goatroom' && world.hellFightAt(out.i, out.j)) rz.interior.hellFight = true; // 257차: 유황새 마을 밖 지옥 건물은 안에서도 싸울 수 있다 (결속끼리 · PK면 점원도)
   // 59차: 큰 실내(천국의 지붕 빌딩 · 몰 · 공항처럼 짓는 데 오래 걸리는 곳)는 로딩 화면 아래에서 연다
   if (rz.W * rz.H > 700 && !loadingOpen()) { // 253차: 이미 덮개 아래(다시 열어 곧장 들어옴)면 묻지도 다시 덮지도 않고 그대로 연다
     void (async () => {
-      if (!chaser && !(await moveAsk(L0.moveIn.replace('{name}', rz.interior!.name)))) return; // 88차: 큰 건물(로딩이 드는 곳)은 먼저 묻는다 — 쫓기는 중이면 묻지 않는다
+      if (!chaser && Date.now() > admIn && !(await moveAsk(L0.moveIn.replace('{name}', rz.interior!.name)))) return; // 88차: 큰 건물(로딩이 드는 곳)은 먼저 묻는다 — 쫓기는 중이면 묻지 않는다
       if (!world || world.zone.interior) return;
       busy = true; const fx = loadFx(rz.interior!.name); await fx.covered; busy = false; openRoom(rz, chaser, work); fx.done();
     })();
@@ -4539,6 +4549,7 @@ function enterInterior(k: number, out: { i: number; j: number }, chaser: { monst
   if (rz.interior?.kind === 'rental' || rz.interior?.kind === 'centraum') rentEntered(); // 200차
   // 52차: 이곳에서 띄운 기원에 답이 달렸으면 촛불 하나가 켜져 있다 (답장은 우체국에서)
   if (world?.zone.interior && letterCache.some((l) => l.reply && l.place === world!.zone.interior!.name)) world.lightCandle();
+  if (mem) { void (mem === 'cut' ? chopMemory(k, out) : chopEmpty()); return; } // 337차
   // 40차 유내 미용실: 처음엔 꼭, 그다음엔 가끔 짧은 혼잣말
   if (b.yunae && !busy && (!state.ysSeen || Math.random() < 0.35)) {
     const first = !state.ysSeen;
@@ -5255,7 +5266,8 @@ function leaveInterior(force = false) {
   // 31차: 염소대왕의 방은 나가는 매트로 그냥 나가지 않는다 — 상담 전이면 염소대왕이 부르고, 끝났으면 아래로 떨어진다
   if (!force && world.zone.interior.kind === 'goatroom') { if (gkPending) world.gkBlock(); else leaveGoatRoom(); return; } // 42차: 이야기 전에는 못 나간다
   // 37차: 회상의 문을 나서면 거리가 아니라 지금의 집 — 정신이 들면 빈방이다
-  if (!force && world.zone.interior.kind === 'home' && (world.zone.interior.age ?? 3) < 3 && !busy) {
+  if (!force && world.zone.interior.kind === CLASS_KIND && busy) { world.stayInside(); return; } // 337차 아이들의 말이 끝나기 전
+  if (!force && ((world.zone.interior.kind === 'home' && (world.zone.interior.age ?? 3) < 3) || world.zone.interior.kind === CLASS_KIND) && !busy) {
     const info0 = world.zone.interior;
     const outer = street;
     const b = outer.zone.buildings[info0.from.b];
@@ -5294,6 +5306,7 @@ function leaveInterior(force = false) {
   world.start();
   setIndoor(false);
   renderHud();
+  if (!force && realm() === 'real' && qOn('faith')?.s === 1) void evMeet(); // 337차: 전도사가 기다린다
   joinNet(world);
   world.crimeResume(); // 273차: 마을 사람을 치고 건물에 숨었다 나와도 경비병이 기다린다
   if (ch) world.releaseChaser(ch);
@@ -6249,6 +6262,7 @@ function clerkTalk(skipBoss = false, skipBl = false, skipQ = false) {
   const trn = world?.trainerHere(); // 260차 단련장: 트레이너 · 코치 · 크루 · 사범 · 사부 · 교관이 그 무술다운 한마디와 함께
   if (trn) { menuTitle = trn.name; sub = pick(trn.hi); }
   const opts: { label: string; danger?: boolean; act: () => void }[] = [];
+  if (realm() === 'real' && evAsks(info.kind)) opts.push({ label: X337[lang()].faith.key, act: () => void evHear(info.kind as FaithKind, menuTitle) }); // 337차 '천국은 존재하나요?'
   if (info.kind === 'laundry' && realm() === 'real') opts.push({ label: X319B[lang()].laundryOpt, act: () => openMend(info.name) }); // 319차: 세탁소는 옷도 꿰맨다
   const faith = ['temple', 'church', 'mosque', 'gurdwara'].includes(info.kind);
   if (faith) {
@@ -6582,8 +6596,8 @@ function hellAct(kind: 'up' | 'down' | 'pashar' | 'talus' | 'pawn' | 'ladder') {
 let moveAsking = false;
 async function moveAsk(text: string): Promise<boolean> {
   if (moveAsking) return false;
-  moveAsking = true;
-  try { return await confirmBox(text, t().moveYes); } finally { moveAsking = false; }
+  moveAsking = true; const w0 = world;
+  try { return await confirmBox(text, t().moveYes, () => world !== w0 || !!world?.isDead); } finally { moveAsking = false; }
 }
 const sleepMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -16042,7 +16056,8 @@ function adLinkAsk(item: net.AdItem) {
   document.body.appendChild(wrap);
 }
 
-function confirmBox(text: string, ok: string): Promise<boolean> {
+/** gone — 묻는 동안 물을 까닭이 사라졌는지 (337차: 세상이 바뀌었는데도 앞 세상의 물음이 남아 있다가 엉뚱한 곳으로 들여보냈다) */
+function confirmBox(text: string, ok: string, gone?: () => boolean): Promise<boolean> {
   return new Promise((resolve) => {
     const wrap = document.createElement('div');
     wrap.className = 'qty-overlay';
@@ -16052,7 +16067,8 @@ function confirmBox(text: string, ok: string): Promise<boolean> {
     const row = document.createElement('div'); row.className = 'confirm-row';
     const no = document.createElement('button'); no.textContent = t().qtyBack;
     const yes = document.createElement('button'); yes.className = 'q-go'; yes.textContent = ok;
-    const done = (v: boolean) => { wrap.remove(); resolve(v); };
+    const iv = gone ? window.setInterval(() => { if (gone()) done(false); }, 250) : 0;
+    const done = (v: boolean) => { clearInterval(iv); wrap.remove(); resolve(v && !gone?.()); };
     no.onclick = () => done(false); yes.onclick = () => done(true);
     wrap.onpointerdown = (e) => { if (e.target === wrap) done(false); };
     row.append(no, yes); box.append(p, row); wrap.appendChild(box);
@@ -19998,10 +20014,11 @@ async function talkToNoeul() {
   bondAdminShow('no');
   for (;;) {
     if (dropped()) return;
-    const B = XBOND[lang()], nb = bondOf('no'), qg = qGifts(), qgT = qg.map((k) => qT().giftBtn.replace('{item}', itemByKey(k).name[lang()])), extra = [...(nb.pd !== bondDay() ? [B.praiseBtn] : []), ...(nb.gd !== bondDay() ? [B.presentBtn] : []), ...qgT, ...letterNoeulQ()]; // 246차: 노을에게도 칭찬 · 선물 (하루 한 번씩)
+    const B = XBOND[lang()], nb = bondOf('no'), qg = qGifts(), qgT = qg.map((k) => qT().giftBtn.replace('{item}', itemByKey(k).name[lang()])), sci = chopGift(), extra = [...(nb.pd !== bondDay() ? [B.praiseBtn] : []), ...(nb.gd !== bondDay() ? [B.presentBtn] : []), ...qgT, ...(sci ? [sci] : []), ...letterNoeulQ()]; // 246차: 노을에게도 칭찬 · 선물 (하루 한 번씩)
     const c0 = await dlg.choose([L.crusadeAskBtn, L.noeulArmoryBtn, L.askDirBtn, ...extra, L.noeulBye]);
     const ex = c0 >= 3 && c0 < 3 + extra.length ? extra[c0 - 3] : null;
     if (ex !== null && qgT.includes(ex)) { await qGift('noeul', qg[qgT.indexOf(ex)]); continue; } // 308차
+    if (ex !== null && ex === sci) { if (!(await chopNoeul())) { if (dropped()) return; continue; } dlg.close(); busy = false; world?.noeulAway(); toast(X337[lang()].chop.gone, '', 5200); return; } // 337차 피 묻은 가위
     if (ex !== null && letterNoeulQ().includes(ex)) { await letterNoeul(ex); continue; } // 332차
     if (ex === B.praiseBtn) { await bondPraise('no'); bondAdminShow('no'); continue; }
     if (ex === B.presentBtn) { await bondGift('no'); bondAdminShow('no'); continue; }
@@ -25536,7 +25553,7 @@ function updateHud() {
   setCurrency(realm() === 'heaven' ? (lang() === 'ko' ? 'won' : lang() === 'en' ? 'usd' : 'baht') : realm() === 'real' && state.region === 'seoul' ? 'won' : realm() === 'real' && state.region === 'hk' ? 'hkd' : realm() === 'real' && state.region === 'paris' ? 'eur' : realm() === 'real' && state.region === 'nyc' || state.region === 'baba' ? 'usd' : realm() === 'real' && state.region === 'dubai' ? 'aed' : 'baht'); // 113차 홍콩은 HK$ // 43차: 천국 돈은 쓰는 사람의 언어를 따른다
   const hkNow = !seoul && ((!inHell() && scene === 'world' && zNow?.city === 'hk') || (scene === 'shop' && state.region === 'hk' && realm() === 'real')); // 113차 홍콩 시각
   if (el) { // 154차: 체력 막대 밑에 아주 작게 — '7일 14:00 / 26°C' (게임 시각 · 도시마다 시차 없음 · 12일은 예배일 빛)
-    el.hidden = border || !state.look || !!world?.zone.interior?.duo; /* 301차 회상 속 겨울밤엔 지금의 시각 · 기온이 없다 */
+    el.hidden = border || !state.look || !!world?.zone.interior?.duo || world?.zone.interior?.kind === CLASS_KIND || memOf(world?.zone.interior) === 'cut'; /* 337차 · 301차 회상 속 겨울밤엔 지금의 시각 · 기온이 없다 */
     const gt = el.querySelector('.gt') as HTMLElement, c = gameClock(), cal = calendar(), txt = `${calShort(cal, lang())} ${c.label}`; // 158차 윤회력 (달 · 날) — 예배일은 따로 12일마다 금빛
     if (gt.textContent !== txt) { const gd = document.createElement('span'); gd.className = 'gd'; gd.textContent = `${calShort(cal, lang())} `; gt.replaceChildren(gd, c.label); /* 312차: 세로 휴대폰에서는 날짜를 감춰 장소 이름에 자리를 준다 */ gt.classList.toggle('wday', c.day === WORSHIP_DAY); el.title = X158[lang()].calTip.replace('{y}', String(cal.y)).replace('{mo}', String(cal.mo)).replace('{d}', String(cal.d)).replace('{t}', c.label); }
   }
@@ -28297,7 +28314,7 @@ const qDone = (id: QId) => !!Q().done?.[id] || !!Q().ever?.[id];
 const qN = (k: string) => Q().n?.[k] ?? 0;
 const qSetN = (k: string, v: number) => { (Q().n ??= {})[k] = v; };
 /** 그 일이 어느 세계의 것인가 */
-const Q_WORLD: Record<QId, 'real' | 'hell' | 'heaven'> = { letter: 'hell', book: 'heaven', paper: 'real', collar: 'hell', key: 'hell', noname: 'hell', kwonsa: 'real', bread: 'hell', debt: 'hell', report: 'heaven', egg: 'heaven', pill: 'hell', zero: 'heaven', dica: 'real', busenv: 'real', sacks: 'real', shoe: 'real', pearl: 'real' };
+const Q_WORLD: Record<QId, 'real' | 'hell' | 'heaven'> = { faith: 'real', chop: 'heaven', letter: 'hell', book: 'heaven', paper: 'real', collar: 'hell', key: 'hell', noname: 'hell', kwonsa: 'real', bread: 'hell', debt: 'hell', report: 'heaven', egg: 'heaven', pill: 'hell', zero: 'heaven', dica: 'real', busenv: 'real', sacks: 'real', shoe: 'real', pearl: 'real' };
 function qStart(id: QId, d?: QEntry['d']) {
   (Q().on ??= {})[id] = { at: Date.now(), s: 0, ...(d ? { d } : {}) };
   save(state); toast(X308[lang()].todoNew.replace('{t}', qT().title[id]), 'good', 4200); renderHud();
@@ -28325,7 +28342,7 @@ function qReborn() {
   const q = state.q308; if (!q) return;
   if (q.on) for (const id of Object.keys(q.on) as QId[]) if (!Q_KEEP.has(id)) delete q.on[id];
   delete q.done; delete q.n;
-  for (const k of Object.keys(state.bag ?? {})) if (itemByKey(k)?.quest && !(k === 'qletter' && q.on?.letter)) delete state.bag![k]; // 332차: 템포의 편지는 생을 건너간다
+  for (const k of Object.keys(state.bag ?? {})) if (itemByKey(k)?.quest && !(k === 'qletter' && q.on?.letter) && !(k === 'qsciss' && q.on?.chop)) delete state.bag![k]; // 332차: 템포의 편지는 생을 건너간다 · 337차 피 묻은 가위도
 }
 /** 한 사람과의 짧은 대화 (앞뒤 정리까지) */
 async function qTalk(sp: Parameters<typeof dlg.open>[0], fn: () => Promise<void>) {
@@ -28346,7 +28363,7 @@ function qStepText(id: QId, e: QEntry) {
 function todoCards(card: (cls: string, ico: string, main: string, sub: string, fill: (det: HTMLElement) => void, open?: boolean, onTap?: () => void) => HTMLElement, line: (det: HTMLElement, txt: string, pin?: boolean) => void, acts: (det: HTMLElement) => HTMLElement, redraw: () => void) {
   const Y = X308[lang()], r = realm();
   for (const [id, e] of todoList().sort((a, b) => b[1].at - a[1].at)) {
-    const w = id === 'letter' && e.s === 0 ? 'heaven' : Q_WORLD[id]; // 332차: 편지는 먼저 천국에서 찾는다
+    const w = id === 'letter' && e.s === 0 ? 'heaven' : id === 'chop' && e.s > 0 ? 'real' : Q_WORLD[id]; // 332차: 편지는 먼저 천국에서 찾는다
     card('quest' + (w !== r ? ' far' : ''), MEMO_ICO.job, qT().title[id], Y.world[w], (det) => {
       line(det, qStepText(id, e));
       const row = acts(det);
@@ -28354,6 +28371,7 @@ function todoCards(card: (cls: string, ico: string, main: string, sub: string, f
       if ((id === 'busenv' || id === 'sacks') && world?.zone.baba && bbGuide(id, true)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sp-mbtn go'; b.textContent = X275[lang()].findBtn; b.onclick = () => { if (bbGuide(id)) bagShut(); }; row.appendChild(b); } // 312차
       if (id === 'shoe' && e.s === 0) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sp-mbtn go'; b.textContent = X319Q[lang()].shoe.lookBtn; b.onclick = () => { bagShut(); void shoeLook(); }; row.appendChild(b); } // 319차
       if ((id === 'shoe' || id === 'pearl') && dxGuide(id, true)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sp-mbtn go'; b.textContent = X275[lang()].findBtn; b.onclick = () => { if (dxGuide(id)) bagShut(); }; row.appendChild(b); }
+      if (id === 'faith' && e.s === 0 && r === 'real') { const b = document.createElement('button'); b.type = 'button'; b.className = 'sp-mbtn go'; b.textContent = X275[lang()].findBtn; b.onclick = () => { bagShut(); void evPick(); }; row.appendChild(b); } // 337차
       if (id === 'letter') { const b = document.createElement('button'); b.type = 'button'; b.className = 'sp-mbtn go'; b.textContent = X332[lang()].item; b.onclick = () => { bagShut(); void letterRead(); }; row.appendChild(b); } // 332차: 메모에서도 읽는다
       if (Q_KEEP.has(id)) return;
       const g = document.createElement('button'); g.type = 'button'; g.className = 'sp-mbtn warn'; g.textContent = Y.todoDrop;
@@ -28375,11 +28393,13 @@ function todoCards(card: (cls: string, ico: string, main: string, sub: string, f
 /** 그만두기: 맡은 물건도 함께 놓는다 (다시 물으면 다시 맡을 수 있다) */
 function qDrop(id: QId) {
   if (Q().on) delete Q().on![id];
-  const items: Partial<Record<QId, string[]>> = { letter: ['qletter'], book: ['qpage'], paper: ['qpaper'], collar: ['qcollar', 'qpet'], key: ['qkey'], bread: ['qhalf'], debt: ['qsack'], egg: ['qegg'], pill: ['qpill'], dica: ['qdica'], busenv: ['qbusenv'], sacks: ['qtsack'], shoe: ['qshoe', 'qpair'], pearl: ['qjar'] };
-  for (const k of items[id] ?? []) if (state.bag?.[k]) delete state.bag[k];
+  for (const k of Q_ITEMS[id] ?? []) if (state.bag?.[k]) delete state.bag[k];
+  if (id === 'faith') navEnd('quest'); // 337차
   if (id === 'shoe') world?.shoeMan(false); // 319차
   save(state); renderQuick(); renderHud();
 }
+/** 할 일마다 맡는 물건 (그만두거나 · 관리자가 처음으로 되돌리면 사라진다) */
+const Q_ITEMS: Partial<Record<QId, string[]>> = { faith: ['qcard'], chop: ['qsciss'], letter: ['qletter'], book: ['qpage'], paper: ['qpaper'], collar: ['qcollar', 'qpet'], key: ['qkey'], bread: ['qhalf'], debt: ['qsack'], egg: ['qegg'], pill: ['qpill'], dica: ['qdica'], busenv: ['qbusenv'], sacks: ['qtsack'], shoe: ['qshoe', 'qpair'], pearl: ['qjar'] };
 
 // ── 1 잃어버린 예약장부 ──
 /** 미용실에서 '앞치마'를 물었다 */
@@ -28515,11 +28535,11 @@ async function qKeyUse() {
 }
 
 // ── 5 내 이름이 아니었다 ──
-const qNameOpen = () => !!qOn('noname') || (!qDone('noname') && hellTrips() >= 12);
+const qNameOpen = () => !!qOn('noname') || (!qDone('noname') && (hellTrips() >= 12 || qForce === 'noname'));
 async function qName() {
   const X = qT(), e = qOn('noname');
   if (!e) { for (const l of X.name1) await dlg.say(l); qStart('noname'); return; }
-  if ((state.lives ?? 0) < 144) { await dlg.say(X.nameWait); return; }
+  if ((state.lives ?? 0) < 144 && qForce !== 'noname') { await dlg.say(X.nameWait); return; }
   await dlg.say(X.name2); await dlg.choose([X.nameMe]); await dlg.say(X.nameEnd); qExp(Q_EXP.noname); qEnd('noname');
 }
 
@@ -28555,7 +28575,7 @@ async function qPreach() {
   const X = qT(), e = qOn('kwonsa'), info = world?.zone.interior; if (!e || !info) return;
   const d = (e.d ??= { n: 0, shops: [] }), key = qShopKey(), shops = d.shops as string[], name = X246[lang()].staffOf.replace('{n}', info.name);
   if (shops.includes(key)) { toast(X.evAgain); return; }
-  shops.push(key); const ok = Math.random() < 0.5;
+  shops.push(key); const ok = qForce === 'kwonsa' || Math.random() < 0.5;
   await qTalk(qMe(), async () => { await dlg.say(pick(X.evSay)); dlg.open({ name }); await dlg.say(pick(ok ? X.evOk : X.evNo)); });
   if (ok) { d.n = Number(d.n) + 1; toast(X.evCount.replace('{n}', String(d.n)), 'good'); if (Number(d.n) >= 7) { e.s = 1; setTimeout(() => toast(X.evAll, 'good', 4800), 1400); } }
   save(state);
@@ -28652,7 +28672,7 @@ async function qOrmetBack() {
 }
 
 // ── 9 감시 보고서 ──
-const qReportOpen = () => realm() === 'heaven' && (state.heavenTrip ?? 0) >= 12 && !Q().ever?.report;
+const qReportOpen = () => realm() === 'heaven' && ((state.heavenTrip ?? 0) >= 12 || qForce === 'report') && !Q().ever?.report;
 async function qReport(name: string) {
   const X = qT(); busy = true; await ringFor(); let yes = 0, all = true;
   dlg.open({ name, portrait: 'noeul', noMemo: true });
@@ -28764,7 +28784,7 @@ async function letterNoeul(ex: string) {
 }
 let letterRinging = false;
 function letterTick(w: WorldScene) {
-  const e = qOn('letter'); if (!e || e.s !== 0 || !e.d?.no || Date.now() - Number(e.d.no) < GDAY_MS || letterRinging || busy || dlg.isOpen || w.fighting || w.isDead || state.crusade || loadingOpen() || phoneOff()) return;
+  const e = qOn('letter'); if (!e || e.s !== 0 || !e.d?.no || (Date.now() - Number(e.d.no) < GDAY_MS && qForce !== 'letter') || letterRinging || busy || dlg.isOpen || w.fighting || w.isDead || state.crusade || loadingOpen() || phoneOff()) return;
   letterRinging = true;
   void (async () => {
     const X = L332(); busy = true; await ringFor();
@@ -29310,7 +29330,7 @@ function shoeKeeper(name: string): boolean {
   if (e) { npcSay(name, e.s === 2 ? Y.promised : Y.wearing); return true; }
   if (qDone('shoe')) return false;
   const { h, m } = gameClock(), pr = prayOut(h, m);
-  if (!pr.on) { if (Math.random() < 0.4) return false; npcSay(name, `${pick(Y.wait)} ${Y.next.replace('{h}', prayHM(pr.next))}`); return true; }
+  if (!pr.on && qForce !== 'shoe') { if (Math.random() < 0.4) return false; npcSay(name, `${pick(Y.wait)} ${Y.next.replace('{h}', prayHM(pr.next))}`); return true; }
   void (async () => {
     let ok = false;
     await qTalk({ name }, async () => { for (const l of Y.ask) { await dlg.say(l.replace('{p}', p)); if (dlg.cancelled) return; } ok = (await dlg.choose([Y.yes, Y.no])) === 0; await dlg.say(ok ? Y.give : Y.later); });
@@ -29497,6 +29517,261 @@ function isleKill() {
   setTimeout(() => { if (world !== w || w.isDead || w.isleLeft() > 0 || !e || e.d?.clear) return; (e.d ??= {}).clear = 1; save(state); sfx.chime(); w.thought(X319Q[lang()].pearl.downAll, 'rest'); setTimeout(() => { if (world === w) w.marksAgain(); }, 2600); }, 500);
 }
 
+// ═══════════ 337차 할 일 20 '천국을 믿을 건가요?' — 거리의 여성전도사 → 종교시설 → 문 앞 → 멈춘 화면 ═══════════
+const F337 = () => X337[lang()].faith;
+const evSp = () => ({ name: F337().name, portrait: 'evangel' as PortraitSlot });
+/** 천국도 지옥도 가 본 적이 없다 (이 사람에게 먼저 온다) */
+const evNever = () => !(state.heavenTrip ?? 0) && !(state.hellTrip ?? 0) && !(state.hell?.deepest ?? 0);
+/** 첫 생에 못 만났으면, 16층을 겪기 전까지는 다시 온다 */
+const evOpen = () => !qOn('faith') && !qDone('faith') && !(qForce && qForce !== 'faith') && (qForce === 'faith' || evNever() || (state.hell?.deepest ?? 0) < 16);
+let evStill = 0, evAt = '', evWaitT = 0, evBusy = false, evBusyAt = 0;
+/** 이야기를 하는 중 (다가오다 만 채로 굳지 않게 — 말이 열리지 않은 채 서른 초가 지나면 푼다) */
+const evHeld = () => evBusy && (dlg.isOpen || Date.now() - evBusyAt < 30_000);
+const evQuiet = (w: WorldScene) => world === w && !busy && !dlg.isOpen && !w.isDead && !w.fighting && !w.isRiding && scene === 'world' && !loadingOpen() && !state.crusade && !document.querySelector('.store-panel, .zl.show, .shop-menu, .sp-wrap');
+/** 2초마다: 거리에 가만히 서 있으면 멀리서 걸어온다 */
+function evTick(w: WorldScene) {
+  const e = qOn('faith');
+  if (w.zone.interior) { evStill = 0; return; }
+  if (e?.s === 1) { if (!evHeld() && evQuiet(w)) void evMeet(); return; }
+  if (e?.s === 0 && e.d?.want && e.d.z === w.zone.id && evQuiet(w)) { e.d.want = 0; save(state); navAs('quest', () => w.guideToBuilding(Number(e.d!.k))); return; } // 다른 구역의 종교시설: 그 구역에 들어서면 안내가 이어진다
+  if (!evOpen() || evHeld()) { evStill = 0; return; }
+  const p = w.netPos(), at = `${w.zone.id}:${p.x.toFixed(1)}:${p.y.toFixed(1)}`;
+  if (at !== evAt || !evQuiet(w)) { evAt = at; evStill = 0; return; }
+  evStill += 2; if (Date.now() < evWaitT) return;
+  const force = qForce === 'faith', first = evNever(); if (!force && Date.now() - handAt > 150_000) return; // 자리를 비운 사람에게는 오지 않는다
+  if (evStill < (force ? 2 : first ? 16 : 40) || Math.random() > (force ? 1 : first ? 0.22 : 0.035)) return;
+  evStill = 0; if (!w.evCome(() => void evMeetFirst(w).finally(() => { evBusy = false; }))) return; evBusy = true; evBusyAt = Date.now();
+}
+interface Place337 { zone: string; k: number; name: string; dist: number }
+/** 이 도시의 종교시설 모두 — 지금 구역이 먼저, 가까운 순서로 */
+async function faithPlaces(city?: keyof typeof CITY_IDS): Promise<Place337[]> {
+  const base = (world?.zone.interior && street ? street : world); if (!base) return [];
+  const z0 = base.zone, o0 = z0.origin ?? { i: 0, j: 0 }, p = base.playerTile(), gx = p.i + o0.i, gy = p.j + o0.j, out: Place337[] = [];
+  const zs = await Promise.all(CITY_IDS[city ?? cityOfZone(z0)].map((id) => loadZone(id).catch(() => null)));
+  for (const z of zs) z?.buildings.forEach((b, k) => {
+    if (!canEnter(b) || !['church', 'temple', 'mosque', 'gurdwara'].includes(roomKindOf(b))) return; const fr = buildingFront(z, b); if (!fr) return;
+    const o = z.origin ?? { i: 0, j: 0 }; out.push({ zone: z.id, k, name: buildingName(b, lang()), dist: Math.hypot(fr[0] + o.i - gx, fr[1] + o.j - gy) + (z.id === z0.id ? 0 : 1e5) });
+  });
+  out.sort((a, b) => a.dist - b.dist);
+  const seen = new Set<string>(); return out.filter((q) => { const n = `${q.zone}:${q.name}`; if (seen.has(n)) return false; seen.add(n); return true; });
+}
+const zoneShort = (zid: string) => { const n = t().zones[zid] ?? zid, k = n.lastIndexOf(' · '); return k >= 0 ? n.slice(k + 3) : n; };
+/** 목록에서 고른다 (대화가 열린 채) — 고르지 않아도 된다 */
+async function evChoose(places: Place337[]): Promise<Place337 | null> {
+  const X = F337(), here = (world?.zone.interior ? street : world)?.zone.id;
+  if (!places.length) { await dlg.say(X.findNone); return null; }
+  await dlg.say(X.where); const c = await dlg.choose([...places.map((q) => (q.zone === here ? q.name : `${q.name} · ${zoneShort(q.zone)}`)), X.later]); return places[c] ?? null;
+}
+function evGuide(q: Place337) {
+  const e = qOn('faith'), w = world; if (!e || !w) return; const d = (e.d ??= {}); d.z = q.zone; d.k = q.k; d.want = 1; save(state);
+  if (w.zone.id === q.zone && !w.zone.interior) { d.want = 0; navAs('quest', () => w.guideToBuilding(q.k)); } else toast(F337().far.replace('{area}', zoneShort(q.zone)), '', 5200);
+}
+/** 메모의 '찾기' */
+async function evPick() {
+  if (busy || dlg.isOpen || realm() !== 'real') return; const ps = await faithPlaces(); let got: Place337 | null = null;
+  await qTalk(qMe(), async () => { got = await evChoose(ps); }); if (got) evGuide(got);
+}
+async function evMeetFirst(w: WorldScene) {
+  if (!evQuiet(w) || !evOpen()) { w.evGo(); evWaitT = Date.now() + 60_000; return; } // 그새 싸움이 났거나 다른 이야기를 하고 있다
+  const X = F337(), ps = await faithPlaces(); let done = false, got: Place337 | null = null;
+  if (!evQuiet(w)) { w.evGo(); evWaitT = Date.now() + 60_000; return; }
+  await qTalk(evSp(), async () => {
+    await dlg.say(X.ask); if (dlg.cancelled) return; await dlg.choose([...X.opts]); if (dlg.cancelled) return;
+    for (const l of X.reply) { await dlg.say(l); if (dlg.cancelled) return; } done = true; got = await evChoose(ps);
+  });
+  w.evGo(); if (!done) { evWaitT = Date.now() + 180_000; return; }
+  qStart('faith', {}); if (got) evGuide(got);
+}
+/** 종교지도자에게 물을 수 있나 — 이 일을 하는 동안, 그리고 끝낸 뒤에도 (다른 믿음의 대답이 궁금할 수 있으니) */
+const evAsks = (kind: string) => ['church', 'temple', 'mosque', 'gurdwara'].includes(kind) && (!!qOn('faith') || qDone('faith'));
+async function evHear(kind: FaithKind, name: string) {
+  const X = F337(); let heard = false;
+  await qTalk(qMe(), async () => { await dlg.say(X.key); if (dlg.cancelled) return; dlg.open({ name }); for (const l of X.says[kind as 'church'] ?? []) { await dlg.say(l); if (dlg.cancelled) return; } heard = true; });
+  const e = qOn('faith'); if (!heard || !e || e.s !== 0) return; e.s = 1; save(state); navEnd('quest'); renderHud();
+}
+/** 문을 나서면 기다리고 있다 — 말이 끝날 때까지 아무도 나를 해치지 못한다 */
+async function evMeet() {
+  const w = world, e = qOn('faith'), X = F337(); if (!w || !e || e.s !== 1 || evHeld() || w.zone.interior || w.isDead || busy || dlg.isOpen) return;
+  evBusy = true; evBusyAt = Date.now(); busy = true; w.evCalm(180); w.qFreeze(true);
+  try {
+    await sleepMs(700); for (let k = 0; k < 60 && loadingOpen(); k++) await sleepMs(200); if (world !== w || w.isDead) return;
+    if (!w.evWait()) { w.evCalm(0); return; }
+    await sleepMs(700); if (world !== w) return;
+    const sp = evSp(); dlg.open(sp); await dlg.say(X.meet); await dlg.choose([...X.meetOpts]); await dlg.say(X.meetReply);
+    dlg.open(qMe()); if (!qHave('qcard')) qGive('qcard'); await dlg.say(X.card); dlg.open(sp); await dlg.say(X.bye); dlg.close(); if (world !== w) return;
+    await freezeScene(w, X.freeze, () => w.evGone());
+    if (qOn('faith') === e) { qExp(Q_EXP.faith); qEnd('faith'); }
+  } finally { dlg.close(); if (world === w) { w.evGone(); w.evCalm(0); w.qFreeze(false); } evBusy = false; busy = false; }
+}
+/** 화면이 멈춘다 → 가운데 글이 하나씩 떴다 사라진다 → mid() → 다시 움직인다 */
+async function freezeScene(w: WorldScene, lines: string[], mid: () => void) {
+  const ov = document.createElement('div'), p = document.createElement('p'); ov.className = 'frz337'; ov.appendChild(p); document.body.appendChild(ov);
+  let skip = false; ov.onpointerdown = (ev) => { ev.preventDefault(); ev.stopPropagation(); skip = true; };
+  const hold = async (ms: number, min = 700) => { const t0 = performance.now(); skip = false; while (performance.now() - t0 < ms && !(skip && performance.now() - t0 > min)) await sleepMs(50); };
+  document.body.classList.add('frozen337'); duckBgm(true, 'dance'); w.stop(); sfx.heartbeat(); requestAnimationFrame(() => ov.classList.add('on'));
+  try {
+    await sleepMs(1100);
+    for (const l of lines) { p.textContent = l; void p.offsetWidth; p.classList.add('on'); sfx.heartbeat(); await hold(3600, 1300); p.classList.remove('on'); await sleepMs(1200); }
+    mid();
+  } finally { document.body.classList.remove('frozen337'); if (world === w) w.start(); duckBgm(false, 'dance'); ov.classList.remove('on'); setTimeout(() => ov.remove(), 800); }
+  await sleepMs(500);
+}
+/** 16층의 그녀: 나를 기억하지 못한다 */
+async function evHellTalk() {
+  const X = F337();
+  await qTalk({ ...evSp(), exit: true }, async () => {
+    await dlg.say(fresh('evHi', X.hello));
+    for (;;) {
+      if (dlg.cancelled) return; const opts: [string, string][] = [['why', X.why], ['no', X.no], ['believe', X.believe]]; if (qHave('qcard')) opts.push(['card', X.showCard]); opts.push(['bye', X.hbye]);
+      const c = opts[await dlg.choose(opts.map((o) => o[1]))]?.[0] ?? 'bye'; if (dlg.cancelled) return;
+      if (c === 'bye') { await dlg.say(pick(X.hbyeA)); return; }
+      if (c === 'card') { for (const l of X.showCardA) { await dlg.say(l); if (dlg.cancelled) return; } continue; }
+      await dlg.say(c === 'why' ? X.whyA : c === 'no' ? X.noA : fresh('evBelieve', X.believeA));
+    }
+  });
+}
+/** 뒷이야기 — 이 일을 끝낸 뒤 서울 집 대문을 열면 가끔 (처음엔 열에 여섯, 본 뒤로는 드물게) */
+let k337Class = false;
+const classDue = () => { const on = k337Class || (!!Q().ever?.faith && Math.random() < (qK().cls ? 0.12 : 0.6)); k337Class = false; return on; };
+async function classScene() {
+  const X = F337(), N = X301[lang()], w = world; if (!w) return; busy = true;
+  try {
+    dlg.open({ name: '', monologue: true }); await dlg.say(pick(t().flashIn)); for (const l of X.roomLook) await dlg.say(l);
+    for (const [who, line] of X.scene) { if (world !== w) return; dlg.open({ name: who ? N.siyeon : N.yunae }); w.classSay(who); await dlg.say(line); }
+    dlg.open({ name: '', monologue: true }); await dlg.say(X.after[0]); await dlg.say(X.after[1 + Math.floor(Math.random() * (X.after.length - 1))]); qK().cls = 1; save(state);
+  } finally { dlg.close(); busy = false; }
+}
+async function classNear() { await qTalk({ name: '', monologue: true }, async () => { await dlg.say(fresh('clsNear', F337().near)); }); }
+
+// ═══════════ 337차 할 일 21 '두 개의 나무 젓가락 끝 맞추기' — 빈 미용실의 가위 → 천국의 노을 → 다시 태어난 뒤 미용실의 회상 ═══════════
+const C337 = () => X337[lang()].chop;
+const CHOP_RANK = 50;
+/** 유내 미용실의 문을 열 때: 'empty' 아무도 없다 · 'cut' 그날의 미용실 · '' 여느 때 */
+function chopRoom(): Mem337 | '' {
+  if (realm() !== 'real') return ''; const e = qOn('chop');
+  if (e) return e.s === 1 && (state.lives ?? 0) > Number(e.d?.life ?? 1e9) ? 'cut' : '';
+  return !qDone('chop') && qForce !== 'book' && (soulRank() >= CHOP_RANK || qForce === 'chop') ? 'empty' : '';
+}
+async function chopEmpty() { await sleepMs(300); await qTalk(qMe(), async () => { for (const l of C337().empty) { await dlg.say(l); if (dlg.cancelled) return; } }); }
+async function chopPick() {
+  const X = C337(), w = world; if (!w || busy || dlg.isOpen || !w.sciAt() || qOn('chop')) return; let got = false;
+  await qTalk(qMe(), async () => {
+    await dlg.say(X.empty[1]); if (dlg.cancelled) return; if ((await dlg.choose([X.use, X.leave])) !== 0) return; got = true; sfx.snip(0.7); w.sciTake(); dlg.open(qMe()); await dlg.say(X.pick); await dlg.say(X.mono);
+  });
+  if (!got || qOn('chop')) return; qGive('qsciss'); qStart('chop', {}); setTimeout(() => toast(X.got, '', 4600), 1500);
+}
+const chopGift = (): string => (qOn('chop')?.s === 0 && qHave('qsciss') ? qT().giftBtn.replace('{item}', itemByKey('qsciss').name[lang()]) : '');
+/** 노을에게 가위를 건넨다 (true = 노을이 떠난다) */
+async function chopNoeul(): Promise<boolean> {
+  const X = C337(), e = qOn('chop'); if (!e || e.s !== 0) return false;
+  for (let k = 0; k < X.noeul.length; k++) { await dlg.say(X.noeul[k]); if (dlg.cancelled) return false; if (k < X.noeulQ.length && (await dlg.choose([X.noeulQ[k]])) !== 0) return false; }
+  if (!qTake('qsciss')) return false; e.s = 1; (e.d ??= {}).life = state.lives ?? 0; save(state); renderHud(); return true;
+}
+async function chopMemory(k: number, out: { i: number; j: number }) {
+  const X = C337(), w = world, L = t(), e = qOn('chop'); if (!w || !e) return;
+  busy = true; document.body.classList.add('dreaming', 'mem337'); let ended = false; let close: ChopClose | null = null;
+  const veil = document.createElement('div'); veil.className = 'fade337'; document.body.appendChild(veil);
+  const dark = async (on: boolean) => { void veil.offsetWidth; veil.classList.toggle('on', on); await sleepMs(720); };
+  const line = async (who: 0 | 1 | 2, l: string) => { dlg.open(who === 1 ? { name: L.yunae, portrait: 'yunae-20s' } : who === 0 ? { name: '' } : qMe()); await dlg.say(l); };
+  try {
+    dlg.open(qMe()); await dlg.say(pick(L.flashIn)); dlg.close(); await sleepMs(600);
+    for (let n = 0; n < X.cut.length; n++) { if (world !== w) return; const [who, l] = X.cut[n]; if (n === 5) for (let q = 0; q < 2; q++) setTimeout(() => sfx.snip(1), q * 420); if (n === 6) { sfx.snip(1); w.memBlood(); } await line(who, l); }
+    dlg.close(); await dark(true); if (world !== w) return; w.memSet(2); await sleepMs(500); await dark(false);
+    for (let n = 0; n < X.pair.length; n++) { if (world !== w) return; const [who, l] = X.pair[n]; if (n === 3) close = new ChopClose(); if (n === 4) close?.tryIt(); if (n === 5) { close?.move(); } await line(who, l); }
+    dlg.close(); close?.end(); close = null; await dark(true); if (world !== w) return; ended = true;
+  } finally {
+    close?.end(); dlg.close(); document.body.classList.remove('dreaming', 'mem337');
+    if (world === w) { w.memEnd(); const z = interiorZone(street!.zone.buildings[k], k, out, X.room); swapRoom(z, { i: z.interior!.counter?.i ?? 3, j: 4 }); }
+    void dark(false).then(() => veil.remove()); busy = false;
+  }
+  if (!ended || qOn('chop') !== e) return; await sleepMs(900); await qTalk(qMe(), async () => { await dlg.say(X.back); }); qExp(Q_EXP.chop); qEnd('chop');
+}
+
+// ═══════════ 337차 관리자의 '조건 충족' · '다음 단계' — 할 일을 처음으로 되돌리고, 모자란 조건은 채운 것으로 치고, 그 사람에게 데려간다 ═══════════
+/** 지금 조건을 채운 것으로 치는 할 일 (이 기기 · 이번 접속에서만 — 천국 간 횟수 · 레벨 같은 기록은 건드리지 않는다) */
+let qForce: QId | '' = '';
+const Q_NKEYS: Partial<Record<QId, string[]>> = { book: ['apron'], collar: ['petRun'], key: ['chase'], kwonsa: ['kw', 'kwFoe'], bread: ['dumiNo'], debt: ['don', 'refuse', 'helper'], egg: ['pecked'], pill: ['dusk', 'duskAt', 'sick'], dica: ['dicaPaid'], busenv: ['busAsk', 'busFree', 'busDead'], sacks: ['sackOk', 'carpGone'], letter: ['ltrNo', 'moraHome', 'moraWhy', 'moraIn', 'dimAt'] };
+const adminOk = () => !!net.account()?.admin || (import.meta.env.DEV && devTp);
+const qTip = (id: QId): string => { const e = qOn(id), T = X337[lang()].admin.tip[id]; return T[Math.min(e ? e.s + (id === 'report' ? 0 : 1) : 0, T.length - 1)]; };
+function qReset(id: QId) {
+  const q = Q(); delete q.on?.[id]; delete q.done?.[id]; delete q.ever?.[id];
+  for (const k of Q_ITEMS[id] ?? []) if (state.bag?.[k]) delete state.bag[k];
+  for (const k of Q_NKEYS[id] ?? []) delete q.n?.[k];
+  if (id === 'dica') for (const k of Object.keys(q.n ?? {})) if (k.startsWith('dicaX:')) delete q.n![k];
+  if (id === 'letter' && q.k) for (const k of ['mora', 'told', 'call', 'thx']) delete q.k[k];
+  if (id === 'faith') { delete q.k?.cls; evWaitT = 0; evBusy = false; world?.evGone(); }
+  if (id === 'busenv' || id === 'sacks') { if (world) world.bbInit = false; }
+  if (id === 'shoe') world?.shoeMan(false); if (id === 'zero') { state.hticket = undefined; world?.qGone('zero'); }
+  navEnd('quest'); save(state); renderQuick(); renderHud();
+}
+let admIv = 0, admSafe = 0;
+/** 점검하러 간 곳에서 지나가던 갱 · 악마에게 맞느라 말을 걸 수 없던 것 — 단추를 누른 뒤 잠시는 아무도 덤비지 않는다 (싸움이 있는 단계는 빼고) */
+window.setInterval(() => { const w = world; if (Date.now() >= admSafe || !w || scene !== 'world' || w.isDead) return; if (w.bbFoeOn || w.kwonsaFighting) { admSafe = 0; w.evCalm(0); return; } w.calmFor(2.5); }, 700);
+const ADM_FIGHT: Partial<Record<QId, number>> = { busenv: 3, sacks: 2, pearl: 2, key: 0 };
+/** ok()가 참이 되면 run() (최대 40초) */
+function admWhen(ok: () => boolean, run: () => void) { clearInterval(admIv); const t0 = Date.now(); admIv = window.setInterval(() => { if (Date.now() - t0 > 40_000) { clearInterval(admIv); return; } if (busy || dlg.isOpen || loadingOpen() || scene !== 'world' || !world || !ok()) return; clearInterval(admIv); run(); }, 300); }
+const outside = () => !!world && !world.zone.interior && !world.isDead;
+/** 어느 구역의 그 건물 안으로 */
+function admInto(zone: string, find: (b: Building, k: number) => boolean) {
+  const go = () => { const w = world!; const k = w.zone.buildings.findIndex((b, n) => find(b, n) && !!buildingFront(w.zone, b)), fr = k >= 0 ? buildingFront(w.zone, w.zone.buildings[k]) : null; if (!fr) { toast(X335[lang()].tpGone.replace('{n}', '')); return; } w.placeNear(fr[0], fr[1], state.hp ?? maxHp()); setTimeout(() => { if (world === w && !w.zone.interior && !busy) { admIn = Date.now() + 1500; enterInterior(k, { i: fr[0], j: fr[1] }, null); } }, 200); };
+  if (realm() === 'real' && outside() && world!.zone.id === zone) { go(); return; } adminGoZone(zone); admWhen(() => outside() && realm() === 'real' && world!.zone.id === zone, () => setTimeout(go, 500));
+}
+const admSpot = (q: QId, n = 0) => { const s = questList().filter((x) => x.q === q)[n]; if (s) adminQuestGo(s); };
+/** 이야기가 있는 층의 마을 · 구역으로 옮긴 뒤 run() */
+const admFloor = (f: number, run: () => void) => { if (inHell() && outside() && hellState().floor === f) { run(); return; } adminTeleport(f); admWhen(() => inHell() && outside() && hellState().floor === f, () => setTimeout(run, 500)); };
+const admZone = (zid: string, run: () => void) => { if (realm() === 'real' && outside() && world!.zone.id === zid) { run(); return; } adminGoZone(zid); admWhen(() => realm() === 'real' && outside() && world!.zone.id === zid, () => setTimeout(run, 500)); };
+function adminGo337(go: NonNullable<QSpot['go']>) {
+  if (go === 'street') { qForce = 'faith'; evWaitT = 0; evBusy = false; if (qOn('faith') || qDone('faith')) qReset('faith'); const z = realm() === 'real' && outside() ? world!.zone.id : state.region && realm() !== 'real' ? CITY_IDS[(state.region as City) ?? 'bkk']?.[0] ?? 'bkk-asok' : 'seoul-gangnam'; admZone(z, () => undefined); return; }
+  if (go === 'faith') { const run = () => void faithPlaces().then((ps) => { if (ps[0]) admInto(ps[0].zone, (_, k) => k === ps[0].k); }); if (realm() === 'real' && world) { if (world.zone.interior) leaveInterior(true); run(); } else admZone('seoul-gangnam', run); return; }
+  if (go === 'school') { k337Class = true; adminTeleport('home'); return; }
+  adminTpBoss(16, 'up');
+}
+/** 조건 충족: 처음부터 다시 */
+function adminReady(id: QId) {
+  if (!adminOk() || busy || dlg.isOpen) return;
+  qReset(id); qForce = id; admSafe = Date.now() + 60_000; setDuskForce(id === 'pill'); const A = X337[lang()].admin;
+  if (id === 'kwonsa') { kwWorld = null; qSetN('kw', 2); }
+  if (id === 'debt') qSetN('don', 1_000_000);
+  if (id === 'pill') qSetN('dusk', 11);
+  if (id === 'report') state.heaven = { ...state.heaven, noeulMet: true };
+  save(state); toast(`${A.done.replace('{t}', qT().title[id])} ${A.tip[id][0]}`, 'good', 9000);
+  if (id === 'faith') { adminGo337('street'); return; }
+  admSpot(id);
+  if (id === 'debt') admWhen(() => world?.zone.interior?.kind === 'atone', () => setTimeout(() => void qOrmetOrder(), 900));
+}
+const s0337 = (id: QId, s: number) => s >= (ADM_FIGHT[id] ?? 99) && !(id === 'pearl' && s === 3) && !(id === 'busenv' && s === 4) && !(id === 'key' && s > 0);
+/** 다음 단계: 기다림 · 모으기를 건너뛰고 다음 사람에게 */
+function adminNext(id: QId) {
+  const e = qOn(id); if (!e) { adminReady(id); return; } if (!adminOk() || busy || dlg.isOpen) return;
+  qForce = id; admSafe = s0337(id, e.s) ? 0 : Date.now() + (id === 'dica' ? 25_000 : 60_000); const d = (e.d ??= {}), s = e.s, A = X337[lang()].admin, now = Date.now();
+  toast(qTip(id), 'good', 9000);
+  switch (id) {
+    case 'book': if (s === 0) admSpot(id, 1); return;
+    case 'paper': admInto(String(d.z), (_, k) => k === Number(d.k)); return;
+    case 'collar': admSpot(id, s === 0 ? 1 : 0); return;
+    case 'key': if (s === 0) adminTpBoss(inHell() && hellState().floor < OPEN_FLOORS ? hellState().floor : 7, 'down'); else admSpot(id); return;
+    case 'noname': admSpot(id); return;
+    case 'kwonsa': if (s === 0) { d.n = Math.max(6, Number(d.n) || 0); d.shops = []; save(state); admInto('seoul-gangnam', (b) => canEnter(b) && !(b as { yunae?: boolean }).yunae && ['mart', 'cafe', 'pharmacy'].includes(roomKindOf(b))); } else if (world?.zone.interior) leaveInterior(true); return;
+    case 'bread': if (s === 0) { d.n = Math.max(11, Number(d.n) || 0); (state.bag ??= {}).qhalf = 1; save(state); renderQuick(); admFloor(14, () => world?.nearFighter()); } else admSpot(id); return;
+    case 'debt': if (s === 0) admSpot(id, 1); else admFloor(1, () => { const r = world!.zone.hell!.rest; world!.placeNear(r.i, r.j, state.hp ?? maxHp()); }); return;
+    case 'report': return;
+    case 'egg': admSpot(id, s === 0 ? 1 : 0); return;
+    case 'pill': if (!inHell()) adminTeleport(15); return;
+    case 'zero': state.hticket = { n: 7, from: 7, at: now + 300_000 }; world?.setPalaceTicket(state.hticket); save(state); admSpot(id); return;
+    case 'dica': if (s === 0) admInto('bkk-asok', (b) => canEnter(b) && roomKindOf(b) === 'food'); else if (s === 1) { d.t = 1; save(state); adminGoZone('bkk-asok'); } else admZone(MAFIA_ZONES[0], () => { const k = world!.zone.buildings.findIndex((b) => b.mafia), fr = k >= 0 ? buildingFront(world!.zone, world!.zone.buildings[k]) : null; if (fr) { world!.placeNear(fr[0], fr[1], state.hp ?? maxHp()); enterInterior(k, { i: fr[0], j: fr[1] }, null); } }); return;
+    case 'busenv': if (s === 0) { d.got = [Number(d.a), Number(d.b), Number(d.c)]; d.n = 3; e.s = 1; } if (e.s === 1 || s === 3) d.t = 1; save(state); renderHud(); if (e.s === 1 || s === 3) admZone('baba-centro', () => { const p = world!.zone.baba?.bus[Number(d.k) || 0]; if (p) world!.placeNear(p[0], p[1] + 2, state.hp ?? maxHp()); }); else admZone('baba-centro', () => { const p = world!.zone.baba?.bus[Number(d.k) || 0]; if (p) world!.placeNear(p[0], p[1] + 1, state.hp ?? maxHp()); }); return;
+    case 'sacks': admZone('baba-centro', () => { if (s === 0) { for (const q of sackRips()) if (q.type === 1 && !q.done && Number(d.n ?? 0) < 3) sackRipple(q.k); const q = sackRips().find((x) => x.type === 2 && !x.done); if (q) world!.placeNear(q.i, q.j, state.hp ?? maxHp()); } else { d.t = 1; save(state); } }); return;
+    case 'shoe': if (s === 2) { d.t = 1; save(state); return; } if (s === 0) { d.look = 1; save(state); admSpot(id, 1); } else admSpot(id); return;
+    case 'pearl': if (s === 2) { admZone('dubai-marina', () => { if (world) void isleGo(world); }); return; } admSpot(id, s === 0 ? 1 : s === 1 ? 2 : 0); return;
+    case 'letter': if (s === 0) { adminTeleport('heaven'); admWhen(() => realm() === 'heaven' && outside(), () => admTo(t().noeulName)); } else if (s === 1) admSpot(id); else { qSetN('moraHome', 1); save(state); admSpot(id, 2); } return;
+    case 'faith': if (s === 0) adminGo337('faith'); else if (world?.zone.interior) leaveInterior(); else admZone(realm() === 'real' && world ? world.zone.id : 'seoul-gangnam', () => undefined); return;
+    case 'chop': if (s === 0) { if (!qHave('qsciss')) qGive('qsciss'); admSpot(id, 1); } else { d.life = (state.lives ?? 0) - 1; save(state); if (world?.zone.interior) leaveInterior(true); admSpot(id); } return;
+  }
+  void A;
+}
+/** 이름으로 찾아 곁에 선다 */
+const admTo = (name: string) => { const at = world?.questAt(name); if (at) world!.placeNear(at[0], at[1] + 1, state.hp ?? maxHp()); };
+
 // ── 선물 (노을 · 황색날개) ──
 type QGift = 'qchoco' | 'qcandy' | 'qbulg' | 'qbuls';
 const qGifts = () => (['qchoco', 'qcandy', 'qbulg', 'qbuls'] as const).filter(qHave);
@@ -29516,6 +29791,8 @@ function qTouch(w: { q308?: string; kind: string; kwonsa?: boolean; goat?: boole
   if (w.q308 === 'tb' || w.q308 === 'tg') { void qTwins(); return true; }
   if (w.q308 === 'mora') { if (look) return false; void moraTalk(); return true; } // 332차 (살펴보기는 큰 그림 창)
   if (w.q308 === 'onsa') { if (look) return false; void onsaTalk(); return true; }
+  if (w.q308 === 'evhell') { if (look) npcSay(w.name, X337[lang()].faith.hellLook, 'evangel'); else void evHellTalk(); return true; } // 337차
+  if (w.q308 === 'evang') { if (look) npcSay(w.name, X337[lang()].faith.look, 'evangel'); return true; }
   if (w.q308 === 'zero') { if (look) npcSay(X.zName, X.zSigh); else void qZeroTalk(); return true; }
   if (w.q308 === 'cust') { npcSay(X.custName, pick(X.custSay)); return true; }
   if (w.q308 === 'dama') return false; // 311차 카차리의 여인: 말 걸기 · 살피기는 world 가 잇는다
@@ -29539,11 +29816,13 @@ function qTick() {
   if (r === 'real') dicaTick();
   shoeTick(w, r); // 319차
   letterTick(w); // 332차
+  if (r === 'real') evTick(w); else evStill = 0; // 337차
   if (r === 'real' && w.zone.baba && !info) bbTick(); else if (busChip) busChipSet(null, -1, 0); // 312차
   if (r === 'real' && !info) { const here = futureSpot(Q_FUT_ZONES) === w.zone.id; if (here) w.qFuture(); else if (w.qHas('future') && !w.qNear('future', 14)) w.qGone('future'); }
-  if (r === 'heaven') { if (!info && (state.heavenTrip ?? 0) >= 3) w.qTwinsStall(); if (info?.kind === 'hpalace' && (state.heavenTrip ?? 0) >= 2 && !Q().ever?.zero && !Q().done?.zero) w.qZero(); }
+  if (r === 'heaven') { if (!info && ((state.heavenTrip ?? 0) >= 3 || qForce === 'egg')) w.qTwinsStall(); if (info?.kind === 'hpalace' && ((state.heavenTrip ?? 0) >= 2 || qForce === 'zero') && !Q().ever?.zero && !Q().done?.zero) w.qZero(); }
   if (r !== 'hell' || w.isDead) return;
   const h = hellState();
+  if (!info && h.floor === 16) w.evHell(); // 337차 15층으로 오르는 계단 앞의 전도사
   if (!info && h.floor === 1 && qOn('collar')?.s === 0) w.qPet();
   if (!info && qN('chase') === h.floor && !busy && !dlg.isOpen) { if (w.qChase(pick(qT().keyChase))) { qSetN('chase', 0); save(state); } }
   if (!info && qOn('debt')?.s === 1 && qHave('qsack') && w.safeSpot() && !w.fighting && !busy && !dlg.isOpen) void qOrmetBack();
@@ -29554,6 +29833,7 @@ window.setInterval(qTick, 2000);
 function qUse(k: string): boolean {
   if (k === 'qpage') { void qReadPage(); return true; }
   if (k === 'qletter') { void letterRead(); return true; } // 332차 템포의 편지
+  if (k === 'qcard') { void qTalk(qMe(), async () => { for (const l of X337[lang()].faith.cardRead) await dlg.say(l); }); return true; } // 337차
   if (k === 'qpaper') { void qPaperOpen(); return true; }
   if (k === 'qlift1') { qUseLift(); return true; }
   if (k === 'qpill') { void qPill(); return true; }

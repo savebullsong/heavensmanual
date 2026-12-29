@@ -45,6 +45,7 @@ const NAMES0: Partial<Record<PortraitSlot, { name: string; where: string }>> = {
   talus: { name: '탈루스', where: '지옥 2층 들판 · 뼈주사위 노름꾼' },
   grandpa: { name: '환생관 할아버지', where: '천국 환생의 테라스 · 지옥 로비 — 가끔 루엔·파샤르 대신 나오는 안경 쓴 아주 늙은 할아버지 (천국·지옥 같은 사람, 옷차림만 다름)' },
   bulda: { name: '불다', where: '경계의 해변 · 콘로 머리의 어부 겸 랩퍼 (붓다 아님)' },
+  evangel: { name: '여성전도사', where: '현실의 거리에서 먼저 다가오는 전도사 · 지옥 16층 계단 앞 — 베이지색 코트 · 긴 생머리 · 품에 안은 전단지 (337차)' },
   kwonsa: { name: '한 권사', where: '서울 옛 동네 · 골목을 오가는 교회 권사 — 남색 정장 · 뒤로 틀어 올린 머리 (103차)' },
   noeul: { name: '노을', where: '천국 · 유내와 똑같이 생긴 장검의 천사, 천국의 신앙 감시자 (44차)' },
   maskgirl: { name: '마스크 팔이 소녀', where: '지옥 1층 · 휴식 마을 바깥을 맴도는 중립 상인 (검은 마스크 · 화염방사기)' },

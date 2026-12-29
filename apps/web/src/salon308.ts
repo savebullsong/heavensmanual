@@ -25,6 +25,10 @@ export function drawFurn308(kind: string, c: FCtx): boolean {
       pane(y, x0 - 0.05, x2 + 0.05, 25, h + 3, '#8e3e58'); pane(y + 0.01, x0, x2, 27, h + 1, '#e6b8c6');
       pane(y + 0.02, x0 + 0.07, x2 - 0.07, 30, h - 2, night ? '#5d7186' : '#b7d3df');
       pane(y + 0.025, x0 + 0.07, x2 - 0.07, 30, 40, night ? '#4a5c70' : '#a3c2cf'); // 거울 속 바닥 쪽은 어둡다
+      if (v === 2) { // 337차 회상: 거울에 비친 것은 짧은 머리의 나
+        const [mx, my] = P(i + 0.5, y, 47); g.save(); g.globalAlpha = 0.9; poly([P(i + 0.2, y + 0.03, 30), P(i + 0.8, y + 0.03, 30), P(i + 0.68, y + 0.03, 40), P(i + 0.33, y + 0.03, 40)], '#dfe5ea');
+        E(mx, my + 1, 4.2, 5, '#dcb494'); E(mx, my - 3.4, 4.6, 2.6, '#241c1a'); dot(mx - 4.6, my - 3, '#241c1a', 1, 3); dot(mx + 3.6, my - 3, '#241c1a', 1, 3); dot(mx - 2, my + 1, '#2a1c18'); dot(mx + 1, my + 2, '#2a1c18'); dot(mx - 1, my + 4, '#a0604e', 2, 1); g.restore();
+      }
       if (v === 1) { // 거울에 비친 손님: 흰 보자기 · 얼굴 · 젖은 앞머리
         const [mx, my] = P(i + 0.5, y, 47); g.save(); g.globalAlpha = 0.9;
         poly([P(i + 0.2, y + 0.03, 30), P(i + 0.8, y + 0.03, 30), P(i + 0.68, y + 0.03, 40), P(i + 0.33, y + 0.03, 40)], '#dfe5ea');

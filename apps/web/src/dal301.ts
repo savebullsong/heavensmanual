@@ -161,8 +161,8 @@ export function drawDalPony(): HTMLCanvasElement {
 
 // ───────── 겨울밤의 두 아이 ─────────
 /** 어른 롱패딩 그림에서 몸은 줄이고 머리는 덜 줄여 아이 키로 — 외투 빛은 분홍 열쇠색으로 받아 다시 칠한다 */
-async function coatKid(coat: string, pants: string, shoe: string, hair: number, dir: string, extra: (g: CanvasRenderingContext2D, h: { x0: number; x1: number; y0: number; y1: number; fl: number; fr: number }) => void): Promise<{ canvas: HTMLCanvasElement; ax: number; ay: number }> {
-  const look: Look = { sex: 'f', build: 0, skin: 0, hair, hairColor: 0, top: 0, bottom: 0, outfit: 'padding', cols: { 2: '#2a1c16', 3: '#d020d0', 4: pants, 5: shoe } };
+export async function coatKid(coat: string, pants: string, shoe: string, hair: number, dir: string, extra: (g: CanvasRenderingContext2D, h: { x0: number; x1: number; y0: number; y1: number; fl: number; fr: number }) => void, outfit: 'padding' | 'casualL' = 'padding'): Promise<{ canvas: HTMLCanvasElement; ax: number; ay: number }> { // 337차: 교실의 두 아이는 외투 대신 긴소매 (casualL)
+  const look: Look = { sex: 'f', build: 0, skin: 0, hair, hairColor: 0, top: 0, bottom: 0, outfit, cols: outfit === 'casualL' ? { 2: '#2a1c16', 3: '#d020d0', 9: '#d020d0', 4: pants, 5: shoe } : { 2: '#2a1c16', 3: '#d020d0', 4: pants, 5: shoe } };
   const cs = await charSet(look, null, [], true);
   const f = frameOf(cs, 'idle', dir as never, 0) as unknown as { tex: { frame: { x: number; y: number; width: number; height: number }; source: { resource: CanvasImageSource } } };
   const r = f.tex.frame, W = r.width, H = r.height;
