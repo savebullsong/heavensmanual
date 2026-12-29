@@ -25369,7 +25369,11 @@ function renderAccountSettings(box: Element) {
 const escHtml = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 /** 313차: 배경 음악이 보는 자리. 건물 안에서는 들어온 문 앞의 곡이 이어진다. 세계를 짓는 중이면 null (울리던 곡 그대로) */
 function musicSpot(): MusicSpot | null {
-  if (realm() !== 'hell') return { floor: null, gate: false };
+  if (realm() === 'heaven') return { floor: null, gate: false, area: 'heaven' }; // 336차: 천국 어디나 '천국의 지붕'
+  if (realm() !== 'hell') { // 336차: 현실의 인스턴스는 '도시의 심장부' — 층을 오갈 때도 끊기지 않게, 장면을 갈아 끼우는 사이에는 그대로 둔다
+    if (!world && musicRealm === realm()) return null;
+    return { floor: null, gate: false, area: realm() === 'real' && world?.zone.interior?.inst ? 'inst' : undefined };
+  }
   if (world?.zone.interior?.kind === 'goatroom') return { floor: null, gate: false }; // 142층 염소대왕의 방
   const out = world?.zone.interior ? street : world, h = out?.zone.hell;
   if (scene === 'shop') { // 유황새 (지옥에서 켜면 바깥이 아직 없다)
@@ -25380,9 +25384,11 @@ function musicSpot(): MusicSpot | null {
   return out && h ? { floor: h.floor, gate: out.musicGate() } : null;
 }
 const pickMusic = makeMusicPicker();
+let musicRealm: string | null = null; // 336차: 마지막으로 장면이 서 있던 세계 (세계를 건너는 중이면 바로 새 세계의 곡)
 let musicFloor: number | null = null, musicFloorAt = 0;
 function musicTick() {
   if (document.hidden) return;
+  if (world) musicRealm = realm();
   const s = musicSpot();
   if (!s) return;
   const now = Date.now();
