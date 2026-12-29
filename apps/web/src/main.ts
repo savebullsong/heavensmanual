@@ -29327,7 +29327,7 @@ function shoeKeeper(name: string): boolean {
       if (good) recordDeed('serve'); qExp(Q_EXP.shoe); qEnd('shoe');
     })(); return true;
   }
-  if (e) { npcSay(name, e.s === 2 ? Y.promised : Y.wearing); return true; }
+  if (e) { const first = e.s === 2 && !e.d?.told; if (first) { e.d!.told = e.d!.back = Date.now(); save(state); } npcSay(name, e.s === 2 ? (first ? Y.promisedIn : Y.promised) : Y.wearing); return true; } // 338차: 문자를 못 보냈으면 그 자리에서 말로 전한다
   if (qDone('shoe')) return false;
   const { h, m } = gameClock(), pr = prayOut(h, m);
   if (!pr.on && qForce !== 'shoe') { if (Math.random() < 0.4) return false; npcSay(name, `${pick(Y.wait)} ${Y.next.replace('{h}', prayHM(pr.next))}`); return true; }
@@ -29356,22 +29356,38 @@ async function shoeFound(name: string) {
       if (c !== 1) return;
       for (const l of Y.hot) await dlg.say(l);
       const k = await dlg.choose([Y.optTake, Y.optSend]); if (k < 0) return;
-      act = k === 0 ? 'take' : 'send'; for (const l of k === 0 ? Y.takeLine : Y.sendLine) await dlg.say(l); return;
+      act = k === 0 ? 'take' : 'send'; for (const l of k === 0 ? Y.takeLine : Y.sendLine) await dlg.say(l); if (k === 1) { dlg.open(qMe()); await dlg.say(phoneOff() ? Y.tellOff : Y.tellMe); } return;
     }
   });
   if (!act || qOn('shoe') !== e || e.s !== 0) return;
   qTake('qshoe'); e.d!.how = act;
   if (act === 'pay') { state.wallet = (state.wallet ?? 0) - n; ecoLog('spend', 'etc', n); recordDeed('serve'); }
   if (act === 'take') recordDeed('extort');
-  if (act === 'send') { e.s = 2; e.d!.t = Date.now(); smsOut(Y.smsFrom, Y.sms); }
+  if (act === 'send') { e.s = 2; e.d!.t = Date.now(); shoeTell(e); }
   else { e.s = 1; qGive('qpair'); }
   save(state); renderHud(); if (world === w) w.shoeMan(false);
 }
-/** 그 구역에 있으면 그 사람을 세워 두고 · 돌려보낸 지 윤회력 이레(현실 14시간)가 지나면 답장이 온다 — 그는 오지 않는다 */
+/** 338차까지는 신발을 신고 간 사람에게 보내는 문자였다 (번호도 모르는데) — 그 대화는 지운다 */
+const SHOE_OLD_FROM = ['신발 주인 (인부)', 'เจ้าของรองเท้า (คนงาน)', 'The man in the shoes'];
+const shoeKeeperName = () => X318[lang()].keeper.n;
+/** 338차: 약속받은 사실을 신발장 지기에게 문자로 전한다 (휴대전화가 꺼져 있으면 켜질 때 — shoeTick) */
+function shoeTell(e: QEntry) {
+  const Y = X319Q[lang()].shoe, ph = state.phone; if (phoneOff() || e.d!.told) return;
+  if (ph?.texts) ph.texts = ph.texts.filter((m) => !SHOE_OLD_FROM.includes(m.from));
+  e.d!.told = Date.now(); smsOut(shoeKeeperName(), Y.sms); toast(Y.told, '', 3600);
+}
+/** 그 구역에 있으면 그 사람을 세워 두고 · 돌려보낸 지 윤회력 이레(현실 14시간)가 지나면 신발장 지기가 알려 온다 — 그는 오지 않았다 */
 const SHOE_WAIT = 7 * GAME_DAY_MS;
 function shoeTick(w: WorldScene, r: string) {
   const e = qOn('shoe'); if (!e?.d) return;
-  if (e.s === 2 && Date.now() - Number(e.d.t ?? 0) > SHOE_WAIT && !busy && !dlg.isOpen) { const Y = X319Q[lang()].shoe; smsIn(Y.smsFrom, Y.sms7, Date.now(), false, { toast: Y.sms7.split(/(?<=[.] )/)[0].trim() }); qExp(Q_EXP.shoe); qEnd('shoe'); return; }
+  if (e.s === 2) { // 338차: 내가 전한다 → 지기가 답한다 → 이레 뒤 지기가 알려 온다
+    const Y = X319Q[lang()].shoe, now = Date.now(), who = shoeKeeperName(), told = Number(e.d.told ?? 0), back = Number(e.d.back ?? 0);
+    if (busy || dlg.isOpen) return;
+    if (!told) { if (r === 'real') shoeTell(e); return; }
+    if (!back) { if (now - told > 7000) { e.d.back = now; smsIn(who, Y.smsBack); } return; }
+    if (now - Number(e.d.t ?? 0) > SHOE_WAIT && now - back > 6000) { smsIn(who, Y.sms7, now, false, { toast: Y.sms7s }); qExp(Q_EXP.shoe); qEnd('shoe'); }
+    return;
+  }
   if (r !== 'real' || w.zone.interior || e.s !== 0 || w.zone.id !== e.d.z) return;
   const at = w.shoeMan(true, Number(e.d.x) >= 0 ? [Number(e.d.x), Number(e.d.y)] : undefined); if (at && Number(e.d.x) < 0) { e.d.x = at[0]; e.d.y = at[1]; save(state); }
   if (shoeNav && navOwn !== 'quest') shoeNav = null; // 안내를 껐다
@@ -29973,7 +29989,7 @@ function phonePanel(): HTMLElement {
       for (const m of ms) {
         const it = document.createElement('div'); it.className = 'sp-bub ' + m.dir;
         const bd = document.createElement('p'); bd.textContent = m.body;
-        const tm = document.createElement('small'); tm.textContent = phoneTime(m.at);
+        const tm = document.createElement('small'); tm.textContent = (m.dir === 'out' ? `${X319Q[lang()].sent} · ` : '') + phoneTime(m.at); // 338차: 간 문자인지 온 문자인지
         it.append(bd, tm);
         log.appendChild(it);
         const acts = blTextActs(m) ?? tmTextActs(m); // 236차 검은 장부회: 일감 맡기 · 회비 보내기 (아직 유효한 문자에만) · 293차 테메나크 임무 맡기
@@ -30008,7 +30024,7 @@ function phonePanel(): HTMLElement {
         const b2 = document.createElement('button'); b2.className = 'sp-leave sp-cons'; b2.type = 'button'; b2.textContent = X223[lang()].smsConsBtn; // 223차: 판매 의뢰 (수락 · 거절 · 내가 맡긴 것)
         b2.onclick = () => openBuildings(4);
         screen.append(b, b2);
-      } else if (!acted) { // 가게 · 회사 번호: 답장할 수 없다 (236차: 단추로 답하는 중이면 빼고)
+      } else if (!acted && !ms.some((m) => m.dir === 'out')) { // 가게 · 회사 번호: 답장할 수 없다 (236차: 단추로 답하는 중이면 빼고)
         const nr = document.createElement('p'); nr.className = 'sp-noreply'; nr.textContent = pl ? L.phoneLoginOnly : X.smsNoReply; screen.appendChild(nr);
       }
       for (const m of ms) m.unread = false;

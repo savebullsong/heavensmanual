@@ -20,20 +20,17 @@ export function drawFurn308(kind: string, c: FCtx): boolean {
   /** x = 자리의 옆을 보는 세로 판 */
   const side = (x: number, y0: number, y2: number, z0: number, z1: number, col: string, a = 1) => poly([P(x, y0, z0), P(x, y2, z0), P(x, y2, z1), P(x, y0, z1)], col, a);
   switch (kind) {
-    case 'svanity': { // 거울 화장대: 벽에 붙은 큰 거울(분홍 테 · 전구) · 얇은 선반 · 서랍 · 병과 빗 · 드라이어 걸이 (v 1 = 앞에 손님이 앉아 얼굴이 비친다)
+    case 'svanity': { // 거울 화장대: 벽에 붙은 큰 거울(분홍 테 · 전구) · 얇은 선반 · 서랍 · 병과 빗 · 드라이어 걸이 (v = 앞에 누가 앉아 있다 — 흐릿한 형체만)
       const y = j + 0.06, x0 = i + 0.04, x2 = i1 - 0.04;
       pane(y, x0 - 0.05, x2 + 0.05, 25, h + 3, '#8e3e58'); pane(y + 0.01, x0, x2, 27, h + 1, '#e6b8c6');
       pane(y + 0.02, x0 + 0.07, x2 - 0.07, 30, h - 2, night ? '#5d7186' : '#b7d3df');
       pane(y + 0.025, x0 + 0.07, x2 - 0.07, 30, 40, night ? '#4a5c70' : '#a3c2cf'); // 거울 속 바닥 쪽은 어둡다
-      if (v === 2) { // 337차 회상: 거울에 비친 것은 짧은 머리의 나
-        const [mx, my] = P(i + 0.5, y, 47); g.save(); g.globalAlpha = 0.9; poly([P(i + 0.2, y + 0.03, 30), P(i + 0.8, y + 0.03, 30), P(i + 0.68, y + 0.03, 40), P(i + 0.33, y + 0.03, 40)], '#dfe5ea');
-        E(mx, my + 1, 4.2, 5, '#dcb494'); E(mx, my - 3.4, 4.6, 2.6, '#241c1a'); dot(mx - 4.6, my - 3, '#241c1a', 1, 3); dot(mx + 3.6, my - 3, '#241c1a', 1, 3); dot(mx - 2, my + 1, '#2a1c18'); dot(mx + 1, my + 2, '#2a1c18'); dot(mx - 1, my + 4, '#a0604e', 2, 1); g.restore();
-      }
-      if (v === 1) { // 거울에 비친 손님: 흰 보자기 · 얼굴 · 젖은 앞머리
-        const [mx, my] = P(i + 0.5, y, 47); g.save(); g.globalAlpha = 0.9;
-        poly([P(i + 0.2, y + 0.03, 30), P(i + 0.8, y + 0.03, 30), P(i + 0.68, y + 0.03, 40), P(i + 0.33, y + 0.03, 40)], '#dfe5ea');
-        E(mx, my + 1, 4.2, 5, '#e6c2a4'); E(mx, my - 2.6, 4.8, 3.2, '#2c2220'); dot(mx - 4.6, my - 2, '#2c2220', 2, 5); dot(mx + 3, my - 1, '#2c2220', 2, 5);
-        dot(mx - 2, my + 1, '#2a1c18'); dot(mx + 1, my + 2, '#2a1c18'); dot(mx - 1, my + 4, '#b0685a', 2, 1); g.restore();
+      if (v) { // 338차: 거울 앞에 누가 앉아 있으면 — 얼굴은 그리지 않는다 (또렷이 그렸더니 거울이 아니라 걸어 둔 사진 같고 무섭다). 김이 서린 유리에 색만 번진다
+        const [mx, my] = P(i + 0.5, y, 44); g.save();
+        const blur = (dx: number, dy: number, rx: number, ry: number, col: string, a: number) => { for (let k = 4; k >= 1; k--) { g.globalAlpha = a / 4; E(mx + dx, my + dy, (rx * k) / 3, (ry * k) / 3, col); } };
+        g.beginPath(); for (const [n, [px, py]] of [P(x0 + 0.07, y + 0.03, 30), P(x2 - 0.07, y + 0.03, 30), P(x2 - 0.07, y + 0.03, h - 2), P(x0 + 0.07, y + 0.03, h - 2)].entries()) { if (n) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); g.clip();
+        blur(0, 9, 7.5, 6, '#e8eef2', 0.55); blur(0, 0, 4.6, 5.4, '#b9aca6', 0.42); blur(0, -3.5, 4.6, 3, '#7d8088', 0.3); g.restore();
+        pane(y + 0.032, x0 + 0.07, x2 - 0.07, 30, h - 2, night ? '#8a9aa8' : '#dfeaf0', 0.34); // 김
       }
       poly([P(x0 + 0.12, y + 0.03, 60), P(x0 + 0.24, y + 0.03, 60), P(x0 + 0.5, y + 0.03, 32), P(x0 + 0.38, y + 0.03, 32)], '#ffffff', 0.28); // 비스듬한 빛
       for (const z of [32, 41, 50, 59]) for (const x of [x0 + 0.02, x2 - 0.02]) { const [bx, by] = P(x, y + 0.03, z); g.save(); g.globalAlpha = 0.28; E(bx, by, 4, 4, '#fff0c0'); g.restore(); E(bx, by, 1.6, 1.6, '#fff8de'); }

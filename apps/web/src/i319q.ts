@@ -3,6 +3,7 @@ import type { Lang } from './i18n.ts';
 import type { CiTx } from './cityinst.ts';
 
 export interface T319Q {
+  /** 338차 내가 보낸 문자의 표시 */ sent: string;
   title: { shoe: string; pearl: string }; step: { shoe: string[]; pearl: string[] };
   item: { qshoe: string; qpair: string; qjar: string }; note: { qshoe: string; qpair: string; qjar: string };
   shoe: {
@@ -12,7 +13,8 @@ export interface T319Q {
     /** 아닌 사람들의 대답 */ worker: string[]; acman: string[]; courier: string[]; tour: string[]; far: string;
     found: string[]; torn: string[]; optPay: string; optOff: string; optBye: string; poor: string;
     payLine: string; payThanks: string[]; hot: string[]; optTake: string; optSend: string; takeLine: string[]; sendLine: string[];
-    sms: string; sms7: string; smsFrom: string; backGood: string[]; backTook: string[]; paid: string; wearing: string;
+    /** 338차: 문자는 신발장 지기와 주고받는다 — 내가 약속을 전하고(sms) · 지기가 답하고(smsBack) · 이레 뒤 오지 않았다고 알려 온다(sms7) */ tellMe: string; tellOff: string; told: string;
+    sms: string; smsBack: string; sms7: string; /** 알림 한 줄 */ sms7s: string; promisedIn: string; backGood: string[]; backTook: string[]; paid: string; wearing: string;
   };
   pearl: {
     son: string[]; yes: string; no: string; sonGo: string; sonLater: string; sonWait: string[];
@@ -25,15 +27,16 @@ export interface T319Q {
   isle: CiTx;
 }
 const KO: T319Q = {
+  sent: '보냄',
   title: { shoe: '짝 잃은 신발', pearl: '마지막 진주' },
   step: {
-    shoe: ['남은 신발을 살펴보고, 양쪽 신발이 다른 사람을 {zone} 거리에서 찾는다. 그는 온 거리를 돌아다닌다. 사람들에게 물으면 본 쪽을 알려 주고, 바닥에는 그의 오른발 자국만 하얗게 남는다.', '되찾은 신발을 모스크의 신발장 지기에게 돌려준다.', '그가 신발을 모스크에 맡기겠다고 했다. 소식을 기다린다.'],
+    shoe: ['남은 신발을 살펴보고, 양쪽 신발이 다른 사람을 {zone} 거리에서 찾는다. 그는 온 거리를 돌아다닌다. 사람들에게 물으면 본 쪽을 알려 주고, 바닥에는 그의 오른발 자국만 하얗게 남는다.', '되찾은 신발을 모스크의 신발장 지기에게 돌려준다.', '그가 신발을 모스크에 맡기겠다고 약속했다. 그 말은 신발장 지기에게 문자로 전했다. 신발장 지기의 연락을 기다린다.'],
     pearl: ['모스크의 의자에 앉은 늙은 아버지에게 섬 이야기를 듣는다.', '두바이의 수상택시 선장에게 먼 바다로 나갈 수 있는지 물어본다. 섬의 모양을 기억해 두자.', '먼 바다의 섬에서 빛나는 곳을 찾는다. 배는 수상택시 선장이 낸다.', '유리병을 모스크의 아버지와 아들에게 가져간다.'],
   },
   item: { qshoe: '짝짝이로 남은 신발', qpair: '바뀌었던 구두 한 짝', qjar: '사진이 든 유리병' },
   note: { qshoe: '한 짝은 검은 구두, 한 짝은 작업화다. 누군가 한 짝을 바꿔 신고 갔다.', qpair: '신발장 지기가 기다리고 있다.', qjar: '입구가 넓은 유리병. 안에 사진이 가득하다. 열어 볼 사람은 따로 있다.' },
   shoe: {
-    wait: ['기도가 끝나고 다들 나갈 때가 제일 바빠. 그때마다 꼭 한 켤레가 안 맞아.', '지금은 다 제자리야. 기도 시간 끝나고 와 봐. 신발장은 그때 말을 하거든.'], next: '다음 기도는 {h}쯤 끝나. 그때 와 봐.', promised: '맡기러 온다고 했다고? 그래. 신발장 한 칸은 비워 둠세.',
+    wait: ['기도가 끝나고 다들 나갈 때가 제일 바빠. 그때마다 꼭 한 켤레가 안 맞아.', '지금은 다 제자리야. 기도 시간 끝나고 와 봐. 신발장은 그때 말을 하거든.'], next: '다음 기도는 {h}쯤 끝나. 그때 와 봐.', promised: '문자 봤네. 맡기러 온다고 했다지? 그래. 신발장 한 칸은 비워 뒀네. 오면 내가 알려 주지.', promisedIn: '맡기러 온다고 약속했다고? 그래. 신발장 한 칸은 비워 둠세. 오면 내가 문자하지.',
     ask: ['또 이러네. 누가 남의 신발을 한 짝 신고 갔어.', '남은 게 이 짝짝이야. 한 짝은 반질반질, 한 짝은 시멘트투성이. 신고 간 사람은 제 신발이 바뀐 줄도 모를 거야.', '맨발로 기다리던 손님은 내 슬리퍼를 신겨 보냈어. 자네가 좀 찾아 줄 수 있나? 수고비로 {p} 주지.'],
     yes: '찾아보겠다', no: '지금은 바쁘다', give: '고맙네. 신발은 주인 얘기를 다 해 줘. 잘 살펴보게.', later: '그래. 신발은 어디 안 가. 사람이 가지.',
     lookBtn: '신발을 살펴본다', clue: ['오른짝은 검은 구두, 왼짝은 작업화다. 작업화 밑창 홈에 회색 가루가 껴 있다. 문질러 보니 시멘트다.', '작업화 뒤꿈치가 바깥쪽만 닳았다. 하루 종일 서 있거나 무거운 것을 드는 사람이다.', '안쪽에 접힌 영수증이 있다. 물 두 병, 납작빵 하나, 안전화 끈. 가게 자리는 {zone}.'], clueSum: '시멘트를 만지는 사람이다. 지금 {zone} 어딘가를 짝짝이로 걷고 있다. 왼발은 구두, 오른발은 작업화로.',
@@ -48,9 +51,11 @@ const KO: T319Q = {
     optPay: '새 신발을 살 돈을 준다 · {p}', optOff: '신발을 당장 벗으라고 한다', optBye: '조금 있다가 다시 온다', poor: '지갑에 그만한 돈이 없다.',
     payLine: '이걸로 새것을 사세요. 그 구두는 제가 돌려주고 올게요.', payThanks: ['정말요? 저 오늘 이름이 뭐예요, 하고 물어봐 준 사람도 없었는데.', '여기요. 깨끗이 닦았어요. 주인한테 미안하다고 전해 주세요. 하루 잘 신었다고도요.'],
     hot: ['여기서요? 맨발로 저기 숙소까지 이십 분이에요.', '집에 가서 갈아 신고, 제가 나중에 모스크에 맡길게요. 진짜예요. 저 그런 사람 아니에요.'], optTake: '빼앗는다', optSend: '돌려보낸다',
-    takeLine: ['(그가 말없이 신발을 벗는다. 양말에 구멍이 났다. 한쪽 발을 다른 발등에 올려 본다.)', '…네. 가져가세요.'], sendLine: ['고맙습니다. 꼭 갖다 놓을게요. 이따가 문자도 할게요.', '(그가 몇 걸음 가다가 뒤돌아 손을 든다.)'],
-    smsFrom: '신발 주인 (인부)', sms: '신발 주인은 남의 슬리퍼를 신고 집에 갔습니다. 발이 아프셨을 거예요. 신발장 지기 어르신이 한 칸을 비워 두고 기다리십니다. 늦어도 괜찮으니 꼭 맡겨 주세요.',
-    sms7: '답이 늦었어요. 매일 야간이었어요. 버스가 숙소로 바로 가 버려서 모스크 앞에 한 번도 못 내렸어요. 신발은 비닐에 싸 두고 안 신었어요. 그런데 현장이 끝나서 우리 조가 오늘 다른 나라로 가요. 지금 공항이에요. 갖다 놓는다고 해 놓고 못 갔네요. 주인분께 미안하다고 전해 주세요.',
+    takeLine: ['(그가 말없이 신발을 벗는다. 양말에 구멍이 났다. 한쪽 발을 다른 발등에 올려 본다.)', '…네. 가져가세요.'], sendLine: ['고맙습니다. 숙소에서 갈아 신고 꼭 갖다 놓을게요. 약속해요.', '(그가 몇 걸음 가다가 뒤돌아 손을 든다.)'],
+    tellMe: '약속은 받았다. 신발장 지기에게 문자로 알려 두자.', tellOff: '약속은 받았다. 신발장 지기에게 알려야 하는데 휴대전화가 꺼져 있다. 켜지면 바로 보내자.', told: '📱 신발장 지기에게 문자를 보냈다',
+    sms: '어르신, 신발을 바꿔 신고 간 분을 찾았습니다. 작업화가 다 벌어져서 맨발로 돌려보낼 수가 없었어요. 숙소에서 갈아 신고 모스크에 직접 맡기겠다고 약속했습니다. 신발장 한 칸만 비워 두고 기다려 주세요.',
+    smsBack: '찾았구먼. 고생했네. 한 칸 비워 두고 기다리지. 그 사람이 오면 내가 문자함세.',
+    sms7s: '그 사람은 오지 않았네.', sms7: '그 사람은 오지 않았네. 이레 동안 한 칸을 비워 뒀는데. 어제 숙소 버스를 모는 사람이 그러더군. 현장이 끝나서 그 조가 통째로 다른 나라로 갔다고. 오려고는 했을 거야. 숙소 버스는 모스크 앞에 안 서거든. 주인한테는 내 슬리퍼를 그냥 신으라고 했네. 자네는 할 만큼 했어.',
     backGood: ['오, 이거야. 닦기까지 했네.', '새 신발값을 자네가 냈다고? 그 사람한테 신발은 하루 일당이야. 자네가 하루를 준 거네.', '여기 수고비. 안 받으면 내가 밤에 못 자.'], backTook: ['오, 이거야. 찾았구먼.', '그 사람은 뭘 신고 갔나? …그래. 안 물어봄세.', '약속한 수고비네.'], paid: '신발장 지기가 수고비를 주었다 — {p}', wearing: '아직인가? 천천히 하게. 신발은 발이 달렸어도 혼자 안 걸어.',
   },
   pearl: {
@@ -86,15 +91,16 @@ const KO: T319Q = {
   },
 };
 const TH: T319Q = {
+  sent: 'ส่งแล้ว',
   title: { shoe: 'รองเท้าที่ไม่ใช่คู่ของใคร', pearl: 'ไข่มุกเม็ดสุดท้าย' },
   step: {
-    shoe: ['ดูรองเท้าที่เหลือ แล้วตามหาคนที่ใส่รองเท้าคนละข้างบนถนนใน{zone} เขาเดินไปทั่ว ลองถามผู้คนดูจะรู้ว่าเห็นทางไหน และบนพื้นจะมีรอยเท้าขวาสีขาวเพียงข้างเดียว', 'เอารองเท้าที่ได้คืนไปให้คนเฝ้าตู้รองเท้าที่มัสยิด', 'เขาบอกว่าจะเอารองเท้าไปฝากที่มัสยิดเอง รอข่าว'],
+    shoe: ['ดูรองเท้าที่เหลือ แล้วตามหาคนที่ใส่รองเท้าคนละข้างบนถนนใน{zone} เขาเดินไปทั่ว ลองถามผู้คนดูจะรู้ว่าเห็นทางไหน และบนพื้นจะมีรอยเท้าขวาสีขาวเพียงข้างเดียว', 'เอารองเท้าที่ได้คืนไปให้คนเฝ้าชั้นรองเท้าที่มัสยิด', 'เขาสัญญาว่าจะเอารองเท้าไปฝากที่มัสยิดเอง ส่งข้อความบอกคนเฝ้าชั้นรองเท้าไปแล้ว รอข่าวจากคนเฝ้าตู้'],
     pearl: ['ฟังเรื่องเกาะจากพ่อเฒ่าที่นั่งเก้าอี้ในมัสยิด', 'ถามกัปตันแท็กซี่น้ำในดูไบว่าออกทะเลไกลได้ไหม จำรูปทรงของเกาะไว้ให้ดี', 'หาจุดที่เรืองแสงบนเกาะกลางทะเลไกล กัปตันแท็กซี่น้ำเป็นคนออกเรือ', 'เอาขวดแก้วไปให้พ่อกับลูกชายที่มัสยิด'],
   },
   item: { qshoe: 'รองเท้าคนละข้างที่เหลืออยู่', qpair: 'รองเท้าหนังข้างที่สลับไป', qjar: 'ขวดแก้วใส่รูปถ่าย' },
-  note: { qshoe: 'ข้างหนึ่งรองเท้าหนัง ข้างหนึ่งรองเท้าเซฟตี้ มีคนใส่สลับไปข้างหนึ่ง', qpair: 'คนเฝ้าตู้รองเท้ารออยู่', qjar: 'ขวดแก้วปากกว้าง ข้างในมีรูปถ่ายเต็มไปหมด คนที่ควรเปิดคือคนอื่น' },
+  note: { qshoe: 'ข้างหนึ่งรองเท้าหนัง ข้างหนึ่งรองเท้าเซฟตี้ มีคนใส่สลับไปข้างหนึ่ง', qpair: 'คนเฝ้าชั้นรองเท้ารออยู่', qjar: 'ขวดแก้วปากกว้าง ข้างในมีรูปถ่ายเต็มไปหมด คนที่ควรเปิดคือคนอื่น' },
   shoe: {
-    wait: ['ตอนละหมาดเสร็จแล้วทุกคนออกไปนี่ยุ่งที่สุด ทุกครั้งต้องมีคู่หนึ่งที่ไม่ตรง', 'ตอนนี้อยู่ครบที่ มาใหม่หลังเวลาละหมาดนะ ตู้รองเท้าจะพูดตอนนั้นแหละ'], next: 'ละหมาดรอบหน้าเสร็จราว {h} มาตอนนั้นนะ', promised: 'เขาบอกว่าจะเอามาฝากเหรอ ได้ เดี๋ยวฉันเว้นช่องในตู้ไว้ให้ช่องหนึ่ง',
+    wait: ['ตอนละหมาดเสร็จแล้วทุกคนออกไปนี่ยุ่งที่สุด ทุกครั้งต้องมีคู่หนึ่งที่ไม่ตรง', 'ตอนนี้อยู่ครบที่ มาใหม่หลังเวลาละหมาดนะ ตู้รองเท้าจะพูดตอนนั้นแหละ'], next: 'ละหมาดรอบหน้าเสร็จราว {h} มาตอนนั้นนะ', promised: 'เห็นข้อความแล้ว เขาว่าจะเอามาฝากใช่ไหม ได้ เว้นช่องไว้ให้ช่องหนึ่งแล้ว ถ้ามาเดี๋ยวฉันบอก', promisedIn: 'เขาสัญญาว่าจะเอามาฝากเหรอ ได้ เดี๋ยวฉันเว้นช่องไว้ให้ช่องหนึ่ง ถ้ามาจะส่งข้อความบอก',
     ask: ['เอาอีกแล้ว มีคนใส่รองเท้าคนอื่นไปข้างหนึ่ง', 'ที่เหลืออยู่ก็เลยคนละข้างแบบนี้ ข้างหนึ่งเงาวับ อีกข้างเปื้อนปูน คนที่ใส่ไปคงยังไม่รู้ด้วยซ้ำว่าสลับ', 'เจ้าของที่ยืนเท้าเปล่ารออยู่ ฉันให้ใส่แตะของฉันกลับไปแล้ว ช่วยตามหาหน่อยได้ไหม ค่าเหนื่อย {p}'],
     yes: 'จะลองหาดู', no: 'ตอนนี้ไม่ว่าง', give: 'ขอบใจ รองเท้ามันเล่าเรื่องเจ้าของหมดนั่นแหละ ดูให้ดี', later: 'ไม่เป็นไร รองเท้าไม่ไปไหน คนต่างหากที่ไป',
     lookBtn: 'ดูรองเท้า', clue: ['ข้างขวาเป็นรองเท้าหนังดำ ข้างซ้ายเป็นรองเท้าเซฟตี้ ร่องพื้นรองเท้าเซฟตี้มีผงสีเทาติดอยู่ ลองถูดู เป็นปูนซีเมนต์', 'ส้นรองเท้าเซฟตี้สึกแค่ด้านนอก เป็นคนที่ยืนทั้งวันหรือยกของหนัก', 'ข้างในมีใบเสร็จพับไว้ น้ำสองขวด ขนมปังแผ่นหนึ่ง เชือกรองเท้านิรภัย ร้านอยู่ที่{zone}'], clueSum: 'คนที่จับปูน ตอนนี้กำลังเดินใส่รองเท้าคนละข้างอยู่แถว{zone} ซ้ายรองเท้าหนัง ขวาเซฟตี้',
@@ -109,10 +115,12 @@ const TH: T319Q = {
     optPay: 'ให้เงินซื้อรองเท้าใหม่ · {p}', optOff: 'บอกให้ถอดเดี๋ยวนี้', optBye: 'เดี๋ยวกลับมาใหม่', poor: 'ในกระเป๋ามีเงินไม่พอ',
     payLine: 'เอาไปซื้อคู่ใหม่นะ รองเท้าหนังข้างนั้นเดี๋ยวฉันเอาไปคืนให้', payThanks: ['จริงเหรอครับ วันนี้ยังไม่มีใครถามแม้แต่ชื่อผมเลย', 'นี่ครับ เช็ดให้สะอาดแล้ว ฝากขอโทษเจ้าของด้วย แล้วก็บอกว่าใส่สบายมากทั้งวัน'],
     hot: ['ตรงนี้เหรอครับ เดินเท้าเปล่าไปที่พักยี่สิบนาทีเลยนะ', 'ขอกลับไปเปลี่ยนก่อน แล้วผมจะเอาไปฝากที่มัสยิดเอง จริง ๆ ครับ ผมไม่ใช่คนแบบนั้น'], optTake: 'ยึดมา', optSend: 'ปล่อยเขาไป',
-    takeLine: ['(เขาถอดรองเท้าโดยไม่พูดอะไร ถุงเท้าเป็นรู ลองเอาเท้าข้างหนึ่งวางบนหลังเท้าอีกข้าง)', '…ครับ เอาไปเถอะ'], sendLine: ['ขอบคุณครับ จะเอาไปวางไว้แน่นอน เดี๋ยวส่งข้อความหานะครับ', '(เขาเดินไปไม่กี่ก้าวแล้วหันมายกมือ)'],
-    smsFrom: 'เจ้าของรองเท้า (คนงาน)', sms: 'เจ้าของรองเท้าใส่แตะของคนอื่นกลับบ้านไปแล้ว คงเจ็บเท้าน่าดู ลุงคนเฝ้าตู้รองเท้าเว้นช่องไว้รออยู่ ช้าหน่อยก็ไม่เป็นไร ช่วยเอาไปฝากด้วยนะครับ',
-    sms7: 'ตอบช้าไปหน่อย ทำงานถึงดึกทุกวันครับ รถเมล์วิ่งกลับที่พักเลย ไม่เคยได้ลงหน้ามัสยิดสักครั้ง รองเท้าผมห่อถุงไว้ ไม่ได้ใส่ แต่งานที่นี่จบแล้ว วันนี้ทีมผมต้องไปอีกประเทศ ตอนนี้อยู่สนามบิน บอกว่าจะเอาไปวางแล้วก็ไม่ได้ไป ฝากขอโทษเจ้าของด้วยนะครับ',
-    backGood: ['โอ้ นี่แหละ เช็ดมาให้ด้วย', 'เธอออกค่ารองเท้าใหม่ให้เขาเหรอ สำหรับเขา รองเท้าคู่หนึ่งคือค่าแรงทั้งวัน เธอให้เขาไปหนึ่งวันนะ', 'นี่ค่าเหนื่อย ถ้าไม่รับ ฉันนอนไม่หลับ'], backTook: ['โอ้ นี่แหละ หาเจอจนได้', 'แล้วเขาใส่อะไรกลับไป …ช่างเถอะ ไม่ถามดีกว่า', 'ค่าเหนื่อยตามที่ตกลงไว้'], paid: 'คนเฝ้าตู้รองเท้าให้ค่าเหนื่อย {p}', wearing: 'ยังเหรอ ค่อย ๆ หาไป รองเท้ามีไว้ใส่เท้า แต่มันเดินเองไม่ได้',
+    takeLine: ['(เขาถอดรองเท้าโดยไม่พูดอะไร ถุงเท้าเป็นรู ลองเอาเท้าข้างหนึ่งวางบนหลังเท้าอีกข้าง)', '…ครับ เอาไปเถอะ'], sendLine: ['ขอบคุณครับ เปลี่ยนรองเท้าที่หอพักแล้วจะเอาไปวางไว้แน่นอน ผมสัญญา', '(เขาเดินไปไม่กี่ก้าวแล้วหันมายกมือ)'],
+    tellMe: 'ได้คำสัญญามาแล้ว ส่งข้อความบอกคนเฝ้าชั้นรองเท้าไว้ก่อนดีกว่า', tellOff: 'ได้คำสัญญามาแล้ว ต้องบอกคนเฝ้าชั้นรองเท้า แต่โทรศัพท์แบตหมด เปิดเครื่องได้เมื่อไรค่อยส่ง', told: '📱 ส่งข้อความหาคนเฝ้าชั้นรองเท้าแล้ว',
+    sms: 'ลุงครับ เจอคนที่ใส่รองเท้าสลับไปแล้ว รองเท้าทำงานของเขาพื้นอ้าหมด เลยปล่อยให้เดินเท้าเปล่ากลับไม่ได้ เขาสัญญาว่าจะเปลี่ยนที่หอพักแล้วเอาไปฝากที่มัสยิดเอง ช่วยเว้นช่องไว้สักช่องแล้วรอเขาหน่อยนะ',
+    smsBack: 'เจอแล้วเหรอ ขอบใจมาก จะเว้นช่องไว้รอนะ ถ้าเขามาเดี๋ยวฉันส่งข้อความบอก',
+    sms7s: 'เขาไม่ได้มานะ', sms7: 'เขาไม่ได้มานะ ฉันเว้นช่องไว้ให้ตั้งเจ็ดวัน เมื่อวานคนขับรถหอพักเล่าว่างานที่ไซต์จบแล้ว ทีมนั้นย้ายไปอีกประเทศกันทั้งทีม เขาคงตั้งใจจะมาแหละ แต่รถหอพักไม่จอดหน้ามัสยิด ฉันบอกเจ้าของให้ใส่แตะของฉันต่อไปเลย เธอทำดีที่สุดแล้ว',
+    backGood: ['โอ้ นี่แหละ เช็ดมาให้ด้วย', 'เธอออกค่ารองเท้าใหม่ให้เขาเหรอ สำหรับเขา รองเท้าคู่หนึ่งคือค่าแรงทั้งวัน เธอให้เขาไปหนึ่งวันนะ', 'นี่ค่าเหนื่อย ถ้าไม่รับ ฉันนอนไม่หลับ'], backTook: ['โอ้ นี่แหละ หาเจอจนได้', 'แล้วเขาใส่อะไรกลับไป …ช่างเถอะ ไม่ถามดีกว่า', 'ค่าเหนื่อยตามที่ตกลงไว้'], paid: 'คนเฝ้าชั้นรองเท้าให้ค่าเหนื่อย {p}', wearing: 'ยังเหรอ ค่อย ๆ หาไป รองเท้ามีไว้ใส่เท้า แต่มันเดินเองไม่ได้',
   },
   pearl: {
     dadName: 'อดีตนักงมหอยมุก', sonName: 'ลูกชายที่พาพ่อมา',
@@ -147,15 +155,16 @@ const TH: T319Q = {
   },
 };
 const EN: T319Q = {
+  sent: 'Sent',
   title: { shoe: 'The wrong pair', pearl: 'The last pearl' },
   step: {
-    shoe: ['Look the leftover shoes over, then find the man in odd shoes on the streets of {zone}. He wanders everywhere. Ask people and they’ll point the way, and only his right foot leaves white prints.', 'Take the recovered shoes back to the keeper of the shoes at the mosque.', 'He said he would leave the shoes at the mosque himself. Wait for word.'],
+    shoe: ['Look the leftover shoes over, then find the man in odd shoes on the streets of {zone}. He wanders everywhere. Ask people and they’ll point the way, and only his right foot leaves white prints.', 'Take the recovered shoes back to the keeper of the shoes at the mosque.', 'He promised to leave the shoes at the mosque himself. You texted that to the keeper of the shoes. Wait to hear from the keeper.'],
     pearl: ['Hear about the island from the old father on the chair in the mosque.', 'Ask a water taxi captain in Dubai if he can go far out to sea. Remember the shape of the island.', 'Find the glowing spot on the island far out at sea. The water taxi captain has the boat.', 'Take the glass jar to the father and son at the mosque.'],
   },
   item: { qshoe: 'The leftover odd shoes', qpair: 'The swapped dress shoe', qjar: 'Glass jar of photographs' },
   note: { qshoe: 'One dress shoe, one work boot. Someone walked off with one of each.', qpair: 'The keeper of the shoes is waiting.', qjar: 'A wide-mouthed glass jar, packed with photographs. Someone else should be the one to open it.' },
   shoe: {
-    wait: ["The busy time is when prayers end and everyone leaves. There's always one pair that doesn't match.", 'Everything is in its place now. Come after prayer time. That is when the shoe rack talks.'], next: 'The next prayer ends around {h}. Come then.', promised: "He said he'd bring them? All right. I'll keep one shelf empty.",
+    wait: ["The busy time is when prayers end and everyone leaves. There's always one pair that doesn't match.", 'Everything is in its place now. Come after prayer time. That is when the shoe rack talks.'], next: 'The next prayer ends around {h}. Come then.', promised: "Got your text. He says he'll bring them, does he? All right. I've left one shelf empty. I'll let you know when he comes.", promisedIn: "He promised to bring them? All right. I'll keep one shelf empty. I'll text you when he comes.",
     ask: ['Here we go again. Somebody left with one of another man’s shoes.', 'So these odd ones are what’s left. One polished, one caked in cement. Whoever it was won’t even know they got swapped.', 'I sent the barefoot fellow home in my slippers. Could you look for the other one? There is {p} in it for your trouble.'],
     yes: "I'll look for him", no: "I'm busy now", give: 'Thank you. Shoes tell you everything about a man. Look closely.', later: "Fine. Shoes don't go anywhere. People do.",
     lookBtn: 'Look the shoes over', clue: ['The right one is a black dress shoe, the left one a work boot. Grey powder is packed into the boot’s tread. You rub it. Cement.', 'The boot’s heel is worn on the outside only. Someone who stands all day, or carries heavy things.', "There's a folded receipt inside. Two waters, one flatbread, laces for safety boots. A shop in {zone}."], clueSum: 'Someone who works with cement. He’s walking around {zone} right now in odd shoes, a dress shoe on the left and a boot on the right.',
@@ -170,9 +179,11 @@ const EN: T319Q = {
     optPay: 'Give him money for new shoes · {p}', optOff: 'Tell him to take them off, now', optBye: 'Come back in a bit', poor: "There isn't that much in your wallet.",
     payLine: "Buy a new pair with this. I'll take that dress shoe back for you.", payThanks: ["Really? Nobody's even asked me my name today.", "Here. I wiped them clean. Tell the owner I'm sorry. And tell him they were good shoes to spend a day in."],
     hot: ["Right here? It's twenty minutes to the dormitory, barefoot.", "Let me go home and change, and I'll leave them at the mosque later. I mean it. I'm not that sort of man."], optTake: 'Take them off him', optSend: 'Let him go',
-    takeLine: ['(He takes the shoes off without a word. There is a hole in his sock. He tries resting one foot on top of the other.)', '...All right. Take them.'], sendLine: ["Thank you. I'll bring them, I promise. I'll text you, too.", '(A few steps on, he turns and lifts a hand.)'],
-    smsFrom: 'The man in the shoes', sms: "The owner of the shoes went home in someone else's slippers. His feet must have hurt. The old keeper has left a shelf empty and is waiting. It's fine if you're late. Please do bring them.",
-    sms7: "Sorry this is late. We were on nights every day. The bus goes straight to the dormitory, so I never once got off at the mosque. I kept the shoes in plastic and didn't wear them. But the site is finished and our crew flies to another country today. I'm at the airport now. I said I'd bring them and I didn't. Please tell the owner I'm sorry.",
+    takeLine: ['(He takes the shoes off without a word. There is a hole in his sock. He tries resting one foot on top of the other.)', '...All right. Take them.'], sendLine: ["Thank you. I'll change at the dormitory and bring them, I promise.", '(A few steps on, he turns and lifts a hand.)'],
+    tellMe: 'I have his word. Better text the keeper of the shoes.', tellOff: "I have his word. The keeper should know, but my phone is dead. I'll send it as soon as it's on.", told: '📱 Texted the keeper of the shoes',
+    sms: "Sir, I found the man who walked off in the wrong shoe. His work boots are split open and I couldn't send him home barefoot. He promised to change at the dormitory and bring the shoes to the mosque himself. Please keep one shelf empty and wait for him.",
+    smsBack: "You found him. Good work. I'll keep a shelf empty and wait. I'll text you when he comes.",
+    sms7s: 'He never came.', sms7: "He never came. I kept the shelf empty for seven days. Yesterday the man who drives the dormitory bus told me the site is finished and the whole crew went to another country. I think he meant to come. The bus doesn't stop at the mosque. I told the owner to keep my slippers. You did what you could.",
     backGood: ["Ah, that's them. Wiped clean, even.", "You paid for his new pair? For a man like that a pair of shoes is a day's wages. You gave him a day.", "Here, for your trouble. If you don't take it I won't sleep tonight."], backTook: ["Ah, that's them. You found him.", 'And what did he walk home in? ...No. I will not ask.', 'Here is what I promised.'], paid: 'The keeper paid you {p} for your trouble.', wearing: "Not yet? Take your time. Shoes are made for feet, but they don't walk by themselves.",
   },
   pearl: {

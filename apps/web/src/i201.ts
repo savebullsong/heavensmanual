@@ -1,4 +1,4 @@
-// 201차 글 (한국어 · 태국어 · 영어): 도시별 미스 황 인사 · 계약 뒤 안내와 무료 택시 · 사무실 단골 응대 · 노숙 계절 대사 · 하수구 악어 · 싸움을 피하는 행인
+// 201차 글 (한국어 · 태국어 · 영어): 도시별 미스 황 인사 · 계약 뒤 안내와 무료 택시 · 사무실 단골 응대 · 하수구 악어 · 싸움을 피하는 행인
 import type { Lang } from './i18n.ts';
 
 type Season = 'winter' | 'spring' | 'summer' | 'autumn' | 'hot' | 'rain' | 'cool';
@@ -11,8 +11,6 @@ interface T201 {
   regularHi: string; opts: [string, string, string, string]; elsewhere: string;
   confirm: { take: string; extend: string; end: string; sell: string; bid: string; buy: string };
   endBack: string; endNoBack: string;
-  /** 노숙 계절 대사 (어른 · 아이) */
-  rough: Record<Season, string[]>; roughKid: Record<Season, string[]>;
   /** 하수구 흰 악어 — 말을 하지 않는다: 몸짓만 괄호 속 설명으로 (201차 다시) */
   gatorIdle: string[]; gatorFight: string[]; gatorHurt: string[];
   /** 싸움을 피하는 행인 — 필드 보스 · 무기 싸움 */
@@ -39,19 +37,6 @@ const KO: T201 = {
   elsewhere: '안녕하세요, 고객님. 현재 다른 도시 — {city}의 {n}번 건물을 임대 중이십니다. 어떤 걸 도와드릴까요?',
   confirm: { take: '계약', extend: '연장', end: '끝내기', sell: '매각', bid: '입찰', buy: '사기' },
   endBack: '계약을 끝냈습니다. 남은 기간만큼 깃털 {n}개를 돌려받았습니다.', endNoBack: '계약을 끝냈습니다.',
-  rough: {
-    winter: ['이 추위에 밖에서 자면 큰일 나요…', '영하라던데, 저 사람 괜찮나.', '핫팩이라도 하나 놓고 갈까.', '신문지로 이 추위를 버틴다고?', '입김이 저렇게 나는데…', '밤새 눈 온대요. 어디라도 들어가요.'],
-    spring: ['밤엔 아직 쌀쌀한데.', '꽃 피는 계절에 길바닥이라니.', '황사 심한데 마스크라도 쓰지.'],
-    summer: ['이 더위에 길바닥이라니.', '모기한테 다 뜯기겠다.', '물이라도 좀 마셔요.', '아스팔트가 아직 뜨거운데…'],
-    autumn: ['바람 차요. 감기 걸려요.', '낙엽 덮고 자는 사람은 처음 보네.', '밤이 길어졌는데, 저기서 밤새는 건가.'],
-    hot: ['이 땡볕에… 그늘로라도 가요.', '더위 먹겠다, 저 사람.', '얼음물 하나 사다 줄까.', '시멘트 바닥이 불판이에요.'],
-    rain: ['곧 스콜 온대요. 처마 밑으로 가요.', '비 오면 저기 다 잠길 텐데.', '우산도 없이 저러고 자네.', '젖은 상자 위에서 자면 몸 상해요.'],
-    cool: ['요즘 밤엔 좀 선선하죠. 그래도 길에서는…', '새벽엔 꽤 쌀쌀해요. 뭐라도 덮어요.'],
-  },
-  roughKid: {
-    winter: ['엄마, 저 아저씨 춥겠다.', '눈사람 되면 어떡해?'], spring: ['아저씨 꽃구경하다 잠들었어?'], summer: ['엄마, 저 사람 더워서 자는 거야?'], autumn: ['낙엽 이불이다!'],
-    hot: ['엄마, 바닥 뜨겁지 않아?'], rain: ['비 맞으면 감기 걸리는데…'], cool: ['저 사람 이불 없어?'],
-  },
   gatorIdle: ['(악어가 하수구 냄새를 맡는다)', '(악어가 눈만 내놓고 지켜본다)', '(악어가 꼬리를 천천히 끈다)', '(악어가 맨홀 뚜껑 곁에 몸을 붙인다)', '(악어가 쉭 하고 숨을 내뱉는다)'],
   gatorFight: ['(악어가 노려본다)', '(악어가 이빨을 드러낸다)', '(악어가 몸을 낮춘다)', '(악어가 쉭쉭거린다)', '(악어가 꼬리로 바닥을 친다)'],
   gatorHurt: ['(악어의 비늘이 갈라졌다)', '(악어가 숨을 거칠게 몰아쉰다)', '(악어가 하수구 쪽으로 눈을 돌린다)'],
@@ -79,19 +64,6 @@ const TH: T201 = {
   elsewhere: 'สวัสดีค่ะคุณลูกค้า ตอนนี้คุณเช่าอาคารหมายเลข {n} ใน{city} (อีกเมืองหนึ่ง) ให้ช่วยอะไรดีคะ',
   confirm: { take: 'ทำสัญญา', extend: 'ต่อสัญญา', end: 'ยกเลิก', sell: 'ขาย', bid: 'ประมูล', buy: 'ซื้อ' },
   endBack: 'ยกเลิกสัญญาแล้ว ได้คืนขนนก {n} อันตามวันที่เหลือ', endNoBack: 'ยกเลิกสัญญาแล้ว',
-  rough: {
-    winter: ['หนาวขนาดนี้ นอนข้างนอกอันตรายนะ…', 'ว่ากันว่าคืนนี้ติดลบ เขาไม่เป็นไรใช่ไหม', 'วางถุงร้อนไว้ให้สักอันดีไหม', 'กระดาษหนังสือพิมพ์กันหนาวได้เหรอ', 'ลมหายใจเป็นไอขนาดนั้นเลย…', 'เขาว่าหิมะจะตกทั้งคืนนะ หาที่หลบเข้าไปข้างในเถอะ'],
-    spring: ['กลางคืนยังเย็นอยู่นะ', 'ฤดูดอกไม้บานแต่นอนข้างถนน', 'ฝุ่นทรายหนักขนาดนี้ อย่างน้อยก็น่าจะใส่หน้ากากสักหน่อย'],
-    summer: ['ร้อนขนาดนี้ยังนอนข้างถนน', 'ยุงกัดแย่เลย', 'ดื่มน้ำหน่อยนะ', 'พื้นยางมะตอยยังร้อนอยู่เลย…'],
-    autumn: ['ลมเย็นแล้ว ระวังเป็นหวัด', 'ห่มใบไม้นอนเลยเหรอ', 'ช่วงนี้กลางคืนยาวขึ้น จะนอนอยู่ตรงนั้นทั้งคืนเลยเหรอ'],
-    hot: ['แดดขนาดนี้ ไปหลบร่มก่อน', 'เดี๋ยวก็เป็นลมแดดหรอก', 'ซื้อน้ำเย็นให้สักขวดไหม', 'พื้นปูนร้อนเหมือนกระทะ'],
-    rain: ['ฝนจะตกหนักแล้ว ไปหลบใต้ชายคา', 'ฝนตกเดี๋ยวตรงนั้นน้ำท่วม', 'ไม่มีร่มยังนอนอยู่ได้', 'นอนบนกล่องเปียก ๆ แบบนั้นเดี๋ยวก็ไม่สบายหรอก'],
-    cool: ['ช่วงนี้กลางคืนเย็นสบาย แต่นอนข้างถนนก็…', 'เช้ามืดหนาวพอสมควร ห่มอะไรหน่อย'],
-  },
-  roughKid: {
-    winter: ['แม่ คุณลุงคนนั้นหนาวแน่เลย', 'ถ้าเขากลายเป็นตุ๊กตาหิมะขึ้นมาล่ะ?'], spring: ['คุณลุงหลับตอนดูดอกไม้เหรอ'], summer: ['แม่ เขาร้อนจนหลับเหรอ'], autumn: ['ผ้าห่มใบไม้!'],
-    hot: ['แม่ พื้นไม่ร้อนเหรอ'], rain: ['โดนฝนเดี๋ยวก็ไม่สบาย'], cool: ['เขาไม่มีผ้าห่มเหรอ'],
-  },
   gatorIdle: ['(จระเข้ดมกลิ่นท่อระบายน้ำ)', '(จระเข้โผล่แค่ตาเฝ้ามอง)', '(จระเข้ลากหางช้า ๆ)', '(จระเข้แนบตัวข้างฝาท่อ)', '(จระเข้พ่นลมฟู่)'],
   gatorFight: ['(จระเข้จ้องเขม็ง)', '(จระเข้แยกเขี้ยว)', '(จระเข้ย่อตัวต่ำ)', '(จระเข้ขู่ฟู่ ๆ)', '(จระเข้ฟาดหางกับพื้น)'],
   gatorHurt: ['(เกล็ดจระเข้แตก)', '(จระเข้หอบหายใจแรง)', '(จระเข้หันไปมองทางท่อ)'],
@@ -119,19 +91,6 @@ const EN: T201 = {
   elsewhere: 'Hello. You already lease a building in another city — no. {n} in {city}. How can I help?',
   confirm: { take: 'Lease', extend: 'Extend', end: 'End', sell: 'Sell', bid: 'Bid', buy: 'Buy' },
   endBack: 'Lease ended. {n} feathers were refunded for the remaining days.', endNoBack: 'Lease ended.',
-  rough: {
-    winter: ['It’s dangerous to sleep outside in this cold…', 'They said it\'d drop below zero tonight. Is he okay?', 'Should I leave a hand warmer?', 'Newspaper won\'t keep out this cold.', 'You can see every breath they take…', 'They say it’ll snow all night. Please find somewhere indoors.'],
-    spring: ['Nights are still chilly.', 'Spring flowers out, and he\'s on the pavement.', 'With all this yellow dust in the air, they could at least wear a mask.'],
-    summer: ['In this heat, on the sidewalk?', 'The mosquitoes will eat him alive.', 'At least drink some water.', 'The asphalt’s still hot…'],
-    autumn: ['The wind\'s cold — you\'ll catch something.', 'First time I\'ve seen someone sleep under fallen leaves.', 'The nights are getting longer. Are they going to spend the whole night out there?'],
-    hot: ['In this sun? Get in the shade.', 'He\'ll get heatstroke.', 'Should I buy him an iced water?', 'That concrete is a hotplate.'],
-    rain: ['A storm\'s coming — get under the awning.', 'That spot floods when it rains.', 'No umbrella, and still asleep.', 'You’ll get sick sleeping on that wet cardboard.'],
-    cool: ['Nights are cooler these days, but on the street…', 'Dawn gets chilly. Cover up with something.'],
-  },
-  roughKid: {
-    winter: ['Mom, that man must be cold.', 'What if he turns into a snowman?'], spring: ['Did he fall asleep looking at flowers?'], summer: ['Mom, is he sleeping because it\'s hot?'], autumn: ['A leaf blanket!'],
-    hot: ['Mom, isn\'t the ground hot?'], rain: ['He\'ll get sick in the rain…'], cool: ['Doesn\'t he have a blanket?'],
-  },
   gatorIdle: ['(The gator sniffs at the drain)', '(The gator watches with only its eyes showing)', '(The gator drags its tail slowly)', '(The gator presses against a manhole cover)', '(The gator lets out a hiss)'],
   gatorFight: ['(The gator glares)', '(The gator bares its teeth)', '(The gator crouches low)', '(The gator hisses)', '(The gator slaps its tail on the ground)'],
   gatorHurt: ['(The gator\'s scales crack)', '(The gator breathes hard)', '(The gator eyes the drain)'],

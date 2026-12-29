@@ -51,7 +51,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     seoul: {
-      talk: ['2호선 타려면 어느 출구로 가야 해요?', '저 지금 좀 바빠서요… 죄송해요.', '이 근처 국밥집 진짜 괜찮아요. 해장엔 거기예요.', '…네? 저요?', '오늘 미세먼지 나쁨이래요. 마스크 챙기세요.', '강남역은 쭉 가다가 사거리에서 오른쪽이요.', '회식만 아니면 일찍 들어가는 건데.', '공유 자전거 빌릴까 고민 중이에요.', '버스 놓쳤어요. 다음 거 12분 뒤래요.', '여기는 원래 늘 공사 중이에요. 평생.'],
+      talk: ['2호선 타려면 어느 출구로 가야 해요?', '저 지금 좀 바빠서요… 죄송해요.', '이 근처 국밥집 진짜 괜찮아요. 해장엔 거기예요.', '…저 부르신 거예요?', '오늘 미세먼지 나쁨이래요. 마스크 챙기세요.', '강남역은 쭉 가다가 사거리에서 오른쪽이요.', '회식만 아니면 일찍 들어가는 건데.', '공유 자전거 빌릴까 고민 중이에요.', '버스 놓쳤어요. 다음 거 12분 뒤래요.', '여기는 원래 늘 공사 중이에요. 평생.'],
       mutter: ['아, 점심 뭐 먹지.', '오늘 야근 확정이다.', '부장님 전화 또 왔네.', '카드값 나가는 날은 왜 이렇게 빨리 오지.', '아메리카노 한 잔 더.', '주말엔 무조건 잔다.', '택배 왔으려나.', '날씨 왜 이래, 진짜.', '퇴근까지 세 시간…', '오늘 치킨 시킬까.'],
       tour: ['실례지만, 궁궐 가는 버스 어디서 타요?', '한복 빌리는 데 아세요?', '이 떡볶이 너무 매워요…', '지하철 환승이 미로 같아요.', '편의점 라면 먹어 보고 싶었어요!', '이 골목 사진 찍어도 돼요?', '교통카드 어디서 충전해요?', '야경 보려면 어디로 가요?'],
       look: {
@@ -68,7 +68,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     hk: {
-      talk: ['지하철역은 저 육교 건너서예요.', '실례지만 바빠요. 다음에요.', '저 찻집 밀크티는 꼭 마셔 보세요.', '…네? 저요?', '트램 타 봤어요? 2층 맨 앞자리가 명당이에요.', '태풍 신호 올라가면 가게가 다 닫아요.', '딤섬은 아침 일찍 가야 자리가 있어요.', '코즈웨이베이는 주말에 사람이 두 배예요.', '여기 월세 들으면 놀라실 거예요.', '에스컬레이터는 오른쪽에 서세요.'],
+      talk: ['지하철역은 저 육교 건너서예요.', '실례지만 바빠요. 다음에요.', '저 찻집 밀크티는 꼭 마셔 보세요.', '…나 말이에요? 바쁜데.', '트램 타 봤어요? 2층 맨 앞자리가 명당이에요.', '태풍 신호 올라가면 가게가 다 닫아요.', '딤섬은 아침 일찍 가야 자리가 있어요.', '코즈웨이베이는 주말에 사람이 두 배예요.', '여기 월세 들으면 놀라실 거예요.', '에스컬레이터는 오른쪽에 서세요.'],
       mutter: ['또 비 오네.', '점심은 완탕면이다.', '이 동네에 내 집은 언제 생기나.', '페리 타고 바람이나 쐬고 싶다.', '야근 수당은 언제 나오려나.', '밀크티 덜 달게 해 달랄걸.', '습해서 머리가 다 붙네.', '이번 주말엔 마작 안 한다. 진짜로.', '트램 또 꽉 찼네.', '저녁엔 국수 한 그릇.'],
       tour: ['실례지만, 피크 트램은 어디서 타요?', '딤섬 맛집 아세요?', '트램 요금은 내릴 때 내요?', '야경 쇼는 몇 시예요?', '이 간판들 진짜 영화 같아요.', '페리 선착장 가는 길 아세요?', '밀크티 어디가 맛있어요?', '여기 계단 너무 많아요…'],
       look: {
@@ -85,7 +85,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     paris: {
-      talk: ['봉주르. 아, 길 찾으세요?', '메트로가 또 파업이래요.', '저 빵집 바게트는 아침에 사야 해요.', '…네? 저요?', '센강 따라 걸으면 금방이에요.', '실례지만 지금은 좀 바빠요.', '카페 테라스는 자리 잡기 전쟁이에요.', '여기선 "봉주르"가 먼저예요. 그게 예의죠.', '오늘 비 온대요. 그래도 다들 우산 안 써요.', '미술관 줄은 이른 아침에 짧아요.'],
+      talk: ['봉주르. 아, 길 찾으세요?', '메트로가 또 파업이래요.', '저 빵집 바게트는 아침에 사야 해요.', '…저한테 말을 거신 건가요?', '센강 따라 걸으면 금방이에요.', '실례지만 지금은 좀 바빠요.', '카페 테라스는 자리 잡기 전쟁이에요.', '여기선 "봉주르"가 먼저예요. 그게 예의죠.', '오늘 비 온대요. 그래도 다들 우산 안 써요.', '미술관 줄은 이른 아침에 짧아요.'],
       mutter: ['크루아상 하나 더 살걸.', '또 지하철이 멈췄네.', '오늘 저녁 와인은 뭘로 하지.', '월요일 아침은 늘 길어.', '센강 바람이 차네.', '집세가 또 올랐어.', '해 드는 테라스 자리 없나.', '이 동네 주인은 비둘기야.', '점심은 길게, 일은 짧게.', '바캉스까지 몇 주 남았지.'],
       tour: ['실례지만, 탑은 어느 쪽이에요?', '미술관 줄이 너무 길어요…', '크루아상 맛집 아세요?', '메트로 표는 어디서 사요?', '센강 유람선은 어디서 타요?', '이 카페 테라스, 앉아도 돼요?', '봉주르! …제가 맞게 말했죠?', '골목이 다 그림 같아요.'],
       look: {
@@ -102,7 +102,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     nyc: {
-      talk: ['지하철이요? 저 계단으로 내려가요. 급행인지 꼭 보고 타요.', '미안해요, 지금 바빠서요.', '피자 한 조각은 저 모퉁이가 제일 나아요.', '…네? 저요?', '공원을 가로질러 가면 빨라요.', '여기 월세 얘기는 꺼내지도 마세요.', '택시는 손을 높이 드세요. 더 높이요.', '관광객이세요? 가방은 앞으로 메세요.', '저 사이렌요? 여기선 배경음악이에요.', '좋은 하루 보내요. 진심으로요.'],
+      talk: ['지하철이요? 저 계단으로 내려가요. 급행인지 꼭 보고 타요.', '미안해요, 지금 바빠서요.', '피자 한 조각은 저 모퉁이가 제일 나아요.', '…나한테 하는 말이야?', '공원을 가로질러 가면 빨라요.', '여기 월세 얘기는 꺼내지도 마세요.', '택시는 손을 높이 드세요. 더 높이요.', '관광객이세요? 가방은 앞으로 메세요.', '저 사이렌요? 여기선 배경음악이에요.', '좋은 하루 보내요. 진심으로요.'],
       mutter: ['커피값이 또 올랐네.', '열차 지연이래. 또.', '저녁은 핫도그로 때우자.', '이 도시는 쉬는 날이 없어.', '월세 내면 남는 게 없다.', '택시가 하나도 안 잡히네.', '오늘 공원에 다람쥐 많다.', '내일은 일찍 일어나야지. 아마도.', '베이글 하나만 더.', '저 건물 또 올라가네.'],
       tour: ['실례지만, 전망대는 어느 쪽이에요?', '지하철 업타운이 어느 방향이에요?', '피자 한 조각에 이 가격이에요?', '여기서 그 광장까지 걸어갈 수 있어요?', '공원에서 체스 하는 분들 사진 찍어도 될까요?', '택시가 안 서요…', '브루클린 다리는 어떻게 가요?', '건물들이 너무 높아서 목이 아파요.'],
       look: {
@@ -155,7 +155,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     seoul: {
-      talk: ['จะขึ้นรถไฟใต้ดินสาย 2 ต้องไปทางออกไหนคะ', 'ขอโทษนะ ตอนนี้รีบอยู่', 'ร้านซุปข้าวแถวนี้ดีมาก แก้แฮงก์ต้องที่นั่น', '…หา? ฉันเหรอ', 'วันนี้ฝุ่นละอองแย่ พกหน้ากากด้วยนะ', 'สถานีคังนัมเดินตรงไปแล้วเลี้ยวขวาที่สี่แยก', 'ถ้าไม่มีกินเลี้ยงบริษัทก็กลับบ้านเร็วแล้ว', 'กำลังคิดว่าจะเช่าจักรยานสาธารณะดีไหม', 'ตกรถเมล์ คันต่อไปอีก 12 นาที', 'แถวนี้ก่อสร้างตลอด ทั้งชีวิต'],
+      talk: ['จะขึ้นรถไฟใต้ดินสาย 2 ต้องไปทางออกไหนคะ', 'ขอโทษนะ ตอนนี้รีบอยู่', 'ร้านซุปข้าวแถวนี้ดีมาก แก้แฮงก์ต้องที่นั่น', '…เรียกฉันเหรอ', 'วันนี้ฝุ่นละอองแย่ พกหน้ากากด้วยนะ', 'สถานีคังนัมเดินตรงไปแล้วเลี้ยวขวาที่สี่แยก', 'ถ้าไม่มีกินเลี้ยงบริษัทก็กลับบ้านเร็วแล้ว', 'กำลังคิดว่าจะเช่าจักรยานสาธารณะดีไหม', 'ตกรถเมล์ คันต่อไปอีก 12 นาที', 'แถวนี้ก่อสร้างตลอด ทั้งชีวิต'],
       mutter: ['เที่ยงนี้กินอะไรดี', 'คืนนี้ต้องทำโอทีแน่ ๆ', 'หัวหน้าโทรมาอีกแล้ว', 'ทำไมถึงวันจ่ายบัตรเครดิตเร็วจัง', 'อเมริกาโน่อีกแก้ว', 'เสาร์อาทิตย์นอนอย่างเดียว', 'พัสดุมาหรือยังนะ', 'อากาศเป็นอะไรเนี่ย', 'อีกสามชั่วโมงเลิกงาน…', 'คืนนี้สั่งไก่ทอดดีไหม'],
       tour: ['ขอโทษนะ รถเมล์ไปพระราชวังขึ้นที่ไหน', 'รู้จักร้านเช่าฮันบกไหม', 'ต๊อกบกกีเผ็ดมาก…', 'เปลี่ยนสายรถไฟใต้ดินเหมือนเขาวงกต', 'อยากกินรามยอนร้านสะดวกซื้อมานานแล้ว!', 'ถ่ายรูปซอยนี้ได้ไหม', 'เติมบัตรโดยสารที่ไหน', 'จะดูวิวกลางคืนต้องไปไหน'],
       look: {
@@ -172,7 +172,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     hk: {
-      talk: ['สถานีรถไฟใต้ดินอยู่ข้ามสะพานลอยนั่น', 'ขอโทษ รีบอยู่ ไว้คราวหน้า', 'ชานมร้านนั้นต้องลองให้ได้', '…หา? ฉันเหรอ', 'เคยนั่งรถรางไหม แถวหน้าชั้นสองคือที่ดีที่สุด', 'ถ้าสัญญาณพายุขึ้น ร้านปิดหมด', 'ติ่มซำต้องไปแต่เช้าถึงจะมีที่', 'คอสเวย์เบย์วันหยุดคนเยอะเป็นสองเท่า', 'ได้ยินค่าเช่าแถวนี้แล้วจะตกใจ', 'บนบันไดเลื่อนยืนชิดขวานะ'],
+      talk: ['สถานีรถไฟใต้ดินอยู่ข้ามสะพานลอยนั่น', 'ขอโทษ รีบอยู่ ไว้คราวหน้า', 'ชานมร้านนั้นต้องลองให้ได้', '…หมายถึงฉันเหรอ กำลังรีบอยู่นะ', 'เคยนั่งรถรางไหม แถวหน้าชั้นสองคือที่ดีที่สุด', 'ถ้าสัญญาณพายุขึ้น ร้านปิดหมด', 'ติ่มซำต้องไปแต่เช้าถึงจะมีที่', 'คอสเวย์เบย์วันหยุดคนเยอะเป็นสองเท่า', 'ได้ยินค่าเช่าแถวนี้แล้วจะตกใจ', 'บนบันไดเลื่อนยืนชิดขวานะ'],
       mutter: ['ฝนตกอีกแล้ว', 'เที่ยงนี้บะหมี่เกี๊ยว', 'เมื่อไหร่จะมีบ้านของตัวเองแถวนี้', 'อยากนั่งเรือข้ามฟากรับลม', 'ค่าโอทีจะออกเมื่อไหร่', 'น่าจะสั่งชานมหวานน้อย', 'ชื้นจนผมติดกันหมด', 'สุดสัปดาห์นี้ไม่เล่นไพ่นกกระจอก จริง ๆ', 'รถรางเต็มอีกแล้ว', 'เย็นนี้บะหมี่สักชาม'],
       tour: ['ขอโทษนะ รถรางขึ้นเขาขึ้นที่ไหน', 'รู้จักร้านติ่มซำอร่อยไหม', 'ค่ารถรางจ่ายตอนลงใช่ไหม', 'โชว์แสงสีกลางคืนกี่โมง', 'ป้ายพวกนี้เหมือนในหนังเลย', 'ไปท่าเรือเฟอร์รีทางไหน', 'ชานมร้านไหนอร่อย', 'บันไดเยอะมาก…'],
       look: {
@@ -189,7 +189,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     paris: {
-      talk: ['บงชูร์ อ้อ หาทางอยู่เหรอ', 'รถไฟใต้ดินนัดหยุดงานอีกแล้ว', 'บาแก็ตร้านนั้นต้องซื้อตอนเช้า', '…หา? ฉันเหรอ', 'เดินเลียบแม่น้ำแซนไปเดี๋ยวก็ถึง', 'ขอโทษนะ ตอนนี้ยุ่งอยู่', 'ที่นั่งหน้าคาเฟ่ตรงระเบียงนี่ต้องแย่งกันสุด ๆ', 'ที่นี่ต้องพูด "บงชูร์" ก่อน นั่นคือมารยาท', 'วันนี้ฝนจะตก แต่ไม่มีใครกางร่ม', 'ไปพิพิธภัณฑ์แต่เช้าตรู่คิวจะสั้นนะ'],
+      talk: ['บงชูร์ อ้อ หาทางอยู่เหรอ', 'รถไฟใต้ดินนัดหยุดงานอีกแล้ว', 'บาแก็ตร้านนั้นต้องซื้อตอนเช้า', '…คุยกับฉันอยู่หรือเปล่า', 'เดินเลียบแม่น้ำแซนไปเดี๋ยวก็ถึง', 'ขอโทษนะ ตอนนี้ยุ่งอยู่', 'ที่นั่งหน้าคาเฟ่ตรงระเบียงนี่ต้องแย่งกันสุด ๆ', 'ที่นี่ต้องพูด "บงชูร์" ก่อน นั่นคือมารยาท', 'วันนี้ฝนจะตก แต่ไม่มีใครกางร่ม', 'ไปพิพิธภัณฑ์แต่เช้าตรู่คิวจะสั้นนะ'],
       mutter: ['น่าจะซื้อครัวซองต์อีกชิ้น', 'รถไฟใต้ดินหยุดอีกแล้ว', 'เย็นนี้ไวน์อะไรดี', 'เช้าวันจันทร์ยาวเสมอ', 'ลมแม่น้ำแซนหนาวจัง', 'ค่าเช่าขึ้นอีกแล้ว', 'มีเทอร์เรซที่แดดส่องไหม', 'เจ้าของย่านนี้คือนกพิราบ', 'มื้อเที่ยงยาว งานสั้น', 'อีกกี่สัปดาห์จะได้ไปพักร้อน'],
       tour: ['ขอโทษนะ หอคอยไปทางไหน', 'คิวพิพิธภัณฑ์ยาวมาก…', 'รู้จักร้านครัวซองต์อร่อยไหม', 'ซื้อตั๋วเมโทรที่ไหน', 'ล่องเรือแม่น้ำแซนขึ้นที่ไหน', 'นั่งเทอร์เรซคาเฟ่นี้ได้ไหม', 'บงชูร์! …พูดถูกไหม', 'ทุกซอยเหมือนภาพวาด'],
       look: {
@@ -206,7 +206,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     nyc: {
-      talk: ['รถไฟใต้ดินเหรอ ลงบันไดนั้น ดูให้ดีว่าขบวนด่วนหรือเปล่า', 'ขอโทษ รีบอยู่', 'พิซซ่าชิ้นเดียวร้านหัวมุมนั้นดีสุด', '…หา? ฉันเหรอ', 'ตัดผ่านสวนไปเร็วกว่า', 'อย่าพูดเรื่องค่าเช่าแถวนี้เลย', 'เรียกแท็กซี่ต้องยกมือสูง ๆ สูงกว่านั้น', 'นักท่องเที่ยวเหรอ สะพายกระเป๋าไว้ข้างหน้านะ', 'เสียงไซเรนน่ะเหรอ ที่นี่มันคือเพลงประกอบ', 'ขอให้วันนี้ดีนะ จริง ๆ'],
+      talk: ['รถไฟใต้ดินเหรอ ลงบันไดนั้น ดูให้ดีว่าขบวนด่วนหรือเปล่า', 'ขอโทษ รีบอยู่', 'พิซซ่าชิ้นเดียวร้านหัวมุมนั้นดีสุด', '…พูดกับฉันเหรอ', 'ตัดผ่านสวนไปเร็วกว่า', 'อย่าพูดเรื่องค่าเช่าแถวนี้เลย', 'เรียกแท็กซี่ต้องยกมือสูง ๆ สูงกว่านั้น', 'นักท่องเที่ยวเหรอ สะพายกระเป๋าไว้ข้างหน้านะ', 'เสียงไซเรนน่ะเหรอ ที่นี่มันคือเพลงประกอบ', 'ขอให้วันนี้ดีนะ จริง ๆ'],
       mutter: ['กาแฟขึ้นราคาอีกแล้ว', 'รถไฟดีเลย์ อีกแล้ว', 'เย็นนี้ฮอตดอกพอ', 'เมืองนี้ไม่มีวันหยุด', 'จ่ายค่าเช่าแล้วไม่เหลืออะไร', 'เรียกแท็กซี่ไม่ได้สักคัน', 'วันนี้กระรอกในสวนเยอะ', 'พรุ่งนี้ต้องตื่นเช้า… มั้ง', 'เบเกิลอีกชิ้น', 'ตึกนั้นสูงขึ้นอีกแล้ว'],
       tour: ['ขอโทษนะ จุดชมวิวไปทางไหน', 'รถไฟอัปทาวน์ไปทางไหน', 'พิซซ่าชิ้นเดียวราคานี้เลยเหรอ', 'เดินจากนี่ไปจัตุรัสนั้นได้ไหม', 'ถ่ายรูปคนเล่นหมากรุกในสวนได้ไหม', 'แท็กซี่ไม่จอดเลย…', 'ไปสะพานบรูคลินยังไง', 'ตึกสูงจนปวดคอ'],
       look: {
@@ -259,7 +259,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     seoul: {
-      talk: ['Which exit for Line 2?', 'Sorry, I’m in a bit of a rush…', 'The gukbap place nearby is great. Best hangover cure.', '…Huh? Me?', 'Fine dust is bad today. Bring a mask.', 'Gangnam Station? Straight on, then right at the crossing.', 'If it weren’t for the team dinner, I’d go home early.', 'Thinking about renting a share bike.', 'Missed the bus. Next one’s in 12 minutes.', 'This street is always under construction. Forever.'],
+      talk: ['Which exit for Line 2?', 'Sorry, I’m in a bit of a rush…', 'The gukbap place nearby is great. Best hangover cure.', '…Were you calling me?', 'Fine dust is bad today. Bring a mask.', 'Gangnam Station? Straight on, then right at the crossing.', 'If it weren’t for the team dinner, I’d go home early.', 'Thinking about renting a share bike.', 'Missed the bus. Next one’s in 12 minutes.', 'This street is always under construction. Forever.'],
       mutter: ['What should I eat for lunch.', 'Overtime tonight, for sure.', 'The boss is calling again.', 'Why does my credit card bill come due so soon?', 'One more americano.', 'This weekend I’m sleeping. Period.', 'Did my parcel arrive?', 'What is with this weather.', 'Three hours till I’m off…', 'Order fried chicken tonight?'],
       tour: ['Excuse me, where’s the bus to the palace?', 'Know where to rent a hanbok?', 'This tteokbokki is so spicy…', 'Subway transfers are a maze.', 'I’ve wanted convenience-store ramyeon forever!', 'Can I take a photo of this alley?', 'Where do I top up a transit card?', 'Where should I go for the night view?'],
       look: {
@@ -276,7 +276,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     hk: {
-      talk: ['The MTR is across that footbridge.', 'Sorry, busy. Next time.', 'Try the milk tea at that café. Really.', '…Huh? Me?', 'Ridden the tram? Top deck, front seat is the best spot.', 'When the typhoon signal goes up, everything closes.', 'Go early for dim sum or you won’t get a seat.', 'Causeway Bay gets twice as crowded on weekends.', 'You’d faint if you heard the rent here.', 'Stand on the right on escalators.'],
+      talk: ['The MTR is across that footbridge.', 'Sorry, busy. Next time.', 'Try the milk tea at that café. Really.', '…Me? I’m in a hurry.', 'Ridden the tram? Top deck, front seat is the best spot.', 'When the typhoon signal goes up, everything closes.', 'Go early for dim sum or you won’t get a seat.', 'Causeway Bay gets twice as crowded on weekends.', 'You’d faint if you heard the rent here.', 'Stand on the right on escalators.'],
       mutter: ['Raining again.', 'Wonton noodles for lunch.', 'Will I ever own a flat around here.', 'I want a ferry ride and some sea breeze.', 'When does overtime pay come in.', 'Should’ve asked for less sugar in the milk tea.', 'So humid my hair’s glued down.', 'No mahjong this weekend. Really.', 'Tram’s packed again.', 'A bowl of noodles tonight.'],
       tour: ['Excuse me, where’s the Peak tram?', 'Know a good dim sum place?', 'Do you pay the tram when you get off?', 'What time is the light show?', 'These signs look like a movie.', 'Which way to the ferry pier?', 'Where can I get good milk tea?', 'So many stairs here…'],
       look: {
@@ -293,7 +293,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     paris: {
-      talk: ['Bonjour. Oh, lost?', 'The métro’s on strike again.', 'Buy that bakery’s baguette in the morning.', '…Huh? Me?', 'Follow the Seine and you’re there in no time.', 'Sorry, I’m busy right now.', 'You have to fight for a seat on the café terrace.', 'Here you say “bonjour” first. That’s manners.', 'Rain today, they say. Nobody uses umbrellas anyway.', 'The museum line is shortest early in the morning.'],
+      talk: ['Bonjour. Oh, lost?', 'The métro’s on strike again.', 'Buy that bakery’s baguette in the morning.', '…Were you speaking to me?', 'Follow the Seine and you’re there in no time.', 'Sorry, I’m busy right now.', 'You have to fight for a seat on the café terrace.', 'Here you say “bonjour” first. That’s manners.', 'Rain today, they say. Nobody uses umbrellas anyway.', 'The museum line is shortest early in the morning.'],
       mutter: ['Should’ve bought another croissant.', 'The métro stopped again.', 'Which wine tonight.', 'Monday mornings are always long.', 'The wind off the Seine is cold.', 'Rent went up again.', 'Any terrace seat in the sun?', 'The pigeons own this neighborhood.', 'Long lunch, short work.', 'How many weeks till vacances.'],
       tour: ['Excuse me, which way is the tower?', 'The museum line is so long…', 'Know a good croissant place?', 'Where do I buy métro tickets?', 'Where do the Seine boats leave from?', 'Can I sit on this café terrace?', 'Bonjour! …Did I say it right?', 'Every alley looks like a painting.'],
       look: {
@@ -310,7 +310,7 @@ export const X210_CITY: Record<Lang, Record<City, CityText>> = {
       },
     },
     nyc: {
-      talk: ['The subway? Down those stairs. Check if it’s the express.', 'Sorry, I’m busy.', 'For a slice, that corner place is the best.', '…Huh? Me?', 'Cut through the park, it’s faster.', 'Don’t even start on rent around here.', 'For a cab, raise your hand high. Higher.', 'Tourist? Wear your bag in front.', 'That siren? Here it’s background music.', 'Have a good day. I mean it.'],
+      talk: ['The subway? Down those stairs. Check if it’s the express.', 'Sorry, I’m busy.', 'For a slice, that corner place is the best.', '…You talking to me?', 'Cut through the park, it’s faster.', 'Don’t even start on rent around here.', 'For a cab, raise your hand high. Higher.', 'Tourist? Wear your bag in front.', 'That siren? Here it’s background music.', 'Have a good day. I mean it.'],
       mutter: ['Coffee went up again.', 'Train delays. Again.', 'Hot dog for dinner it is.', 'This city never takes a day off.', 'After rent there’s nothing left.', 'Not one cab.', 'Lots of squirrels in the park today.', 'Gotta get up early tomorrow. Probably.', 'One more bagel.', 'That building’s going up again.'],
       tour: ['Excuse me, which way to the observation deck?', 'Which way is the uptown train?', 'This much for one slice?', 'Can I walk from here to that square?', 'May I take a photo of the chess players in the park?', 'Cabs won’t stop…', 'How do I get to the Brooklyn Bridge?', 'The buildings are so tall my neck hurts.'],
       look: {

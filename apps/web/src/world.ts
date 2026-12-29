@@ -179,7 +179,7 @@ import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cui
 import { elemMul, ELEC_DR, type Elem, type ResSum } from './resist.ts'; // 330차 공격의 갈래 · 저항
 import { X329, type GazeRole } from './i329.ts'; // 329차 거리의 눈길
 import { X334 } from './i334.ts'; import { isHole, isStair, HOLE_RISE, HOLE_STEPS } from './stair335.ts'; // 335차 내려가는 계단
-import { X335 } from './i335.ts'; import { X337 } from './i337.ts'; import { CLASS_KIND, CLASS_KIDS, classKids, memOf, EVANG_LOOK, EVANG_COAT, EVANG_COAT_HELL, drawFloorSciss } from './room337.ts'; import { stayOf, LODGE_KIND } from './stay334.ts'; import { INN_SPOTS, type Inn16, type InnWho } from './inn334.ts'; import { X332 } from './i332.ts'; import { onsaFloor, ONSA_LOOK, MORA_LOOK, drawMeal332 } from './onsa332.ts'; // 332차
+import { X335 } from './i335.ts'; import { X337 } from './i337.ts'; import { X338, type StreetCity, type StreetTx } from './i338.ts'; import { CLASS_KIND, CLASS_KIDS, classKids, memOf, EVANG_LOOK, EVANG_COAT, EVANG_COAT_HELL, drawFloorSciss } from './room337.ts'; import { stayOf, LODGE_KIND } from './stay334.ts'; import { INN_SPOTS, type Inn16, type InnWho } from './inn334.ts'; import { X332 } from './i332.ts'; import { onsaFloor, ONSA_LOOK, MORA_LOOK, drawMeal332 } from './onsa332.ts'; // 332차
 import { X331 } from './i331.ts'; import { h16Of, H16_VEND, MORA_DEAD } from './house16.ts'; import { POLE_ARMS, drawHook15, LAIR_RUG } from './town16.ts'; // 331차 16층
 import { VILLA_ID, VILLA_CASH, VILLA_RARE, ISLE_CASH, ISLE_POSTS, ISLE_WARN_S, VILLA_WARN_S, X329V } from './villa329.ts'; // 329차 물방울 섬의 별장
 import { X328 } from './i328.ts'; // 328차
@@ -4498,11 +4498,20 @@ export class WorldScene {
    * 21차 거리의 위험도: 우주새가 있는 아속(시작)은 취객·불량배뿐 — 우주새 문에서 멀어질수록 강도가 가끔 섞인다.
    * 소이 8–17·소이 20–33은 강도 구역, 나나·프롬퐁은 마피아 구역. 먼 곳일수록 서로 섞인다
    */
+  /** 338차 이 도시 거리의 말 (현실에서만) */
+  private cityTx(): StreetTx | null { return this.realm === 'real' ? X338[lang()][(this.zone.city ?? 'bkk') as StreetCity] ?? null : null; }
+  /** 338차 거리의 적이 다가오며 던지는 말 — 도시마다 제 말만 (그 도시 몫이 없으면 null → 예전 글) */
+  private cityTaunt(r: string): string[] | null { const a = r === 'thug' || r === 'drunk' || r === 'robber' || r === 'mafia' || r === 'brawl' ? this.cityTx()?.[r] : null; return a?.length ? a : null; }
+  /** 방금 들은 말은 빼고 고른다 */
+  private sayFresh(a: string[]): string {
+    const f = a.filter((x) => !this.saidRecent.includes(x)), l = (f.length ? f : a)[Math.floor(Math.random() * (f.length || a.length))];
+    this.saidRecent.push(l); if (this.saidRecent.length > 12) this.saidRecent.shift(); return l;
+  }
   /** 35차 새 거리의 적들 글 (i18n 키: pickpocket · pickpocketSub · pickpocketLook · …Lines · …Taunt · …Demand · …GiveUp) */
   /** 328차 마피아 글 — 서울에서는 조폭 */
   private mafT(k: 'name' | 'sub' | 'look' | 'lines' | 'taunt' | 'demand' | 'giveUp' | 'rally'): string | string[] {
     if (this.zone.city === 'seoul') return X328[lang()].kr[k];
-    const L = t(); return k === 'name' ? L.mafia : k === 'sub' ? L.mafiaSub : k === 'look' ? (this.mafT('look') as string) : k === 'lines' ? (this.mafT('lines') as string[]) : k === 'taunt' ? (this.mafT('taunt') as string[]) : k === 'demand' ? (this.mafT('demand') as string[]) : k === 'giveUp' ? (this.mafT('giveUp') as string[]) : L.mafiaRally;
+    const L = t(); return k === 'name' ? L.mafia : k === 'sub' ? L.mafiaSub : k === 'look' ? L.mafiaLook : k === 'lines' ? L.mafiaLines : k === 'taunt' ? L.mafiaTaunt : k === 'demand' ? L.mafiaDemand : k === 'giveUp' ? L.mafiaGiveUp : L.mafiaRally; // 338차: 서울 밖에서 제 자신을 다시 부르던 것 (마피아를 살펴보거나 마피아가 다가오면 멈췄다)
   }
   private gangText(g: string, suf: string): string | string[] {
     if (g === 'pickpocket' && suf === 'Demand' && this.zone.city === 'paris') return PARIS_PICK; // 169차 파리 소매치기는 프랑스 말로
@@ -4707,7 +4716,7 @@ export class WorldScene {
       if (!v) continue;
       const L = t();
       th.target = v; th.home = [Math.floor(th.x), Math.floor(th.y)]; th.path = [];
-      this.bubble(th, L.brawlThug[Math.floor(Math.random() * L.brawlThug.length)]);
+      this.bubble(th, this.sayFresh(this.cityTaunt('brawl') ?? L.brawlThug));
       v.firstBy = th;
       if (v.brave) this.standUp(v, th);
       else { v.flee = 7; v.path = []; this.bubble(v, L.help); }
@@ -5535,15 +5544,15 @@ export class WorldScene {
   private roughTalk(dt: number) {
     if (this.realm !== 'real' || (this.roughT -= dt) > 0) return;
     this.roughT = 6 + Math.random() * 9;
-    const p = this.player, X = X198[lang()];
+    const p = this.player, X = this.cityTx(); if (!X) return;
     const pool = this.walkers.filter((w) => w.kind === 'passer' && !w.isPlayer && !w.mirror && w.down <= 0 && !w.bubble && !w.target && !w.flee && Math.hypot(w.x - p.x, w.y - p.y) < 4.5);
     if (!pool.length) { this.roughT = 2.5; return; }
     const w = pool[Math.floor(Math.random() * pool.length)], r = Math.random();
-    const se = this.roughSeason(), Y = X201[lang()]; // 201차: 노숙한 날의 계절 · 날씨 이야기 (겨울 추위 · 한여름 · 우기 · 건기 …)
-    const lines = Math.random() < 0.45 ? (w.look.child ? Y.roughKid[se] : Y.rough[se]) : w.look.child ? X.roughKid : r < 0.38 ? X.roughPity : r < 0.68 ? X.roughDisgust : X.roughMock;
+    const se = X.season[this.roughSeason()]; // 201차: 노숙한 날의 계절 · 날씨 이야기 · 338차: 도시마다 제 말만
+    const lines = w.look.child ? X.kid : se?.length && Math.random() < 0.16 ? se : r < 0.3 ? X.pity : r < 0.56 ? X.disgust : X.mock;
     w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir);
-    if (lines === X.roughPity && Math.random() < 0.4) { w.path = []; w.wait = Math.max(w.wait, 1.6); } // 잠시 멈춰 내려다본다
-    this.bubble(w, lines[Math.floor(Math.random() * lines.length)]);
+    if (lines === X.pity && Math.random() < 0.4) { w.path = []; w.wait = Math.max(w.wait, 1.6); } // 잠시 멈춰 내려다본다
+    this.bubble(w, this.sayFresh(lines));
   }
   campStop() {
     if (!this.camp) return;
@@ -7420,18 +7429,31 @@ export class WorldScene {
   // ── 강변의 물결 ──
   private ripples: { k: number; x: number; y: number; at: [number, number]; g: Graphics; ph: number }[] = [];
   private ripWant: { k: number; t: number } | null = null;
-  /** 물결이 일 만한 자리: 걸어서 닿는 물가 칸 · 그 앞의 물 (배 · 집 · 난간 끝은 피한다) → [물 x, 물 y, 땅 i, 땅 j] */
+  /** 물결이 일 만한 자리: 걸어서 닿는 물가 칸 · 그 앞의 물 (배 · 집 · 난간 끝은 피한다) → [물 x, 물 y, 땅 i, 땅 j] · 338차: 남쪽 물가만 보던 것을 네 방향 모든 강가로 (자리가 다섯뿐이라 매번 같은 곳이었다) */
+  private ripAll: { z: Zone; a: [number, number, number, number][] } | null = null;
+  private ripShore(): [number, number, number, number][] {
+    const z = this.zone, B = z.baba, e = z.edges; if (this.ripAll?.z === z) return this.ripAll.a;
+    const out: [number, number, number, number][] = []; if (!B || !e) return out;
+    const busy: [number, number, number][] = [...z.props.filter((q) => ['ecboat', 'echouse'].includes(String(q.kind))).map((q) => [q.i, q.j, String(q.kind) === 'ecboat' ? 3.1 : 4.2] as [number, number, number]), ...B.fishers.map((q) => [q[0], q[1], 3] as [number, number, number]), ...B.ferry.map((q) => [q[0], q[1], 4.6] as [number, number, number])];
+    const wet = (i: number, j: number) => tileAt(z, i, j) === 'water';
+    for (let j = Math.max(e.j0 + 3, 92); j < e.j1 - 3; j++) for (let i = e.i0 + 4; i < e.i1 - 4; i++) { // 92 위의 물은 공원 분수 못이다 — 강이 아니다
+      if (!walkable(z, i, j)) continue;
+      for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]] as const) {
+        const g = wet(i + dx, j + dy) ? 1 : !walkable(z, i + dx, j + dy) && wet(i + dx * 2, j + dy * 2) ? 2 : 0; // 2 = 난간 너머
+        if (!g || !wet(i + dx * (g + 1), j + dy * (g + 1)) || !wet(i + dx * (g + 2), j + dy * (g + 2))) continue;
+        const x = i + 0.5 + dx * (g + 0.55), y = j + 0.5 + dy * (g + 0.55);
+        if (busy.some((b) => Math.hypot(b[0] - x, b[1] - y) < b[2]) || z.buildings.some((b) => x > b.i0 - 1.5 && x < b.i0 + b.w + 5 && y > b.j0 - 1.5 && y < b.j0 + b.d + 5 && !(x > b.i0 + b.w || y > b.j0 + b.d))) continue;
+        out.push([x, y, i, j]); break;
+      }
+    }
+    this.ripAll = { z, a: out }; return out;
+  }
   ripSpots(n: number, seed: number, far?: [number, number]): [number, number, number, number][] {
-    const z = this.zone, B = z.baba, e = z.edges, out: [number, number, number, number][] = []; if (!B || !e) return out;
+    const z = this.zone, a = this.ripShore(), out: [number, number, number, number][] = [];
     let h = (seed >>> 0) || 1; const rnd = () => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9) >>> 0; return h / 4294967296; };
-    const busy: number[][] = [...z.props.filter((q) => ['ecboat', 'echouse'].includes(String(q.kind))).map((q) => [q.i, q.j]), ...B.fishers, ...B.ferry];
-    for (let q = 0; q < 900 && out.length < n; q++) {
-      const i = Math.floor(e.i0 + 4 + rnd() * (e.i1 - e.i0 - 8)); let j = -1;
-      for (let y = Math.max(e.j0, 96); y < e.j1 - 3; y++) if (walkable(z, i, y) && tileAt(z, i, y + 1) === 'water' && tileAt(z, i, y + 2) === 'water') { j = y; break; }
-      if (j < 0) for (let y = Math.max(e.j0, 96); y < e.j1 - 4; y++) if (walkable(z, i, y) && !walkable(z, i, y + 1) && tileAt(z, i, y + 2) === 'water' && tileAt(z, i, y + 3) === 'water') { j = y; break; } // 난간 너머
-      if (j < 0) continue; let wy = j + 1; while (tileAt(z, i, wy) !== 'water') wy++;
-      const x = i + 0.5, y = wy + 1.05;
-      if (out.some((o) => Math.hypot(o[0] - x, o[1] - y) < 13) || busy.some((b) => Math.hypot(b[0] - x, b[1] - y) < 4.6) || (far && Math.hypot(far[0] - x, far[1] - y) < 42)) continue;
+    for (const gap of [22, 13]) for (let q = 0; q < 500 && out.length < n && a.length; q++) { // 먼저 널찍이 · 모자라면 조금 가까이
+      const [x, y, i, j] = a[Math.floor(rnd() * a.length)];
+      if (out.some((o) => Math.hypot(o[0] - x, o[1] - y) < gap) || (far && Math.hypot(far[0] - x, far[1] - y) < 42)) continue;
       if (!findPath(z, i, j, z.door.i, z.door.j)) continue;
       out.push([x, y, i, j]);
     }
@@ -21376,8 +21398,10 @@ export class WorldScene {
       if (w.down > 0 || w.sprite.destroyed) return;
       const r = String(ev.r ?? 'thug').replace(/[^a-z]/g, '').slice(0, 12), sf = String(ev.s ?? '').replace(/[^A-Za-z]/g, '').slice(0, 10);
       if (sf === 'Demand' && ev.to === this.myNetId) w.firstBy = w; // 먼저 덤빈 것은 이 사람 — 맞서 이기면 정당방위 (counterWin)
-      const base = sf === 'Brawl' ? L.brawlThug : r === 'thug' || r === 'drunk' || r === 'robber' || r === 'mafia' ? L[r + sf] : this.gangText(r, sf); // 169차 Brawl: 행인에게 거는 시비
-      const more = sf === 'Taunt' ? (L[r + 'Taunt45'] as string[] | undefined) ?? [] : [];
+      const own = sf === 'Taunt' ? this.cityTaunt(r) : sf === 'Brawl' ? this.cityTaunt('brawl') : null; // 338차: 도시마다 제 말
+      const jo = r === 'mafia' && this.zone.city === 'seoul' && /^(Taunt|Demand|GiveUp|Rally)$/.test(sf) ? this.mafT((sf[0].toLowerCase() + sf.slice(1)) as 'taunt') : null; // 338차: 서울의 조폭은 서버가 시킬 때도 조폭 말로
+      const base = own ?? jo ?? (sf === 'Brawl' ? L.brawlThug : r === 'thug' || r === 'drunk' || r === 'robber' || r === 'mafia' ? L[r + sf] : this.gangText(r, sf)); // 169차 Brawl: 행인에게 거는 시비
+      const more = sf === 'Taunt' && !own && !jo ? (L[r + 'Taunt45'] as string[] | undefined) ?? [] : [];
       const pool = [...(Array.isArray(base) ? base : typeof base === 'string' && base ? [base] : []), ...more] as string[];
       if (!pool.length) return;
       const line = pool[Math.floor(Math.random() * pool.length)];
@@ -25078,7 +25102,7 @@ export class WorldScene {
       return;
     }
     if (w.weak && pd.kind === 'talk') {
-      const a = w.weak === 'drunk' ? L.drunkTaunt : L.shadeTaunt;
+      const a = w.weak === 'drunk' ? this.cityTaunt('drunk') ?? L.drunkTaunt : L.shadeTaunt;
       this.hooks.say(this.npcName(w), a[Math.floor(Math.random() * a.length)]);
       w.target = this.player; w.firstBy ??= w;
       return;
@@ -30620,7 +30644,7 @@ export class WorldScene {
         w.repathT = 0;
         { const X = t() as unknown as Record<string, string[]>; const more = X[(w.weak === 'drunk' ? 'drunk' : w.weak === 'shade' ? 'shade' : w.gang ?? 'thug') + 'Taunt45'] ?? []; // 45차: 시비 말을 늘렸다
           const base0 = w.weak === 'drunk' ? L.drunkTaunt : w.weak === 'shade' ? L.shadeTaunt : w.gang === 'robber' ? L.robberTaunt : w.gang === 'mafia' ? (this.mafT('taunt') as string[]) : w.gang ? (this.gangText(w.gang, 'Taunt') as string[] | string) : L.thugTaunt;
-          this.bubble(w, pick([...(Array.isArray(base0) ? base0 : [base0]), ...more])); }
+          const own = this.cityTaunt(w.weak ?? w.gang ?? 'thug'); this.bubble(w, own ? this.sayFresh(own) : pick([...(Array.isArray(base0) ? base0 : [base0]), ...more])); } // 338차: 도시마다 제 말
         this.rallyMafia(w);
         return;
       }
