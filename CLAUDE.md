@@ -111,6 +111,17 @@
 - 카카오톡 · 라인 같은 앱 안 브라우저에서는 구글이 막는다 → `inApp()`. 구글을 못 받으면 단추와 안내 글이 함께 빠진다.
 - 시험: `tools/google339/` (장부 · 위조 확인표). 여기서는 진짜 구글에 닿지 않는다 — 화면 시험은 가짜 단추로.
 
+## 340차 — 가입 창 · 침대 · 결계 · 길 안내 · 샛길 · 벙커
+
+- 구글 로그인은 이제 **아이콘과 글자만** (`google339.ts googleLink`) — 구글이 그리는 흰 단추(확인표 JWT) 대신 접근 표(access token, `initTokenClient`)를 받는다. 서버(`api/google.ts verifyAccess`)는 구글의 tokeninfo로 **받는 앱(aud · azp)이 우리 것인지** 꼭 본다. 옛 `credential` 길은 그대로 둔다. 가입 · 로그인 창의 글은 모두 가운데.
+- 침대에서 일어나기: `still = 'lie'` + `sitGo` 1(일으킨다) · 0(눕힌다) — 그림은 `situp`(8방향이 아니라 'se' · 'sw' 네 장면) · 끝에 걸터앉기는 `ledge`. 그림이 없는 차림은 저절로 예전 `sit`. 남에게는 `NetPos.st = 'up'`. 매트리스 · 이부자리는 `bedOff`가 옆 바닥을 고른다.
+- 결계가 걷힌 동안(`villageRaid`) 마을의 문은 `raidShut(k)` 하나로 잠긴다. 층을 잇는 문 · 우물 · 벙커 · 서큐버스 천막만 뺀다 — 새 마을 건물이 층을 잇는 길이면 여기에도 넣는다.
+- 길 안내 화살표는 문까지의 **걸음 수 지도**(`guideField`)를 따라간다 (벽 너머를 가리키지 않는다) · 바닥의 금빛 점 아홉. 새 안내도 `markGuide(…, front)`에 문 앞 칸을 주면 저절로 된다.
+- 지도의 막다른 곳: `npx tsx tools/zone-fix/paths340.mts --dry` — 큰길에서 직선보다 38칸 넘게 돌아야 닿는 문과, 뚫으면 가장 많이 줄어드는 얇은 벽을 찾는다. 새 도시를 열거나 `zone-stitch`를 다시 돌린 뒤 한 번. 고친 자리는 JSON의 `passages`. 이름 있는 건물은 둘 넘는 문을 살릴 때만 가르고 큰 몰은 가르지 않는다. 지도 JSON을 고치면 서버도 `npm run sync`.
+- 직원 벙커: 내려가는 문은 1~12 · 15층, 내려와 서는 숨은 출구(`bunkerout`)는 2~13 · 16층 (14 · 15층은 우물). '맞지 않는 열쇠'(클라비스)는 벙커 위의 문 표시를 눌러 쓴다 (`qKeyDoor` · `hooks.keyDoor`) — 경비병 대화에는 없다.
+- 날개 달린 강아지는 구운 그림 `wingpup` (`tools/sprite3d/bakeanimal.py`의 'pup').
+- 성장 · 노전 시뮬레이션: `tools/balance/prog340/README.md`.
+
 ## 배포
 
 - 웹: `git push origin main` 뒤 Vercel `create_deployment` (프로젝트 heavensmanual). '배포'라고 할 때만.

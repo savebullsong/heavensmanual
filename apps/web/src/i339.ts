@@ -1,6 +1,7 @@
 /** 339차 구글로 로그인 — 가입 창 · 내 영혼의 글 */
 export const X339 = {
   ko: {
+    btn: '구글 계정으로 로그인', link: '구글 계정 잇기', blocked: '구글 창이 막혔습니다. 팝업을 허용하고 다시 눌러 주세요.',
     sub: '아이디와 비밀번호를 정하거나, 구글로 로그인하면 됩니다. 이메일은 나중에 등록해도 됩니다.',
     pickTitle: '아이디 정하기',
     pickSub: '{email} 확인을 마쳤습니다. 이 세상에서 쓸 아이디만 정하면 됩니다. 비밀번호는 없어도 됩니다.',
@@ -9,7 +10,7 @@ export const X339 = {
     sameGo: '{id} 아이디로 들어가기',
     sameNew: '새로 시작하려면 아래에 아이디를 적으세요.',
     working: '구글 확인 중…',
-    err: { bad: '구글 확인이 맞지 않습니다. 구글 단추를 다시 눌러 주세요.', expired: '확인한 지 오래되어 다시 해야 합니다. 구글 단추를 다시 눌러 주세요.', used: '이 구글 계정은 이미 다른 아이디에 이어져 있습니다.', has: '이미 다른 구글 계정이 이어져 있습니다. 먼저 끊어 주세요.', need_pw: '비밀번호를 먼저 정해야 끊을 수 있습니다. 비밀번호가 없으면 들어올 길이 없어집니다.', session: '다시 로그인한 뒤에 해 주세요.', net: '지금은 연결할 수 없습니다. 잠시 뒤 다시 해 주세요.' } as Record<string, string>,
+    err: { bad: '구글 확인이 맞지 않습니다. 구글로 다시 로그인해 주세요.', expired: '확인한 지 오래되어 다시 해야 합니다. 구글로 다시 로그인해 주세요.', used: '이 구글 계정은 이미 다른 아이디에 이어져 있습니다.', has: '이미 다른 구글 계정이 이어져 있습니다. 먼저 끊어 주세요.', need_pw: '비밀번호를 먼저 정해야 끊을 수 있습니다. 비밀번호가 없으면 들어올 길이 없어집니다.', session: '다시 로그인한 뒤에 해 주세요.', net: '지금은 연결할 수 없습니다. 잠시 뒤 다시 해 주세요.' } as Record<string, string>,
     inappSign: '앱 안에서 연 창이라 구글 로그인을 쓸 수 없습니다. 아이디로 가입해 두고, 나중에 크롬이나 사파리에서 \'내 영혼\'에 구글을 이을 수 있습니다.',
     inappLogin: '앱 안에서 연 창이라 구글 로그인을 쓸 수 없습니다. 크롬이나 사파리에서 열어 주세요.',
     outside: '바깥 브라우저로 열기',
@@ -20,6 +21,7 @@ export const X339 = {
     pwMake: '비밀번호 정하기', pwMakeBtn: '정하기', pwMade: '비밀번호를 정했습니다. 이제 아이디와 비밀번호로도 들어올 수 있습니다.',
   },
   th: {
+    btn: 'ลงชื่อเข้าใช้ด้วย Google', link: 'ผูกบัญชี Google', blocked: 'หน้าต่าง Google ถูกบล็อก โปรดอนุญาตป๊อปอัปแล้วกดอีกครั้ง',
     sub: 'ตั้งไอดีกับรหัสผ่าน หรือลงชื่อเข้าใช้ด้วย Google ก็ได้ อีเมลค่อยลงทะเบียนทีหลังได้',
     pickTitle: 'ตั้งไอดี',
     pickSub: 'ยืนยัน {email} แล้ว เหลือแค่ตั้งไอดีที่จะใช้ในโลกนี้ ไม่ต้องมีรหัสผ่านก็ได้',
@@ -28,7 +30,7 @@ export const X339 = {
     sameGo: 'เข้าด้วยไอดี {id}',
     sameNew: 'หากต้องการเริ่มใหม่ ให้พิมพ์ไอดีด้านล่าง',
     working: 'กำลังตรวจสอบกับ Google…',
-    err: { bad: 'การยืนยันกับ Google ไม่ถูกต้อง โปรดกดปุ่ม Google อีกครั้ง', expired: 'ยืนยันไว้นานเกินไปแล้ว โปรดกดปุ่ม Google อีกครั้ง', used: 'บัญชี Google นี้ผูกกับไอดีอื่นอยู่แล้ว', has: 'มีบัญชี Google อื่นผูกอยู่แล้ว โปรดเลิกผูกก่อน', need_pw: 'ต้องตั้งรหัสผ่านก่อนจึงจะเลิกผูกได้ ถ้าไม่มีรหัสผ่านจะเข้าไม่ได้อีก', session: 'โปรดเข้าสู่ระบบใหม่ก่อน', net: 'ตอนนี้เชื่อมต่อไม่ได้ โปรดลองใหม่ภายหลัง' } as Record<string, string>,
+    err: { bad: 'การยืนยันกับ Google ไม่ถูกต้อง โปรดลงชื่อเข้าใช้ด้วย Google อีกครั้ง', expired: 'ยืนยันไว้นานเกินไปแล้ว โปรดลงชื่อเข้าใช้ด้วย Google อีกครั้ง', used: 'บัญชี Google นี้ผูกกับไอดีอื่นอยู่แล้ว', has: 'มีบัญชี Google อื่นผูกอยู่แล้ว โปรดเลิกผูกก่อน', need_pw: 'ต้องตั้งรหัสผ่านก่อนจึงจะเลิกผูกได้ ถ้าไม่มีรหัสผ่านจะเข้าไม่ได้อีก', session: 'โปรดเข้าสู่ระบบใหม่ก่อน', net: 'ตอนนี้เชื่อมต่อไม่ได้ โปรดลองใหม่ภายหลัง' } as Record<string, string>,
     inappSign: 'หน้านี้เปิดอยู่ในแอป จึงใช้ Google ไม่ได้ สมัครด้วยไอดีไว้ก่อน แล้วค่อยผูก Google ที่ \'วิญญาณของฉัน\' ใน Chrome หรือ Safari ทีหลังได้',
     inappLogin: 'หน้านี้เปิดอยู่ในแอป จึงใช้ Google ไม่ได้ โปรดเปิดใน Chrome หรือ Safari',
     outside: 'เปิดในเบราว์เซอร์ภายนอก',
@@ -39,6 +41,7 @@ export const X339 = {
     pwMake: 'ตั้งรหัสผ่าน', pwMakeBtn: 'ตั้ง', pwMade: 'ตั้งรหัสผ่านแล้ว ต่อไปเข้าด้วยไอดีกับรหัสผ่านก็ได้',
   },
   en: {
+    btn: 'Sign in with Google', link: 'Link a Google account', blocked: 'The Google window was blocked. Allow pop-ups and press again.',
     sub: 'Choose an ID and a password, or sign in with Google. You can add an email later.',
     pickTitle: 'Choose an ID',
     pickSub: '{email} is confirmed. Just choose the ID you will use in this world. No password needed.',
@@ -47,7 +50,7 @@ export const X339 = {
     sameGo: 'Enter as {id}',
     sameNew: 'To start fresh, type a new ID below.',
     working: 'Checking with Google…',
-    err: { bad: 'Google could not confirm this. Please press the Google button again.', expired: 'That confirmation is too old. Please press the Google button again.', used: 'This Google account is already linked to another ID.', has: 'Another Google account is already linked. Unlink it first.', need_pw: 'Set a password before unlinking. Without one you would have no way in.', session: 'Please log in again first.', net: 'Cannot connect right now. Please try again shortly.' } as Record<string, string>,
+    err: { bad: 'Google could not confirm this. Please sign in with Google again.', expired: 'That confirmation is too old. Please sign in with Google again.', used: 'This Google account is already linked to another ID.', has: 'Another Google account is already linked. Unlink it first.', need_pw: 'Set a password before unlinking. Without one you would have no way in.', session: 'Please log in again first.', net: 'Cannot connect right now. Please try again shortly.' } as Record<string, string>,
     inappSign: 'This page is open inside an app, so Google sign-in is not available. Sign up with an ID now and link Google later from \'My soul\' in Chrome or Safari.',
     inappLogin: 'This page is open inside an app, so Google sign-in is not available. Please open it in Chrome or Safari.',
     outside: 'Open in a browser',

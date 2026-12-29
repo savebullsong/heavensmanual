@@ -91,10 +91,20 @@ SIZES = {
     'dog': dict(L=.5, H=.4, W=.072, N=.15, HD=.2, T=.15),
     'goat': dict(L=.6, H=.48, W=.095, N=.17, HD=.22, T=.1),
     'wolf': dict(L=.8, H=.6, W=.09, N=.2, HD=.28, T=.3),   # 60차 8층 그림자늑대 → 198차 더 크게 (다리 · 몸 · 머리)
+    'pup': dict(L=.36, H=.24, W=.068, N=.08, HD=.13, T=.1),   # 340차 루카의 날개 달린 짐승 — 강아지 몸집(머리가 크고 다리가 짧다)
     'stag': dict(L=.74, H=.66, W=.1, N=.3, HD=.26, T=.08),   # 60차 8층 필드 보스 오르넬
 }
 K = SIZES[ANIMAL]
 BONES = quad_bones(K)
+if ANIMAL == 'pup':   # 340차: 날개(안쪽 · 바깥쪽) 두 쌍 · 제 몸보다 긴 꼬리 네 마디 · 귀 두 짝
+    _H, _yb, _yf = K['H'], K['L'] * .5, -K['L'] * .5
+    _t = [(0, _yb + .01, _H * 1.06), (0, _yb + .12, _H * 1.3), (0, _yb + .235, _H * 1.42), (0, _yb + .345, _H * 1.36), (0, _yb + .44, _H * 1.5)]
+    BONES['tail'] = (_t[0], _t[1], 'hips')
+    for q in (1, 2, 3): BONES[f'tail{q}'] = (_t[q], _t[q + 1], 'tail' if q == 1 else f'tail{q - 1}')
+    for _sx, _s in ((1, 'L'), (-1, 'R')):
+        _r, _e, _w = (_sx * .05, _yf + .13, _H * 1.27), (_sx * .105, _yf + .17, _H * 1.27 + .15), (_sx * .15, _yf + .30, _H * 1.27 + .2)
+        BONES[f'wing.{_s}'] = (_r, _e, 'chest'); BONES[f'wtip.{_s}'] = (_e, _w, f'wing.{_s}')
+        _h1 = BONES['head'][0]; BONES[f'ear.{_s}'] = ((_sx * .07, _h1[1] - .01, _h1[2] + .085), (_sx * .115, _h1[1] - .005, _h1[2] - .01), 'head')
 arm = make_armature(BONES)
 def bv(n, end):
     a, b, _ = BONES[n]; return V(a if end == 0 else b)
@@ -115,7 +125,7 @@ def leg(P, s, front, fur, dark, thick):
     limb(P, s0, s1, [(0, th * .7, th * .76), (.6, th * .56, th * .6), (1, th * .52, th * .56)], fur, None, segs=8)
     blob(P, s0, (th * .62, th * .66, th * .62), fur, None, segs=8, rings=6)   # 무릎 · 발목 이음
     blob(P, (p0 + p1) / 2 + V((0, 0, .004)), (th * .55, th * .85, th * .42), dark if ANIMAL in ('goat', 'stag') else fur, None, segs=10, rings=6)
-    if ANIMAL in ('dog', 'wolf'):   # 발가락 끝 · 발톱은 어둡게
+    if ANIMAL in ('dog', 'wolf', 'pup'):   # 발가락 끝 · 발톱은 어둡게
         blob(P, p1 + V((0, .006, .006)), (th * .5, th * .3, th * .22), dark, None, segs=8, rings=5)
     return w
 
@@ -169,6 +179,103 @@ def build_dog():
     limb(P, t0, mid, [(0, .022, .024), (1, .018, .02)], fur, None, segs=8)
     limb(P, mid, t1 + V((0, .01, .03)), [(0, .018, .02), (1, .007, .008)], fur, None, segs=8)   # 끝이 살짝 들린다
     ob = finish(P); bind(ob, arm, rigid('tail'), subsurf=1)
+
+SITP = -26
+def build_pup():
+    """340차 루카의 날개 달린 짐승: 크림색 강아지 — 큰 머리 · 짧은 주둥이 · 늘어진 밤색 귀 · 통통한 다리(흰 양말) · 복슬복슬한 가슴털 ·
+    깃이 층층이 겹친 흰 날개(깃 끝은 연한 금빛) · 제 몸보다 긴 꼬리와 밤색 붓털. 예전 그림은 점을 네모로 쌓아 각이 졌다"""
+    from rig import loft
+    fur, white, spot, dark, eye, tongue = rm('top', .9, .08), rm('gown', .9, .08), rm('crest', .9, .08), rm('dark', .35, .45), rm('eye', .12, .7), rm('skin', .5, .2)
+    feather, tipm = rm('bottom', .8, .1), rm('wood', .8, .1)
+    H, L = K['H'], K['L']; yb, yf = L * .5, -L * .5
+    # 몸통: 둥근 엉덩이 → 통통한 배 → 복슬한 가슴
+    P = Part('pup.body')
+    limb(P, V((0, yb + .035, H * 1.02)), V((0, yf - .02, H * 1.1)), [(0, .05, .055), (.14, .084, .09), (.4, .088, .092), (.7, .092, .1), (.9, .086, .098), (1, .06, .07)], fur, None, segs=16)
+    ob = finish(P); bind(ob, arm, body_w, subsurf=1)
+    P = Part('pup.belly')
+    limb(P, V((0, yb - .06, H * .8)), V((0, yf + .03, H * .84)), [(0, .04, .034), (.5, .06, .05), (1, .06, .06)], white, None, segs=12)
+    blob(P, V((0, yf - .015, H * .98)), (.072, .05, .088), white, None, segs=14, rings=10)   # 가슴털
+    for sx, z, r in ((.035, .84, .03), (-.03, .8, .03), (0, .74, .028)): blob(P, V((sx, yf - .045, H * z)), (r, r * .8, r * 1.3), white, None, segs=8, rings=6)
+    ob = finish(P); bind(ob, arm, body_w, subsurf=1)
+    P = Part('pup.spots')   # 등과 엉덩이의 밤색 얼룩
+    blob(P, V((.03, yb - .015, H * 1.2)), (.07, .078, .055), spot, None, segs=12, rings=8)
+    blob(P, V((-.062, .0, H * 1.12)), (.036, .06, .05), spot, None, segs=10, rings=7)
+    ob = finish(P); bind(ob, arm, body_w, subsurf=1)
+    # 목 · 머리 (머리가 몸통만큼 크다)
+    P = Part('pup.head')
+    n0, n1 = bv('neck', 0), bv('neck', 1)
+    limb(P, n0 + V((0, .04, -.02)), n1 + V((0, -.01, .02)), [(0, .07, .08), (1, .068, .07)], fur, None, segs=12)
+    hc = bv('head', 0) + V((0, -.035, .035))
+    blob(P, hc, (.106, .1, .098), fur, None, segs=18, rings=13)
+    blob(P, hc + V((0, -.06, .03)), (.026, .05, .062), white, None, segs=10, rings=8)   # 이마에서 콧등으로 내려오는 흰 줄
+    blob(P, hc + V((0, -.092, -.032)), (.052, .05, .038), white, None, segs=14, rings=9)   # 짧고 둥근 주둥이
+    for sx in (1, -1): blob(P, hc + V((sx * .05, -.062, -.04)), (.036, .036, .03), white, None, segs=10, rings=7)   # 볼
+    blob(P, hc + V((0, -.143, -.018)), (.021, .013, .015), dark, None, segs=10, rings=6)   # 코
+    blob(P, hc + V((0, -.128, -.062)), (.016, .012, .01), tongue, None, segs=8, rings=5)
+    for sx in (1, -1):
+        blob(P, hc + V((sx * .05, -.081, .012)), (.021, .013, .024), eye, None, segs=10, rings=7)   # 크고 동그란 눈
+        blob(P, hc + V((sx * .052 - .006, -.0935, .021)), (.0075, .004, .008), white, None, segs=6, rings=4)   # 눈의 빛
+        if sx > 0: blob(P, hc + V((sx * .055, -.05, .035)), (.044, .045, .044), spot, None, segs=10, rings=8)   # 한쪽 눈 둘레만 밤색
+    ob = finish(P)
+    hw = lambda co: {'head': 1.0} if co.y < n1.y + .05 or co.z > H * 1.42 else {'neck': .6, 'head': .4}
+    bind(ob, arm, hw, subsurf=1)
+    for sx, s in ((1, 'L'), (-1, 'R')):   # 늘어진 귀
+        P = Part(f'pup.ear.{s}')
+        a, b = bv(f'ear.{s}', 0), bv(f'ear.{s}', 1)
+        limb(P, a + V((-sx * .012, .01, .008)), b + V((sx * .004, 0, -.02)), [(0, .034, .016), (.35, .046, .02), (.75, .042, .019), (1, .018, .011)], spot, None, segs=10)
+        ob = finish(P); bind(ob, arm, rigid(f'ear.{s}'), subsurf=1)
+        for front in (True, False):
+            P = Part(f'pup.leg.{front}.{s}')
+            w = leg(P, s, front, fur, dark, .041)
+            pre = 'f' if front else 'b'; p0, p1 = bv(f'{pre}paw.{s}', 0), bv(f'{pre}paw.{s}', 1)
+            blob(P, (p0 + p1) / 2 + V((0, -.004, .01)), (.034, .044, .026), white, None, segs=12, rings=8)   # 흰 양말
+            limb(P, p0 + V((0, 0, .045)), p0 + V((0, 0, -.004)), [(0, .027, .028), (1, .03, .032)], white, None, segs=10)
+            ob = finish(P); bind(ob, arm, w, subsurf=1)
+            if not front: ob['stand'] = 1   # 앉은 장면에서는 접은 뒷다리로 바꾼다
+        # 앉은 뒷다리: 둥근 넓적다리 + 앞으로 뻗은 발 (세상 기준으로 놓고 몸 기울기만큼 되돌린다)
+        P = Part(f'pup.sitleg.{s}')
+        Rb = Matrix.Rotation(math.radians(-SITP), 3, 'X'); hp = bv('hips', 0)
+        at = lambda x, y, z: hp + Rb @ V((x, y, z))
+        for k in range(5):   # 넓적다리: 겹친 둥근 덩이 (기울여도 납작해지지 않게)
+            t = k / 4; blob(P, at(sx * (.06 + .012 * math.sin(t * 3.1)), -.01 - .1 * t, -.02 - .02 * t), (.044, .056 - .012 * t, .07 - .016 * t), fur, None, segs=12, rings=9)
+        limb(P, at(sx * .078, -.02, -.083), at(sx * .084, -.135, -.086), [(0, .024, .02), (.5, .024, .02), (1, .026, .022)], fur, None, segs=10)
+        blob(P, at(sx * .085, -.145, -.082), (.032, .036, .026), white, None, segs=12, rings=8)
+        blob(P, at(sx * .085, -.176, -.09), (.02, .009, .01), dark, None, segs=8, rings=5)
+        ob = finish(P); bind(ob, arm, rigid('hips'), subsurf=1); ob['sit'] = 1; ob.hide_render = True
+    # 꼬리 네 마디 + 붓털
+    names = ['tail', 'tail1', 'tail2', 'tail3']
+    tw = autow({n: (bv(n, 0), bv(n, 1)) for n in names}, names, power=5)
+    P = Part('pup.tail')
+    for q, n in enumerate(names):
+        r0, r1 = (.026, .024, .022, .021)[q], (.024, .022, .021, .026)[q]
+        limb(P, bv(n, 0), bv(n, 1), [(0, r0, r0), (.5, (r0 + r1) / 2, (r0 + r1) / 2), (1, r1, r1)], fur, None, segs=10)
+    e = bv('tail3', 1); d = (e - bv('tail3', 0)).normalized()
+    limb(P, e - d * .03, e + d * .1, [(0, .026, .028), (.35, .045, .047), (.7, .034, .036), (1, .006, .006)], spot, None, segs=12)
+    blob(P, e + d * .062, (.024, .024, .024), white, None, segs=8, rings=6)
+    ob = finish(P); bind(ob, arm, tw, subsurf=1)
+    # 날개: 앞전(뼈) 위로 짧은 덮깃 세 줄, 뒤로 긴 칼깃 — 한 장씩 겹친다
+    def blade(P, a, d, ln, w, nrm, m, tip=None):
+        d = d.normalized(); v = d.cross(nrm).normalized(); u = v.cross(d).normalized()
+        prof = [(0, .45), (.2, .9), (.6, 1.0), (.85, .74), (1, .22)]
+        loft(P, [(a + d * ln * t + u * (.010 * math.sin(t * math.pi)), u, v, w * k, .011) for t, k in prof], m, None, 8)
+        if tip: loft(P, [(a + d * ln * t + u * (.010 * math.sin(t * math.pi) + .003), u, v, w * k, .0075) for t, k in ((.72, .9), (.86, .74), (1.03, .2))], tip, None, 8)
+    for sx, s in ((1, 'L'), (-1, 'R')):
+        r, el, wt = bv(f'wing.{s}', 0), bv(f'wing.{s}', 1), bv(f'wtip.{s}', 1)
+        nrm = V((sx * .95, -.1, .12)).normalized()
+        P = Part(f'pup.wing.{s}')
+        limb(P, r + V((0, 0, -.02)), el, [(0, .03, .03), (.6, .026, .026), (1, .024, .024)], feather, None, segs=8)
+        for k in range(5):   # 안쪽 칼깃
+            t = .1 + k * .2; a = r + (el - r) * t
+            blade(P, a, V((sx * .16, .92, -.34 + .1 * k)), .16 + .02 * k, .037, nrm, feather, tipm)
+        for k in range(4): a = r + (el - r) * (.2 + k * .22); blade(P, a + nrm * .012, V((sx * .1, .85, -.2 + .08 * k)), .085, .027, nrm, white)
+        ob = finish(P); bind(ob, arm, rigid(f'wing.{s}'), subsurf=1)
+        P = Part(f'pup.wtip.{s}')
+        limb(P, el, wt, [(0, .024, .024), (1, .012, .012)], feather, None, segs=8)
+        for k in range(6):   # 바깥 칼깃 (끝으로 갈수록 길고 위로 선다)
+            t = .06 + k * .185; a = el + (wt - el) * t
+            blade(P, a, V((sx * (.2 + .03 * k), .8, .0 + .16 * k)), .215 + .014 * k - (.02 if k == 5 else 0), .036, nrm, feather, tipm)
+        for k in range(4): a = el + (wt - el) * (.1 + k * .24); blade(P, a + nrm * .012, V((sx * .16, .82, .06 + .12 * k)), .1, .026, nrm, white)
+        ob = finish(P); bind(ob, arm, rigid(f'wtip.{s}'), subsurf=1)
 
 def build_goat():
     fur, shag, hornm, dark, eye, mouth = rm('top', .9, .08), rm('bottom', .95, .05), rm('wood', .55, .3), rm('dark', .4, .3), rm('crest', .25, .4), rm('skin', .5, .2)
@@ -359,7 +466,7 @@ def build_stag():
     limb(P, t0, t1 + V((0, .0, .03)), [(0, .03, .03), (1, .014, .014)], fur, None, segs=8)
     ob = finish(P); bind(ob, arm, rigid('tail'), subsurf=1)
 
-{'dog': build_dog, 'goat': build_goat, 'wolf': build_wolf, 'stag': build_stag}[ANIMAL]()
+{'dog': build_dog, 'goat': build_goat, 'wolf': build_wolf, 'stag': build_stag, 'pup': build_pup}[ANIMAL]()
 
 # ───────── 자세 ─────────
 REST = {n: arm.data.bones[n].matrix_local.to_3x3().inverted() for n in BONES}
@@ -369,14 +476,17 @@ CONTACT = [(f'{p}paw.{s}', e, r) for p in 'fb' for s in 'LR' for e, r in (('tail
 def pose(P, dirdeg):
     for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0)
     for bn, rots in P.items():
-        if bn in ('pitch', 'roll'): continue
+        if bn in ('pitch', 'roll') or bn.startswith('_'): continue
         q = Quaternion()
         for ax, deg in rots: q = q @ Quaternion((REST[bn] @ AX[ax]).normalized(), math.radians(deg))
         arm.pose.bones[bn].rotation_quaternion = q
     arm.rotation_euler = (math.radians(P.get('pitch', 0)), math.radians(P.get('roll', 0)), math.radians(dirdeg))
     arm.location = (0, 0, 0); bpy.context.view_layer.update()
     mw = arm.matrix_world; low = 9.0
+    for ob in bpy.data.objects:   # 340차 앉은 뒷다리 바꿔 끼우기
+        if 'stand' in ob or 'sit' in ob: ob.hide_render = ('sit' in ob) != bool(P.get('_sit'))
     for bn, end, r in CONTACT:
+        if P.get('_sit') and bn[0] == 'b': continue
         pb = arm.pose.bones[bn]
         z = (mw @ (pb.tail if end == 'tail' else pb.head)).z - r
         low = min(low, z)
@@ -425,6 +535,29 @@ ANIMS = {
     ],
 }
 
+if ANIMAL == 'pup':
+    def wings(up, fold=0.0, tip=0.0):
+        """up: 바깥으로 벌어진 정도(− = 벌린다) · fold: − = 등 뒤로 눕힌다 · tip: 끝 마디를 더 접는다(−)"""
+        o = {}
+        for s, k in (('L', 1), ('R', -1)): o[f'wing.{s}'] = [('Y', k * up), ('X', fold)]; o[f'wtip.{s}'] = [('X', tip)]
+        return o
+    def ptail(a, up=0.0): return {'tail': [('X', -up), ('Z', a)], 'tail1': [('Z', a * .8)], 'tail2': [('Z', a * .7)], 'tail3': [('Z', a * .6)]}
+    def ears(x, y=0.0): return {'ear.L': [('X', x), ('Y', -y)], 'ear.R': [('X', x), ('Y', y)]}
+    SIT = {'_sit': 1, 'pitch': SITP, 'fthigh.L': [('X', -SITP - 2)], 'fthigh.R': [('X', -SITP - 2)], 'neck': [('X', 8)], 'head': [('X', 16)]}
+    W8 = lambda k, n: math.sin(k / 8 * n * 2 * math.pi)
+    ANIMS = {
+        'idle': [
+            merge(legs(0, 0), wings(-12, -26, -8), ptail(9), ears(0)),
+            merge(legs(0, 0), wings(-12, -29, -12), ptail(-11), ears(3), {'head': [('X', -3)]}),
+            merge(legs(0, 0), wings(-4, 2, 6), ptail(-4, 10), ears(-6, 14), {'head': [('X', -6), ('Y', 9)]}),
+            merge(legs(0, 0), wings(-12, -28, -10), ptail(13), ears(0), {'head': [('Y', 5)]}),
+        ],
+        'walk': [merge(legs(k / 8, 1.2), wings(-10 - 6 * W8(k, 2), -14 + 15 * W8(k, 2), 8 * W8(k, 2)), ptail(16 * W8(k, 1), 6), ears(-7 * W8(k, 2), 5 + 5 * W8(k, 2)),
+                 {'neck': [('X', 4 * W8(k, 2))], 'hips': [('Z', 3 * W8(k, 1))]}) for k in range(8)],
+        'hit': [merge(legs(.1, .3), wings(-20, 14, 14), ptail(0, -10), ears(-20, 10), {'neck': [('X', -14)], 'head': [('X', -8)]})],
+        'sit': [merge(SIT, wings(-8, -14, -10), ptail(12, -14), ears(0)), merge(SIT, wings(-8, -10, -6), ptail(-14, -14), ears(2, 5), {'head': [('Y', 11), ('Z', 6)]})],
+    }
+
 def idmode(on):
     for m in body.all_rmats():
         m.diffuse_color = body.id_color(int(m['rid'])) if on else body.id_color(int(m['rid']))
@@ -472,8 +605,9 @@ def pack(key, items):
     Image.fromarray(img, 'LA').save(f'{OUT}/{key}.png', optimize=True)
     json.dump(meta, open(f'{OUT}/{key}.json', 'w'), separators=(',', ':'))
 
-key = {'dog': 'b-dg-dog-u', 'goat': 'b-gt-goat-u', 'wolf': 'b-wf-shadowwolf-u', 'stag': 'b-st-ornel-u'}[ANIMAL]
+key = {'dog': 'b-dg-dog-u', 'goat': 'b-gt-goat-u', 'wolf': 'b-wf-shadowwolf-u', 'stag': 'b-st-ornel-u', 'pup': 'b-wp-wingpup-u'}[ANIMAL]
 only = job.get('only')
+if job.get('poses'): ANIMS = {k: [eval(v)] for k, v in job['poses'].items()}   # 340차 자세 고르기 (시험)
 jobs = [(f'{an}-{dn}-{i}', P, dd) for dn, dd in DIRS.items() for an, lst in ANIMS.items() for i, P in enumerate(lst) if not only or f'{an}-{dn}-{i}' in only]
 t0 = time.time()
 engine('cycles')

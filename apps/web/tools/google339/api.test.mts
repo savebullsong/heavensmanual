@@ -15,10 +15,13 @@ const pub = await crypto.subtle.exportKey('jwk', pair.publicKey);
 let certHits = 0, certDown = false;
 globalThis.fetch = (async (u: string, o?: any) => {
   if (String(u).includes('oauth2/v3/certs')) { certHits++; if (certDown) return new Response('x', { status: 500 }); return new Response(JSON.stringify({ keys: [{ ...pub, kid: 'k1', use: 'sig' }] }), { headers: { 'cache-control': 'public, max-age=20000' } }); }
+  if (String(u).includes('/tokeninfo')) { const tk = new URLSearchParams(String(o.body)).get('access_token')!, v = ACC[tk]; if (tk === 'down') return new Response('x', { status: 503 }); return v ? new Response(JSON.stringify(v)) : new Response('{"error":"invalid_token"}', { status: 400 }); }
+  if (String(u).includes('/userinfo')) { const v = ACC[String(o.headers.authorization).slice(7)]; return new Response(JSON.stringify({ sub: v?.realSub ?? v?.sub, ...(v?.hd ? { hd: v.hd } : {}) })); }
   const fn = /rpc\/(\w+)/.exec(String(u))![1], a = JSON.parse(o.body), ks = Object.keys(a);
   const r = await db.query(`select ${fn}(${ks.map((k, i) => `${k} => $${i + 1}`).join(', ')}) as r`, ks.map((k) => (k === 'p_save' && a[k] ? JSON.stringify(a[k]) : a[k])));
   return new Response(JSON.stringify((r.rows[0] as any).r), { status: 200 });
 }) as any;
+const ACC: Record<string, any> = {}; // 340차 접근표
 const CID = '328429082111-jeth90ghapvjecqtnnaj13driorutddv.apps.googleusercontent.com';
 const b64 = (x: any) => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url');
 const mk = async (over: any = {}, head: any = {}, key = pair.privateKey) => { const n = Math.floor(Date.now() / 1000); const h = b64({ alg: 'RS256', kid: 'k1', typ: 'JWT', ...head }), p = b64({ iss: 'https://accounts.google.com', aud: CID, sub: '1234567890', email: '한글@gmail.com', email_verified: true, iat: n, exp: n + 3600, name: '아무개', ...over }); return `${h}.${p}.${Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(`${h}.${p}`))).toString('base64url')}`; };
@@ -41,6 +44,19 @@ r = await call({ action: 'login', credential: await mk({ sub: '888888', email: '
 r = await call({ action: 'leave', credential: await mk() }); ok('탈퇴 전 확인만', r.check && r.username === 'hello_1', r);
 r = await call({ action: 'leave', credential: await mk(), sure: true }); ok('탈퇴', r.ok && !r.check, r);
 r = await call({ action: 'login', credential: await mk() }); ok('탈퇴 뒤엔 처음 온 사람', r.fresh, r);
+// ── 340차 접근표 (아이콘과 글자뿐인 단추)
+const A = (o: any = {}) => ({ aud: CID, azp: CID, sub: '5550001', email: 'pup@gmail.com', email_verified: 'true', expires_in: '3500', scope: 'openid https://www.googleapis.com/auth/userinfo.email', ...o });
+Object.assign(ACC, { good: A(), other: A({ aud: 'evil.apps.googleusercontent.com', azp: 'evil.apps.googleusercontent.com' }), azp: A({ azp: 'evil' }), old: A({ expires_in: '0' }), nosub: A({ sub: undefined }), corp: A({ sub: '5550002', email: 'boss@corp.co', hd: 'corp.co' }), corpno: A({ sub: '5550003', email: 'boss@corp.co' }), swap: A({ sub: '5550004', email: 'x@corp.co', hd: 'corp.co', realSub: '999' }), noemail: A({ sub: '5550005', email: undefined, email_verified: undefined }) });
+await db.query(`insert into players(username,pass_hash,email,email_verified,save) values('bossold','x','boss@corp.co',true,'{}')`);
+for (const [k, e] of [['other', 'bad'], ['azp', 'bad'], ['old', 'expired'], ['nosub', 'bad'], ['zzz', 'expired'], ['down', 'net'], ["a b", 'bad'], ['', 'bad']] as const) { r = await call({ action: 'login', access: k }); ok(`접근표 거절: ${k || '(빈 것)'} → ${e}`, r.error === e, r); }
+r = await call({ action: 'login', access: 'good' }); ok('접근표: 처음 온 사람', r.fresh && r.email === 'pup@gmail.com', r);
+r = await call({ action: 'join', access: 'good', username: 'wingpup1', save: { visits: 9 } }); ok('접근표: 가입', r.token && r.username === 'wingpup1', r);
+r = await call({ action: 'login', access: 'good' }); ok('접근표: 다시 로그인', r.token && r.save.visits === 9, r);
+r = await call({ action: 'login', credential: await mk({ sub: '5550001' }) }); ok('옛 화면(ID 토큰)으로도 같은 계정', r.username === 'wingpup1', r);
+r = await call({ action: 'login', access: 'corp' }); ok('워크스페이스 메일은 옛 아이디를 알려 준다', r.same?.[0] === 'bossold', r);
+r = await call({ action: 'login', access: 'corpno' }); ok('hd 없는 회사 메일은 알려 주지 않는다', r.fresh && r.same.length === 0, r);
+r = await call({ action: 'login', access: 'swap' }); ok('userinfo의 사람이 다르면 믿지 않는다', r.fresh && r.same.length === 0, r);
+r = await call({ action: 'join', access: 'noemail', username: 'nomail_1' }); ok('이메일을 주지 않아도 가입된다', r.token, r);
 ok('공개 열쇠는 기억한다', certHits <= 4, certHits);
 delete process.env.MAILER_SECRET; r = await call({ action: 'login', credential: await mk() }); ok('비밀 열쇠가 없으면 config', r.error === 'config', r);
 console.log(bad ? `실패 ${bad}` : '모두 통과');

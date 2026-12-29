@@ -1246,13 +1246,14 @@ export function hellZone(floor: number, site?: number): Zone {
    * 328차 벙커 자리: (ci, cj)에서 rMin~rMax 칸 · 네모 둘 × 둘과 앞마당 두 줄은 걸을 수 있고 · 뒤(−j)나 왼쪽(−i) 면이 절벽에 닿은 곳.
    * 길을 막지 않게 앞 · 옆은 비워 둔다. 절벽에 닿은 곳이 없으면 null (부르는 쪽이 예전 자리를 쓴다)
    */
-  const bunkerAt = (ci: number, cj: number, rMin: number, rMax: number, ok: (i: number, j: number) => boolean, bare = false, jMax = H): [number, number] | null => {
+  const bunkerAt = (ci: number, cj: number, rMin: number, rMax: number, ok: (i: number, j: number) => boolean, bare = false, jMax = H, near?: (i: number, j: number) => boolean): [number, number] | null => {
     let hit: [number, number] | null = null, hd = Infinity;
     const wk = (i: number, j: number) => { const q = at(i, j); return q !== TI.block && q !== TI.water && q >= 0; }, wall = (i: number, j: number) => { const q = at(i, j); return q === TI.block || q < 0; };
     for (let j0 = cj - rMax; j0 <= cj + rMax; j0++) for (let i0 = ci - rMax; i0 <= ci + rMax; i0++) {
       const d = Math.hypot(i0 + 1 - ci, j0 + 1 - cj); if (d < rMin || d > rMax || d >= hd + 3 || j0 + 4 > jMax) continue;
       let free = true; for (let j = j0; j <= j0 + 3 && free; j++) for (let i = i0; i <= i0 + 2 && free; i++) if (!wk(i, j)) free = false; // 몸 · 앞마당 두 줄 · 오른쪽 한 줄
       if (!free) continue;
+      if (near && !near(i0 + 1, j0 + 2)) continue; // 340차: 물 건너 절벽을 골라 놓고 닿을 수 없어 버리던 것 (3층엔 내려와 설 벙커가 없었다)
       const back = wall(i0, j0 - 1) && wall(i0 + 1, j0 - 1), side = wall(i0 - 1, j0) && wall(i0 - 1, j0 + 1);
       if (!back && !side && !(bare && ok(i0, j0))) continue;
       if (buildings.some((b) => i0 - 1 < b.i0 + b.w && i0 + 3 > b.i0 && j0 - 1 < b.j0 + b.d && j0 + 4 > b.j0)) continue;
@@ -1935,7 +1936,7 @@ export function hellZone(floor: number, site?: number): Zone {
         s0 = [i, e - 1]; cliff = true; break;
       }
     }
-    if (!s0) { const q = bunkerAt(U.i, U.j + 3, 5, 20, () => true, false) ?? bunkerAt(U.i, U.j + 3, 6, 16, () => true, true); if (q && reach(q[0] + 1, q[1] + 2)) s0 = q; }
+    if (!s0) { const q = bunkerAt(U.i, U.j + 3, 5, 20, () => true, false, H, reach) ?? bunkerAt(U.i, U.j + 3, 6, 16, () => true, true, H, reach); if (q && reach(q[0] + 1, q[1] + 2)) s0 = q; }
     if (s0) {
       const fj = s0[1] + 2;
       buildings.push({ i0: s0[0], j0: s0[1], w: 2, d: 2, h: 34, cat: 'staffdoor', color: '#2a2422', hk: 'bunkerout', ...(cliff ? { n: 1 } : {}) }); staffOut = { i: s0[0] + 1, j: fj };

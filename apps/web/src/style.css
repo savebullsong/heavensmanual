@@ -528,22 +528,29 @@ button.primary { background: linear-gradient(#f2d27a, #c9a23e); color: #1a120c; 
 .signup[data-tab="login"] .refuse-row, .signup[data-tab="forgot"] .refuse-row { display: none; }
 .signup[data-tab="forgot"] .pw-row, .signup[data-tab="forgot"] .pw2-row, .signup[data-tab="forgot"] .r-id { display: none; }
 .signup .err.info { color: #d8c8a8; }
-/* 339차 구글로 로그인: '살기로 결정' 왼쪽 — '나중에'는 어느 탭에서나 그 아래에 조용히 */
-.signup .row { align-items: center; }
-.signup .row > button { min-height: 40px; }
-.signup .row > .go { flex: 1 1 auto; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
-.signup .cancel { align-self: center; min-height: 34px; padding: 4px 18px; background: none; border: 0; color: #b8a888; font-size: 13.5px; }
-.signup .cancel:hover { color: #f2ead8; }
-.gbtn { color-scheme: light; height: 40px; flex: none; border-radius: 4px; } /* 어두운 화면에서 구글 단추 둘레에 흰 칸이 생기지 않게 */
-.gbtn.wait { width: 200px; background: rgba(255, 255, 255, 0.06); animation: gbtn-wait 1.4s ease-in-out infinite; }
-@keyframes gbtn-wait { 50% { background: rgba(255, 255, 255, 0.13); } }
-.signup[data-tab="pick"] .gbtn, .signup[data-tab="forgot"] .gbtn { display: none; }
+/* 340차 가입 · 로그인 창: 글은 모두 가운데 · '살기로 결정 · 나중에' 아래에 구글은 아이콘과 글자만 */
+.signup-box { text-align: center; }
+.signup label { align-items: stretch; }
+.signup input { text-align: center; }
+.signup .sub, .signup .inapp, .signup .same p { word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+.signup .row { align-items: stretch; justify-content: center; }
+.signup .row > button { min-height: 42px; white-space: nowrap; text-align: center; }
+.signup .row > .go { flex: 2 1 0; }
+.signup .row > .cancel { flex: 1 1 0; padding-left: 8px; padding-right: 8px; }
+.signup .gline { display: flex; justify-content: center; }
+.signup .linkish, .signup .refuse-row .refuse { align-self: center; }
+.signup .refuse-row { align-items: center; }
+.glink { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; padding: 4px 12px; background: none; border: 0; box-shadow: none; color: #efe6d4; font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.glink img { width: 18px; height: 18px; flex: none; }
+.glink:disabled { opacity: 0.45; cursor: default; }
+.glink:hover:not(:disabled) span { text-decoration: underline; text-underline-offset: 3px; }
+.signup[data-tab="pick"] .gline, .signup[data-tab="forgot"] .gline { display: none; }
 .signup[data-tab="pick"] .pw-row, .signup[data-tab="pick"] .pw2-row, .signup[data-tab="pick"] .refuse-row { display: none; }
-.signup.busy .gbtn { opacity: 0.45; pointer-events: none; }
+.signup.busy .gline { opacity: 0.45; pointer-events: none; }
 .signup .same { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border: 1px solid rgba(201, 162, 62, 0.4); border-radius: 6px; background: rgba(201, 162, 62, 0.07); }
 .signup .same[hidden], .signup .inapp[hidden] { display: none; }
 .signup .same p { margin: 0; font-size: 13px; line-height: 1.5; color: #d8ccb0; }
-.signup .same button { align-self: flex-start; min-height: 38px; max-width: 100%; overflow-wrap: anywhere; }
+.signup .same button { align-self: center; min-height: 38px; max-width: 100%; overflow-wrap: anywhere; }
 .signup .inapp { margin: 0; font-size: 12.5px; line-height: 1.55; color: #b8a888; }
 .signup .inapp a { color: #e0b437; white-space: nowrap; }
 /* 가로로 누인 휴대전화: 칸을 나란히 놓아 단추까지 한 화면에 들어오게 */
@@ -553,17 +560,18 @@ button.primary { background: linear-gradient(#f2d27a, #c9a23e); color: #1a120c; 
   .signup-box > label { grid-column: span 2; }
   .signup[data-tab="login"] .signup-box > label { grid-column: span 3; }
   .signup[data-tab="pick"] .signup-box > label, .signup[data-tab="forgot"] .signup-box > label { grid-column: 1 / -1; }
-  .signup .cancel { justify-self: center; min-height: 30px; padding: 2px 18px; }
-  .signup .linkish { justify-self: start; }
-  .signup .refuse-row { margin-top: 0; padding-top: 5px; flex-direction: row; align-items: baseline; gap: 10px; }
-  .signup .same { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .signup .linkish { justify-self: center; }
+  .glink { min-height: 34px; }
+  .signup .refuse-row { margin-top: 0; padding-top: 5px; flex-direction: row; align-items: baseline; justify-content: center; gap: 10px; }
+  .signup .same { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; }
   .signup .same p { flex: 1 1 100%; }
 }
 .set-panel .f-goog .g-row { display: flex; align-items: center; gap: 8px; }
 .set-panel .f-goog .chip { flex: none; align-self: center; }
 .set-panel .f-goog .g-cut { margin-left: auto; }
 .set-panel .f-goog .g-mail { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; color: #efe6d4; }
-.set-panel .f-goog[hidden], .set-panel .f-goog .gbtn[hidden], .set-panel .f-goog .g-row > [hidden] { display: none; }
+.set-panel .f-goog .glink { padding-left: 0; }
+.set-panel .f-goog[hidden], .set-panel .f-goog .gline[hidden], .set-panel .f-goog .g-row > [hidden] { display: none; }
 /* 천국으로 떠오르는 장면: 흰 빛과 금빛 줄기가 아래로 스친다 (떠오르는 느낌) */
 .hell-fall.heaven .hf-dark { background: radial-gradient(ellipse at 50% -10%, #fffbea 0%, #f6ecd0 45%, #e8dcc0 80%); }
 .hell-fall.heaven .hf-streaks i { bottom: auto; top: -30%; background: linear-gradient(to bottom, rgba(255, 240, 190, 0), rgba(255, 226, 140, 0.85) 60%, rgba(255, 255, 240, 0.95)); animation-name: hf-sink; }
@@ -904,7 +912,7 @@ body:has(.bag-panel) .load-chip, body:has(.chat-bar) .load-chip { display: none;
 .prof-card .pc-intro { margin: 0 0 8px; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; } /* 132차: 한국어는 낱말 중간에서 끊지 않는다 */
 .prof-card .pc-contact { margin: 0 0 8px; font-size: 11px; opacity: 0.8; word-break: break-all; }
 .prof-card .pc-link { display: inline-block; padding: 5px 12px; border-radius: 8px; background: var(--c1); color: #1a140c; font-weight: 700; font-size: 12px; text-decoration: none; }
-.f-prof textarea.intro { width: 100%; resize: vertical; }
+.f-prof textarea.intro { width: 100%; box-sizing: border-box; resize: vertical; padding: 8px 10px; border: 1px solid #5a4530; border-radius: 4px; background: #1c1410; color: #f2ead8; font: inherit; font-size: 14px; line-height: 1.5; } /* 340차: 흰 칸으로 뜨던 것 */
 .f-prof .pick-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
 .f-prof .pick { padding: 3px 9px; font-size: 12px; border-radius: 12px; }
 .f-prof .pick.on { border-color: #e0b437; background: rgba(120, 90, 30, 0.6); color: #fff2c8; }

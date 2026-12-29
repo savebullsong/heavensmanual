@@ -69,8 +69,9 @@ import { XP as XPIT, PIT_ID, PIT_ZONE, PIT_FLOORS, PIT_PURSE, PIT_BETS, PIT_BREA
 import { ISLE_ID, ISLE_FARE_USD, farIsleZone } from './isle319.ts'; // 319차 마지막 진주의 섬
 import { onsaFloor } from './onsa332.ts';
 import { X334 } from './i334.ts'; import { lodgeZone, tentZone, LODGE_KIND, TENT_KIND, type LodgeTier as RoomTier } from './stay334.ts'; import { innRoll, innLeft, INN_SLOT, type Inn16 } from './inn334.ts'; import { X337 } from './i337.ts'; import { classZone, CLASS_KIND, memOf, ChopClose, type Mem337 } from './room337.ts'; import { X332 } from './i332.ts'; // 332차 모라 · 온사 · 할 일 19
+import { X340 } from './i340.ts'; // 340차
 import { X339 } from './i339.ts'; // 339차 구글로 로그인
-import { googleButton, googleCall, inApp, outsideUrl } from './google339.ts';
+import { googleLink, googleCall, inApp, outsideUrl } from './google339.ts';
 import { X331 } from './i331.ts'; import { h16Zone, h16Of } from './house16.ts'; import type { House16 } from './hell16.ts'; // 331차 지옥 16층 지워진 문패길
 import { VILLA_ID, VILLA_KIND, ISLE_BACK_USD, X329V } from './villa329.ts'; // 329차 물방울 섬의 별장
 import { questSpots, type QSpot, type QWhere } from './tpquest335.ts'; // 335차
@@ -1714,7 +1715,7 @@ async function boot() {
     wear: (n: number) => { for (let q = 0; q < n; q++) wear('weapon'); return state.dura?.[state.equip?.weapon ?? ''] ?? null; },
     nl: (pt: PortraitSlot) => { dlg.open({ name: 'nl', portrait: pt, noMemo: true }); return prepareNextLife({ name: 'nl', portrait: pt }, null); },
     look: () => { const g = state.bag ?? {}; return { bag: { ...g }, equip: { ...(state.equip ?? {}) }, vault: JSON.parse(JSON.stringify(state.vault ?? {})), cap: cageCap() }; },
-  }, k339: { open: (t0: 'signup' | 'login' | 'forgot') => openSignup(t0), soul: () => { document.querySelector('.set-panel')?.remove(); toggleSettings(); } }, k337: { ready: (id: QId) => { devTp = true; adminReady(id); }, next: (id: QId) => { devTp = true; adminNext(id); }, tip: (id: QId) => qTip(id), force: () => qForce, go: (g: 'street' | 'faith' | 'school' | 'stair') => { devTp = true; adminGo337(g); }, places: (c?: string) => faithPlaces(c as never), cities: () => Object.keys(CITY_IDS), on: (id: QId) => qOn(id) ?? null, done: (id: QId) => qDone(id), open: () => [evOpen(), evNever(), evStill, evHeld()], unforce: () => { qForce = ''; }, room: () => chopRoom(), kwCall: () => void kwonsaCall(t().kwonsaName), report: () => void qReport(t().noeulName), use: (k: string) => qUse(k), key: () => void staffGuardTalk(''), hen: () => qHenTap(), dead: () => void babaTalk('busman', X311[lang()].names.busman, Number(qOn('busenv')?.d?.k ?? 0), true), ripple: () => { const q = sackRips().find((x) => x.type === 2 && !x.done) ?? sackRips().find((x) => x.type === 1 && !x.done); if (q) sackRipple(q.k); return q ?? null; }, glow: () => isleMark('glow'), name: (k: string) => ({ carp: X311[lang()].names.carp, keeper: X318[lang()].keeper.n, son: X319Q[lang()].pearl.sonName, dad: X319Q[lang()].pearl.dadName, boat: X230[lang()].names.boatman, goat: X200[lang()].goatName } as Record<string, string>)[k]
+  }, k339: { open: (t0: 'signup' | 'login' | 'forgot') => openSignup(t0), soul: () => { document.querySelector('.set-panel')?.remove(); toggleSettings(); } }, k337: { ready: (id: QId) => { devTp = true; adminReady(id); }, next: (id: QId) => { devTp = true; adminNext(id); }, tip: (id: QId) => qTip(id), force: () => qForce, go: (g: 'street' | 'faith' | 'school' | 'stair') => { devTp = true; adminGo337(g); }, places: (c?: string) => faithPlaces(c as never), cities: () => Object.keys(CITY_IDS), on: (id: QId) => qOn(id) ?? null, done: (id: QId) => qDone(id), open: () => [evOpen(), evNever(), evStill, evHeld()], unforce: () => { qForce = ''; }, room: () => chopRoom(), kwCall: () => void kwonsaCall(t().kwonsaName), report: () => void qReport(t().noeulName), use: (k: string) => qUse(k), key: () => { const w = world, k = w?.zone.buildings.findIndex((b) => b.cat === 'staffdoor' && b.hk !== 'bunkerout') ?? -1, s = w?.zone.hell?.staff; if (w && s) { w.placeNear(s.door.i, s.door.j + 2); w.tapDoor(k); } return k; }, hen: () => qHenTap(), dead: () => void babaTalk('busman', X311[lang()].names.busman, Number(qOn('busenv')?.d?.k ?? 0), true), ripple: () => { const q = sackRips().find((x) => x.type === 2 && !x.done) ?? sackRips().find((x) => x.type === 1 && !x.done); if (q) sackRipple(q.k); return q ?? null; }, glow: () => isleMark('glow'), name: (k: string) => ({ carp: X311[lang()].names.carp, keeper: X318[lang()].keeper.n, son: X319Q[lang()].pearl.sonName, dad: X319Q[lang()].pearl.dadName, boat: X230[lang()].names.boatman, goat: X200[lang()].goatName } as Record<string, string>)[k]
   }, k335: { // 335차 시험용: 인스턴스의 어느 층이든 거리에서 바로 · 장면
     tp: (tab?: 'quest' | 'here') => { devTp = true; if (tab) tpTab = tab; openAdminTp(); }, qgo: (n: number) => { devTp = true; const s = questList()[n]; if (s) adminQuestGo(s); return s ? { q: s.q, name: s.name, who: s.who, at: s.at } : null; },
     qat: (who: string) => { const a = world?.questAt(who), p = world?.playerTile(); return a && p ? [a, [p.i, p.j], Math.hypot(a[0] - p.i, a[1] - p.j)] : null; },
@@ -3315,6 +3316,7 @@ const hooks: WorldHooks = {
     if (world?.zone.buildings[k]?.hk === 'well14') { void well14Jump(k); return; } // 148차 14층 북쪽 우물 → 206차: 15층으로 뛰어내린다
     if (world?.zone.buildings[k]?.hk === 'upwell') { void upWellJump(k); return; } // 208차 15층 우물 → 14층 (층주가 쓰러진 뒤 10분)
     { const hk = world?.zone.buildings[k]?.hk; if (hk === 'bigwell') { void wellJump(k); return; } if (hk === 'drywell') { toast(pick(X206[lang()].dryTap)); return; } } // 206차 15층 · 212차: 물세 출장소 · 배급 창은 들어가서 안의 서기 · 배급관에게 (enterInterior)
+    if (world?.zone.buildings[k]?.cat === 'staffdoor') { if (qKeyReady()) void qKeyDoor(); else staffPassNow(); return; } // 340차 직원 벙커의 문 표시
     if (world?.zone.buildings[k]?.cat === 'hymnhall') { void enterNave(); return; } // 145차 13층 찬송의 대회당 — 문을 열면 인시토르의 안쪽 (인스턴트)
     enterInterior(k, out, chaser, !!work);
   },
@@ -3387,6 +3389,7 @@ const hooks: WorldHooks = {
   lowerGate(until, join) { const left = Math.max(1, Math.round((until - Date.now()) / 1000)), tt = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; const W14 = inHell() && hellState().floor === 14; toast((W14 ? (join ? X222[lang()].wellOpenJoin : X222[lang()].wellOpen) : join ? X221[lang()].openJoin : X221[lang()].open).replace('{t}', tt), 'good', 5200); if (!join) sfx.gateOpen(); }, // 221차: 아래층 문이 열렸다
   staffPass() { return staffPassNow(); },
   staffOpen() { return staffClearedHere(); }, // 328차
+  keyDoor() { return qKeyReady(); }, keyHint() { return pick(X340[lang()].keyHint); }, // 340차
   wantedNow() { return !!state.hell?.wanted && inHell(); },
   noise(lv) { if (lv !== noiseNow) { noiseNow = lv; lawPaint(); } },
   partyMates() { if (realm() === 'real') return []; const p = partyNow(), me = net.myId(); // 251차: 현실에서는 결속이 쉬어 간다 (돌아가면 다시)
@@ -6889,11 +6892,6 @@ function insitorWon() {
 async function staffGuardTalk(name: string) {
   if (!inHell() || busy || dlg.isOpen) return;
   if (staffPassNow()) return; // 221차: 직원 둘을 치웠다 — 직원 통로로 곧장
-  if (qHave('qkey') && qOn('key')?.s === 0 && !state.crusade && hellState().floor + 1 <= OPEN_FLOORS && !(hellState().floor === 13 && hellState().insitor !== 'won')) { // 308차 맞지 않는 열쇠: 어느 층의 직원 문이든 — 층주가 근무 중이어도
-    busy = true; dlg.open({ name }); await dlg.say(pick(sgT().sgHello)); const ck = await dlg.choose([qT().keyUse, t().act.talk, sgT().sgBye]);
-    if (ck === 0 && !dlg.cancelled) { await qKeyUse(); dlg.close(); busy = false; return; }
-    dlg.close(); busy = false; if (ck !== 1) return;
-  }
   if (world?.bossOnDuty() && !state.crusade && hellState().floor + 1 <= OPEN_FLOORS && !(hellState().floor === 13 && hellState().insitor !== 'won')) { void staffDutyTalk(name); return; } // 220차 · 221차: 층주가 근무 중이면 협상은 없다 — 치우고 지나갈 뿐
   if (hellState().floor === 14 && lowerOpenUntil() > Date.now()) { void well14Go(); return; } // 222차: 15층 층주가 쓰러져 우물이 열렸다 — 경비병도 막지 않는다
   const L = sgT(), h = hellState(), f = h.floor, to = f + 1;
@@ -25222,7 +25220,7 @@ function renderAccountSettings(box: Element) {
     <div class="set-row"><span class="lbl"></span><span class="val id"></span></div>
     <div class="set-field f-name"><label><span class="lbl"></span><div class="inline"><input class="name" maxlength="12" autocomplete="nickname" spellcheck="false"><button class="name-go"></button></div></label><small class="hint"></small><small class="f-err"></small></div>
     <div class="set-field f-mail"><label><span class="lbl"></span><span class="chip"></span><div class="inline"><input class="mail" type="email" inputmode="email" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false"><button class="mail-go"></button></div></label><small class="hint"></small><small class="f-err"></small></div>
-    <div class="set-field f-goog" hidden><span class="lbl"></span><div class="g-row"><span class="chip"></span><span class="g-mail"></span><button class="g-cut"></button></div><div class="gbtn"></div><small class="hint"></small><small class="f-err"></small></div>
+    <div class="set-field f-goog" hidden><span class="lbl"></span><div class="g-row"><span class="chip"></span><span class="g-mail"></span><button class="g-cut"></button></div><div class="gline"></div><small class="hint"></small><small class="f-err"></small></div>
     <details class="set-field f-pw"><summary></summary><div class="pw-box"><span class="pw-slot"></span><small class="f-err"></small><div class="row"><button class="pw-go"></button></div></div></details>
     <div class="set-field f-prof"><span class="lbl"></span><span class="pf-k k-msg"></span><textarea class="intro" maxlength="140" rows="2"></textarea><div class="pf-sw"><div class="set-row"><span class="pf-k k-bub"></span><div class="seg s-bub2"></div></div><p class="note n-bub2"></p></div><span class="pf-k k-looks"></span><div class="pick-row p-theme"></div><div class="pick-row p-frame"></div><p class="note n-looks"></p><span class="pf-k k-sns"></span><input class="contact" maxlength="80"><span class="pf-k k-link"></span><input class="plink" maxlength="200" inputmode="url" autocapitalize="none" spellcheck="false"><div class="p-stall"></div><div class="pf-sw pf-pub"><div class="set-row"><span class="pf-k k-pub"></span><div class="seg s-pub"></div></div><p class="note n-pub"></p></div><small class="pf-auto"></small></div>`; // 280차 · 284차: 메시지 → 말풍선 → 색 · 무늬 → SNS → 링크 → 판매가판 → 정보 공개(맨 아래) · 칭호는 없앴다: 저장 · 미리 보기 단추 없이 — 닫으면 저장 · 정보 공개 · 말풍선 · 판매가판 세 칸
   const q = <T extends Element>(s: string) => box.querySelector(s) as T;
@@ -25323,7 +25321,7 @@ function renderAccountSettings(box: Element) {
   });
   // 339차 구글 잇기 · 끊기
   const drawGoog = (g: string | null) => {
-    const G = X339[lang()], fg = q<HTMLElement>('.f-goog'), gb = q<HTMLElement>('.f-goog .gbtn'), ge = q<HTMLElement>('.f-goog .f-err'), gc = q<HTMLElement>('.f-goog .chip'), cut = q<HTMLButtonElement>('.g-cut');
+    const G = X339[lang()], fg = q<HTMLElement>('.f-goog'), gb = q<HTMLElement>('.f-goog .gline'), ge = q<HTMLElement>('.f-goog .f-err'), gc = q<HTMLElement>('.f-goog .chip'), cut = q<HTMLButtonElement>('.g-cut');
     q<HTMLElement>('.f-pw summary').textContent = hasPw ? L.setPw : G.pwMake; q<HTMLButtonElement>('.pw-go').textContent = hasPw ? L.pwBtn : G.pwMakeBtn;
     const on = g !== null; ge.textContent = '';
     gc.textContent = on ? G.on : G.off; gc.className = 'chip' + (on ? ' ok' : '');
@@ -25337,13 +25335,13 @@ function renderAccountSettings(box: Element) {
       const r = await busyBtn(cut, () => net.unlinkGoogle());
       if (r.ok) { toast(G.cutDone, 'good'); drawGoog(null); } else ge.textContent = G.err[r.error ?? 'net'] ?? G.err.net;
     };
-    if (!on && !inApp()) void googleButton(gb, lang(), 240, async (c) => {
+    if (!on && !inApp()) gb.append(googleLink(G.link, async (c) => {
       const a = net.account(); if (!a || !gb.isConnected) return;
       ge.textContent = '';
       const r = await googleCall('link', c, { token: a.token });
       if (r.ok) { toast(G.linked, 'good'); const s2 = await net.loadServer(); if (s2) { savedMail = (s2.email ?? '').toLowerCase(); verified = !!s2.email_verified; if (!mailIn.value) mailIn.value = s2.email ?? ''; drawMail(); } drawGoog(r.google ?? ''); }
       else ge.textContent = G.err[r.error ?? 'net'] ?? G.err.net;
-    }, 'continue_with').then((ok) => { if (!ok && gb.isConnected && !gb.childElementCount) fg.hidden = true; });
+    }, (why) => { if (why !== 'closed') ge.textContent = why === 'blocked' ? G.blocked : G.err.net; }, () => { if (gb.isConnected) fg.hidden = true; }));
   };
   drawMail();
   mailIn.oninput = () => { mailErr.textContent = ''; drawMail(); };
@@ -27565,7 +27563,7 @@ function openSignup(tab: 'signup' | 'login' | 'forgot' | 'pick') {
     <label class="pw2-row"><span class="l-pw2"></span><input class="pw2" type="password" autocomplete="new-password" maxlength="72"><small class="f-err e-pw2"></small></label>
     <p class="err"></p><button class="forgot linkish"></button>
     <p class="inapp" hidden></p>
-    <div class="row"><div class="gbtn wait"></div><button class="go primary"></button></div><button class="cancel"></button>
+    <div class="row"><button class="go primary"></button><button class="cancel"></button></div><div class="gline"></div>
     <div class="refuse-row"><button class="refuse"></button><small class="refuse-sub"></small></div></div>`;
   const q = <T extends Element>(s: string) => el.querySelector(s) as T;
   // 31차: 살기로 결정 ↔ 살지 않기로 결정 (지옥 3층에서 시작 · 염소대왕을 만난다). 현실에서 사는 중일 때만
@@ -27582,8 +27580,8 @@ function openSignup(tab: 'signup' | 'login' | 'forgot' | 'pick') {
   q<HTMLElement>('.l-id').textContent = L.idLabel; q<HTMLElement>('.l-pw').textContent = L.pwLabel; q<HTMLElement>('.l-pw2').textContent = L.pw2Label;
   q<HTMLElement>('.r-id').textContent = L.idRule; q<HTMLElement>('.r-pw').textContent = L.pwRule;
   q<HTMLButtonElement>('.cancel').textContent = L.later;
-  // 339차 구글로 로그인: 단추는 '살기로 결정' 왼쪽. gcred = 구글이 준 확인표 (처음 온 사람이 아이디를 정하는 동안 들고 있는다)
-  const G = X339[lang()], gbtn = q<HTMLElement>('.gbtn'), same = q<HTMLElement>('.same'), inapp = q<HTMLElement>('.inapp'), appKind = inApp();
+  // 339차 구글로 로그인 (340차: '살기로 결정 · 나중에' 아래에 아이콘과 글자만). gcred = 구글이 준 확인표 (처음 온 사람이 아이디를 정하는 동안 들고 있는다)
+  const G = X339[lang()], gline = q<HTMLElement>('.gline'), same = q<HTMLElement>('.same'), inapp = q<HTMLElement>('.inapp'), appKind = inApp();
   let gcred = '', gmail = '', gok = !appKind; // gok: 구글 단추를 쓸 수 있나 (못 받으면 안내 글에서도 뺀다)
   const setTab = (tb: 'signup' | 'login' | 'forgot' | 'pick') => {
     tab = tb;
@@ -27726,9 +27724,9 @@ function openSignup(tab: 'signup' | 'login' | 'forgot' | 'pick') {
   setTab(tab);
   document.body.appendChild(el);
   q<HTMLInputElement>('.id').focus();
-  // 단추 너비: 줄에서 '살기로 결정'이 제 글자만큼 차지하고 남는 자리 (언어마다 다르다)
-  const goW = Math.ceil(Math.max(...[L.signup, L.login].map((s) => { const p = go.cloneNode() as HTMLElement; p.textContent = s; p.style.cssText = 'position:absolute;visibility:hidden;flex:none'; go.parentElement!.append(p); const w = p.getBoundingClientRect().width; p.remove(); return w; })));
-  void googleButton(gbtn, lang(), go.parentElement!.clientWidth - 8 - goW, (c) => void byGoogle(c)).then((ok) => { gbtn.classList.remove('wait'); if (!ok) { gbtn.remove(); gok = false; if (tab === 'signup') q<HTMLElement>('.sub').textContent = L.signupSub; } });
+  // 340차: '살기로 결정 · 나중에' 아래에 아이콘과 글자만 (흰 바탕의 단추가 나란히 있으니 가입 단추가 둘로 보였다)
+  if (appKind) gline.remove();
+  else gline.append(googleLink(G.btn, (c) => void byGoogle(c), (why) => { if (why !== 'closed' && el.isConnected) q<HTMLElement>('.err').textContent = why === 'blocked' ? G.blocked : G.err.net; }, () => { gline.remove(); gok = false; if (tab === 'signup') q<HTMLElement>('.sub').textContent = L.signupSub; }));
 }
 // ───────────────────────── 40차: 어느 삶을 이어갈까 (로그인할 때) ─────────────────────────
 const LAST_ACC = 'heavensmanual.lastacc'; // 이 기기의 삶이 마지막으로 어느 계정 것이었는지
@@ -28613,10 +28611,17 @@ async function qClavisKey() {
   qGive('qkey'); qStart('key');
 }
 /** 직원용 문에 열쇠를 넣었다 — 아래층으로 · 위층 직원이 뒤따라 내려온다 */
-async function qKeyUse() {
-  const X = qT(), to = hellState().floor + 1;
-  if (!qTake('qkey')) return;
-  await dlg.say(X.keyTurn); qStep('key', 1); qSetN('chase', to); save(state); staffGoDown(to);
+/** 308차 맞지 않는 열쇠 → 340차: 경비병에게 말을 거는 대신, 직원 벙커에 뜬 문 표시를 눌러 직접 넣는다 — 직원 통로가 있는 층이면 어디든 (1~12 · 15층, 층주가 근무 중이어도) */
+const qKeyReady = () => inHell() && !world?.zone.interior && qHave('qkey') && qOn('key')?.s === 0 && !state.crusade && hellState().floor + 1 <= OPEN_FLOORS && !!world?.zone.hell?.staff;
+async function qKeyDoor() {
+  if (busy || dlg.isOpen || !qKeyReady()) return;
+  const X = qT(), Y = X340[lang()], w = world, to = hellState().floor + 1;
+  busy = true; dlg.open({ name: X.keyQ, noMemo: true }); await dlg.say(Y.keyHole);
+  const c = await dlg.choose([X.keyUse, Y.keyLater]);
+  if (c !== 0 || dlg.cancelled || world !== w || !qKeyReady() || w?.isDead) { dlg.close(); busy = false; return; }
+  if (!qTake('qkey')) { dlg.close(); busy = false; return; }
+  qStep('key', 1); qSetN('chase', to); save(state); // 창을 닫아 버려도 열쇠만 잃지 않게 먼저 적는다
+  sfx.doorSlide(); w?.staffSay(pick(Y.keyGuard)); await dlg.say(X.keyTurn); dlg.close(); busy = false; staffGoDown(to);
 }
 
 // ── 5 내 이름이 아니었다 ──

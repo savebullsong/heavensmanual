@@ -1,4 +1,5 @@
 // 구글로 로그인 (Vercel 함수, 339차) — 구글이 준 확인표(ID 토큰)를 여기서 검증한 뒤에만 장부를 연다
+// 표는 둘 가운데 하나: access(340차 — 아이콘과 글자뿐인 단추가 받아 오는 접근표) · credential(339차 — 구글이 그린 단추의 ID 토큰, 열어 둔 옛 화면용)
 // POST /api/google { action: 'login', credential }                    → 이어진 계정이면 로그인 · 아니면 { fresh, email, same }
 // POST /api/google { action: 'join',  credential, username, save }    → 처음 온 사람: 게임 아이디만 정해 가입
 // POST /api/google { action: 'claim', credential, username }          → 같은 이메일로 인증한 옛 아이디에 잇고 로그인
@@ -70,13 +71,34 @@ async function verify(token: string): Promise<Who | 'bad' | 'expired' | 'net'> {
   }
 }
 
+/** 340차 접근표 확인: 구글에 물어 '우리 앱에 준 것'인지부터 본다 (다른 앱이 받은 표를 가져와도 들어올 수 없게) */
+async function verifyAccess(token: string): Promise<Who | 'bad' | 'expired' | 'net'> {
+  if (token.length > 4096 || !/^[\w.~+/=-]+$/.test(token)) return 'bad';
+  try {
+    const r = await fetch('https://oauth2.googleapis.com/tokeninfo', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ access_token: token }) });
+    if (r.status === 400 || r.status === 401) return 'expired';
+    if (!r.ok) { console.error('google tokeninfo', r.status); return 'net'; }
+    const c = (await r.json()) as { aud?: string; azp?: string; sub?: string; email?: string; email_verified?: string | boolean; expires_in?: string | number };
+    if (c.aud !== CLIENT_ID || (c.azp !== undefined && c.azp !== CLIENT_ID)) return 'bad';
+    if (!(Number(c.expires_in) > 0)) return 'expired';
+    if (typeof c.sub !== 'string' || !/^\d{5,64}$/.test(c.sub)) return 'bad';
+    const email = typeof c.email === 'string' && c.email.length <= 120 ? c.email.trim().toLowerCase() : '', ver = !!email && (c.email_verified === true || c.email_verified === 'true');
+    let auth = ver && email.endsWith('@gmail.com');
+    if (ver && !auth) { // 회사 메일: 구글 워크스페이스(hd)인지 한 번 더
+      const u = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: `Bearer ${token}` } }).then((x) => (x.ok ? (x.json() as Promise<{ sub?: string; hd?: string }>) : null)).catch(() => null);
+      auth = !!u?.hd && u.sub === c.sub;
+    }
+    return { sub: c.sub, email, auth };
+  } catch (e) { console.error('google tokeninfo', e); return 'net'; }
+}
+
 export async function POST(req: Request) {
   const secret = process.env.MAILER_SECRET ?? '';
   if (!secret) return json({ error: 'config' }, 503);
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return json({ error: 'bad' }, 400); }
   const str = (v: unknown) => (typeof v === 'string' ? v : '');
-  const who = await verify(str(b?.credential));
+  const who = typeof b?.access === 'string' ? await verifyAccess(b.access) : await verify(str(b?.credential));
   if (typeof who === 'string') return json({ error: who }, who === 'net' ? 502 : 200);
   const base = { p_secret: secret, p_sub: who.sub, p_email: who.email, p_auth: who.auth };
   let r: Record<string, unknown> | null;

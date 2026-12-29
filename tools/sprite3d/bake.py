@@ -86,7 +86,7 @@ def pose(P, dirdeg):
         q = Quaternion()
         for ax, deg in rots: q = q @ Quaternion((REST[bn] @ AX[ax]).normalized(), math.radians(deg))
         arm.pose.bones[bn].rotation_quaternion = q
-    arm.rotation_euler = (math.radians(P.get('pitch', 0)), math.radians(P.get('roll', 0)), math.radians(dirdeg))
+    arm.rotation_euler = (math.radians(P.get('pitch', 0)), math.radians(P.get('roll', 0)), math.radians(dirdeg + P.get('_yaw', 0)))   # 340차 _yaw: 누운 몸과 같은 쪽으로 다리를 뻗게
     arm.location = (0, 0, 0); bpy.context.view_layer.update()
     mw = arm.matrix_world; low = 9.0
     for bn, end, r in CONTACT:

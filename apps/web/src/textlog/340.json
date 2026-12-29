@@ -1,0 +1,308 @@
+{
+ "game": "Heaven's Manual",
+ "round": 340,
+ "made": "2026-12-29T17:44:40.478Z",
+ "counts": {
+  "added": 20,
+  "changed": 4,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "quest308.ts:Q308T.step.key[0]",
+   "kind": "changed",
+   "ko": "클라비스가 맞는 문을 모르는 열쇠를 주었다. 지옥 어딘가에 맞는 문이 있다. 가까이 가면 열쇠가 먼저 알아볼 것 같다.",
+   "th": "คลาวิสให้กุญแจที่ไม่รู้ว่าเข้ากับประตูไหน มีประตูที่เข้ากันอยู่ที่ไหนสักแห่งในนรก ถ้าเข้าไปใกล้ กุญแจคงรู้ก่อนเรา",
+   "en": "Clavis gave me a key that fits no door she knows. Somewhere in hell, there is one it fits. Get close, and the key may know first.",
+   "old": {
+    "ko": "클라비스가 맞는 문을 모르는 열쇠를 주었다. 지옥 어딘가에 맞는 문이 있다.",
+    "th": "คลาวิสให้กุญแจที่ไม่รู้ว่าเข้ากับประตูไหน มีประตูที่เข้ากันอยู่ที่ไหนสักแห่งในนรก",
+    "en": "Clavis gave me a key that fits no door she knows. Somewhere in hell, there is one it fits."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i337.ts:X337.admin.tip.key[1]",
+   "kind": "changed",
+   "ko": "아래층 길 곁에 숨은 직원 벙커로 가서, 위에 뜬 문 표시를 눌러 열쇠를 넣는다. (경비병에게 말을 걸지 않아도 된다)",
+   "th": "ไปที่บังเกอร์พนักงานที่ซ่อนอยู่ข้างทางลงชั้นล่าง แล้วกดรูปประตูที่ลอยอยู่ข้างบนเพื่อไขกุญแจ (ไม่ต้องคุยกับยาม)",
+   "en": "Go to the staff bunker hidden beside the way down and tap the door icon above it to use the key. (No need to talk to the guard.)",
+   "old": {
+    "ko": "직원용 건물 앞의 경비병에게 말을 걸어 열쇠를 써 본다.",
+    "th": "คุยกับยามหน้าอาคารพนักงาน แล้วลองใช้กุญแจ",
+    "en": "Talk to the guard at the staff building and try the key."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i339.ts:X339.btn",
+   "kind": "added",
+   "ko": "구글 계정으로 로그인",
+   "th": "ลงชื่อเข้าใช้ด้วย Google",
+   "en": "Sign in with Google",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i339.ts:X339.link",
+   "kind": "added",
+   "ko": "구글 계정 잇기",
+   "th": "ผูกบัญชี Google",
+   "en": "Link a Google account",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i339.ts:X339.blocked",
+   "kind": "added",
+   "ko": "구글 창이 막혔습니다. 팝업을 허용하고 다시 눌러 주세요.",
+   "th": "หน้าต่าง Google ถูกบล็อก โปรดอนุญาตป๊อปอัปแล้วกดอีกครั้ง",
+   "en": "The Google window was blocked. Allow pop-ups and press again.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i339.ts:X339.err.bad",
+   "kind": "changed",
+   "ko": "구글 확인이 맞지 않습니다. 구글로 다시 로그인해 주세요.",
+   "th": "การยืนยันกับ Google ไม่ถูกต้อง โปรดลงชื่อเข้าใช้ด้วย Google อีกครั้ง",
+   "en": "Google could not confirm this. Please sign in with Google again.",
+   "old": {
+    "ko": "구글 확인이 맞지 않습니다. 구글 단추를 다시 눌러 주세요.",
+    "th": "การยืนยันกับ Google ไม่ถูกต้อง โปรดกดปุ่ม Google อีกครั้ง",
+    "en": "Google could not confirm this. Please press the Google button again."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i339.ts:X339.err.expired",
+   "kind": "changed",
+   "ko": "확인한 지 오래되어 다시 해야 합니다. 구글로 다시 로그인해 주세요.",
+   "th": "ยืนยันไว้นานเกินไปแล้ว โปรดลงชื่อเข้าใช้ด้วย Google อีกครั้ง",
+   "en": "That confirmation is too old. Please sign in with Google again.",
+   "old": {
+    "ko": "확인한 지 오래되어 다시 해야 합니다. 구글 단추를 다시 눌러 주세요.",
+    "th": "ยืนยันไว้นานเกินไปแล้ว โปรดกดปุ่ม Google อีกครั้ง",
+    "en": "That confirmation is too old. Please press the Google button again."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.shut[0]",
+   "kind": "added",
+   "ko": "문이 안에서 걸려 있다. 두드려도 숨소리만 들린다.",
+   "th": "ประตูลงกลอนจากข้างใน เคาะแล้วได้ยินแต่เสียงหายใจ",
+   "en": "The door is latched from the inside. Knock, and all you hear is breathing.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.shut[1]",
+   "kind": "added",
+   "ko": "빗장 지르는 소리가 난다. 결계가 돌아올 때까지 열지 않을 모양이다.",
+   "th": "มีเสียงลงกลอน ท่าทางจะไม่เปิดจนกว่าเขตอาคมจะกลับมา",
+   "en": "A bolt slides shut. They will not open until the barrier is back.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.shut[2]",
+   "kind": "added",
+   "ko": "\"없어요. 아무도 없어요.\" 문 안에서 누가 말한다.",
+   "th": "\"ไม่มี ไม่มีใครอยู่\" มีคนพูดจากหลังประตู",
+   "en": "\"No one. There is no one here,\" someone says behind the door.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.shut[3]",
+   "kind": "added",
+   "ko": "문틈에 의자를 괴어 놓았다. 밀어도 꿈쩍하지 않는다.",
+   "th": "มีเก้าอี้ค้ำประตูไว้ ดันเท่าไรก็ไม่ขยับ",
+   "en": "A chair is wedged under the handle. It does not budge.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.shut[4]",
+   "kind": "added",
+   "ko": "창에도 판자를 대어 놓았다. 이 마을은 이 시간을 여러 번 겪었다.",
+   "th": "หน้าต่างก็ตอกไม้ปิดไว้ หมู่บ้านนี้ผ่านเวลาแบบนี้มาหลายครั้งแล้ว",
+   "en": "Even the windows are boarded. This village has been through this hour before.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.shut[5]",
+   "kind": "added",
+   "ko": "\"미안한데 여긴 꽉 찼어.\" 문은 열리지 않는다.",
+   "th": "\"โทษที ข้างในเต็มแล้ว\" ประตูไม่เปิด",
+   "en": "\"Sorry, we are full.\" The door stays shut.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.shut[6]",
+   "kind": "added",
+   "ko": "손잡이가 헛돈다. 안에서 누가 꽉 붙들고 있다.",
+   "th": "ลูกบิดหมุนฟรี มีคนจับไว้แน่นจากข้างใน",
+   "en": "The handle turns loosely. Someone is holding it tight on the other side.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.shut[7]",
+   "kind": "added",
+   "ko": "열쇠 구멍으로 눈 하나가 내다보다가 사라진다.",
+   "th": "ตาข้างหนึ่งมองออกมาทางรูกุญแจแล้วหายไป",
+   "en": "An eye looks out through the keyhole, then it is gone.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.shut[8]",
+   "kind": "added",
+   "ko": "\"노크하는 악마는 처음 보네.\" 안에서 웃음이 새다가 뚝 그친다.",
+   "th": "\"เพิ่งเคยเห็นปีศาจเคาะประตู\" มีเสียงหัวเราะลอดออกมา แล้วเงียบกริบ",
+   "en": "\"First demon I have ever heard knock.\" A laugh slips out, then stops dead.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.keyHint[0]",
+   "kind": "added",
+   "ko": "주머니 속 열쇠가 한쪽으로 기운다. 이 근처다.",
+   "th": "กุญแจในกระเป๋าเอียงไปข้างหนึ่ง อยู่แถวนี้แหละ",
+   "en": "The key in my pocket leans to one side. It is close.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.keyHint[1]",
+   "kind": "added",
+   "ko": "맞지 않던 열쇠가 손바닥을 파고든다. 벽 어딘가를 가리키는 것 같다.",
+   "th": "กุญแจที่ไม่เข้ากับอะไรกดลงบนฝ่ามือ เหมือนชี้ไปที่กำแพงสักแห่ง",
+   "en": "The key that fits nothing digs into my palm, as if pointing at a wall.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.keyHole",
+   "kind": "added",
+   "ko": "이끼 낀 벽돌 사이에 열쇠 구멍이 하나 있다. 주머니 속 열쇠와 이가 똑같다.",
+   "th": "ระหว่างก้อนอิฐที่ตะไคร่ขึ้นมีรูกุญแจอยู่รูหนึ่ง ร่องฟันตรงกับกุญแจในกระเป๋าพอดี",
+   "en": "There is a keyhole between the mossy bricks. Its teeth match the key in my pocket.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.keyLater",
+   "kind": "added",
+   "ko": "그만둔다",
+   "th": "ไม่ไขแล้ว",
+   "en": "Leave it",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.keyGuard[0]",
+   "kind": "added",
+   "ko": "거기 구멍이 있었나? …잠깐, 그 열쇠 뭐야!",
+   "th": "ตรงนั้นมีรูกุญแจด้วยเหรอ... เดี๋ยว กุญแจนั่นอะไร!",
+   "en": "There was a hole there? …Wait, what is that key!",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.keyGuard[1]",
+   "kind": "added",
+   "ko": "이봐, 손 떼! 거긴 직원만…",
+   "th": "เฮ้ย เอามือออก! ตรงนั้นเฉพาะพนักงาน...",
+   "en": "Hey, hands off! That is staff on…",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.keyGuard[2]",
+   "kind": "added",
+   "ko": "열려? 그게 왜 열려?",
+   "th": "เปิดได้? ทำไมมันเปิดได้ล่ะ",
+   "en": "It opens? Why does it open?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i340.ts:X340.tent",
+   "kind": "added",
+   "ko": "열린 데는 서큐버스의 천막뿐이다. 자락 밑으로 불빛이 샌다.",
+   "th": "ที่ยังเปิดอยู่มีแค่เต็นท์ของซัคคิวบัส แสงไฟลอดออกมาใต้ชายผ้า",
+   "en": "Only the succubus's tent is open. Light leaks from under its flap.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

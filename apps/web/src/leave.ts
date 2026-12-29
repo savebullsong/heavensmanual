@@ -9,7 +9,7 @@ import { startSky } from './heavensky.ts';
 import { featherSvg } from './feather.ts';
 import { DOC_TITLE } from './legaltext.ts';
 import { SB_URL, SB_ANON } from './sbpublic.ts';
-import { googleButton, googleCall } from './google339.ts'; // 339차 구글로 가입한 계정은 비밀번호가 없다
+import { googleLink, googleCall } from './google339.ts'; // 339차 구글로 가입한 계정은 비밀번호가 없다
 
 const T: Record<PageLang, Record<string, string | string[]>> = {
   ko: {
@@ -26,7 +26,8 @@ const T: Record<PageLang, Record<string, string | string[]>> = {
     byeTitle: '안녕히 가세요',
     bye: ['그동안 이 세계를 함께 걸어 주셔서 고맙습니다.', '모든 기록은 깨끗이 지워졌습니다.', '이 세계의 일은 이 세계에 두고, 즐겁고 행복하게 사세요.'],
     byeGuest: ['이 기기에 남아 있던 기록을 지웠습니다.', '그동안 함께해 주셔서 고맙습니다.', '즐겁고 행복하게 사세요.'],
-    google: '구글로 가입했다면 비밀번호 없이, 구글로 한 번 확인하고 탈퇴할 수 있습니다.', gWho: '지울 아이디', gNone: '이 구글 계정에 이어진 아이디가 없습니다.', gBad: '구글 확인이 맞지 않거나 시간이 지났습니다. 구글 단추를 다시 눌러 주세요.',
+    gBtn: '구글 계정으로 확인', gBlocked: '구글 창이 막혔습니다. 팝업을 허용하고 다시 눌러 주세요.',
+    google: '구글로 가입했다면 비밀번호 없이, 구글로 한 번 확인하고 탈퇴할 수 있습니다.', gWho: '지울 아이디', gNone: '이 구글 계정에 이어진 아이디가 없습니다.', gBad: '구글 확인이 맞지 않거나 시간이 지났습니다. 구글로 다시 확인해 주세요.',
     home: '웹사이트로',
   },
   th: {
@@ -43,7 +44,8 @@ const T: Record<PageLang, Record<string, string | string[]>> = {
     byeTitle: 'ลาก่อน',
     bye: ['ขอบคุณที่เดินทางในโลกนี้ด้วยกัน', 'บันทึกทั้งหมดถูกลบเรียบร้อยแล้ว', 'ทิ้งเรื่องของโลกนี้ไว้ที่โลกนี้ แล้วใช้ชีวิตอย่างสนุกและมีความสุขนะ'],
     byeGuest: ['ลบบันทึกที่เหลืออยู่ในอุปกรณ์นี้แล้ว', 'ขอบคุณที่อยู่ด้วยกันมา', 'ใช้ชีวิตอย่างสนุกและมีความสุขนะ'],
-    google: 'ถ้าสมัครด้วย Google ไม่ต้องใช้รหัสผ่าน ยืนยันกับ Google หนึ่งครั้งก็ยกเลิกบัญชีได้', gWho: 'ไอดีที่จะลบ', gNone: 'ไม่มีไอดีที่ผูกกับบัญชี Google นี้', gBad: 'การยืนยันกับ Google ไม่ถูกต้องหรือหมดเวลาแล้ว โปรดกดปุ่ม Google อีกครั้ง',
+    gBtn: 'ยืนยันด้วยบัญชี Google', gBlocked: 'หน้าต่าง Google ถูกบล็อก โปรดอนุญาตป๊อปอัปแล้วกดอีกครั้ง',
+    google: 'ถ้าสมัครด้วย Google ไม่ต้องใช้รหัสผ่าน ยืนยันกับ Google หนึ่งครั้งก็ยกเลิกบัญชีได้', gWho: 'ไอดีที่จะลบ', gNone: 'ไม่มีไอดีที่ผูกกับบัญชี Google นี้', gBad: 'การยืนยันกับ Google ไม่ถูกต้องหรือหมดเวลาแล้ว โปรดยืนยันกับ Google อีกครั้ง',
     home: 'ไปที่เว็บไซต์',
   },
   en: {
@@ -60,7 +62,8 @@ const T: Record<PageLang, Record<string, string | string[]>> = {
     byeTitle: 'Farewell',
     bye: ['Thank you for walking this world with us.', 'Every record has been wiped clean.', 'Leave this world’s matters in this world, and live a joyful, happy life.'],
     byeGuest: ['The records left on this device have been cleared.', 'Thank you for being with us.', 'Live a joyful, happy life.'],
-    google: 'If you signed up with Google, you can confirm once with Google and leave without a password.', gWho: 'ID to delete', gNone: 'No ID is linked to this Google account.', gBad: 'Google could not confirm this, or it took too long. Please press the Google button again.',
+    gBtn: 'Confirm with Google', gBlocked: 'The Google window was blocked. Allow pop-ups and press again.',
+    google: 'If you signed up with Google, you can confirm once with Google and leave without a password.', gWho: 'ID to delete', gNone: 'No ID is linked to this Google account.', gBad: 'Google could not confirm this, or it took too long. Please confirm with Google again.',
     home: 'To the website',
   },
 };
@@ -192,8 +195,7 @@ function render() {
     panel.appendChild(el('p', 'lv-note', s('forgot')));
     if (step === 'form' && !busy) {
       const g = el('div', 'lv-google'); g.hidden = true; g.appendChild(el('span', '', s('google')));
-      const host = el('div', 'gbtn'); g.appendChild(host); panel.appendChild(g);
-      void googleButton(host, lang, 220, (c) => void byGoogle(c, false)).then((ok) => { if (ok) g.hidden = false; });
+      g.appendChild(googleLink(s('gBtn'), (c) => void byGoogle(c, false), (why) => { if (why !== 'closed') { msg = s(why === 'blocked' ? 'gBlocked' : 'fail'); render(); } }, () => g.remove())); g.hidden = false; panel.appendChild(g);
     }
     // 계정 없이 이 기기에서만 — 기기 기록만 지우기
     if (!deviceAccount() && step === 'form') {

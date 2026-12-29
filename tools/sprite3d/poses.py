@@ -309,6 +309,24 @@ def sleep(b):
             'upper_arm.R': [('X', -52), ('Y', -10)], 'forearm.R': [('X', -84)], 'hand.R': [('X', 16)],
             'roll': 90, '_center': True}
 
+def situp(k):
+    """340차 침대에서 일어나기 — 쪼그려 앉던 것 대신 윗몸만 일으킨다. 두 다리는 이불 밑에 뻗은 그대로다.
+    0 팔꿈치로 몸을 받치며 어깨를 든다 · 1 두 손을 뒤로 짚고 반쯤 · 2 허리를 세우고 앉았다(손은 무릎 위) · 3 한 손으로 눈을 비빈다.
+    옆으로 웅크려 자던 sleep과 머리 · 발이 같은 쪽에 놓이게 몸을 돌려 둔다(_yaw), 엉덩이가 기준점(_center)"""
+    p = (-62, -34, 2, 4)[k]
+    th = -(90 + p)
+    P = {'pitch': p, '_yaw': -90, '_center': True,
+         'thigh.L': [('X', th - (10, 8, 5, 5)[k]), ('Y', -3)], 'shin.L': [('X', (16, 14, 8, 8)[k])], 'foot.L': [('X', 14)],
+         'thigh.R': [('X', th - (2, 3, 2, 2)[k]), ('Y', 3)], 'shin.R': [('X', (6, 6, 4, 4)[k])], 'foot.R': [('X', 18)],
+         'hips': [], 'spine': [('X', (14, 12, 8, 14)[k])], 'head': [('X', (20, 14, 4, 12)[k])]}
+    if k == 0: P.update({'upper_arm.L': [('X', 30), ('Y', 16)], 'forearm.L': [('X', -78)], 'hand.L': [('X', 10)], 'upper_arm.R': [('X', 26), ('Y', -16)], 'forearm.R': [('X', -80)], 'hand.R': [('X', 10)]})
+    elif k == 1: P.update({'upper_arm.L': [('X', 80), ('Y', 14)], 'forearm.L': [('X', -20)], 'hand.L': [('X', -34)], 'upper_arm.R': [('X', 76), ('Y', -14)], 'forearm.R': [('X', -22)], 'hand.R': [('X', -34)]})
+    else:
+        P.update({'upper_arm.L': [('X', -34), ('Y', 6)], 'forearm.L': [('X', -30)], 'hand.L': [('X', 14)]})
+        if k == 2: P.update({'upper_arm.R': [('X', -30), ('Y', -6)], 'forearm.R': [('X', -34)], 'hand.R': [('X', 14)]})
+        else: P.update({'upper_arm.R': [('X', -58), ('Y', -8), ('Z', 18)], 'forearm.R': [('X', -132)], 'hand.R': [('X', 20)]})
+    return P
+
 # ── 252차: 싸움 동작의 허리 · 고개 방향 바로잡기 ──
 # 이 인형은 허리(spine) X가 +면 앞으로 숙이고 −면 뒤로 젖힌다. 고개(head) X도 +면 턱을 당기고(아래) −면 뒤로 젖힌다.
 # 휘두르기 · 찌르기 · 주먹 · 쏘기 · 활 · 내려찍기 · 발차기는 반대로 알고 짜서, 칠 때마다 허리가 뒤로 꺾이고 고개가 젖혀져
@@ -365,7 +383,7 @@ GFALL = [_gs(spine=[('X', -24)], head=[('X', -6)]), _gs(spine=[('X', -46)], head
          _gs(spine=[('X', -70)], head=[('X', -20)], upper_arm__L=[('X', 30), ('Y', 70)], upper_arm__R=[('X', 30), ('Y', -70)])]
 
 EXTRA = {'gsit': [gsit(0), gsit(1)], 'gsit8': [gsit((1 - math.cos(k / 8 * math.pi * 2)) / 2) for k in range(8)], 'gsweep': GSWEEP, 'ghit': GHIT, 'gfall': GFALL,
-         'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'rest': [lotus_m()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK, 'ledge': [ledge()], 'doze': [doze(0), doze(1)], 'sdoze': [sdoze(0), sdoze(1)], 'sleep': [sleep(0), sleep(1)]}
+         'bow': BOW, 'stab': STAB, 'heavy': HEAVY, 'sit': [sit()], 'lotus': [lotus()], 'rest': [lotus_m()], 'idle2': [idle2()], 'walk2': [walk2(f / 8) for f in range(8)], 'kick': KICK, 'ledge': [ledge()], 'doze': [doze(0), doze(1)], 'sdoze': [sdoze(0), sdoze(1)], 'sleep': [sleep(0), sleep(1)], 'situp': [situp(k) for k in range(4)]}
 
 # 254차 권총: 두 손으로 모아 쥐고 쏜다 (앞으로 나란히 하듯 두 팔을 따로 뻗던 것) — 오른손이 가슴 한가운데 앞에서 총을 쥐고 왼손이 그 손을 감싼다.
 # 몸통 · 머리 · 다리는 쏘기(SHOOT)의 같은 장 그대로 — 팔만 바꾼다 (머리카락 · 투구처럼 팔이 없는 층은 SHOOT 장을 그대로 쓴다, sprites.ts)
