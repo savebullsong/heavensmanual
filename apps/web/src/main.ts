@@ -6690,9 +6690,12 @@ function staffPassNow(): boolean {
 function lowerOpenUntil(): number { const f = hellState().floor; return Math.max(world?.lowerGateUntil() ?? 0, state.hell?.gateUntil?.[f + 1] ?? 0); }
 /**
  * 93차 층계 대기소 경비병 — 내려가는 길은 계단 문이 아니라 '직원 전용 통로'. 경비병이 무작위로 묻고, 답에 따라
- * 공짜로 보내 주거나(free) · 1,000닢을 받거나(toll) · 붙자고 하거나(fight) · 그냥 쫓아낸다(no)
+ * 공짜로 보내 주거나(free) · 뇌물을 받거나(toll · 341차 층의 시세) · 붙자고 하거나(fight) · 그냥 쫓아낸다(no)
  */
 const STAFF_TOLL = 1000;
+/** 341차: 뇌물은 층의 시세로 — 층 × 층 × 1,000닢 (1층 1,000 · 5층 25,000 · 8층 64,000 · 12층 144,000 · 15층 225,000 — 그 층에서 반 시간 ~ 두 시간 버는 몫). 영격 20 아래의 갓 떨어진 영혼에게는 예전처럼 1,000. 돈 없이 지나가는 길(붙기 · 수수께끼 · 음식 · 대답)은 그대로 */
+const staffToll = () => { const f = hellState().floor; return (state.soul?.rank ?? 1) < 20 ? STAFF_TOLL : Math.max(STAFF_TOLL, f * f * 1000); };
+const tollTx = (s: string) => s.replace('{n}', staffToll().toLocaleString('en-US'));
 /**
  * 103차 13층 → 14층 계단 앞: 끌 수 없는 찬송이 울리고, 혼잣말 넷 · 목소리의 대답 셋 · 인시토르가 솟는다.
  * 145차: 계단은 찬송의 대회당이 덮었다 — 대회당 문을 열고 들어간 안쪽(인스턴트: 혼자 · 파티면 파티원끼리)에서 벌어진다.
@@ -6906,19 +6909,21 @@ async function staffGuardTalk(name: string) {
   if (to > OPEN_FLOORS) { await dlg.say(L.sgSealed); end(); return; }
   // 95차: 가 본 적 없는 층으로도 보내 준다 (예전엔 '가 본 적도 없는 곳'이라며 쫓아냈다)
   type Out = 'free' | 'toll' | 'fight' | 'no';
-  const toll = async (): Promise<Out> => {
-    await dlg.say(L.sgTollQ);
-    const c = await dlg.choose(L.sgTollA);
+  const payToll = async (): Promise<Out> => {
+    const c = await dlg.choose(L.sgTollA), n = staffToll();
     if (c !== 0 || dlg.cancelled) { await dlg.say(pick(L.sgRefuse)); return 'no'; }
-    if (h.notes < STAFF_TOLL) { await dlg.say(L.sgPoor); return 'no'; }
-    h.notes -= STAFF_TOLL; ecoLog('spend', 'fee', STAFF_TOLL, true); save(state); renderHud();
+    if (h.notes < n) { await dlg.say(L.sgPoor); return 'no'; }
+    h.notes -= n; ecoLog('spend', 'fee', n, true); save(state); renderHud();
     return 'free';
+  };
+  const toll = async (): Promise<Out> => {
+    await dlg.say(tollTx(L.sgTollQ)); return payToll();
   };
   const fight = async (): Promise<Out> => {
     await dlg.say(L.sgFightQ);
     const c = await dlg.choose(L.sgFightA);
     if (c === 0) return 'fight';
-    if (c === 2) { if (Math.random() < 0.5) { await dlg.say(L.sgKneelYes); return 'free'; } await dlg.say(L.sgKneelNo); return toll(); }
+    if (c === 2) { if (Math.random() < 0.5) { await dlg.say(L.sgKneelYes); return 'free'; } await dlg.say(tollTx(L.sgKneelNo)); return toll(); }
     await dlg.say(pick(L.sgRefuse)); return 'no';
   };
   let out: Out = 'no';
@@ -6927,8 +6932,8 @@ async function staffGuardTalk(name: string) {
     await dlg.say(L.sgWhyQ);
     const c = await dlg.choose(L.sgWhyA);
     if (c < 0 || dlg.cancelled) { end(); return; }
-    await dlg.say(L.sgWhyR[c]);
-    out = c === 0 || (c === 4 && Math.random() < 0.6) ? 'free' : c === 1 || c === 2 ? await (async () => { const cc = await dlg.choose(L.sgTollA); if (cc !== 0) { await dlg.say(pick(L.sgRefuse)); return 'no' as Out; } if (h.notes < STAFF_TOLL) { await dlg.say(L.sgPoor); return 'no' as Out; } h.notes -= STAFF_TOLL; ecoLog('spend', 'fee', STAFF_TOLL, true); save(state); renderHud(); return 'free' as Out; })() : await fight();
+    await dlg.say(tollTx(L.sgWhyR[c]));
+    out = c === 0 || (c === 4 && Math.random() < 0.6) ? 'free' : c === 1 || c === 2 ? await payToll() : await fight();
   } else if (scene === 'toll') out = await toll();
   else if (scene === 'fight') out = await fight();
   else if (scene === 'free') {
@@ -6943,7 +6948,7 @@ async function staffGuardTalk(name: string) {
     const bag = state.bag ?? {};
     const food = Object.keys(bag).filter((k) => (bag[k] ?? 0) > 0 && isGurmaFood(k)).sort((a, b) => (itemByKey(a).price ?? 0) - (itemByKey(b).price ?? 0))[0];
     if (c === 0 && food) { bag[food]--; if (!bag[food]) delete bag[food]; save(state); renderQuick(); await dlg.say(withItem(L.sgFoodYes, itemByKey(food).name[lang()])); out = 'free'; }
-    else { await dlg.say(L.sgFoodNo); out = await toll(); }
+    else { await dlg.say(tollTx(L.sgFoodNo)); out = await toll(); }
   } else {
     await dlg.say(L.sgRiddleQ);
     const c = await dlg.choose(L.sgRiddleA);
@@ -24353,10 +24358,9 @@ function openSmith(title?: string, hello?: string, start?: 'repair' | 'refine' |
 
 /**
  * 34차 4층 대장장이 칼드렉 (팔이 넷인 검게 그을린 거대한 악마, 붉은 불꽃이 솟는 낡은 대장간): 4층의 유일한 대장장이.
- * 고치고 두드리는 것(수리 · 템브라 강화)은 여느 대장간과 같고, 완성된 템브라를 하루에 하나만 판다 — 44,444닢 (44차)
+ * 고치고 두드리는 것(수리 · 템브라 강화)은 여느 대장간과 같고, 에틸라 원석을 판다 — 150,000닢 · 341차: 하루 열 개 → 달라는 대로 (노전을 거둬들이는 자리)
  */
 const FERUM_TEMBRA = 150000; // 44차: 템브라가 너무 쌌다 (4,444 → 44,444) · 253차 150,000
-const FERUM_ORE_DAY = 10; // 91차: 원석은 하루 열 개까지
 async function talkToFerum() {
   if (busy || dlg.isOpen) return;
   const L = t();
@@ -24367,20 +24371,15 @@ async function talkToFerum() {
   if (first) { state.ferumMet = true; save(state); }
   await dlg.say(first ? L.ferumFirst : pick(L.ferumAgain));
   for (;;) {
-    const day = Math.floor(Date.now() / 86400000);
-    const left = FERUM_ORE_DAY - (state.ferumDay === day ? state.ferumN ?? 1 : 0); // 91차: 하루 열 개 (예전 기록은 하나 판 날로 친다)
-    const sold = left <= 0;
-    const c = await dlg.choose([L.ferumFix, sold ? L.ferumTemSold : L.ferumTemBuy.replace('{p}', FERUM_TEMBRA.toLocaleString('en-US')).replace('{n}', String(left)), L.ferumAsk, L.ferumLeave], sold ? [1] : []);
+    const c = await dlg.choose([L.ferumFix, L.ferumTemBuy.replace('{p}', FERUM_TEMBRA.toLocaleString('en-US')), L.ferumAsk, L.ferumLeave]);
     if (c === 0) { endTalk(); openSmith(L.ferumSmithy, pick(L.ferumHello)); return; }
     if (c === 1) {
       if (h.notes < FERUM_TEMBRA) { await dlg.say(L.ferumPoor.replace('{p}', FERUM_TEMBRA.toLocaleString('en-US'))); continue; }
-      const k = await askQty(itemByKey('tembra'), FERUM_TEMBRA, Math.min(left, Math.floor(h.notes / FERUM_TEMBRA)), 'buy');
+      const k = await askQty(itemByKey('tembra'), FERUM_TEMBRA, Math.min(99, Math.floor(h.notes / FERUM_TEMBRA)), 'buy');
       if (k < 1 || h.notes < FERUM_TEMBRA * k) continue;
       h.notes -= FERUM_TEMBRA * k;
       ecoLog('spend', 'shop', FERUM_TEMBRA * k, true);
       for (let q = 0; q < k; q++) addToBag(itemByKey('tembra'));
-      if (state.ferumDay !== day) { state.ferumDay = day; state.ferumN = 0; }
-      state.ferumN = (state.ferumN ?? 0) + k;
       save(state); renderHud(); renderQuick();
       sfx.chime();
       await dlg.say(L.ferumSold);

@@ -1,0 +1,170 @@
+{
+ "game": "Heaven's Manual",
+ "round": 341,
+ "made": "2026-12-29T19:06:42.982Z",
+ "counts": {
+  "added": 0,
+  "changed": 9,
+  "removed": 1
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i18n16.ts:more16.sgWhyR[1]",
+   "kind": "changed",
+   "ko": "놓고 온 거? 여기선 다 남의 거다. {n}닢이면 눈감아 주지.",
+   "th": "ลืมของ? ที่นี่ทุกอย่างเป็นของคนอื่น {n} โอบอลแล้วจะหลับตาให้",
+   "en": "Left something behind? Everything here belongs to someone else. For {n} obols, I’ll look the other way.",
+   "old": {
+    "ko": "놓고 온 거? 여기선 다 남의 거다. 1,000닢이면 눈감아 주지.",
+    "th": "ลืมของ? ที่นี่ทุกอย่างเป็นของคนอื่น 1,000 โอบอลแล้วจะหลับตาให้",
+    "en": "Left something behind? Everything here belongs to someone else. For 1,000 obols, I’ll look the other way."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.sgWhyR[2]",
+   "kind": "changed",
+   "ko": "말이 통하는군. {n}닢.",
+   "th": "คุยรู้เรื่อง {n} โอบอล",
+   "en": "Now we’re talking. {n} obols.",
+   "old": {
+    "ko": "말이 통하는군. 1,000닢.",
+    "th": "คุยรู้เรื่อง 1,000 โอบอล",
+    "en": "Now we’re talking. 1,000 obols."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.sgTollQ",
+   "kind": "changed",
+   "ko": "{n} 노전을 내면 직원 전용 통로로 내려가게 해 주지.",
+   "th": "จ่าย {n} โอบอลแล้วจะให้ลงทางเฉพาะเจ้าหน้าที่",
+   "en": "Pay {n} obols and I'll let you down the staff passage.",
+   "old": {
+    "ko": "1,000 노전을 내면 직원 전용 통로로 내려가게 해 주지.",
+    "th": "จ่าย 1,000 โอบอลแล้วจะให้ลงทางเฉพาะเจ้าหน้าที่",
+    "en": "Pay 1,000 obols and I'll let you down the staff passage."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.sgKneelNo",
+   "kind": "changed",
+   "ko": "무릎은 공짜가 아니야. {n}닢이면 생각해 보지.",
+   "th": "คุกเข่าไม่ได้ฟรีนะ {n} โอบอลแล้วจะคิดดู",
+   "en": "Kneeling isn’t free. For {n} obols, I’ll think about it.",
+   "old": {
+    "ko": "무릎은 공짜가 아니야. 1,000닢이면 생각해 보지.",
+    "th": "คุกเข่าไม่ได้ฟรีนะ 1,000 โอบอลแล้วจะคิดดู",
+    "en": "Kneeling isn’t free. For 1,000 obols, I’ll think about it."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.sgFoodNo",
+   "kind": "changed",
+   "ko": "없어? 그럼 {n}닢.",
+   "th": "ไม่มี? งั้น {n} โอบอล",
+   "en": "Nothing? Then {n} obols.",
+   "old": {
+    "ko": "없어? 그럼 1,000닢.",
+    "th": "ไม่มี? งั้น 1,000 โอบอล",
+    "en": "Nothing? Then 1,000 obols."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.ferumTemBuy",
+   "kind": "changed",
+   "ko": "에틸라 원석 사기 · {p}닢",
+   "th": "ซื้อแร่เอทิลา · {p} โอบอล",
+   "en": "Buy Ethyla ore · {p} obols",
+   "old": {
+    "ko": "에틸라 원석 사기 · {p}닢 (오늘 남은 {n}개)",
+    "th": "ซื้อแร่เอทิลา · {p} โอบอล (วันนี้เหลือ {n} ก้อน)",
+    "en": "Buy Ethyla ore · {p} obols ({n} left today)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.ferumSold",
+   "kind": "changed",
+   "ko": "가져가. 더 필요하면 더 식혀 주지.",
+   "th": "เอาไป ถ้าอยากได้อีก ข้าก็ทำให้เย็นเพิ่มได้",
+   "en": "Take it. Want more, I'll cool more.",
+   "old": {
+    "ko": "가져가. 하루에 열 개까지만 식힌다.",
+    "th": "เอาไป วันหนึ่งข้าทำให้เย็นได้แค่สิบก้อน",
+    "en": "Take it. I only cool ten a day."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n98.ts:more98.mutter99.kaldrek[0]",
+   "kind": "changed",
+   "ko": "요즘 노전이 너무 풀렸다더군. 재정국이 달라는 대로 팔아서 거둬들이라 했다.",
+   "th": "เขาว่าช่วงนี้โอบอลหมุนเวียนอยู่มากเกินไป สำนักการคลังสั่งให้ขายตามที่ขอ แล้วเก็บโอบอลกลับมา",
+   "en": "Too many obols going round these days, they say. The Treasury told me to sell all they ask for and pull the obols back in.",
+   "old": {
+    "ko": "원석은 국고 물건이다. 하루 열 개만 풀라는 게 재정국 지시야.",
+    "th": "แร่เป็นของคลังหลวง สำนักการคลังสั่งให้ปล่อยวันละสิบก้อนเท่านั้น",
+    "en": "Ore is treasury property. The Treasury says ten a day, no more."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i222.ts:X222.tollQ",
+   "kind": "changed",
+   "ko": "{n} 노전을 내면 우물 덮개를 열어 주지.",
+   "th": "จ่าย {n} โอบอล แล้วจะเปิดฝาบ่อให้",
+   "en": "Pay {n} obols and I’ll open the well cover.",
+   "old": {
+    "ko": "1,000 노전을 내면 우물 덮개를 열어 주지.",
+    "th": "จ่าย 1,000 โอบอล แล้วจะเปิดฝาบ่อให้",
+    "en": "Pay 1,000 obols and I’ll open the well cover."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": [
+  "i18n16.ts:more16.ferumTemSold"
+ ]
+}

@@ -349,7 +349,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'hgarlic', cat: 'goods', price: 14, heal: 290, hell: true, store: 'peddler', name: { ko: '마늘 한 통', th: 'กระเทียมหนึ่งหัว', en: 'Garlic bulb' } }, // 123차 회복 55 → 290 (같은 값의 뼈국 · 피 열매보다 한참 모자라 살 까닭이 없었다)
   { key: 'honion', cat: 'goods', price: 11, heal: 230, hell: true, store: 'peddler', name: { ko: '양파', th: 'หัวหอม', en: 'Onion' } },
   { key: 'hbandage', cat: 'goods', price: 8, heal: 150, hell: true, icon: 'bandage', name: { ko: '검은 붕대', th: 'ผ้าพันแผลสีดำ', en: 'Black bandage' } },
-  // 30차 템브라 → 88차 에틸라: 지옥 땅에 고운 가루로 흩어진 물질. 파편(괴물이 아주 드물게) · 원석(칼드렉이 하루 열 개 · 91차 · 층주와 필드 보스가 드물게) ·
+  // 30차 템브라 → 88차 에틸라: 지옥 땅에 고운 가루로 흩어진 물질. 파편(괴물이 아주 드물게) · 원석(칼드렉이 판다 · 341차부터 개수 제한 없음 · 층주와 필드 보스가 드물게) ·
   //   미정제 파우더(몰로가 장비를 뜯어 그램으로) → 대장장이가 정제(원석 1 · 파편 13 · 미정제 100g) → 순수한 에틸라 파우더를 장비에 뿌린다 (+n · 죽어도 영혼에 묶여 돌아온다)
   //   열쇠는 옛 저장과 맞추려고 그대로 둔다: tshard = 에틸라 파편 · tembra = 에틸라 원석 · tpowder = 미정제 에틸라 파우더(그램)
   { key: 'tshard', cat: 'goods', price: 4050, // 44차: 팔 때 480닢 (열세 개면 6,240) · 253차: 칼드렉의 원석이 150,000닢으로 오른 만큼(×3.375) — 팔 때 1,620닢 (열세 개면 21,060 · 합치는 값 15,000)

@@ -122,6 +122,13 @@
 - 날개 달린 강아지는 구운 그림 `wingpup` (`tools/sprite3d/bakeanimal.py`의 'pup').
 - 성장 · 노전 시뮬레이션: `tools/balance/prog340/README.md`.
 
+## 341차 — 노전 줄이기 · 뇌물 · 원석 · 맨손
+
+- 층마다 버는 노전은 `hell.ts CASH_FLOOR` 하나로 (6층부터, 깊을수록 조금씩 많게). 새 층을 열면 `tools/balance/prog340`의 T7 · T8을 그 층에 세워 재고 앞 층보다 조금 많게 매긴다. 수리비 상한도 같은 몫을 따라간다.
+- 직원 통로의 뇌물은 `staffToll()` = 층² × 1,000 (영격 20 아래는 1,000). 글에는 금액을 박지 않고 `{n}` → `tollTx()`.
+- 칼드렉의 원석은 개수 제한이 없다 (150,000). `ferumDay` · `ferumN`은 쓰지 않는다.
+- 명중은 `accOf` 하나 — 공격력이 3보다 낮으면 3 (`FIST_ACC`).
+
 ## 배포
 
 - 웹: `git push origin main` 뒤 Vercel `create_deployment` (프로젝트 heavensmanual). '배포'라고 할 때만.

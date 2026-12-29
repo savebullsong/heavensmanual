@@ -23,7 +23,7 @@ import { mobXp, guardOf, hitP } from '../../../packages/shared/src/rules.ts';
 export const FLOOR_FEEL: Record<number, { hp: number; dmg: number; ac: number }> = {
   1: { hp: 1.82, dmg: 2.69, ac: 5 }, // 5층만큼
   2: { hp: 1.22, dmg: 1.64, ac: 4 }, // 4층만큼
-  3: { hp: 0.72, dmg: 0.62, ac: 1 }, // 가장 쉽게 — 예전 1층만큼 (1렙 영혼이 녹슨 단검 하나로 한 마리씩은 이긴다 · 맨주먹으로는 못 이긴다)
+  3: { hp: 0.72, dmg: 0.62, ac: 1 }, // 가장 쉽게 — 예전 1층만큼 (1렙 영혼이 녹슨 단검 하나로 한 마리씩은 이긴다 · 맨주먹으로는 못 이긴다 → 341차 맨손 명중: 한 마리씩 골라 치고 쉬면 겨우 이긴다)
 };
 export function fieldHpMul(f: number): number { return fieldHpBase(f) * (FLOOR_FEEL[f]?.hp ?? 1); }
 function fieldHpBase(f: number): number {
@@ -38,8 +38,13 @@ const HP_DEEP = [0.655, 0.79, 0.67, 0.57, 0.7, 0.7];
  * 10층부터 파티 층이라 체력 몫(fieldHpMul)이 두 배로 뛰며 노전도 함께 뛰던 것(12층 700~1,800 · 13층 사나운 놈 3,000 넘게)을,
  * 한 마리 평균 10층 약 300 · 11층 360 · 12층 430 · 13층 480(사나운 놈 섞어 약 500)으로. 9층까지는 그대로
  */
-const CASH_FLOOR = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.556, 0.414, 0.386, 0.268, 0.25, 0.24]; // 206차 15층 // 147차 14층: 한 마리 평균 약 540 → 150차 약 440 (굶은 배급줄이 둘씩 나오며 한 마리 몫이 반 — 한 쌍이면 예전 한 마리 몫)
-export function cashFloorMul(f: number): number { return CASH_FLOOR[Math.max(0, Math.min(15, Math.round(f)))] ?? 1; }
+const CASH_FLOOR = [1, 1, 1, 1, 1, 1, 0.68, 0.62, 0.62, 0.47, 0.5, 0.365, 0.4, 0.42, 0.36, 0.38, 0.41]; // 206차 15층 · 147차 14층
+/*
+ * 341차: 6층부터 다시 — 진짜 서버로 층마다 세워 두고 재 보니(tools/balance/prog340) 7 · 8 · 9층이 10 ~ 16층보다 두세 배 벌어,
+ * 강해진 사람이 더 내려갈 까닭이 없었다 (+12급 · 권속과 함께 한 시간: 8층 16.8만 · 9층 24.4만 · 15층 7.4만 → 10.4만 · 11.5만 · 11.7만, 16층 14.3만).
+ * 예전 값 [6층 1 · 1 · 1 · 1 · 0.556 · 0.414 · 0.386 · 0.268 · 0.25 · 15층 0.24]. 수리비 상한(hellKillCash)도 같은 몫만큼 함께 움직인다
+ */
+export function cashFloorMul(f: number): number { return CASH_FLOOR[Math.max(0, Math.min(CASH_FLOOR.length - 1, Math.round(f)))] ?? 1; }
 /** 101차 들판 악마의 한 대: 싸움이 짧아진 만큼 조금 더 아프게 (1~9층 × 1.15 · 10층부터 × 1.05) · 103차 1층 × 1.6 (한 대 평균 14 → 20, 2층은 26) */
 export function fieldDmgMul(f: number): number {
   return (f <= 1 ? 1.6 : f <= 9 ? 1.15 : 1.05) * (FLOOR_FEEL[f]?.dmg ?? 1) * (HIT_322[Math.min(15, Math.max(0, Math.round(f)))] ?? 1); // 259차 위쪽 세 층의 무게

@@ -13,7 +13,7 @@ export interface T222 {
 export const X222: Record<Lang, T222> = {
   ko: {
     title: '우물 경비병',
-    tollQ: '1,000 노전을 내면 우물 덮개를 열어 주지.',
+    tollQ: '{n} 노전을 내면 우물 덮개를 열어 주지.',
     open: '경비병이 우물 덮개의 쇠고리를 푼다. 검은 물 아래에서 15층의 모래바람 소리가 올라온다.',
     goBtn: '우물로 뛰어내린다',
     duelWin: '…크윽. 약속은 약속이지. 덮개는 열어 두마.',
@@ -28,7 +28,7 @@ export const X222: Record<Lang, T222> = {
   },
   th: {
     title: 'ยามบ่อน้ำ',
-    tollQ: 'จ่าย 1,000 โอบอล แล้วจะเปิดฝาบ่อให้',
+    tollQ: 'จ่าย {n} โอบอล แล้วจะเปิดฝาบ่อให้',
     open: 'ยามปลดห่วงเหล็กบนฝาบ่อ เสียงลมทรายของชั้น 15 ลอยขึ้นมาจากใต้น้ำดำ',
     goBtn: 'กระโดดลงบ่อ',
     duelWin: '…อึก สัญญาก็คือสัญญา จะเปิดฝาทิ้งไว้ให้',
@@ -43,7 +43,7 @@ export const X222: Record<Lang, T222> = {
   },
   en: {
     title: 'Well guard',
-    tollQ: 'Pay 1,000 obols and I’ll open the well cover.',
+    tollQ: 'Pay {n} obols and I’ll open the well cover.',
     open: 'The guard unhooks the iron ring on the well cover. The sandstorm of floor 15 hisses up from under the black water.',
     goBtn: 'Jump into the well',
     duelWin: '…Ugh. A deal is a deal. I’ll leave the cover open.',

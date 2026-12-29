@@ -5,6 +5,7 @@
 import json, math, random, collections, sys, re, os
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/'
 D = json.load(open('/tmp/prog340.json')); PR = D['prices']; GE = {g['key']: g for g in D['gear']}; FL = {f['f']: f for f in D['floors']}; NEED = D['need']
+FIST = 3 if '--nofist' not in sys.argv else 0  # 341차 맨손의 명중 (공격력 3짜리)
 ODW = [0] + [1 / o[1] for o in D['odds']]; ODA = [0] + [1 / o[2] for o in D['odds']]
 SC = {q['id']: q for q in json.load(open(HERE + 'scen.json'))}
 def hitP(a, e): a *= a; e *= e; return min(.95, max(.05, a / (a + e)))
@@ -16,11 +17,12 @@ def dps_at(raw, iv, crit, mac, f):
 # ── 사냥 표 ──
 T = collections.defaultdict(list)
 for l in open(HERE + 'hunt_table.jsonl'):
-    q = json.loads(l); T[q['id']].append(q)
+    q = json.loads(l); q['cash'] *= 1 if '--oldcash' in sys.argv else FL[q['f']]['cm'] / q['cm']; T[q['id']].append(q)  # cm = 잴 때의 층 노전 몫 — 341차부터 지금 게임의 몫(data.ts)으로 고쳐 본다
 TAB = collections.defaultdict(dict)  # (fam, floor) -> [(dps, row)]
 for k, l in T.items():
     t, f, who = k.split('-'); f = int(f); s = SC[k]; H = sum(q['h'] for q in l); p = s['pos']['pat']; d = dps_at((p[0] + p[1]) / 2, p[3] / 1000, p[2] / 100, s['pos']['mac'], f)
-    TAB[(who == 'fam', f)][t] = dict(dps=d, h=H, fell=sum(q['fell'] for q in l), ev=s['pos']['pev'], dr=s['pos']['pdp'], k=sum(q['kills'] for q in l) / H, xp=10 * sum(q['xp'] for q in l) / H, cash=sum(q['cash'] for q in l) / H, it=sum(q['items'] for q in l) / H, dmg=sum(q['dmg'] for q in l) / H + sum(q['fpot'] for q in l) * s['pos']['ah'][1] / H, surv=99 if not sum(q['fell'] for q in l) else H / sum(q['fell'] for q in l))
+    TAB[(who == 'fam', f)][t] = dict(dps=d, h=H, fell=sum(q['fell'] for q in l), ev=s['pos']['pev'], dr=s['pos']['pdp'], k=sum(q['kills'] for q in l) / H, xp=10 * sum(q['xp'] for q in l) / H, cash=sum(q['cash'] for q in l) / H, it=min(sum(q['items'] for q in l), .045 * sum(q['kills'] for q in l)) / H,  # 7 · 14층에서 권속이 줍는 빵 · 잡동사니는 값이 없다시피 — 한 마리에 .045개까지만
+        dmg=sum(q['dmg'] for q in l) / H + sum(q['fpot'] for q in l) * s['pos']['ah'][1] / H, surv=99 if not sum(q['fell'] for q in l) else H / sum(q['fell'] for q in l))
 FLOORS = sorted({f for _, f in TAB})
 CPK = {f: (lambda r: sum(x['cash'] for x in r) / sum(x['k'] for x in r))(list(TAB[(True, f)].values())) for f in FLOORS}  # 한 마리에 주워 담는 노전 (권속이 다 줍는 표에서)
 def rate(fam, f, dps, ev, dr):
@@ -53,6 +55,7 @@ ITEM = {k: (slot(g), g['atk'] if g['cat'] == 'weapon' else g['def'], g['price'],
 NOTSALE = {'abyssgreatsword'}
 SHOP = sorted([(k, *v) for k, v in ITEM.items() if v[0] and not v[3] and not v[5] and v[1] > 0 and '화살' not in v[4] and v[4] not in ('별밤 망토', '백지의 망토', '무관의 방패', '서큐버스의 레오타드', '침몰의 각반', '잃어버린 왕관')], key=lambda x: x[3])
 LOOT = {int(f): (l, sum(w for _, w in l)) for f, l in D['loot'].items()}
+LOOT.setdefault(16, LOOT[15])
 def roll(f, rng):
     l, W = LOOT[f]; r = rng.random() * W
     for k, w in l:
@@ -66,11 +69,11 @@ class P:
     def body(s):
         pts = 2 * (s.rank - 1); st = 3 + pts * .6; agi = 3 + pts * .1; w = s.eq.get('weapon'); atk = w[1] if w else 0; e = w[2] if w else 0
         two = 1; raw = (6 + atk * 3 + st * 1.3) * enh(e); iv = .62 / (1 + SPD(e) + min(1, .01 * (s.rank // 10))); arm = sum(edef(v[1], v[2]) for k, v in s.eq.items() if k != 'weapon'); g = 10 + arm + s.rank * .5
-        return raw, iv, .022, s.rank * .9 + atk * 4, g + agi * .5, g / (g + 400), 950 + 20 * (3 + pts * .3) + 8 * (s.rank - 1)
+        return raw, iv, .022, s.rank * .9 + max(FIST, atk) * 4, g + agi * .5, g / (g + 400), 950 + 20 * (3 + pts * .3) + 8 * (s.rank - 1)
     def best(s):
         raw, iv, cr, mac, ev, dr, hp = s.body(); o = None
         for f in FLOORS:
-            if f > 1 + s.rank / 1.6 + (4 if s.fam else 2): continue
+            if f != 3 and f > 1 + s.rank / 1.6 + (4 if s.fam else 2): continue  # 3층은 갓 떨어진 영혼의 자리
             d = dps_at(raw, iv, cr, mac, f); lo = min(TAB[(s.fam, f)].values(), key=lambda r: r['dps'])
             if d < lo['dps'] * .8 or ev < lo['ev'] * .8: continue  # 재 보지 않은 약한 몸을 깊은 층에 세워 두지 않는다
             m = rate(s.fam, f, d, ev, dr)
@@ -84,12 +87,14 @@ class P:
         if b is None: # 한 마리씩 골라 싸우고 쉰다 (쉬는 시간이 절반 — 217차 성장 곡선의 가정)
             raw, iv, cr, mac, ev, dr, hp = s.body(); o = None
             for f in FLOORS:
-                if f > 1 + s.rank / 1.6: continue
-                F = FL[f]; mob = F['mobs']; hpm = sum(m['hp'] for m in mob) / len(mob); dm = sum(m['dmg'] for m in mob) / len(mob); d = dps_at(raw, iv, cr, mac if s.eq.get('weapon') else 13, f) * (1.95 if s.fam else 1)
+                if f != 3 and f > 1 + s.rank / 1.6: continue
+                F = FL[f]; mob = F['mobs']; hpm = sum(m['hp'] for m in mob) / len(mob); dm = sum(m['dmg'] for m in mob) / len(mob); d = dps_at(raw, iv, cr, mac, f) * (1.95 if s.fam else 1)
                 win = (hp * (2.6 if s.fam else 1) / (dm * hitP(F['acc'], ev) * (1 - dr) / 1.15)) / (hpm / d)
-                if f > 1 and win < 1.5: continue
+                if f not in (1, 3) and win < 1.5: continue
+                if win < 1: continue  # 한 마리도 못 이기는 곳
                 U = .5 * min(1, win / 1.5); k = d * 3600 * U / hpm; cpk = CPK[f]; x = k * hpm * .044 * (1 + .06 * (f - 1)); m = dict(k=k, xp=x, cash=k * cpk, it=k * .031 * .85, dmg=0, surv=99); sc = x / 9000 + k * cpk / 20000
                 if o is None or sc > o[0]: o = (sc, f, m)
+            if o is None: s.where = (0, '이길 수 없다'); s.f = 0; return
             _, f, m = o; s.where = (f, '한 마리씩')
         else: _, f, m = b; s.where = (f, '세워 둠')
         s.f = f; k = m['k'] * dt; s.exp += m['xp'] * dt
@@ -152,9 +157,9 @@ class P:
         m('첫 무기', w[1] > 0); m('무기 12', w[1] >= 12); m('무기 +8', w[2] >= 8 and w[1] >= 12); m('무기 +10', w[2] >= 10 and w[1] >= 12); m('무기 +12', w[2] >= 12); m('방어구 모두 +3', full and all(v[2] >= 3 for v in A)); m('방어구 모두 +6', full and all(v[2] >= 6 for v in A)); m('방어구 모두 +8', full and all(v[2] >= 8 for v in A)); m('고강화 (무기 +10 · 방어구 +7)', w[2] >= 10 and full and all(v[2] >= 7 for v in A)); m('system2급 (무기 +12 · 방어구 +8)', w[2] >= 12 and full and all(v[2] >= 8 for v in A))
 def med(l): l = sorted(l); return l[len(l) // 2]
 if __name__ == '__main__':
-    N = int(sys.argv[1]) if len(sys.argv) > 1 else 40; H = int(sys.argv[2]) if len(sys.argv) > 2 else 2400; R = {}
+    A = [a for a in sys.argv[1:] if a[0] != '-']; N = int(A[0]) if A else 40; H = int(A[1]) if len(A) > 1 else 2400; R = {}; ORE = 1_000_000 if '--ore' in sys.argv else None  # --ore: 백만 닢 넘는 돈은 모두 원석으로
     for fam in (False, True):
-        ps = [P(fam, 1000 + i).run(H) for i in range(N)]; R[fam] = ps; print('\n==', '권속과 함께' if fam else '혼자')
+        ps = [P(fam, 1000 + i).run(H, ore=ORE) for i in range(N)]; R[fam] = ps; print('\n==', '권속과 함께' if fam else '혼자')
         for n in ('첫 무기', '레벨 10', '무기 12', '레벨 20', '방어구 모두 +3', '레벨 30', '무기 +8', '레벨 40', '방어구 모두 +6', '무기 +10', '고강화 (무기 +10 · 방어구 +7)', '레벨 50', '방어구 모두 +8', '무기 +12', 'system2급 (무기 +12 · 방어구 +8)'):
             v = [p.mark[n] for p in ps if n in p.mark]
             if len(v) > N / 2: v = v + [(9e9,) * 5] * (N - len(v)); print(f'  {n:28s} {med([x[0] for x in v]):6.0f}시간 레벨 {med([x[1] for x in v])} 번 돈 {med([x[2] for x in v]):12,.0f} 쓴 돈 {med([x[3] for x in v]):12,.0f} 남은 돈 {med([x[4] for x in v]):12,.0f}')

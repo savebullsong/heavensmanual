@@ -297,8 +297,10 @@ export function evadeOf(guard: number, agi: number): number { return Math.max(1,
 /** 피격확률 = 명중² ÷ (명중² + 회피²) — 같으면 반반 · 어느 쪽도 0%나 100%는 없다 (5 ~ 95%) */
 export const HIT_MIN = 0.05, HIT_MAX = 0.95;
 export function hitP(acc: number, evade: number): number { const a = Math.max(0, acc) ** 2, e = Math.max(1, evade) ** 2; return Math.min(HIT_MAX, Math.max(HIT_MIN, a / (a + e))); }
-/** 사람 · 권속의 명중 = 영격 × 0.9 + 공격력 × 4 (괴물은 층마다 — hell.ts monsterAcc) */
-export function accOf(lv: number, atk: number): number { return Math.max(0, lv) * 0.9 + Math.max(0, atk) * 4; }
+/** 341차: 맨손의 명중 — 공격력 3짜리 무기를 든 셈 (322차부터 공격력 0이라 1레벨 맨손은 스무 대에 한 대만 맞았다). 한 대의 피해는 그대로 — 무기를 들면 여전히 몇 배 빠르다 */
+export const FIST_ACC = 3;
+/** 사람 · 권속의 명중 = 영격 × 0.9 + 공격력(적어도 3) × 4 (괴물은 층마다 — hell.ts monsterAcc) */
+export function accOf(lv: number, atk: number): number { return Math.max(0, lv) * 0.9 + Math.max(FIST_ACC, atk) * 4; }
 /** 거리의 사람들 · 대식자 · 치안 천사처럼 매서움(3 · 5 · 7 …)으로 적어 둔 것을 명중으로 — 받는 피해까지 견줘 예전 싸움과 비슷하게 맞춘 값 */
 export function accFrom(bonus: number): number { return GUARD_BASE + 1.35 * Math.pow((Math.max(0, bonus) + 1) / 0.75, 4 / 3); }
 /**
