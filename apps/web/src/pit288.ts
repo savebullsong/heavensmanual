@@ -1,14 +1,15 @@
 /**
- * 288차 — 도시 인스턴스 1: 방콕 '얼음 밑 링' (지하 격투장)
- *   수쿰빗 22~33 골목 안쪽, 문 · 간판 없는 낡은 건물 하나가 사실은 얼음공장 '옌짜이'다.
- *   가까이 지나가면 바닥 밑에서 함성이 새어 나온다 — 그때부터 간판과 문이 생긴다 (명월빌딩처럼 찾는 인스턴스).
- *   1층 얼음공장(망꾼 · 인부 · 반장) → 지하 1층 연습장(연습생 · 판돈꾼 · 문지기 · 크루) → 지하 2층 링(챔피언 캠프 · 관중 · 쩨홍).
- *   규칙: 초대 없이 들어온 사람은 링을 지나서 나간다. 캠프를 눕히면 링의 주인 쩨홍이 세 판을 붙여 준다.
- *     1라운드 신인 둘 · 2라운드 노장과 빠금 장인 · 3라운드 챔피언 끄라이손. 판 사이 쉬는 동안 얼음물 (체력 조금).
- *     판돈: 내 몰골을 보고 칠판의 배당이 정해진다 (다칠수록 높다). 이기면 상금 + 판돈 × 배당 · 쓰러지거나 링을 떠나면 판돈은 하우스로.
- *   상금은 하루 한 번 (서울 날짜 — 다른 인스턴스와 같이). 쓰러뜨린 자는 건물 밖에서 30분이 지나면 다시 선다 (277차 엔진).
- *   들판보다 빽빽하게: 층마다 열하나~열둘 + 링 위의 다섯.
- *   같은 바닥 사람끼리의 주먹다짐이라 악업은 없다 (경험치와 그 사람들의 주머니 돈).
+ * 288차 → 346차 — 방콕 '얼음 밑 링' (지하 격투장): 되풀이하는 사냥터에서 '일요일마다 열리는 이야기'로 다시 만들었다.
+ *   수쿰빗 22~33 골목 안쪽, 문 · 간판 없는 낡은 건물 하나가 사실은 얼음공장 '옌짜이'다. 가까이 지나가면 바닥 밑에서 함성이 새어 나온다 — 그때부터 문이 생긴다.
+ *   경기는 윤회력 일요일에만 (그 밖의 날은 철문이 닫혀 있다 · 관리자만 아무 때나).
+ *   1층 얼음공장: 몸수색 — 무기는 모두 맡긴다 (나갈 때 돌려받는다 · 권투 글러브와 밧줄 권갑은 지닌다). 경호원 · 조직원도 맨손.
+ *   지하 1층 연습장: 오늘의 출전 선수 하나와 연습생들 → 다 눕히면 지하 2층의 선수가 소식을 듣고 뛰어 올라온다.
+ *   지하 2층 선수 대기실: 세컨드와 캠프 사람들.
+ *   지하 3층 링: 계단을 내려서면 총 든 마피아 여덟이 에워싼다. "오늘 선수가 다 누웠으니 네가 뛰어라." 거절하면 거기서 끝.
+ *     내기: 지갑의 돈 전부. '다섯 판을 다 이긴다' 또는 'N라운드에 죽는다' (맞히면 죽은 뒤 방콕 통장으로).
+ *     진행자가 선수가 바뀐 것을 알리고, 한 사람씩 다섯 판. 쓰러진 사람은 숨이 멎을 때까지 찬다(사커킥) — 내가 쓰러져도 같다. 경호원은 줄 밖에서 본다 · 소비품은 쓸 수 있다.
+ *     다 이기면 대전료 + 역배당. 관중이 환호하고 마피아가 길을 연다. 이긴 주에는 다시 뛸 수 없다.
+ *   흐름은 main.ts pit… , 몸과 장면은 world.ts pit… , 새 글은 i346p.ts.
  */
 import { holeFix, holeTiles, holeLand, isHole } from './stair335.ts'; // 335차 내려가는 계단
 import type { Lang } from './i18n.ts';
@@ -18,41 +19,55 @@ import type { FCtx } from './furn120.ts';
 export const PIT_ID = 'bkkPit';
 /** 얼음공장이 서는 구역 (수쿰빗 22~33 — 끌롱떠이 쪽으로 가는 골목) */
 export const PIT_ZONE = 'bkk-soi20-33';
-/** 층 수 (1층 얼음공장 · 지하 1층 연습장 · 지하 2층 링) */
-export const PIT_FLOORS = 3;
-/** 상금 (바트) */
+/** 층 수 (1층 얼음공장 · 지하 1층 연습장 · 지하 2층 대기실 · 지하 3층 링) */
+export const PIT_FLOORS = 4;
+/** 링이 있는 층 */
+export const PIT_RING = 3;
+/** 대전료 (바트) */
 export const PIT_PURSE = 12_000;
-/** 걸 수 있는 판돈 (바트) */
-export const PIT_BETS = [1_000, 5_000, 20_000];
-/** 판 사이 쉬는 동안 얼음물: 최대 체력의 이만큼 */
-export const PIT_BREAK_HEAL = 0.1;
-/** 판 사이 쉬는 시간 (밀리초) */
-export const PIT_BREAK_MS = 5_000;
-/** 배당: 다 찬 몸이면 낮고 · 다칠수록 높다 (1.8 ~ 3.5) */
-export function pitOdds(hpFrac: number): number { return Math.round((1.8 + 1.7 * (1 - Math.max(0, Math.min(1, hpFrac)))) * 10) / 10; }
+/** 하우스 금고에서 한 번에 나가는 돈의 끝 (바트 — 건 돈을 돌려주는 것은 빼고) */
+export const PIT_HOUSE = 200_000;
+/** 판 사이 쉬는 동안 얼음물: 최대 체력의 이만큼 · 쉬는 시간 */
+export const PIT_BREAK_HEAL = 0.12, PIT_BREAK_MS = 6_500;
+/** 쓰러진 사람을 숨이 멎을 때까지 차는 수 · 이 초 안에 차지 않으면 일어난다 */
+export const PIT_STOMP = 4, PIT_STOMP_CHAMP = 6, PIT_STOMP_WAIT = 9;
+/** 다섯 판을 다 이기는 쪽의 배당: 다 찬 몸이면 4배 · 다칠수록 높다 (7배까지) */
+export function pitOdds(hpFrac: number): number { return Math.round((4 + 3 * (1 - Math.max(0, Math.min(1, hpFrac)))) * 10) / 10; }
+/** N라운드에 죽는 쪽의 배당 */
+export const PIT_DIE_ODDS = [1.2, 1.5, 2, 2.8, 4.5];
+/** 맞혔을 때 받는 돈 (건 돈 + 딴 돈 — 하우스 금고까지) */
+export const pitPay = (stake: number, odds: number) => stake + Math.min(PIT_HOUSE, Math.round(stake * (odds - 1)));
 
 /** 적 — 무기 · 체력 · 한 대 · 공격 간격 · 차림 */
-export type PitFoeKey = 'lookout' | 'iceman' | 'shoveler' | 'pickman' | 'foreman' | 'nakmuay' | 'sparring' | 'bookie' | 'tout' | 'bouncer' | 'trainer' | 'campboy' | 'cornerman' | 'rookie' | 'veteran' | 'clincher' | 'champ';
-export type PitLook = 'worker' | 'foreman' | 'muay' | 'bookie' | 'guard' | 'tout' | 'kru';
+export type PitFoeKey = 'lookout' | 'iceman' | 'shoveler' | 'pickman' | 'foreman' | 'nakmuay' | 'sparring' | 'bookie' | 'tout' | 'bouncer' | 'trainer' | 'campboy' | 'cornerman' | 'rookie' | 'veteran' | 'clincher' | 'champ' | 'star1' | 'star2' | 'boxer' | 'gunman';
+export type PitLook = 'worker' | 'foreman' | 'muay' | 'bookie' | 'guard' | 'tout' | 'kru' | 'gun';
 export interface PitFoeDef { hp: number; wp: string | null; look: PitLook; speed: number; dmg: [number, number]; rate: number; size?: number; kicks?: boolean; /** 무에타이 트렁크 빛 */ trunks?: string }
 export const PIT_FOES: Record<PitFoeKey, PitFoeDef> = {
-  lookout: { hp: 500, wp: 'crowbar', look: 'tout', speed: 1.04, dmg: [13, 20], rate: 0.8 },
-  iceman: { hp: 600, wp: 'hammer', look: 'worker', speed: 0.96, dmg: [15, 23], rate: 0.86 },
-  shoveler: { hp: 560, wp: 'shovel', look: 'worker', speed: 0.98, dmg: [14, 21], rate: 0.84 },
-  pickman: { hp: 470, wp: 'knife', look: 'worker', speed: 1.1, dmg: [12, 18], rate: 0.62 },
-  foreman: { hp: 1150, wp: 'wrench', look: 'foreman', speed: 0.94, dmg: [20, 30], rate: 0.84, size: 1.08 },
-  nakmuay: { hp: 640, wp: null, look: 'muay', speed: 1.14, dmg: [15, 23], rate: 0.6, kicks: true, trunks: '#1e3c8a' },
-  sparring: { hp: 720, wp: null, look: 'muay', speed: 1.1, dmg: [17, 25], rate: 0.62, kicks: true, trunks: '#a8262a' },
-  bookie: { hp: 430, wp: 'knife', look: 'bookie', speed: 1.04, dmg: [12, 18], rate: 0.72 },
-  tout: { hp: 470, wp: 'dagger', look: 'tout', speed: 1.08, dmg: [12, 19], rate: 0.72 },
-  bouncer: { hp: 700, wp: 'metalbat', look: 'guard', speed: 0.98, dmg: [18, 26], rate: 0.86, size: 1.05 },
-  trainer: { hp: 1250, wp: null, look: 'kru', speed: 1.06, dmg: [24, 34], rate: 0.6, kicks: true, size: 1.04, trunks: '#141414' },
-  campboy: { hp: 700, wp: null, look: 'muay', speed: 1.14, dmg: [17, 25], rate: 0.6, kicks: true, trunks: '#c8302e' },
-  cornerman: { hp: 820, wp: 'pipe', look: 'tout', speed: 1, dmg: [19, 27], rate: 0.84, size: 1.04 },
-  rookie: { hp: 900, wp: null, look: 'muay', speed: 1.18, dmg: [20, 30], rate: 0.58, kicks: true, trunks: '#2a7ad8' },
-  veteran: { hp: 1650, wp: null, look: 'muay', speed: 1.12, dmg: [26, 38], rate: 0.56, kicks: true, size: 1.06, trunks: '#1a6a3a' },
-  clincher: { hp: 1350, wp: null, look: 'muay', speed: 1.08, dmg: [24, 34], rate: 0.6, kicks: true, size: 1.08, trunks: '#6a2a8a' },
-  champ: { hp: 3900, wp: null, look: 'muay', speed: 1.24, dmg: [38, 56], rate: 0.54, kicks: true, size: 1.12, trunks: '#c9a23e' },
+  // 346차: 모두 맨손이다 (몸수색은 이쪽 사람에게도 같다) — 무기를 맡긴 사람이 주먹으로 눕힐 수 있는 몸
+  lookout: { hp: 380, wp: null, look: 'tout', speed: 1.04, dmg: [11, 17], rate: 0.8 },
+  iceman: { hp: 420, wp: null, look: 'worker', speed: 0.96, dmg: [12, 18], rate: 0.86 },
+  shoveler: { hp: 400, wp: null, look: 'worker', speed: 0.98, dmg: [12, 17], rate: 0.84 },
+  pickman: { hp: 340, wp: null, look: 'worker', speed: 1.1, dmg: [10, 15], rate: 0.7 },
+  foreman: { hp: 700, wp: null, look: 'foreman', speed: 0.94, dmg: [15, 22], rate: 0.84, size: 1.08 },
+  nakmuay: { hp: 400, wp: null, look: 'muay', speed: 1.14, dmg: [12, 18], rate: 0.66, kicks: true, trunks: '#1e3c8a' },
+  sparring: { hp: 460, wp: null, look: 'muay', speed: 1.1, dmg: [13, 20], rate: 0.66, kicks: true, trunks: '#a8262a' },
+  bookie: { hp: 320, wp: null, look: 'bookie', speed: 1.04, dmg: [9, 14], rate: 0.8 },
+  tout: { hp: 340, wp: null, look: 'tout', speed: 1.08, dmg: [10, 15], rate: 0.78 },
+  bouncer: { hp: 520, wp: null, look: 'guard', speed: 0.98, dmg: [14, 20], rate: 0.86, size: 1.05 },
+  trainer: { hp: 760, wp: null, look: 'kru', speed: 1.06, dmg: [18, 26], rate: 0.64, kicks: true, size: 1.04, trunks: '#141414' },
+  campboy: { hp: 440, wp: null, look: 'muay', speed: 1.14, dmg: [13, 19], rate: 0.64, kicks: true, trunks: '#c8302e' },
+  cornerman: { hp: 480, wp: null, look: 'tout', speed: 1, dmg: [13, 19], rate: 0.84, size: 1.04 },
+  // 오늘의 출전 선수 둘
+  star1: { hp: 850, wp: null, look: 'muay', speed: 1.16, dmg: [16, 24], rate: 0.6, kicks: true, size: 1.05, trunks: '#e0a020' },
+  star2: { hp: 900, wp: null, look: 'muay', speed: 1.22, dmg: [17, 25], rate: 0.58, kicks: true, size: 1.05, trunks: '#d84a8a' },
+  // 링 위의 다섯
+  rookie: { hp: 800, wp: null, look: 'muay', speed: 1.18, dmg: [14, 21], rate: 0.6, kicks: true, trunks: '#2a7ad8' },
+  boxer: { hp: 900, wp: null, look: 'muay', speed: 1.2, dmg: [12, 18], rate: 0.42, size: 1.04, trunks: '#e8e4da' },
+  clincher: { hp: 1050, wp: null, look: 'muay', speed: 1.08, dmg: [15, 23], rate: 0.62, kicks: true, size: 1.08, trunks: '#6a2a8a' },
+  veteran: { hp: 1200, wp: null, look: 'muay', speed: 1.12, dmg: [17, 25], rate: 0.58, kicks: true, size: 1.06, trunks: '#1a6a3a' },
+  champ: { hp: 1700, wp: null, look: 'muay', speed: 1.24, dmg: [21, 31], rate: 0.54, kicks: true, size: 1.12, trunks: '#c9a23e' },
+  // 총 든 마피아 — 거절한 사람에게
+  gunman: { hp: 1400, wp: 'pistol', look: 'gun', speed: 1.1, dmg: [90, 130], rate: 1.1, size: 1.02 },
 };
 /** 보이면 덤비는 거리 · 한 놈이 맞으면 곁의 몇 칸까지 (287차와 같이 — 무리 하나씩) */
 export const PIT_NOTICE = 5.5, PIT_ALERT = 5;
@@ -82,10 +97,8 @@ function plan0(floor: number): Plan {
     F(12, 9, 2, 1, 22, 'iceblocks', 2);
     F(5, 11, 1, 1, 26, 'icescale');
     F(1, 11, 1, 1, 30, 'icebucket', 1);
-    return { W, H, floor: 'wetconc', wall: '#8a9298', trim: '#3e464c', furn, up: { i: 20, j: 2 }, exit: { i: 12, j: 13 }, mobs: M('p0', [
-      ['lookout', 12, 11], ['iceman', 5, 4], ['iceman', 9, 4], ['pickman', 13, 4], ['shoveler', 3, 9], ['pickman', 7, 10],
-      ['iceman', 15, 8], ['lookout', 19, 5], ['shoveler', 18, 11], ['pickman', 22, 5], ['foreman', 18, 3],
-    ]) };
+    // 346차: 1층에는 싸울 사람이 없다 — 문 안의 문지기 둘이 몸을 뒤지고, 인부들은 얼음만 나른다 (PIT_STAFF)
+    return { W, H, floor: 'wetconc', wall: '#8a9298', trim: '#3e464c', furn, up: { i: 20, j: 2 }, exit: { i: 12, j: 13 }, mobs: [] };
   }
   if (floor === 1) {
     // 지하 1층 연습장: 뒤 왼쪽 링으로 내려가는 계단 · 뒤 오른쪽 1층으로 올라가는 계단실 · 뒤 벽 배당 칠판 · 샌드백 셋 · 파란 매트(킥 미트 · 줄넘기)
@@ -102,33 +115,55 @@ function plan0(floor: number): Plan {
     F(18, 12, 1, 1, 18, 'icebucket', 0);
     F(4, 13, 3, 1, 12, 'bench'); F(9, 13, 3, 1, 12, 'bench');
     return { W, H, floor: 'rubber', wall: '#6a5a4a', trim: '#2e241c', furn, up: { i: 3, j: 2 }, exit: { i: 20, j: 3 }, mobs: M('p1', [
-      ['bouncer', 19, 5], ['bouncer', 21, 6], ['nakmuay', 7, 6], ['nakmuay', 10, 7], ['sparring', 13, 6], ['sparring', 15, 8],
-      ['bookie', 15, 13], ['tout', 11, 11], ['nakmuay', 4, 9], ['trainer', 14, 3], ['tout', 20, 12], ['bookie', 7, 11],
+      ['star1', 9, 6], ['nakmuay', 7, 6], ['nakmuay', 5, 10], ['sparring', 13, 6], ['sparring', 15, 8],
+      ['bookie', 15, 13], ['tout', 11, 11], ['nakmuay', 8, 9], ['trainer', 14, 3], ['bookie', 7, 11],
     ]) };
   }
-  // 지하 2층 링: 가운데 링(파란 캔버스 · 붉은/파란 코너 · 눈꽃 문양 · 위에 조명틀) · 기둥 넷 · 앞 · 오른쪽 줄(사람보다 앞에 그린다)
-  //   왼쪽 벽 · 뒤 벽 나무 관중석 · 뒤 오른쪽 쩨홍의 책상(돈 상자 · 종) · 그 옆 1층으로 올라가는 계단실 · 코너 의자 둘
-  const W = 26, H = 18;
-  F(1, 4, 2, 10, 20, 'bleacher', 0); F(4, 1, 10, 2, 22, 'bleacher', 1);
-  F(21, 1, 4, 2, 96, 'ghstair', 0);
-  F(16, 2, 3, 1, 24, 'promodesk');
-  F(9, 5, 8, 8, 1, 'pitring'); F(9, 5, 8, 8, 3, 'ringlight');
-  F(9, 5, 1, 1, 44, 'ringpost', 0); F(16, 5, 1, 1, 44, 'ringpost', 1); F(9, 12, 1, 1, 44, 'ringpost', 2); F(16, 12, 1, 1, 44, 'ringpost', 3);
-  F(9, 12, 8, 1, 34, 'ringrope', 0); F(16, 5, 1, 8, 34, 'ringrope', 1);
-  F(8, 4, 1, 1, 16, 'cornerstool', 0); F(17, 13, 1, 1, 16, 'cornerstool', 1);
-  F(23, 12, 1, 1, 18, 'icebucket', 0);
-  return { W, H, floor: 'pitdark', wall: '#3a3032', trim: '#181214', furn, exit: { i: 22, j: 3 }, npc: { i: 17, j: 1 }, counter: { i: 17, j: 3 },
-    ring: { i0: 9, j0: 5, i1: 17, j1: 13 },
-    fans: [[3, 6], [3, 9], [3, 12], [6, 3], [10, 3], [13, 3], [10, 15], [14, 15], [19, 9]],
-    mobs: M('p2', [['campboy', 6, 7], ['campboy', 6, 11], ['cornerman', 7, 4], ['campboy', 19, 14], ['cornerman', 19, 6], ['campboy', 12, 15]]) };
+  if (floor === 2) {
+    // 지하 2층 선수 대기실 (346차): 왼쪽 뒤 링으로 내려가는 계단 · 뒤 벽 사물함 줄(하나가 열려 있다) · 전구 거울(립스틱 글씨) · 냉장고 · 오늘의 대진표 · 왼쪽 벽 글러브 걸이 · 마사지 침대 둘(땀 밴 수건 · 기름병) · 붕대와 글러브가 놓인 긴 의자 둘 · 계체 저울 · 피 묻은 수건 바구니 · 샌드백
+    const W = 22, H = 14;
+    F(2, 1, 3, 2, 1, 'ghstair', 1);
+    F(17, 1, 4, 2, 96, 'ghstair', 0);
+    F(6, 1, 5, 1, 60, 'plock'); F(11, 1, 3, 1, 62, 'pmirror'); F(14, 1, 1, 1, 50, 'fridge'); F(15, 1, 1, 1, 52, 'pcard');
+    F(1, 5, 1, 4, 58, 'pgloves');
+    F(6, 5, 2, 1, 22, 'pbed', 0); F(6, 8, 2, 1, 22, 'pbed', 1);
+    F(11, 6, 4, 1, 12, 'pxbench', 0); F(11, 9, 4, 1, 12, 'pxbench', 1);
+    F(17, 7, 1, 1, 46, 'pscale'); F(9, 11, 1, 1, 18, 'pbasket'); F(17, 11, 1, 1, 70, 'heavybag', 1);
+    F(1, 11, 1, 1, 18, 'icebucket', 0); F(19, 9, 1, 1, 18, 'icebucket', 1);
+    return { W, H, floor: 'rubber', wall: '#5a6660', trim: '#262e2a', furn, up: { i: 3, j: 2 }, exit: { i: 18, j: 3 }, mobs: M('p2', [
+      ['cornerman', 13, 5], ['campboy', 10, 7], ['campboy', 11, 4], ['cornerman', 6, 7], ['campboy', 5, 10], ['trainer', 4, 5], ['campboy', 14, 11], ['cornerman', 8, 11], ['bouncer', 3, 5],
+    ]) };
+  }
+  // 지하 3층 링: 가운데 링(파란 캔버스 · 붉은/파란 코너 · 눈꽃 문양 · 위에 조명틀) · 기둥 넷 · 346차 네 면의 줄이 저마다 제 자리에 서서 길을 막는다
+  //   (예전엔 뒤 두 줄을 바닥 그림에 그려 사람이 밟으면 바닥의 선처럼 보였고, 앞 두 줄은 그냥 지나갔다)
+  //   왼쪽 벽 · 뒤 벽 나무 관중석 · 뒤 오른쪽 쩨홍의 책상(돈 상자 · 종) · 그 옆 위로 올라가는 계단실 · 코너 의자 둘
+  const W = 30, H = 22, R = 10, i0 = 9, j0 = 6;
+  F(1, 4, 2, 14, 20, 'bleacher', 0); F(4, 1, 13, 2, 22, 'bleacher', 1);
+  F(25, 1, 4, 2, 96, 'ghstair', 0);
+  F(20, 2, 3, 1, 24, 'promodesk');
+  F(i0, j0, R, R, 1, 'pitring'); F(i0, j0, R, R, 3, 'ringlight');
+  F(i0, j0, R, 1, 34, 'ringrope', 2); F(i0, j0, 1, R, 34, 'ringrope', 3);
+  F(i0, j0, 1, 1, 44, 'ringpost', 0); F(i0 + R - 1, j0, 1, 1, 44, 'ringpost', 1); F(i0, j0 + R - 1, 1, 1, 44, 'ringpost', 2); F(i0 + R - 1, j0 + R - 1, 1, 1, 44, 'ringpost', 3);
+  F(i0, j0 + R - 1, R, 1, 34, 'ringrope', 0); F(i0 + R - 1, j0, 1, R, 34, 'ringrope', 1);
+  F(8, 5, 1, 1, 16, 'cornerstool', 0); F(19, 16, 1, 1, 16, 'cornerstool', 1);
+  F(27, 14, 1, 1, 18, 'icebucket', 0);
+  return { W, H, floor: 'pitdark', wall: '#3a3032', trim: '#181214', furn, exit: { i: 26, j: 3 }, npc: { i: 21, j: 1 }, counter: { i: 21, j: 3 },
+    ring: { i0, j0, i1: i0 + R, j1: j0 + R },
+    fans: [[4, 5], [5, 7], [4, 9], [5, 11], [4, 13], [5, 15], [4, 17], [7, 9], [7, 13], [6, 3], [9, 3], [11, 4], [13, 3], [15, 4], [17, 3], [8, 18], [10, 19], [12, 18], [14, 19], [16, 18], [18, 19], [20, 18], [22, 8], [23, 10], [22, 12], [23, 14], [22, 16]],
+    mobs: [] };
 }
 
-/** 링 위의 세 판 (아이디 'R' — 층 장부에 남지 않는다) */
-export const PIT_ROUNDS: PitMob[][] = [
-  [{ id: 'R1a', key: 'rookie', i: 10, j: 6 }, { id: 'R1b', key: 'rookie', i: 15, j: 6 }],
-  [{ id: 'R2a', key: 'veteran', i: 10, j: 6 }, { id: 'R2b', key: 'clincher', i: 15, j: 11 }],
-  [{ id: 'R3', key: 'champ', i: 10, j: 6 }],
-];
+/** 346차 1층의 사람들 (싸우지 않는다): 문 안 양쪽의 문지기 둘이 몸을 뒤진다 · 하나는 지하로 내려가는 계단 앞 · 인부 셋은 얼음을 나른다 */
+export const PIT_STAFF: { k: 'guard' | 'worker'; i: number; j: number }[] = [{ k: 'guard', i: 10, j: 12 }, { k: 'guard', i: 14, j: 12 }, { k: 'guard', i: 17, j: 3 }, { k: 'worker', i: 6, j: 5 }, { k: 'worker', i: 10, j: 5 }, { k: 'worker', i: 5, j: 9 }];
+/** 총 든 마피아가 링이 도는 동안 서는 자리 */
+export const PIT_GUNS: [number, number][] = [[8, 17], [21, 5], [21, 17], [8, 4], [25, 7], [27, 9], [25, 19], [6, 19]];
+/** 링 안에 서는 자리: 나(붉은 코너) · 상대(파란 코너) · 진행자(가운데) · 링 밖 내 식구들이 서는 자리 */
+export const PIT_ME: [number, number] = [11, 13], PIT_FOE_AT: [number, number] = [16, 8], PIT_MC: [number, number] = [14, 11], PIT_MATES: [number, number][] = [[7, 15], [7, 11], [7, 16], [8, 19], [11, 17], [13, 17]];
+
+/** 링 위의 다섯 판 — 한 사람씩 (아이디 'R' — 층 장부에 남지 않는다) */
+export const PIT_ROUNDS: PitMob[] = (['rookie', 'boxer', 'clincher', 'veteran', 'champ'] as PitFoeKey[]).map((key, n) => ({ id: `R${n + 1}`, key, i: PIT_FOE_AT[0], j: PIT_FOE_AT[1] }));
+/** 지하 2층에서 뛰어 올라오는 둘째 출전 선수 */
+export const PIT_STAR2: PitMob = { id: 'p1star2', key: 'star2', i: 3, j: 4 };
 /** 그 층의 적 (자리는 늘 같다 — 장부의 id와 맞는다) */
 export function pitMobs(floor: number): PitMob[] { return plan(floor).mobs; }
 /** 관중 자리 (링 층) */
@@ -144,8 +179,8 @@ export function pitArrive(floor: number, dir: 'up' | 'down'): { i: number; j: nu
 export const isPit = (id: string | undefined) => id === PIT_ID;
 
 const TI = { walk: TYPES.indexOf('walk'), block: TYPES.indexOf('block'), void: TYPES.indexOf('void') } as const;
-/** 줄 · 바닥에 깐 것은 길을 막지 않는다 */
-const NO_BLOCK = new Set(['ringrope', 'ringlight']);
+/** 바닥에 깐 것 · 위에 매단 것은 길을 막지 않는다 */
+const NO_BLOCK = new Set(['ringlight']);
 /** 한 층의 방 — 1층은 거리로 나가는 문, 지하는 '문'이 위층으로 돌아가는 계단이다 */
 export function pitFloorZone(floor: number, name: string, from: { b: number; out: { i: number; j: number } }, killed: Record<string, number>, npcOn: boolean): Zone {
   const p = plan(floor), { W, H } = p;
@@ -166,50 +201,52 @@ export function pitFloorZone(floor: number, name: string, from: { b: number; out
 
 // ───────── 글 ─────────
 export interface TxPit {
-  bldg: string; plate: string; ring: string; floors: [string, string, string];
-  find: string[]; findToast: string; locked: string; enterAsk: string;
-  floorIn: [string[], string[], string[]];
+  bldg: string; plate: string; ring: string; floors: [string, string, string, string];
+  find: string[]; findToast: string; locked: string;
+  floorIn: [string[], string[], string[], string[]];
   title: Record<PitFoeKey, string>;
   bark: Record<PitFoeKey, string[]>;
   spot: string[]; hurt: string[];
   floorClear: string; resetNote: string;
   champName: string;
-  promoName: string; promoSub: string; promoWait: string[]; promoBusy: string[]; promoFirst: string[]; promoAgain: string[]; promoDone: string[]; promoAfterWin: string[];
-  odds: string; betNone: string; bet: string; later: string; broke: string;
-  bell: string[]; roundToast: [string, string, string]; roundIn: [string[], string[], string[]];
+  promoName: string; promoSub: string;
   breakToast: string; breakLines: string[];
-  winLines: string[]; winToast: string; winBet: string; loseDead: string; loseLeft: string; loseBet: string;
   fanName: string; fanLook: string[]; fanTalk: string[]; cheer: string[]; roar: string[];
   wins: string;
 }
 const KO: TxPit = {
   bldg: '옌짜이 얼음공장', plate: '옌짜이 얼음공장', ring: '얼음 밑 링',
-  floors: ['1층 얼음공장', '지하 1층 연습장', '지하 2층 링'],
+  floors: ['1층 얼음공장', '지하 1층 연습장', '지하 2층 선수 대기실', '지하 3층 링'],
   find: ['얼음공장 바닥 밑에서 함성이 새어 올라온다. 얼음 깨는 소리치고는 너무 사람 같다.', '발밑이 쿵, 쿵 울린다. 누가 아래층에서 사람을 샌드백처럼 치고 있다.', '셔터 틈으로 찬 김과 함께 종소리가 새어 나온다. 땡 — 그리고 수십 명의 고함.'],
   findToast: '옌짜이 얼음공장 — 지하에서 판이 열리고 있다',
   locked: '셔터가 내려져 있다. 얼음공장일 뿐이다… 아직은.',
-  enterAsk: '옌짜이 얼음공장에 들어갈까? 얼음을 사러 온 사람처럼은 안 보일 것이다. 들어가면 지하 링까지 주먹으로 내려가야 한다.',
   floorIn: [
     ['찬 김이 발목을 감는다. 얼음 냄새 밑에 땀 냄새가 섞여 있다.', '왕겨 더미 속에서 얼음 모서리가 반짝인다. 그 옆에 누가 피운 담배꽁초도.', '얼음을 사러 온 손님은 한 명도 없다. 다들 아래를 지키는 얼굴이다.', '탱크 뚜껑 밑에서 얼음이 우는 소리가 난다. 끼익, 하고 금이 가는 소리.'],
     ['샌드백이 아직 흔들린다. 방금 누가 정강이로 찼다.', '칠판에 붉은 코너, 파란 코너. 숫자가 분필 가루째 흘러내린다.', '얼음물 양동이에 붕대가 둥둥 떠 있다. 피는 이미 옅어졌다.', '연습장 벽에 낡은 포스터. 얼굴이 다 지워진 챔피언들.'],
+    ['사물함 문이 하나 열려 있다. 안쪽에 아이 사진과 진통제.', '마사지 기름 냄새가 코를 찌른다. 침대 위 수건에 사람 모양으로 땀이 배어 있다.', '거울에 누가 립스틱으로 적어 놓았다. "오늘만."', '아래에서 함성이 올라온다. 바닥이 심장처럼 뛴다.'],
     ['링 위 조명만 하얗다. 나머지는 담배 연기와 사람 그림자.', '관중석이 한 박자 늦게 웃는다. 다들 나에게 돈을 걸까, 반대로 걸까 재고 있다.', '피리 소리가 어디선가 가늘게 시작된다. 아직 아무도 링에 오르지 않았다.', '링 바닥의 눈꽃 문양 위에 마른 핏자국이 별처럼 흩어져 있다.'],
   ],
   title: {
+    star1: '출전 선수 쌈란', star2: '출전 선수 녹', boxer: '복서 뎃', gunman: '총 든 마피아',
     lookout: '망꾼', iceman: '얼음 인부', shoveler: '왕겨 삽꾼', pickman: '얼음송곳잡이', foreman: '공장 반장',
     nakmuay: '연습생', sparring: '스파링 파트너', bookie: '판돈꾼', tout: '삐끼', bouncer: '문지기', trainer: '크루',
     campboy: '캠프 막내', cornerman: '세컨드', rookie: '신인 파이터', veteran: '노장 파이터', clincher: '빠금 장인', champ: '챔피언 끄라이손',
   },
   bark: {
-    lookout: ['얼음 사러 왔어? 그럼 저쪽 문이지.', '야, 아래 손님 아니래!', '표 없으면 여기서 끝이야.', '(쇠지렛대로 셔터를 두드린다)'],
-    iceman: ['이 망치로 얼음만 깨는 줄 알지?', '한 덩이에 이십 킬로야. 너는 몇 킬로냐?', '찬물 맞고 정신 차려!', '(망치를 어깨에 얹는다)'],
+    star1: ['구경은 표 사고 위에서 해.', '오늘 저녁에 링에 서는 사람이야, 나. 비켜.', '몸 풀 상대가 필요했는데 잘됐네.', '(글러브 없는 주먹을 턱 앞에 올린다)', '네 이름은 포스터에 없던데.'],
+    star2: ['쌈란을 네가 눕혔어?', '계단 뛰어 올라오니까 몸이 다 풀렸네.', '오늘 우리 둘이 받을 돈이었어!', '형을 건드리면 나도 있는 거야.', '(숨도 고르지 않고 달려든다)'],
+    boxer: ['발은 안 써. 필요가 없거든.', '왼손을 봐. 보일 때는 늦지만.', '벨트 아래는 안 때려. 배웠으니까.', '(글러브를 맞부딪친다)'],
+    gunman: ['손 내려.', '움직이면 표값은 못 돌려줘.', '사장님 말씀 끝날 때까지 가만있어.', '(총구를 까딱인다)'],
+    lookout: ['얼음 사러 왔어? 그럼 저쪽 문이지.', '야, 아래 손님 아니래!', '표 없으면 여기서 끝이야.', '(손바닥으로 셔터를 두드린다)'],
+    iceman: ['이 손으로 얼음만 깨는 줄 알지?', '한 덩이에 이십 킬로야. 너는 몇 킬로냐?', '찬물 맞고 정신 차려!', '(젖은 소매를 걷어 올린다)'],
     shoveler: ['왕겨 속에 파묻어 줄까?', '삽질은 내가 제일 잘해.', '얼음도 사람도 묻어 두면 오래 가.'],
-    pickman: ['송곳은 얼음에만 들어가는 게 아니야.', '쉬익— 빠르지?', '(송곳을 손가락 사이로 돌린다)'],
-    foreman: ['내 공장에서 소란 피우지 마라.', '오늘 출하는 끝났어. 너도 출하해 주지.', '반장 허락 없이는 아래로 못 내려가.', '(스패너로 손바닥을 툭툭 친다)'],
+    pickman: ['얼음 만지던 손이야. 차갑지?', '쉬익— 빠르지?', '(빈손을 허리에 문질러 닦는다)'],
+    foreman: ['내 공장에서 소란 피우지 마라.', '오늘 출하는 끝났어. 너도 출하해 주지.', '반장 허락 없이는 아래로 못 내려가.', '(주먹으로 손바닥을 툭툭 친다)'],
     nakmuay: ['훅! 훅!', '크루가 보고 있어. 멋있게 쓰러져 줘.', '정강이 단련한 지 삼 년이야.', '(제자리에서 가볍게 뛴다)'],
     sparring: ['스파링은 장갑 끼고 하는 건데.', '오늘은 장갑 없이 가자.', '무릎! 무릎!', '내 차례 기다렸어.'],
     bookie: ['배당은 내가 정해.', '네 목에 얼마 걸렸는지 알아?', '현금만 받아. 이빨도 받고.', '(지폐 다발로 부채질한다)'],
     tout: ['형, 좋은 자리 있는데.', '공짜 구경은 없어.', '앞줄은 피가 튀어. 그래서 비싸.'],
-    bouncer: ['초대장 보여 줘.', '여긴 회원만 내려가.', '뒤로 돌아. 한 번만 말한다.', '(방망이를 손바닥에 탁 친다)'],
+    bouncer: ['초대장 보여 줘.', '여긴 회원만 내려가.', '뒤로 돌아. 한 번만 말한다.', '(손가락 마디를 하나씩 꺾는다)'],
     trainer: ['자세가 엉망이군. 가르쳐 주지.', '와이크루는 했나? 안 했으면 다치는 거야.', '내 제자들을 눕혔어? …제법이야.', '팔꿈치는 이렇게 쓰는 거다.'],
     campboy: ['끄라이손 형님 근처엔 못 가!', '캠프 밥 먹은 값은 해야지.', '형님 몸 풀 시간이야, 방해하지 마!'],
     cornerman: ['물 양동이 엎은 놈이 너야?', '세컨드도 주먹은 있다.', '형님 수건은 내가 던져. 네 건 안 던져 줘.'],
@@ -224,28 +261,8 @@ const KO: TxPit = {
   resetNote: '밖에서 30분이 지나면 얼음공장은 다시 사람으로 찬다.',
   champName: '끄라이손',
   promoName: '쩨홍', promoSub: '링의 주인 · 판돈을 쥔 여자',
-  promoWait: ['(부채질을 멈추지 않는다) 우리 애들부터 눕혀. 그럼 얘기해 줄게.', '구경하려면 표를 내고, 말을 하려면 주먹을 내. 아직 둘 다 못 냈잖아.', '(금팔찌를 찰랑인다) 캠프 애들이 아직 서 있네. 서 있는 동안엔 나는 안 보여.'],
-  promoBusy: ['싸우는 중엔 돈 얘기 안 해. 이기고 와.', '(종 줄을 쥔 채) 링이나 봐. 나 말고.'],
-  promoFirst: ['(부채로 입을 가리고 웃는다) 망꾼부터 크루까지 다 눕혔다고? 얼음공장 개업하고 처음이네.', '여기 규칙은 하나야. 초대 없이 들어온 사람은 링을 지나서 나간다.', '세 판. 신인 둘, 노장 둘, 그리고 우리 끄라이손. 다 이기면 상금은 네 거.', '걸 거면 지금 걸어. 배당은 칠판이 정해. 네 몰골 보니 꽤 좋겠는데.'],
-  promoAgain: ['또 왔어? 끄라이손이 네 얼굴을 기억해. 정강이가.', '오늘 밤도 세 판이야. 걸 거야, 그냥 칠 거야?', '(장부를 펼친다) 지난번엔 네 덕에 하우스가 울었지. 오늘은 웃을 거야.'],
-  promoDone: ['오늘 밤은 끝났어. 끄라이손은 얼음 위에 누워 있어. 내일 와.', '상금은 하루에 한 번. 하우스도 숨은 쉬어야지.', '(장부를 덮는다) 오늘 판은 닫았어. 구경이나 하고 가.'],
-  promoAfterWin: ['(지폐를 세며) 다음 시즌 포스터에 네 얼굴 넣을까? 표가 두 배로 팔리겠어.', '끄라이손을 눕힌 사람한테는 나도 존댓말 해야 하나.'],
-  odds: '칠판의 배당 — 나에게 {o}배 (몰골이 나쁠수록 높다)',
-  betNone: '그냥 붙는다 (판돈 없이)', bet: '{p} 건다', later: '다음에',
-  broke: '(주머니가 가벼워서 걸 돈이 없다. 맨몸으로 붙는 수밖에.)',
-  bell: ['(쩨홍이 종 줄을 당긴다) 땡—!', '(관중석이 한꺼번에 일어선다. 피리 소리가 빨라진다.)'],
-  roundToast: ['1라운드 — 신인 둘', '2라운드 — 노장과 빠금 장인', '3라운드 — 챔피언 끄라이손'],
-  roundIn: [
-    ['두 신인이 링 줄을 넘어온다. 몽콘이 아직 새것이다.', '신인 둘이 서로 눈짓을 한다. 데뷔전을 같이 치를 모양이다.'],
-    ['노장이 천천히 링에 오른다. 걸음에 서두름이 없다.', '빠금 장인이 팔을 벌린다. 붙잡히면 끝이다.'],
-    ['조명이 한 단 더 밝아진다. 끄라이손이 링 줄을 짚고 넘어온다.', '관중이 숨을 멈춘다. 피리만 길게 운다. 챔피언이다.'],
-  ],
   breakToast: '쉬는 시간 — 얼음물 한 바가지 (체력 조금)',
   breakLines: ['(누가 등 뒤에서 얼음물을 끼얹는다. 정신이 번쩍 든다.)', '(코너 의자에 앉을 틈도 없다. 숨을 세 번 고른다.)', '(입안의 피를 뱉는다. 다음 판이다.)'],
-  winLines: ['…끄라이손이 무릎을 꿇는다. 얼음 밑이 처음으로 조용하다.', '(누군가 링 위로 지폐를 던진다. 그리고 하나 더. 그리고 비가 온다.)'],
-  winToast: '얼음 밑 링 우승 — 상금 {p}',
-  winBet: '판돈 {b} × {o} = {w}',
-  loseDead: '링 위에서 쓰러졌다', loseLeft: '링을 등졌다 — 시합은 무효', loseBet: '판돈 {b}은(는) 하우스로',
   fanName: '관중',
   fanLook: ['땀에 젖은 셔츠 · 손에 쥔 구겨진 표. 눈은 링에서 떨어지지 않는다.', '목에 수건, 손에 지폐. 이긴 쪽이 누구든 소리를 지를 사람이다.', '맨발에 고무 슬리퍼. 링 줄보다 판돈꾼 쪽을 더 자주 본다.'],
   fanTalk: ['오늘은 누구한테 걸까. 지는 쪽이 늘 내 쪽이야.', '끄라이손 정강이 봤어? 바나나 나무를 꺾는대.', '저 사람 진짜 위에서부터 다 눕히고 왔대.', '쉿, 쩨홍이 쳐다본다.', '지난주엔 집세를 걸었어. 이번 주엔 오토바이.', '피리 소리 들으면 심장이 같이 뛰어.'],
@@ -255,22 +272,27 @@ const KO: TxPit = {
 };
 const TH: TxPit = {
   bldg: 'โรงน้ำแข็งเย็นใจ', plate: 'โรงน้ำแข็งเย็นใจ', ring: 'เวทีใต้น้ำแข็ง',
-  floors: ['โรงน้ำแข็ง ชั้น 1', 'ห้องซ้อม ชั้นใต้ดิน 1', 'เวที ชั้นใต้ดิน 2'],
+  floors: ['โรงน้ำแข็ง ชั้น 1', 'ห้องซ้อม ชั้นใต้ดิน 1', 'ห้องพักนักมวย ชั้นใต้ดิน 2', 'เวที ชั้นใต้ดิน 3'],
   find: ['มีเสียงเชียร์ลอดขึ้นมาจากใต้พื้นโรงน้ำแข็ง เสียงทุบน้ำแข็งไม่น่าจะเหมือนเสียงคนขนาดนี้', 'พื้นใต้เท้าสะเทือนตึก ตึก มีใครสักคนชั้นล่างกำลังเตะคนเหมือนเตะกระสอบทราย', 'ไอเย็นลอดออกมาตามร่องประตูเหล็ก พร้อมเสียงระฆัง แก๊ง — แล้วก็เสียงตะโกนเป็นสิบ'],
   findToast: 'โรงน้ำแข็งเย็นใจ — ข้างใต้กำลังเปิดบ่อน',
   locked: 'ประตูเหล็กปิดอยู่ ก็แค่โรงน้ำแข็ง… ตอนนี้นะ',
-  enterAsk: 'จะเข้าไปในโรงน้ำแข็งเย็นใจไหม? ไม่มีใครเชื่อหรอกว่ามาซื้อน้ำแข็ง เข้าไปแล้วต้องต่อยลงไปจนถึงเวทีใต้ดิน',
   floorIn: [
     ['ไอเย็นพันข้อเท้า ใต้กลิ่นน้ำแข็งมีกลิ่นเหงื่อปนอยู่', 'มุมน้ำแข็งโผล่วาวออกมาจากกองแกลบ ข้าง ๆ มีก้นบุหรี่ของใครสักคน', 'ไม่มีลูกค้ามาซื้อน้ำแข็งสักคน ทุกหน้าคือคนเฝ้าข้างล่าง', 'ใต้ฝาบ่อเกลือมีเสียงน้ำแข็งร้อง เอี๊ยด เสียงมันกำลังร้าว'],
     ['กระสอบทรายยังแกว่งอยู่ เมื่อกี้มีคนเพิ่งเตะด้วยหน้าแข้ง', 'บนกระดานเขียนมุมแดง มุมน้ำเงิน ตัวเลขไหลลงมากับฝุ่นชอล์ก', 'ผ้าพันมือลอยอยู่ในถังน้ำแข็ง เลือดจางไปแล้ว', 'โปสเตอร์เก่าบนผนังห้องซ้อม หน้าแชมป์ถูกลบจนเลือนหมด'],
+    ['ล็อกเกอร์ใบหนึ่งเปิดค้างอยู่ ข้างในมีรูปเด็กกับยาแก้ปวด', 'กลิ่นน้ำมันมวยแสบจมูก ผ้าขนหนูบนเตียงมีรอยเหงื่อเป็นรูปคน', 'มีคนเอาลิปสติกเขียนไว้บนกระจกว่า "แค่วันนี้"', 'เสียงเชียร์ดังขึ้นมาจากข้างล่าง พื้นเต้นเหมือนหัวใจ'],
     ['มีแต่ไฟบนเวทีที่ขาวจ้า ที่เหลือคือควันบุหรี่กับเงาคน', 'อัฒจันทร์หัวเราะช้าไปจังหวะหนึ่ง ทุกคนกำลังชั่งใจว่าจะแทงข้างเราหรือข้างตรงข้าม', 'เสียงปี่ชวาเริ่มขึ้นแผ่ว ๆ ที่ไหนสักแห่ง ยังไม่มีใครขึ้นเวทีเลย', 'คราบเลือดแห้งกระจายเหมือนดาวบนลายเกล็ดหิมะกลางเวที'],
   ],
   title: {
+    star1: 'นักมวยคู่เอก สำราญ', star2: 'นักมวยคู่เอก นก', boxer: 'นักชก เด็ด', gunman: 'มาเฟียถือปืน',
     lookout: 'คนดูต้นทาง', iceman: 'คนงานโรงน้ำแข็ง', shoveler: 'คนตักแกลบ', pickman: 'มือเหล็กแหลม', foreman: 'หัวหน้าคนงาน',
     nakmuay: 'นักมวยฝึกหัด', sparring: 'คู่ซ้อม', bookie: 'เซียนพนัน', tout: 'คนเชียร์แขก', bouncer: 'การ์ด', trainer: 'ครูมวย',
     campboy: 'เด็กค่าย', cornerman: 'พี่เลี้ยง', rookie: 'นักมวยหน้าใหม่', veteran: 'นักมวยรุ่นเก๋า', clincher: 'มือปล้ำ', champ: 'แชมป์ไกรสร',
   },
   bark: {
+    star1: ['จะดูก็ไปซื้อตั๋วข้างบน', 'คืนนี้ข้าขึ้นเวที หลบไป', 'กำลังหาคนวอร์มพอดี', '(ยกหมัดเปล่าขึ้นมาหน้าคาง)', 'ไม่เห็นมีชื่อแกบนโปสเตอร์นี่'],
+    star2: ['แกเหรอที่ล้มพี่สำราญ', 'วิ่งขึ้นบันไดมา ตัวอุ่นพอดีเลย', 'นั่นมันเงินของเราสองคนวันนี้!', 'แตะพี่ข้า ก็ต้องเจอข้า', '(พุ่งเข้ามาโดยไม่พักหายใจ)'],
+    boxer: ['ข้าไม่ใช้เท้า ไม่จำเป็น', 'ดูหมัดซ้ายให้ดี ถ้าเห็นก็สายไปแล้ว', 'ใต้เข็มขัดข้าไม่ชก ข้าเรียนมา', '(กระแทกนวมเข้าหากัน)'],
+    gunman: ['เอามือลง', 'ขยับเมื่อไหร่ ค่าตั๋วไม่คืนนะ', 'อยู่นิ่งๆ จนกว่าเจ๊จะพูดจบ', '(กระดิกปากกระบอกปืน)'],
     lookout: ['มาซื้อน้ำแข็งเหรอ? งั้นประตูโน้น', 'เฮ้ย คนนี้ไม่ใช่แขกข้างล่าง!', 'ไม่มีตั๋วก็จบแค่นี้', '(เอาชะแลงเคาะประตูเหล็ก)'],
     iceman: ['คิดว่าค้อนนี้ทุบแค่น้ำแข็งเหรอ?', 'ก้อนละยี่สิบกิโล แล้วแกล่ะกี่กิโล?', 'โดนน้ำเย็นแล้วตื่นซะ!', '(พาดค้อนไว้บนบ่า)'],
     shoveler: ['จะให้ฝังในกองแกลบไหม?', 'เรื่องตักนี่ข้าเก่งสุด', 'น้ำแข็งกับคน ฝังไว้แล้วอยู่ได้นาน'],
@@ -295,28 +317,8 @@ const TH: TxPit = {
   resetNote: 'อยู่ข้างนอกเกิน 30 นาที โรงน้ำแข็งจะกลับมาเต็มไปด้วยคนอีก',
   champName: 'ไกรสร',
   promoName: 'เจ๊หงส์', promoSub: 'เจ้าของเวที · คนถือเงินเดิมพัน',
-  promoWait: ['(พัดไม่หยุด) ล้มเด็ก ๆ ของเจ๊ให้หมดก่อน แล้วค่อยคุยกัน', 'จะดูต้องจ่ายตั๋ว จะคุยต้องจ่ายหมัด ยังไม่ได้จ่ายสักอย่าง', '(สร้อยข้อมือทองกรุ๊งกริ๊ง) เด็กค่ายยังยืนอยู่ ตราบใดที่ยังยืน เจ๊ก็มองไม่เห็นแก'],
-  promoBusy: ['ระหว่างชกไม่คุยเรื่องเงิน ชนะแล้วค่อยมา', '(มือจับเชือกระฆัง) ดูเวทีโน่น ไม่ใช่ดูเจ๊'],
-  promoFirst: ['(เอาพัดปิดปากหัวเราะ) ล้มตั้งแต่คนดูต้นทางยันครูมวยเลยเหรอ? ตั้งแต่เปิดโรงน้ำแข็งมาเพิ่งเคยเห็น', 'ที่นี่มีกฎข้อเดียว ใครเข้ามาโดยไม่ได้รับเชิญ ต้องออกไปทางเวที', 'สามยก หน้าใหม่สอง รุ่นเก๋าสอง แล้วก็ไกรสรของเจ๊ ชนะหมดเงินรางวัลเป็นของแก', 'จะแทงก็แทงตอนนี้ ราคากระดานเป็นคนตัดสิน ดูสภาพแกแล้วราคาน่าจะดี'],
-  promoAgain: ['มาอีกแล้วเหรอ? ไกรสรจำหน้าแกได้ หน้าแข้งมันจำ', 'คืนนี้ก็สามยกเหมือนเดิม จะแทงหรือจะชกเปล่า ๆ?', '(เปิดสมุดบัญชี) คราวก่อนบ่อนร้องไห้เพราะแก คืนนี้บ่อนจะยิ้ม'],
-  promoDone: ['คืนนี้จบแล้ว ไกรสรนอนอยู่บนน้ำแข็ง พรุ่งนี้ค่อยมา', 'เงินรางวัลวันละครั้ง บ่อนก็ต้องหายใจบ้าง', '(ปิดสมุดบัญชี) วันนี้ปิดบ่อนแล้ว ดูไปเฉย ๆ เถอะ'],
-  promoAfterWin: ['(นับแบงก์) ฤดูหน้าเอาหน้าแกขึ้นโปสเตอร์ดีไหม? ตั๋วคงขายได้สองเท่า', 'คนที่ล้มไกรสรได้ เจ๊ต้องพูดเพราะ ๆ ด้วยไหมเนี่ย'],
-  odds: 'ราคาบนกระดาน — ข้างเรา {o} เท่า (สภาพยิ่งแย่ราคายิ่งสูง)',
-  betNone: 'ชกเลย (ไม่แทง)', bet: 'แทง {p}', later: 'ไว้คราวหน้า',
-  broke: '(กระเป๋าเบา ไม่มีเงินจะแทง ต้องชกตัวเปล่า)',
-  bell: ['(เจ๊หงส์ดึงเชือกระฆัง) แก๊ง—!', '(คนบนอัฒจันทร์ลุกขึ้นพร้อมกัน เสียงปี่เร่งขึ้น)'],
-  roundToast: ['ยกที่ 1 — หน้าใหม่สองคน', 'ยกที่ 2 — รุ่นเก๋ากับมือปล้ำ', 'ยกที่ 3 — แชมป์ไกรสร'],
-  roundIn: [
-    ['หน้าใหม่สองคนข้ามเชือกเข้ามา มงคลยังใหม่เอี่ยม', 'หน้าใหม่สองคนส่งสายตากัน ท่าจะเปิดตัวพร้อมกัน'],
-    ['รุ่นเก๋าค่อย ๆ ขึ้นเวที ไม่รีบร้อนสักก้าว', 'มือปล้ำกางแขนออก โดนจับเมื่อไหร่ก็จบ'],
-    ['ไฟสว่างขึ้นอีกระดับ ไกรสรจับเชือกแล้วข้ามเข้ามา', 'คนดูกลั้นหายใจ มีแต่ปี่ที่ลากเสียงยาว แชมป์มาแล้ว'],
-  ],
   breakToast: 'พักยก — น้ำแข็งหนึ่งขัน (ฟื้นพลังนิดหน่อย)',
   breakLines: ['(มีคนสาดน้ำแข็งใส่หลัง ตื่นเต็มตา)', '(ไม่มีเวลานั่งเก้าอี้มุม หายใจลึก ๆ สามที)', '(ถุยเลือดในปากทิ้ง ยกต่อไป)'],
-  winLines: ['…ไกรสรคุกเข่าลง ใต้น้ำแข็งเงียบเป็นครั้งแรก', '(มีคนโยนแบงก์ขึ้นเวที อีกใบ แล้วก็ตกลงมาเหมือนฝน)'],
-  winToast: 'แชมป์เวทีใต้น้ำแข็ง — เงินรางวัล {p}',
-  winBet: 'เงินแทง {b} × {o} = {w}',
-  loseDead: 'ล้มลงบนเวที', loseLeft: 'หันหลังให้เวที — ไฟต์นี้เป็นโมฆะ', loseBet: 'เงินแทง {b} ตกเป็นของบ่อน',
   fanName: 'คนดู',
   fanLook: ['เสื้อชุ่มเหงื่อ มือกำตั๋วยับ ๆ ตาไม่ละจากเวที', 'ผ้าขนหนูพาดคอ มือกำแบงก์ ใครชนะก็จะตะโกนอยู่ดี', 'เท้าเปล่ากับรองเท้าแตะยาง มองทางเซียนพนันบ่อยกว่าเวที'],
   fanTalk: ['วันนี้จะแทงใครดี ข้างที่ข้าแทงแพ้ทุกที', 'เห็นแข้งไกรสรไหม? ว่ากันว่าเตะต้นกล้วยหัก', 'ได้ยินว่าคนนั้นล้มมาตั้งแต่ข้างบนเลยนะ', 'ชู่ เจ๊หงส์มองมา', 'อาทิตย์ก่อนแทงค่าเช่าบ้าน อาทิตย์นี้แทงมอไซค์', 'ได้ยินเสียงปี่ทีไรหัวใจเต้นตาม'],
@@ -326,22 +328,27 @@ const TH: TxPit = {
 };
 const EN: TxPit = {
   bldg: 'Yen Jai Ice Works', plate: 'Yen Jai Ice Works', ring: 'The Ring Under the Ice',
-  floors: ['Ice Works · ground floor', 'Training hall · B1', 'The Ring · B2'],
+  floors: ['Ice Works · ground floor', 'Training hall · B1', 'Fighters’ room · B2', 'The Ring · B3'],
   find: ['A roar seeps up from under the ice-works floor. Too human to be ice cracking.', 'The ground thuds under your feet. Someone downstairs is kicking a person like a heavy bag.', 'Cold mist leaks under the shutter, and with it a bell. Ding — then a few dozen voices shouting.'],
   findToast: 'Yen Jai Ice Works — something is open downstairs',
   locked: 'The shutter is down. Just an ice works… for now.',
-  enterAsk: 'Go into the Yen Jai Ice Works? Nobody will take you for an ice buyer. Once inside, you fight your way down to the ring.',
   floorIn: [
     ['Cold mist curls round your ankles. Under the smell of ice, the smell of sweat.', 'An ice corner glints out of the rice-husk pile. Beside it, somebody’s cigarette butt.', 'Not one customer here for ice. Every face is guarding the floor below.', 'Under the tank lids the ice whines. A long creak — it’s cracking.'],
     ['The heavy bag is still swinging. Someone just kicked it with a shin.', 'Red corner, blue corner on the board. The numbers run down in chalk dust.', 'Hand wraps float in the ice bucket. The blood has already gone pale.', 'Old posters on the gym wall. Champions with their faces rubbed away.'],
+    ['One locker hangs open. Inside, a child’s photo and painkillers.', 'Liniment stings the nose. The towel on the table holds the sweat-shape of a man.', 'Someone wrote on the mirror in lipstick: “Just today.”', 'A roar rises from below. The floor beats like a heart.'],
     ['Only the ring lights are white. The rest is cigarette smoke and silhouettes.', 'The stands laugh half a beat late. Everyone is weighing whether to bet on you or against you.', 'Somewhere a reed pipe starts up, thin. Nobody has climbed into the ring yet.', 'Dried blood is scattered like stars over the snowflake on the canvas.'],
   ],
   title: {
+    star1: 'Samran, tonight’s fighter', star2: 'Nok, tonight’s fighter', boxer: 'Det the boxer', gunman: 'Armed mafioso',
     lookout: 'Lookout', iceman: 'Ice hauler', shoveler: 'Husk shoveler', pickman: 'Ice-pick man', foreman: 'Foreman',
     nakmuay: 'Trainee fighter', sparring: 'Sparring partner', bookie: 'Bookie', tout: 'Tout', bouncer: 'Bouncer', trainer: 'Kru',
     campboy: 'Camp boy', cornerman: 'Cornerman', rookie: 'Rookie fighter', veteran: 'Veteran fighter', clincher: 'Clinch specialist', champ: 'Champion Kraisorn',
   },
   bark: {
+    star1: ['Want to watch? Buy a ticket upstairs.', 'I’m in the ring tonight. Move.', 'I needed someone to warm up on.', '(Raises bare fists to the chin)', 'Funny, I didn’t see your name on the poster.'],
+    star2: ['You put Samran down?', 'Ran up the stairs. I’m warm now.', 'That was our purse tonight, his and mine!', 'Touch him and you get me too.', '(Charges without catching a breath)'],
+    boxer: ['I don’t kick. Never needed to.', 'Watch the left. If you see it, it’s late.', 'Never below the belt. I was taught.', '(Knocks the gloves together)'],
+    gunman: ['Hands down.', 'Move, and there’s no refund on the ticket.', 'Stay still till the boss is done talking.', '(Flicks the muzzle)'],
     lookout: ['Here for ice? That door, then.', 'Hey — this one’s not a guest!', 'No ticket, no further.', '(Rattles the shutter with a crowbar)'],
     iceman: ['Think this hammer only breaks ice?', 'Twenty kilos a block. How many are you?', 'Cold water — wake up!', '(Rests the hammer on his shoulder)'],
     shoveler: ['Want to be buried in the husk?', 'Nobody shovels like me.', 'Ice and people both keep longer buried.'],
@@ -366,28 +373,8 @@ const EN: TxPit = {
   resetNote: 'After 30 minutes outside, the ice works fills with people again.',
   champName: 'Kraisorn',
   promoName: 'Jae Hong', promoSub: 'Owner of the ring · holder of the purse',
-  promoWait: ['(Never stops fanning) Put my boys down first. Then we’ll talk.', 'To watch, you pay a ticket. To talk, you pay with fists. You haven’t paid either.', '(Gold bangles chime) The camp boys are still standing. While they stand, I can’t see you.'],
-  promoBusy: ['No money talk during a fight. Win first.', '(Holding the bell cord) Watch the ring. Not me.'],
-  promoFirst: ['(Laughs behind her fan) From the lookout to the kru, all down? First time since this ice works opened.', 'One rule here. Whoever comes in uninvited leaves through the ring.', 'Three rounds. Two rookies, two veterans, then my Kraisorn. Win them all and the purse is yours.', 'If you’re betting, bet now. The board sets the odds. Looking at the state of you, they’ll be good.'],
-  promoAgain: ['Back again? Kraisorn remembers your face. His shin does.', 'Three rounds again tonight. Betting, or just fighting?', '(Opens the ledger) Last time the house cried because of you. Tonight it laughs.'],
-  promoDone: ['We’re done tonight. Kraisorn is lying on the ice. Come back tomorrow.', 'The purse is once a day. Even the house needs to breathe.', '(Closes the ledger) Tonight’s book is shut. Just watch.'],
-  promoAfterWin: ['(Counting notes) Shall I put your face on next season’s poster? Tickets would sell double.', 'Do I have to be polite to the one who put Kraisorn down?'],
-  odds: 'Odds on the board — {o}× on you (the worse you look, the higher)',
-  betNone: 'Just fight (no bet)', bet: 'Bet {p}', later: 'Another time',
-  broke: '(Your pockets are too light to bet. Bare fists it is.)',
-  bell: ['(Jae Hong pulls the bell cord) Ding—!', '(The stands rise all at once. The pipe speeds up.)'],
-  roundToast: ['Round 1 — two rookies', 'Round 2 — the veteran and the clincher', 'Round 3 — Champion Kraisorn'],
-  roundIn: [
-    ['Two rookies duck through the ropes. Their mongkhons are still new.', 'The two rookies trade a glance. A joint debut, it seems.'],
-    ['The veteran climbs in slowly. Not one hurried step.', 'The clincher spreads his arms. Get caught, and it’s over.'],
-    ['The lights step up a notch. Kraisorn takes the top rope and steps over.', 'The crowd holds its breath. Only the pipe wails on. The champion.'],
-  ],
   breakToast: 'Break — a bowl of ice water (a little HP)',
   breakLines: ['(Someone dumps ice water down your back. You snap awake.)', '(No time to sit on the stool. Three deep breaths.)', '(You spit the blood out. Next round.)'],
-  winLines: ['…Kraisorn drops to one knee. For the first time, it is quiet under the ice.', '(Someone throws a note into the ring. Then another. Then it rains.)'],
-  winToast: 'Champion of the Ring Under the Ice — purse {p}',
-  winBet: 'Bet {b} × {o} = {w}',
-  loseDead: 'You went down in the ring', loseLeft: 'You turned your back on the ring — no contest', loseBet: 'your {b} bet goes to the house',
   fanName: 'Spectator',
   fanLook: ['Sweat-soaked shirt, a crumpled ticket in hand. Eyes never leave the ring.', 'Towel round the neck, notes in the fist. Will scream whoever wins.', 'Bare feet in rubber flip-flops. Watches the bookie more than the ropes.'],
   fanTalk: ['Who to back tonight. My side always loses.', 'Seen Kraisorn’s shin? They say it snaps banana trees.', 'Heard that one put everyone down from the top floor.', 'Shh — Jae Hong is looking.', 'Last week I bet the rent. This week, the motorbike.', 'When the pipe plays, my heart plays along.'],
@@ -398,7 +385,7 @@ const EN: TxPit = {
 export const XP: Record<Lang, TxPit> = { ko: KO, th: TH, en: EN };
 
 // ───────── 가구 ─────────
-export const EXTRA288: Record<string, number> = { icetank: 92, iceblocks: 6, icecrusher: 14, huskpile: 6, icecart: 10, icescale: 8, heavybag: 40, muaymat: 6, tirestack: 4, oddsboard: 6, betdesk: 18, dumbrack: 6, icebucket: 6, bleacher: 30, promodesk: 26, pitring: 6, ringlight: 216, ringpost: 6, ringrope: 4, cornerstool: 10 };
+export const EXTRA288: Record<string, number> = { icetank: 92, iceblocks: 6, icecrusher: 14, huskpile: 6, icecart: 10, icescale: 8, heavybag: 40, muaymat: 6, tirestack: 4, oddsboard: 6, betdesk: 18, dumbrack: 6, icebucket: 6, bleacher: 30, promodesk: 26, pitring: 6, ringlight: 216, ringpost: 6, ringrope: 4, cornerstool: 10, plock: 12, pmirror: 8, pcard: 6, pgloves: 6, pbed: 12, pxbench: 12, pscale: 6, pbasket: 10 };
 export function drawFurn288(kind: string, c: FCtx): boolean {
   const { g, P, poly, box, B3, i, j, i1, j1, h, v, night } = c;
   let sd = 53 + v * 101 + i * 17 + j * 43;
@@ -545,6 +532,105 @@ export function drawFurn288(kind: string, c: FCtx): boolean {
       for (let s = 0; s < 2; s++) for (let q = 0; q < 4; q++) { const y = j + 0.25 + q * ((j1 - j - 0.5) / 3); const [ax, ay] = P(i + 0.5, y, 8 + s * 10); g.fillStyle = s ? '#5a4a3a' : '#4a4a4e'; g.fillRect(Math.round(ax) - 4, Math.round(ay) - 2, 3, 4); g.fillRect(Math.round(ax) + 1, Math.round(ay) - 2, 3, 4); g.fillStyle = '#8a8a8e'; g.fillRect(Math.round(ax) - 1, Math.round(ay), 2, 1); }
       return true;
     }
+    case 'plock': {
+      // 346차 선수 대기실 뒤 벽 사물함: 칸마다 문 · 통풍 구멍 · 번호표 · 우그러진 자국 · 셋째 칸이 열려 있다 (아이 사진 · 약병 · 걸린 셔츠)
+      const n = Math.round((i1 - i) / 0.7), w = (i1 - i) / n, y0 = j + 0.1, y1 = j + 0.78, tones = ['#7c8a92', '#74828a', '#84929a'];
+      box(i, y0, i1, y1, 0, h, '#98a6ae', '#6a7880', '#56646c');
+      for (let q = 0; q < n; q++) {
+        const x0 = i + q * w + 0.03, x2 = i + (q + 1) * w - 0.03, open = q === 2, f = (x: number, z: number) => P(x, y1 + 0.01, z);
+        if (open) {
+          poly([f(x0, 3), f(x2, 3), f(x2, h - 3), f(x0, h - 3)], '#1c2226');
+          poly([f(x0 + 0.08, 20), f(x2 - 0.08, 20), f(x2 - 0.08, 22), f(x0 + 0.08, 22)], '#5a666e');
+          poly([f(x0 + 0.12, 24), f(x0 + 0.34, 24), f(x0 + 0.34, 32), f(x0 + 0.12, 32)], '#e8d8b8'); poly([f(x0 + 0.17, 26), f(x0 + 0.29, 26), f(x0 + 0.29, 30), f(x0 + 0.17, 30)], '#8a5a3a');
+          poly([f(x0 + 0.42, 22), f(x0 + 0.5, 22), f(x0 + 0.5, 27), f(x0 + 0.42, 27)], '#e8843a');
+          poly([f(x0 + 0.12, 36), f(x2 - 0.12, 36), f(x2 - 0.14, 50), f(x0 + 0.14, 50)], '#a8323a');
+          poly([P(x0, y1, 3), P(x0 - 0.05, y1 + 0.55, 3), P(x0 - 0.05, y1 + 0.55, h - 3), P(x0, y1, h - 3)], '#8c9aa2'); // 열린 문
+          continue;
+        }
+        poly([f(x0, 3), f(x2, 3), f(x2, h - 3), f(x0, h - 3)], tones[q % 3]);
+        for (let s = 0; s < 3; s++) line(f(x0 + 0.14, h - 10 - s * 3), f(x2 - 0.14, h - 10 - s * 3), 'rgba(20,28,32,0.6)');
+        poly([f(x0 + 0.2, h - 24), f(x2 - 0.2, h - 24), f(x2 - 0.2, h - 20), f(x0 + 0.2, h - 20)], '#e8e0c8');
+        poly([f(x2 - 0.12, 26), f(x2 - 0.06, 26), f(x2 - 0.06, 32), f(x2 - 0.12, 32)], '#2a3236');
+        if (rr() < 0.45) { const [dx, dy] = f((x0 + x2) / 2 + (rr() - 0.5) * 0.2, 12 + rr() * 10); g.fillStyle = 'rgba(20,28,32,0.28)'; g.beginPath(); g.ellipse(dx, dy, 4, 3, 0.4, 0, 7); g.fill(); }
+        line(f(x0, 3), f(x0, h - 3), 'rgba(255,255,255,0.18)');
+      }
+      // 위에 얹힌 가방 둘
+      box(i + 0.4, y0 + 0.1, i + 1.3, y1 - 0.1, h, h + 9, '#2a4a8a', '#1e3870', '#162a58'); line(P(i + 0.6, y1 - 0.1, h + 5), P(i + 1.1, y1 - 0.1, h + 5), '#e8e4da');
+      box(i + 2.6, y0 + 0.15, i + 3.3, y1 - 0.15, h, h + 7, '#3a3a3e', '#2a2a2e', '#1e1e22');
+      return true;
+    }
+    case 'pmirror': {
+      // 전구를 두른 큰 거울 · 립스틱 글씨 · 선반의 병과 솜
+      const y = j + 0.1, F2 = (x: number, z: number) => P(x, y + 0.02, z);
+      poly([F2(i + 0.05, 18), F2(i1 - 0.05, 18), F2(i1 - 0.05, h), F2(i + 0.05, h)], '#4a3a2c');
+      const gm = g.createLinearGradient(...F2(i, h), ...F2(i1, 18)); gm.addColorStop(0, '#a8bcc4'); gm.addColorStop(0.5, '#7a929c'); gm.addColorStop(1, '#5c727c');
+      g.fillStyle = gm; g.beginPath(); [F2(i + 0.2, 22), F2(i1 - 0.2, 22), F2(i1 - 0.2, h - 5), F2(i + 0.2, h - 5)].forEach(([x, z], q) => (q ? g.lineTo(x, z) : g.moveTo(x, z))); g.fill();
+      line(F2(i + 0.5, h - 8), F2(i + 1, 26), 'rgba(255,255,255,0.4)', 2);
+      for (let q = 0; q < 3; q++) { const [tx, ty] = F2(i + 1.3 + q * 0.42, h - 18 - (q % 2) * 2); g.strokeStyle = '#d8405a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(tx - 4, ty - 2); g.quadraticCurveTo(tx, ty - 7, tx + 3, ty); g.quadraticCurveTo(tx, ty + 4, tx + 5, ty + 5); g.stroke(); }
+      for (let q = 0; q < 6; q++) for (const z of [20, h - 2.5]) { const [bx, by] = F2(i + 0.3 + q * ((i1 - i - 0.6) / 5), z); if (z > 30) glow(bx, by, 10, 'rgba(255,232,170,0.95)', night ? 0.5 : 0.35); g.fillStyle = q === 4 && z > 30 ? '#6a5a4a' : '#fff0c0'; g.beginPath(); g.arc(bx, by, 2.2, 0, 7); g.fill(); }
+      box(i + 0.1, j + 0.12, i1 - 0.1, j + 0.62, 14, 17, '#6a4a32', '#523622', '#3e2818');
+      for (const [dx, col, hh] of [[0.4, '#d8b03a', 9], [0.7, '#4a8a5a', 7], [1.0, '#e8e4da', 5], [1.9, '#c8562a', 8], [2.3, '#e8e4da', 6]] as [number, string, number][]) B3(i + dx, j + 0.28, i + dx + 0.14, j + 0.42, 17, 17 + hh, col);
+      return true;
+    }
+    case 'pcard': {
+      // 오늘의 대진표: 이젤에 세운 판 · 다섯 이름 · 맨 위 붉은 띠 (둘은 줄을 그어 지웠다)
+      const y = j + 0.42, F2 = (x: number, z: number) => P(x, y, z);
+      line(P(i + 0.15, y + 0.3, 0), P(i + 0.3, y, h), '#5a3a22', 2); line(P(i + 0.85, y + 0.3, 0), P(i + 0.7, y, h), '#5a3a22', 2);
+      poly([F2(i + 0.06, 14), F2(i + 0.94, 14), F2(i + 0.94, h - 3), F2(i + 0.06, h - 3)], '#f0e6cc');
+      poly([F2(i + 0.06, h - 11), F2(i + 0.94, h - 11), F2(i + 0.94, h - 3), F2(i + 0.06, h - 3)], '#b8262a');
+      line(F2(i + 0.2, h - 7), F2(i + 0.8, h - 7), '#f4e8c8', 2);
+      for (let q = 0; q < 5; q++) { const z = h - 16 - q * 5; line(F2(i + 0.16, z), F2(i + 0.46 + rr() * 0.3, z), '#2a2420', 2); if (q < 2) line(F2(i + 0.12, z - 1), F2(i + 0.86, z + 2), '#c8302e', 1.5); }
+      return true;
+    }
+    case 'pgloves': {
+      // 왼쪽 벽 글러브 걸이: 나무 판 두 줄 · 못마다 한 켤레 (붉은 · 파란 · 검은 · 흰) · 밧줄 권갑 둘 · 아래 매달린 줄넘기
+      const x = i + 0.08, F2 = (y: number, z: number) => P(x, y, z), cols = ['#b8262a', '#1e3ca8', '#1c1c22', '#e8e4da', '#b8262a', '#c9a23e', '#1e3ca8'];
+      for (const z of [h - 4, h - 26]) poly([F2(j + 0.05, z - 3), F2(j1 - 0.05, z - 3), F2(j1 - 0.05, z + 2), F2(j + 0.05, z + 2)], '#6a4a2e');
+      for (let r = 0; r < 2; r++) for (let q = 0; q < 6; q++) {
+        const y = j + 0.4 + q * ((j1 - j - 0.8) / 5), [px, py] = P(x + 0.12, y, h - 5 - r * 22), rope = (q + r * 2) % 5 === 3, c0 = rope ? '#d8c39a' : cols[(q + r * 3) % 7];
+        g.strokeStyle = '#e8e0cc'; g.lineWidth = 1; g.beginPath(); g.moveTo(px - 3, py + 6); g.lineTo(px, py); g.lineTo(px + 3, py + 6); g.stroke();
+        for (const s of [-1, 1]) { g.fillStyle = c0; g.beginPath(); g.ellipse(px + s * 3.2, py + 11, 3.6, rope ? 5 : 5.4, s * 0.15, 0, 7); g.fill(); g.fillStyle = rope ? '#8a7048' : '#ece8de'; if (rope) for (let k = 0; k < 3; k++) g.fillRect(Math.round(px + s * 3.2) - 3, Math.round(py) + 8 + k * 3, 6, 1); else g.fillRect(Math.round(px + s * 3.2) - 2, Math.round(py) + 5, 4, 3); g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(Math.round(px + s * 3.2) - 2, Math.round(py) + 9, 1, 3); }
+      }
+      return true;
+    }
+    case 'pbed': {
+      // 마사지 침대: 쇠다리 · 갈라진 비닐 위에 붙인 테이프 · 사람 모양으로 땀이 밴 수건 · 발치의 기름병 둘
+      for (const [x, y] of [[i + 0.15, j + 0.2], [i1 - 0.15, j + 0.2], [i + 0.15, j1 - 0.2], [i1 - 0.15, j1 - 0.2]] as const) B3(x - 0.04, y - 0.04, x + 0.04, y + 0.04, 0, h - 7, '#8a9096');
+      line(P(i + 0.15, j1 - 0.2, 5), P(i1 - 0.15, j1 - 0.2, 5), '#6a7076', 2);
+      const vin = v ? ['#7a3a2e', '#5e2a20', '#4a1f18'] : ['#2f6a5e', '#235048', '#1a3e38'];
+      box(i + 0.04, j + 0.08, i1 - 0.04, j1 - 0.08, h - 7, h, vin[0], vin[1], vin[2]);
+      flat(i + 0.2, j + 0.18, i1 - 0.35, j1 - 0.18, h + 0.3, '#f0ece0'); // 수건
+      { const [cx, cy] = P((i + i1) / 2 - 0.1, (j + j1) / 2, h + 0.5); g.save(); g.translate(cx, cy); g.transform(1, 0.5, -1, 0.5, 0, 0); g.fillStyle = 'rgba(150,130,90,0.34)'; g.beginPath(); g.ellipse(-8, 0, 3.4, 3.4, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(2, 0, 8, 4.6, 0, 0, 7); g.fill(); g.fillRect(8, -3.6, 9, 2.6); g.fillRect(8, 1, 9, 2.6); g.restore(); }
+      line(P(i + 0.3, j1 - 0.09, h - 3), P(i + 0.55, j1 - 0.09, h - 5), '#c8ccd0', 2);
+      B3(i1 - 0.28, j + 0.25, i1 - 0.16, j + 0.37, h, h + 8, '#d8b03a'); B3(i1 - 0.28, j + 0.52, i1 - 0.16, j + 0.64, h, h + 6, '#4a8a5a');
+      return true;
+    }
+    case 'pxbench': {
+      // 나무 살 긴 의자: 감아 둔 붕대 세 뭉치 · 글러브 한 켤레 · 물병 · 밑의 슬리퍼
+      for (const x of [i + 0.4, i1 - 0.4]) box(x - 0.08, j + 0.2, x + 0.08, j1 - 0.2, 0, h - 3, '#4a4e54', '#383c42', '#2a2e34');
+      for (let q = 0; q < 3; q++) box(i + 0.08, j + 0.16 + q * 0.24, i1 - 0.08, j + 0.34 + q * 0.24, h - 3, h, '#a8763e', '#855a2c', '#6a4620');
+      const at = v ? 0.9 : 1.7;
+      for (let q = 0; q < 3; q++) { const [x, y] = P(i + at + q * 0.28, j + 0.5, h + 3); g.fillStyle = ['#ece6d6', '#c8302e', '#ece6d6'][q]; g.beginPath(); g.ellipse(x, y, 3.6, 3, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 0.8; g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.stroke(); }
+      { const [x, y] = P(i + (v ? 2.7 : 0.7), j + 0.5, h + 3); for (const s of [-1, 1]) { g.fillStyle = v ? '#1e3ca8' : '#b8262a'; g.beginPath(); g.ellipse(x + s * 4, y - s, 4.6, 4, 0, 0, 7); g.fill(); g.fillStyle = '#ece8de'; g.fillRect(Math.round(x + s * 4) - 2, Math.round(y - s) + 2, 4, 2); } }
+      B3(i1 - 0.7, j + 0.42, i1 - 0.58, j + 0.54, h, h + 9, '#9ad0e8');
+      { const [x, y] = P(i + 1.2, j1 + 0.02, 0); g.fillStyle = '#2a2a2e'; g.beginPath(); g.ellipse(x, y, 4, 1.8, 0.4, 0, 7); g.ellipse(x + 7, y + 3, 4, 1.8, 0.4, 0, 7); g.fill(); }
+      return true;
+    }
+    case 'pscale': {
+      // 계체 저울: 발판 · 기둥 · 눈금 가로대와 추 · 눈금판
+      box(i + 0.12, j + 0.12, i + 0.88, j + 0.88, 0, 4, '#3a4046', '#2a2e34', '#1e2228'); flat(i + 0.2, j + 0.2, i + 0.8, j + 0.8, 4.1, '#5a6068');
+      B3(i + 0.2, j + 0.2, i + 0.3, j + 0.3, 4, h, '#c8ccd0');
+      line(P(i + 0.05, j + 0.25, h - 2), P(i + 0.95, j + 0.25, h - 2), '#d8dce0', 3); line(P(i + 0.05, j + 0.25, h - 6), P(i + 0.95, j + 0.25, h - 6), '#a8acb0', 2);
+      B3(i + 0.62, j + 0.2, i + 0.72, j + 0.3, h - 5, h, '#2a2a2e');
+      return true;
+    }
+    case 'pbasket': {
+      // 피 묻은 수건이 넘치는 철망 바구니
+      box(i + 0.16, j + 0.16, i + 0.84, j + 0.84, 0, h - 5, 'rgba(90,96,102,0.85)', 'rgba(70,76,82,0.8)', 'rgba(56,62,68,0.8)');
+      for (let q = 1; q < 4; q++) { line(P(i + 0.16, j + 0.84, q * 3.4), P(i + 0.84, j + 0.84, q * 3.4), 'rgba(210,214,218,0.5)'); line(P(i + 0.84, j + 0.16, q * 3.4), P(i + 0.84, j + 0.84, q * 3.4), 'rgba(210,214,218,0.35)'); }
+      for (let q = 0; q < 6; q++) { const [x, y] = P(i + 0.28 + rr() * 0.44, j + 0.28 + rr() * 0.44, h - 5 + rr() * 5); g.fillStyle = q % 3 === 1 ? '#b86a62' : '#f0ece0'; g.beginPath(); g.ellipse(x, y, 5.5, 3.2, rr() * 2, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 1; g.stroke(); if (q % 2) { g.fillStyle = 'rgba(140,24,24,0.6)'; g.beginPath(); g.ellipse(x + 1, y, 2, 1.2, 0, 0, 7); g.fill(); } }
+      return true;
+    }
     case 'bleacher': {
       // 나무 관중석 두 단 · 앉은 사람 그림자 · 구겨진 표 · 고무 슬리퍼 · 종이컵
       const alongJ = v === 0; // 0 왼쪽 벽 (j로 길다) · 1 뒤 벽 (i로 길다)
@@ -576,7 +662,7 @@ export function drawFurn288(kind: string, c: FCtx): boolean {
       return true;
     }
     case 'pitring': {
-      // 링 (288차 — 'ring'은 이미 있는 가구 이름 · 조명틀은 ringlight): 바닥 앞치마(남색 · 흰 줄) · 파란 캔버스 · 붉은/파란 코너 삼각 · 가운데 눈꽃 문양 · 마른 핏자국 · 뒤 · 왼쪽 줄 (앞 · 오른쪽 줄은 따로 — 사람보다 앞에)
+      // 링 (288차 — 'ring'은 이미 있는 가구 이름 · 조명틀은 ringlight): 바닥 앞치마(남색 · 흰 줄) · 파란 캔버스 · 붉은/파란 코너 삼각 · 가운데 눈꽃 문양 · 마른 핏자국 (줄은 네 면 모두 따로 선다)
       //   위: 사각 조명틀 · 갓 넷 · 캔버스에 고이는 흰 빛
       flat(i - 0.25, j - 0.25, i1 + 0.25, j1 + 0.25, 0.3, '#1a1e2e');
       poly([P(i - 0.25, j1 + 0.25, 0), P(i1 + 0.25, j1 + 0.25, 0), P(i1 + 0.25, j1 + 0.25, 3), P(i - 0.25, j1 + 0.25, 3)], '#1e2a4a');
@@ -588,9 +674,6 @@ export function drawFurn288(kind: string, c: FCtx): boolean {
       // 눈꽃
       { const cx = (i + i1) / 2, cy = (j + j1) / 2; for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2, x2 = cx + Math.cos(a) * 1.4, y2 = cy + Math.sin(a) * 1.4; line(P(cx, cy, 3.2), P(x2, y2, 3.2), 'rgba(236,244,255,0.55)', 2); const xm = cx + Math.cos(a) * 0.9, ym = cy + Math.sin(a) * 0.9; for (const s of [-1, 1]) line(P(xm, ym, 3.2), P(xm + Math.cos(a + s * 0.8) * 0.35, ym + Math.sin(a + s * 0.8) * 0.35, 3.2), 'rgba(236,244,255,0.5)', 1.5); } }
       for (let q = 0; q < 7; q++) { const [bx, by] = P(i + 1 + rr() * (i1 - i - 2), j + 1 + rr() * (j1 - j - 2), 3.3); g.fillStyle = 'rgba(90,20,24,0.55)'; g.beginPath(); g.ellipse(bx, by, 1.5 + rr() * 2.5, 1 + rr(), 0, 0, Math.PI * 2); g.fill(); }
-      // 뒤 · 왼쪽 줄 (붉은 · 흰 · 파란)
-      const cols = ['#c8302e', '#f2f0ea', '#2a5ab8'];
-      cols.forEach((cl, k) => { const z = 14 + k * 9; const sag = 1.5; g.strokeStyle = cl; g.lineWidth = 2; const a = P(i + 0.5, j + 0.5, z), b = P(i1 - 0.5, j + 0.5, z), m = P((i + i1) / 2, j + 0.5, z - sag); g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(m[0], m[1], b[0], b[1]); g.stroke(); const c2 = P(i + 0.5, j1 - 0.5, z), m2 = P(i + 0.5, (j + j1) / 2, z - sag); g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(m2[0], m2[1], c2[0], c2[1]); g.stroke(); });
       { const [gx, gy] = P((i + i1) / 2, (j + j1) / 2, 3); glow(gx, gy, 150, 'rgba(255,250,230,0.95)', night ? 0.32 : 0.22); }
       return true;
     }
@@ -617,9 +700,10 @@ export function drawFurn288(kind: string, c: FCtx): boolean {
       return true;
     }
     case 'ringrope': {
-      // 앞(v0) · 오른쪽(v1) 줄 세 가닥 — 사람보다 앞에 그려진다
-      const cols = ['#c8302e', '#f2f0ea', '#2a5ab8'];
-      const a0: [number, number] = v === 0 ? [i + 0.5, j + 0.5] : [i + 0.5, j + 0.5], b0: [number, number] = v === 0 ? [i1 - 0.5, j + 0.5] : [i + 0.5, j1 - 0.5];
+      // 줄 세 가닥 (v0 앞 · v1 오른쪽 · v2 뒤 · v3 왼쪽 — 346차: 네 면이 저마다 제 자리에 선다) · 줄 사이를 묶는 짧은 끈
+      const cols = ['#c8302e', '#f2f0ea', '#2a5ab8'], wide = v === 0 || v === 2;
+      const a0: [number, number] = [i + 0.5, j + 0.5], b0: [number, number] = wide ? [i1 - 0.5, j + 0.5] : [i + 0.5, j1 - 0.5];
+      for (const u of [0.33, 0.67]) { const x = a0[0] + (b0[0] - a0[0]) * u, y = a0[1] + (b0[1] - a0[1]) * u; line(P(x, y, 13), P(x, y, 32), 'rgba(236,232,220,0.55)', 1); }
       cols.forEach((cl, k) => { const z = 14 + k * 9; const a = P(a0[0], a0[1], z), b = P(b0[0], b0[1], z), m = P((a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, z - 1.5); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(a[0], a[1] + 1); g.quadraticCurveTo(m[0], m[1] + 1, b[0], b[1] + 1); g.stroke(); g.strokeStyle = cl; g.lineWidth = 2; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(m[0], m[1], b[0], b[1]); g.stroke(); });
       return true;
     }
@@ -682,8 +766,8 @@ export function drawPitWalls(c: { g: CanvasRenderingContext2D; P: (x: number, y:
     onR(18.8, 21.4, 58, 68, '#c8302e'); wtext('R', 20.1, 65.5, 'ห้ามเข้า', '#ffffff', 8);
     shrine('L', 3.4, 62);
     for (const x of [6, 12.5, 18]) bulb(x, 6, 98);
-  } else if (fl === 1) {
-    // 지하 1층: 바랜 노랑 페인트 벽 · 낡은 시합 포스터 넷(얼굴이 지워진 챔피언) · 왼쪽 벽 걸어 둔 몽콘 셋 · 금연 표지 위 담배 얼룩 · 사당 · 알전구
+  } else if (fl === 1 || fl === 2) {
+    // 지하 1층 · 2층: 바랜 노랑 페인트 벽 · 낡은 시합 포스터 넷(얼굴이 지워진 챔피언) · 왼쪽 벽 걸어 둔 몽콘 셋 · 금연 표지 위 담배 얼룩 · 사당 · 알전구
     onR(1, W - 1, 34, WALL - 4, '#8a7a4a', 0.35); onL(1, H - 1, 34, WALL - 4, '#7e6e44', 0.35);
     for (const [x, col] of [[15.2, '#c8302e'], [17.1, '#2a5ab8'], [5.4, '#d9b44a']] as const) { onR(x, x + 1.5, 46, 74, '#e8e0c8'); onR(x + 0.1, x + 1.4, 62, 72, col); onR(x + 0.5, x + 1.0, 48, 60, '#3a2a22', 0.35); onR(x + 0.1, x + 1.4, 48, 50, '#2a2a2a', 0.6); }
     wtext('R', 6.15, 70, 'มวย', '#ffffff', 9);

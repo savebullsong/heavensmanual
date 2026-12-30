@@ -65,7 +65,10 @@ import { X284 } from './i284.ts';
 import { X285 } from './i285.ts'; // 285차 거울 · 비석 · 별을 세는 자 · 재가입
 import { X277, GHOST_FLOORS, instEnterReset, instLeave, floorClear, instDay, type InstSave } from './inst277.ts'; // 277차 명월빌딩
 import { ghostFloorZone, ghostMobs } from './ghostbldg.ts';
-import { XP as XPIT, PIT_ID, PIT_ZONE, PIT_FLOORS, PIT_PURSE, PIT_BETS, PIT_BREAK_HEAL, PIT_BREAK_MS, PIT_ROUNDS, pitFloorZone, pitArrive, pitMobs, pitOdds, isPit } from './pit288.ts'; // 288차 방콕 얼음 밑 링
+import { XP as XPIT, PIT_ID, PIT_ZONE, PIT_FLOORS, PIT_RING, PIT_PURSE, PIT_HOUSE, PIT_DIE_ODDS, PIT_BREAK_HEAL, PIT_BREAK_MS, PIT_ROUNDS, PIT_STAR2, pitFloorZone, pitArrive, pitMobs, pitOdds, pitPay, isPit } from './pit288.ts'; // 288차 · 346차 방콕 얼음 밑 링
+import { P346 } from './i346p.ts';
+import { X346, boxerFloor } from './i346.ts';
+import { GLOVE_GAP, GLOVE_FIST, GLOVE_ART, gloveStat, gloveAvg } from './glove346.ts'; // 346차 권갑 · 글러브
 import { ISLE_ID, ISLE_FARE_USD, farIsleZone } from './isle319.ts'; // 319차 마지막 진주의 섬
 import { onsaFloor } from './onsa332.ts';
 import { X334 } from './i334.ts'; import { lodgeZone, tentZone, LODGE_KIND, TENT_KIND, type LodgeTier as RoomTier } from './stay334.ts'; import { innRoll, innLeft, INN_SLOT, type Inn16 } from './inn334.ts'; import { X337 } from './i337.ts'; import { classZone, CLASS_KIND, memOf, ChopClose, type Mem337 } from './room337.ts'; import { X332 } from './i332.ts'; // 332차 모라 · 온사 · 할 일 19
@@ -86,6 +89,7 @@ import { X335 } from './i335.ts'; // 335차 짝짝이 신발 · 관리자 순간
 import { X319Q } from './i319q.ts';
 import { prayOut, prayHM } from './pray319.ts';
 import { CITY_INSTS, ciOf } from './cityinsts.ts'; // 295차~ 도시 인스턴스의 공통 틀
+import { MALL, MALL_ID, MALL_SW, XMALL, MALL_GIVE, MALL_KEEP } from './mall346.ts'; // 346차 다우쁘라답 백화점
 import { FUN, FUN_ID, XFUN, FUN_GIVE, FUN_KEEP } from './funeral311.ts'; // 311차 산타마리아 장례식장
 import { ciFloorZone, ciArrive, type CiDef } from './cityinst.ts';
 import { X302, SICK_MIN, SICK_SKIP, sickNotes, type SickWho, type Sick302 } from './sick302.ts'; // 302차 문가의 병든 사람
@@ -161,7 +165,7 @@ import { lodgeTier, LODGE_FEE, LUX_REST_MIN } from './lodge.ts';
 import { peek } from './safearea.ts';
 import { X157 } from './i157.ts';
 import { groundOn, groundStat } from './groundpool.ts'; // 323차
-import { peerAcc, gateOpenMs, bossReturnAt, CLOUD_NAP_MS, weakOf, staffGuardKey } from './hell.ts';
+import { peerAcc, gateOpenMs, bossReturnAt, CLOUD_NAP_MS, weaksOf, staffGuardKey } from './hell.ts';
 import { raidState, noVillage, fieldHpMul, cashFloorMul, hellZone, hymnNave, OPEN_FLOORS, floorDef, MONSTERS, GUARDS, TOLL, ATONE_GOAL, GURMA_FULL, GURMA_NAP_MS, setRaidForce, FLOORS, FIELD_BOSS, FLOOR_PAIN, wellSite, wellDay, wellMoveIn, setWellForce } from './hell.ts';
 import type { HellVendor } from './zone.ts';
 import { interiorZone, roomKind as roomKindOf, canEnter, openDoors, setInstOpen, voidZone, drawFurn, setAdminVisit, setOwnerVisit, setHeavenVisit, streetSeller, MALL_FLOORS, setMallFloor, getMallFloor, isMall, deptName } from './interior.ts';
@@ -204,7 +208,7 @@ import { TWO, DOT3, setCsUpload, setCsRush, charSet, frameOf, type CharSet, type
 import { designateCrimeShops, hasCrimeShops } from './crimeshops.ts'; // 305차
 import { canWork, kindOf as bKindOf, buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, designateLaw, designateGuardCo, designateCityTop, deptOf, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
 import { LANDMARKS } from './landmarks.ts';
-import { bangkokClock, cityClock, gameClock, dayName, worshipDay, msToWorship, WORSHIP_DAY, GAME_SPEED, calendar, calShort } from './clock.ts';
+import { bangkokClock, cityClock, gameClock, dayName, worshipDay, daysToSunday, GAME_SPEED, calendar, calShort, WD_SHORT, WD_LONG } from './clock.ts';
 import { planLife, ageAt, stageOf, sickNow, ILL_GROUP, type Sick } from './life.ts';
 import { X158, type RoofCity } from './i158.ts';
 import { X160 } from './i160.ts';
@@ -1584,19 +1588,20 @@ async function boot() {
     go: (sec: number) => { const ok = !!world?.startVision(sec, visionPose(sec), () => document.body.classList.remove('in-vision')); if (ok) document.body.classList.add('in-vision'); return ok; }, lines: (from: VisFrom) => birthLines(from), rope: () => roofFall('0,0'),
   }, k297: { // 297차 시험용: 무에타이 장비 · 와이크루
     st: () => ({ pit: { ...pitSave() }, wai: state.wai ?? 0, on: waiOn(), bow: !!world?.waiBowing, g: gear(), equip: { ...state.equip }, bag: { ...state.bag } }),
-    win: () => { pitRing = { bet: 0, odds: 1, down: new Set(), round: PIT_ROUNDS.length - 1 } as unknown as typeof pitRing; delete pitSave().doneDay; pitWin(); },
+    win: () => { pitRing = { round: PIT_ROUNDS.length - 1 }; void pitWin(); },
     give: (k: string) => { addToBag(itemByKey(k)); save(state); }, equip: (k: string) => equipItem(k),
     wai: () => waiKru(), clr: () => { delete state.wai; }, fns: () => gearFns().map((f) => f.id), info: (k: string) => effectText(itemByKey(k), lang()),
     foe: () => { const w = world as unknown as { walkers: { hp: number; maxHp: number; kind: string }[] } | null; return w?.walkers.length; },
   }, k288: { // 288차 시험용: 얼음 밑 링
-    st: () => ({ ...pitSave(), ring: pitRing ? { round: pitRing.round, bet: pitRing.bet, odds: pitRing.odds, down: [...pitRing.down] } : null }),
+    st: () => ({ ...pitSave(), ring: pitRing ? { round: pitRing.round } : null, over: pitOver, staging: pitStaging, wd: gameClock().wd, week: gameClock().week }),
     go: () => { devTp = true; adminGoZone(PIT_ZONE, 'inst'); },
     find: () => { const w = world, b = w?.zone.buildings.find((x) => (x as { inst?: string }).inst === PIT_ID); if (!w || !b) return null; const f = buildingFront(w.zone, b); if (f) w.placeNear(f[0], f[1], state.hp ?? maxHp()); return f; },
     enter: () => { const w = world, k = w?.zone.buildings.findIndex((x) => (x as { inst?: string }).inst === PIT_ID) ?? -1; if (!w || k < 0) return false; const f = buildingFront(w.zone, w.zone.buildings[k]); if (!f) return false; void pitEnter(k, { i: f[0], j: f[1] }); return true; },
     floor: (fl: number) => pitFloor(fl, 'up'),
     promo: () => pitPromoter(),
-    reset: () => { const s = pitSave(); s.killed = {}; delete s.doneDay; delete s.leftAt; save(state); },
-    clearDay: () => { delete pitSave().doneDay; save(state); },
+    reset: () => { const s = pitSave(); s.killed = {}; delete s.doneWeek; delete s.leftAt; pitOver = false; save(state); },
+    clear: (fl: number) => { const s = pitSave(); for (const x of pitMobs(fl)) (s.killed ??= {})[x.id] = Date.now(); if (fl === 1) s.killed![PIT_STAR2.id] = Date.now(); save(state); },
+    any: (v = true) => { pitAny = v; }, frisk: () => pitFrisk(), skip: (n: number) => { if (pitRing) pitRing.round = n - 1; },
   }, k292: { // 292차 시험용: 사라브 호
     st: () => ({ ...yachtSave(), alarm: yAlarm ? { left: Math.round((yAlarm.end - Date.now()) / 1000), loot: yAlarm.loot } : null }),
     go: () => { devTp = true; adminGoZone(YACHT_ZONE, 'inst'); },
@@ -1624,6 +1629,7 @@ async function boot() {
     floor: (fl: number, id = OSS_ID) => ciFloor(ciOf(id)!, fl, 'up'),
     killFloor: (fl: number, id = OSS_ID) => { const d = ciOf(id)!, s = ciSave(d); for (const m of d.plan(fl).mobs) (s.killed ??= {})[m.id] = Date.now(); save(state); },
     fell: (only?: string) => { const w = world as unknown as { walkers: { ciKey?: string; down: number; hp: number }[]; player: unknown; knockDown(m: unknown, by: unknown): void } | null; if (!w) return 0; const ms = w.walkers.filter((x) => x.ciKey && x.down <= 0 && (!only || x.ciKey === only)); for (const m of ms) { m.hp = 0; w.knockDown(m, w.player); } return ms.length; },
+    go: (id = OSS_ID) => { devTp = true; adminGoZone(ciOf(id)!.zone, 'inst'); },
     left: () => (world as unknown as { walkers: { ciKey?: string; down: number }[] } | null)?.walkers.filter((x) => x.ciKey && x.down <= 0).length ?? -1,
     mark: (id: string) => ciMark(id), wrong: (n: number) => world?.ossWrong(n), riddle: () => { const o = ossToday(ciSave(OSS)); return { ok: o.rid.ok, rows: o.rid.rows.map((r) => ossRow(r, lang())), read: o.read, no: o.no }; },
     reset: (id = OSS_ID) => { const s = ciSave(ciOf(id)!); s.killed = {}; delete s.on; delete s.doneDay; delete s.leftAt; delete s.oss; delete s.jail; save(state); },
@@ -2352,6 +2358,7 @@ let tpTab: 'quest' | 'real' | 'heaven' | 'hell' | 'here' = 'here';
 const ZONES_OF: [City, string[]][] = [['bkk', ZONE_IDS], ['seoul', SEOUL_IDS], ['hk', HK_IDS], ['paris', PARIS_IDS], ['nyc', NYC_IDS], ['dubai', DUBAI_IDS], ['baba', BABA_IDS]];
 function adminGoZone(zid: string, spot?: 'mafia' | 'inst') {
   if ((!net.account()?.admin && !(import.meta.env.DEV && devTp)) || busy || dlg.isOpen) return;
+  if (zid === PIT_ZONE && spot === 'inst') pitAny = true; // 346차
   document.querySelector('.tp-panel')?.remove(); document.querySelector('.set-panel')?.remove(); closeMenus();
   const city = (ZONES_OF.find(([, ids]) => ids.includes(zid))?.[0] ?? 'bkk') as City;
   if (!state.adminTrip) state.adminTrip = realm() as 'real' | 'ghost' | 'heaven' | 'hell';
@@ -2904,7 +2911,7 @@ const hooks: WorldHooks = {
   dexKill(key, el) { // 217차 도감: 서른 마리째에 약점을 안다 · 343차: 서버의 악마도 무엇을 잡았는지 알려 온다 — 조장이 아니면 군단병 하나
     if (!el && isLegion(key)) { const T = tallyNow(); T.mob = (T.mob ?? 0) + 1; }
     const d = (state.dex ??= {}), n = (d[key] ?? 0) + 1; d[key] = n;
-    if (n === DEX_REVEAL) { const X = X217[lang()], nm = MONSTERS[key]?.name?.[lang()] ?? key; setTimeout(() => toast(X.dexLearn.replace('{name}', nm).replace('{w}', X.weakName[weakOf(key)]), 'good'), 900); }
+    if (n === DEX_REVEAL) { const X = X217[lang()], nm = MONSTERS[key]?.name?.[lang()] ?? key; setTimeout(() => toast(X.dexLearn.replace('{name}', nm).replace('{w}', weakText(key)), 'good'), 900); }
   },
   bodyHit(k, dmg, mx) { bodyHit216(k, dmg, mx); }, // 216차 부상 · 열병
   struck() {
@@ -2925,8 +2932,11 @@ const hooks: WorldHooks = {
     navChip(label);
   },
   woke() { renderQuick(); }, // 276차: 잠결에 다쳐 깼다 — 덮고 쉬기 단추 글을 다시
+  mallPower: () => mallPowerUp(), // 346차
+  fistTalk: (k, name) => { void fistTalk(k, name); }, // 346차
+  weakLine: (key) => ((state.dex?.[key] ?? 0) >= DEX_REVEAL && MONSTERS[key] ? X217[lang()].dexWeak.replace('{w}', weakText(key)) : ''), // 346차
   instKill(id) { const iid = world?.zone.interior?.inst?.id; if (miKindOf(iid)) miKill(id); else if (isPit(iid)) pitKill(id); else if (isYacht(iid)) yachtKill(id); else if (isWalled(iid)) walledKill(id); else if (ciOf(iid)) ciKill(ciOf(iid)!, id); else ghostKill(id); }, // 277차 · 287차 · 288차 · 292차
-  instStair() { const I = world?.zone.interior?.inst; if (I && miKindOf(I.id)) { if (I.floor + 1 < 2) void miFloor(I.floor + 1, 'up'); return; } if (I && isPit(I.id)) { if (I.floor + 1 < PIT_FLOORS) void pitFloor(I.floor + 1, 'up'); return; } if (I && isYacht(I.id)) { if (I.floor + 1 < YACHT_FLOORS) void yachtFloor(I.floor + 1, 'up'); return; } if (I && isWalled(I.id)) { if (I.floor + 1 < WALLED_FLOORS) void walledFloor(I.floor + 1, 'up'); return; } { const cd = ciOf(I?.id); if (I && cd) { if (I.floor + 1 < cd.floors) void ciFloor(cd, I.floor + 1, 'up'); return; } } if (I && I.floor + 1 < GHOST_FLOORS) void ghostFloor(I.floor + 1, 'up'); },
+  instStair() { const I = world?.zone.interior?.inst; if (I && miKindOf(I.id)) { if (I.floor + 1 < 2) void miFloor(I.floor + 1, 'up'); return; } if (I && isPit(I.id)) { if (I.floor + 1 < PIT_FLOORS) pitDown(I.floor); return; } if (I && isYacht(I.id)) { if (I.floor + 1 < YACHT_FLOORS) void yachtFloor(I.floor + 1, 'up'); return; } if (I && isWalled(I.id)) { if (I.floor + 1 < WALLED_FLOORS) void walledFloor(I.floor + 1, 'up'); return; } { const cd = ciOf(I?.id); if (I && cd) { if (I.floor + 1 < cd.floors) void ciFloor(cd, I.floor + 1, 'up'); return; } } if (I && I.floor + 1 < GHOST_FLOORS) void ghostFloor(I.floor + 1, 'up'); },
   tmLostTalk: () => { void tmLostTalk(); }, // 293차 실종자
   instMark: (id) => ciMark(id), // 295차 촛대 · 석판 · 해골
   inmateDown: (key) => { const jl = ciSave(JAIL).jail; if (jl && !jl.down.includes(key)) { jl.down.push(key); save(state); } }, // 296차
@@ -2989,7 +2999,7 @@ const hooks: WorldHooks = {
   died(cause) {
     if (state.flyBuff) { delete state.flyBuff; save(state); } // 118차: 죽으면 비행기에서 아낀 힘도 끝
     // 154차 죽음의 이유: 화면 가운데 붉게 (그 뒤 죽음 창이 뜬다)
-    const why: DeathWhy = realm() === 'heaven' ? 'angel' : deathWhy ?? (cause === 'ill' ? 'ill' : cause === 'fall' ? 'fall' : cause === 'heat' ? 'heat' : cause === 'cold' ? 'cold' : cause === 'car' ? 'car' : cause === 'drown' ? 'drown' : cause === 'burn' ? 'burn' : cause === 'thorn' ? 'thorn' : cause === 'starve' ? 'starve' : world?.killedByPk ? 'pk' : cause === 'hell' || cause === 'oremet' || inHell() ? 'demon' : 'beaten');
+    const why: DeathWhy = realm() === 'heaven' ? 'angel' : deathWhy ?? (cause === 'ill' ? 'ill' : cause === 'fall' ? 'fall' : cause === 'heat' ? 'heat' : cause === 'cold' ? 'cold' : cause === 'car' ? 'car' : cause === 'drown' ? 'drown' : cause === 'burn' ? 'burn' : cause === 'thorn' ? 'thorn' : cause === 'starve' ? 'starve' : world?.killedByPk ? 'pk' : cause === 'hell' || cause === 'oremet' || inHell() ? 'demon' : world?.shotEnd ? 'shot' : 'beaten');
     deathWhy = null;
     clogDeath(cause === 'oremet' ? 'oremet' : why); // 307차 전투 로그
     if (inHell() && world && !world.zone.interior && onsaFloor() === hellState().floor) { state.onsaMeal = { f: hellState().floor, ...world.whereMe(), at: Date.now() }; save(state); } // 332차: 온사가 쓰러진 자리에 상을 차린다
@@ -3639,7 +3649,8 @@ async function ghostNpcTalk() {
 const GHOST_PAY = 2500;
 
 // ───────────────────────── 288차 도시 인스턴스 1: 방콕 '얼음 밑 링' (지하 격투장) ─────────────────────────
-interface PitSave extends InstSave { wins?: number; /** 297차: 몽콘을 받은 때의 우승 수 · 쁘라찌앗을 받았다 */ mkAt?: number; pj?: boolean }
+interface PitSave extends InstSave { /** 346차: 이긴 주 · 문지기에게 맡겼다(끼고 있던 것) · 건 돈 */ doneWeek?: number; held?: 1; arms?: Partial<Record<Slot, string>>; wager?: PitWager; wins?: number; /** 297차: 몽콘을 받은 때의 우승 수 · 쁘라찌앗을 받았다 */ mkAt?: number; pj?: boolean }
+interface PitWager { k: 'win' | 'die'; n: number; stake: number; odds: number }
 function pitSave(): PitSave { return instSave(PIT_ID) as PitSave; }
 /** 얼음공장이 서는 곳: 수쿰빗 22~33 — 문 · 간판이 없는 알맞은 크기의 빈 건물 하나 (처음 서는 곳에서 멀리 · 명월빌딩과 같은 고르기) */
 function designatePit(z: Zone) {
@@ -3655,6 +3666,8 @@ function designatePit(z: Zone) {
 function pitPlate(b: Building) {
   (b as { pois?: unknown[] }).pois = [{ t: 'pitbldg', n: XPIT.en.plate, nko: XPIT.ko.plate, nth: XPIT.th.plate, nen: XPIT.en.plate }];
 }
+/** 346차: 약점의 이름 — 하나 또는 둘 ('둔기 · 전기'). 대상 창에는 붙이지 않는다 (이름을 가렸다) — 살펴보기 · 도감 · 대상 창을 오래 누를 때만 */
+function weakText(key: string): string { const N = X217[lang()].weakName; return weaksOf(key).map((k) => N[k]).join(' · '); }
 /** 1초마다: 얼음공장 가까이(6칸) 지나가면 바닥 밑 함성 — 그때부터 문이 열린다 */
 setInterval(() => {
   const w = world;
@@ -3666,113 +3679,221 @@ setInterval(() => {
   w.thought(pick(X.find), 'rest'); sfx.crowdRoar(2.2, 0.35); setTimeout(() => sfx.ringBell(1), 900); toast(X.findToast, '', 4200);
 }, 1000);
 let pitFrom: { b: number; out: { i: number; j: number } } = { b: -1, out: { i: 0, j: 0 } };
-const pitZone = (fl: number) => pitFloorZone(fl, `${XPIT[lang()].bldg} · ${XPIT[lang()].floors[fl]}`, pitFrom, pitSave().killed ?? {}, fl === 2);
-/** 얼음공장에 들어선다 (1층) — 밖에서 30분 넘게 지났으면 모두 다시 선다 */
+const pitZone = (fl: number) => pitFloorZone(fl, `${XPIT[lang()].bldg} · ${XPIT[lang()].floors[fl]}`, pitFrom, pitSave().killed ?? {}, fl === PIT_RING);
+/** 346차: 이번에 들어와서 판이 끝났다 (이겼거나 · 총 든 이들을 다 눕혔거나) · 이야기가 도는 중 · 쓰러뜨린 총 든 이 */
+let pitAny = false /* 요일을 보지 않는다 — 관리자의 순간이동 단추로 왔을 때만 (관리자 계정도 걸어서 가면 일요일에만 열린다) */, pitOver = false, pitStaging = false, pitGunDown = new Set<string>();
+/** 얼음공장에 들어선다 (1층) — 346차: 경기는 일요일에만 · 이긴 주에는 다시 받지 않는다 · 밖에서 30분 넘게 지났으면 모두 다시 선다 */
 async function pitEnter(k: number, out: { i: number; j: number }) {
-  const X = XPIT[lang()], s = pitSave();
+  const X = XPIT[lang()], S = P346[lang()], s = pitSave();
   if (!s.found) { toast(X.locked); return; }
-  if (!(await moveAsk(X.enterAsk))) return;
+  if (!pitAny) {
+    const C = gameClock();
+    if (s.doneWeek === C.week) { toast(pick(S.doneWeek), '', 4600); return; }
+    if (C.wd !== 0) { toast(pick(S.closed), '', 4600); return; }
+  }
+  if (!(await moveAsk(S.enterAsk))) return;
   if (!world || world.zone.interior) return;
-  instEnterReset(s); save(state);
+  instEnterReset(s); save(state); pitOver = false; pitGunDown = new Set();
   pitFrom = { b: k, out };
   const rz = pitZone(0);
   busy = true; const fx = loadFx(rz.interior!.name); await fx.covered; busy = false;
   openRoom(rz, null, false); fx.done();
+  setTimeout(() => void pitFrisk(), 650);
+}
+/** 346차: 맡겨야 하는 것 — 무기 · 던지는 것 · 방패 (권투 글러브와 밧줄 권갑은 지닌다) */
+function pitWeapon(k: string): boolean { const it = itemByKey(k); return !!it && !it.glove && (it.cat === 'weapon' || it.use === 'throw' || !!it.thr || (slotOf(k) === 'offhand' && !!it.def)); }
+/** 346차: 지금 무기를 맡겨 두었나 (얼음공장 안) */
+const pitHeld = () => isPit(world?.zone.interior?.inst?.id) && !!pitSave().held;
+/** 문 안에 들어서면 몸수색: 무기를 모두 맡기거나 돌아선다 */
+async function pitFrisk() {
+  const w = world, S = P346[lang()], s = pitSave(), L = lang();
+  if (!w || !isPit(w.zone.interior?.inst?.id) || w.zone.interior?.inst?.floor !== 0 || s.held || w.isDead) return;
+  if (busy || dlg.isOpen) { setTimeout(() => void pitFrisk(), 500); return; }
+  const eq = (state.equip ??= {}), arms = Object.keys(state.bag ?? {}).filter((k) => (state.bag![k] ?? 0) > 0 && pitWeapon(k)), glove = Object.keys(state.bag ?? {}).some((k) => (state.bag![k] ?? 0) > 0 && !!itemByKey(k)?.glove);
+  busy = true; w.qFreeze(true);
+  let ok = true;
+  try {
+    dlg.open({ name: S.guard });
+    for (const l of S.frisk) await dlg.say(l);
+    if (arms.length) {
+      const worn = Object.values(eq), top = [...arms].sort((x, y) => Number(worn.includes(y)) - Number(worn.includes(x))).slice(0, 3).map((k) => itemByKey(k).name[L]);
+      await dlg.say(S.friskFound.replace('{l}', top.join(', ') + (arms.length > 3 ? S.friskMore.replace('{n}', String(arms.length - 3)) : '')));
+    } else await dlg.say(S.friskNone);
+    await dlg.say(glove ? S.friskGlove : S.friskBare);
+    if (w.escN > 0) await dlg.say(S.friskMates);
+    if (arms.length) ok = (await dlg.choose([S.friskGive, S.friskBack])) !== 1;
+    await dlg.say(ok ? pick(S.friskOk) : S.friskGo);
+  } finally { endTalk(); w.qFreeze(false); }
+  if (world !== w || w.isDead) return;
+  if (!ok) { leaveInterior(true); return; }
+  s.held = 1; s.arms = {};
+  for (const sl of ['weapon', 'offhand', 'ammo'] as Slot[]) { const k = eq[sl]; if (k && pitWeapon(k)) { s.arms[sl] = k; delete eq[sl]; } }
+  save(state); wearRefresh(); bagSoon(); sfx.thud(sfx.spot(0, 0));
+  if (arms.length) toast(S.armsNote, '', 5200);
   pitFloorIn(0);
+}
+/** 나왔다 (문으로 · 다시 접속해서) → 맡긴 것을 돌려받고, 끼고 있던 것은 다시 낀다. 죽었으면 장부만 지운다 */
+function pitArmsBack() {
+  const s = pitSave(); if (!s.held) return;
+  const arms = s.arms ?? {}, had = Object.keys(state.bag ?? {}).some((k) => (state.bag![k] ?? 0) > 0 && pitWeapon(k));
+  delete s.held; delete s.arms;
+  if (realm() === 'real' && !world?.isDead) { const eq = (state.equip ??= {}); for (const sl of Object.keys(arms) as Slot[]) { const k = arms[sl]; if (k && (!eq[sl] || !!itemByKey(eq[sl]!)?.glove) && (state.bag?.[k] ?? 0) > 0 && !(sl === 'offhand' && noShieldWith(eq.weapon))) eq[sl] = k; } wearRefresh(); if (had) toast(P346[lang()].armsBack, 'good', 3600); }
+  save(state); bagSoon();
 }
 /** 층을 오르내린다 (지하로 내려가는 것이 '다음 층') */
 async function pitFloor(fl: number, dir: 'up' | 'down') {
   await roomSwap(() => pitZone(fl), pitArrive(fl, dir));
+  if (fl === PIT_RING && !pitOver) { void pitStage(); return; }
   pitFloorIn(fl);
+  if (fl === 1) pitStar2();
 }
 function pitFloorIn(fl: number) {
   setTimeout(() => { if (world?.zone.interior?.inst?.floor !== fl || !isPit(world.zone.interior.inst.id)) return; world.thought(pick(XPIT[lang()].floorIn[fl]), 'rest'); }, 700);
 }
-/** 하나가 쓰러졌다 — 층 장부에 (링 위의 판은 판대로) */
+/** 이 층에 아직 서 있는 사람 (지하 1층은 뛰어 올라온 선수까지) */
+function pitLeftOn(fl: number): number { const k = pitSave().killed ?? {}; return pitMobs(fl).filter((m) => !k[m.id]).length + (fl === 1 && !k[PIT_STAR2.id] ? 1 : 0); }
+/** 아래로 내려가는 계단: 1층은 몸수색 뒤에 · 지하 1 · 2층은 다 치운 뒤에 */
+function pitDown(fl: number) {
+  if (fl === 0 ? pitSave().held : !pitLeftOn(fl)) { void pitFloor(fl + 1, 'up'); return; }
+  world?.stayInside(); if (fl === 0) void pitFrisk(); else toast(P346[lang()].stairShut, '', 3400);
+}
+/** 연습장을 다 치우면 아래층의 선수가 소식을 듣고 뛰어 올라온다 */
+function pitStar2() {
+  const w = world, S = P346[lang()], s = pitSave();
+  if (!w || s.killed?.[PIT_STAR2.id] || pitMobs(1).some((m) => !s.killed?.[m.id])) return;
+  setTimeout(() => { if (world === w && !w.isDead) { w.thought(S.star2Come, 'rest'); sfx.thud(sfx.spot(0, 0)); } }, 1500);
+  setTimeout(() => { if (world !== w || w.isDead || pitSave().killed?.[PIT_STAR2.id]) return; w.pitRound([PIT_STAR2]); toast(S.star2Note, '', 3600); }, 3600);
+}
+/** 하나가 쓰러졌다 — 층 장부에 (링 위의 판은 판대로 · 총 든 이들은 따로) */
 function pitKill(id: string) {
   if (id.startsWith('R')) { pitRoundDown(id); return; }
+  if (id.startsWith('G')) {
+    pitGunDown.add(id); if (pitGunDown.size < 8 || pitOver) return;
+    pitOver = true; pitSave().doneWeek = gameClock().week; save(state); toast(P346[lang()].survived, 'good', 5200); return;
+  }
   const s = pitSave(), X = XPIT[lang()];
   (s.killed ??= {})[id] = Date.now(); save(state);
-  const fl = world?.zone.interior?.inst?.floor ?? 0, left = pitMobs(fl).filter((m) => !s.killed![m.id]).length;
-  if (left === 0) toast(X.floorClear, '', 3200);
+  const fl = world?.zone.interior?.inst?.floor ?? 0;
+  if (fl === 1 && id !== PIT_STAR2.id && !pitMobs(1).some((m) => !s.killed![m.id])) { pitStar2(); return; }
+  if (pitLeftOn(fl) === 0) toast(X.floorClear, '', 3200);
 }
 /** 1층 문으로 거리에 나왔다 — 이때부터 30분 (모두 다시 서기까지) */
 function pitLeft() {
   const s = pitSave();
-  if (Object.keys(s.killed ?? {}).length && !s.leftAt) toast(XPIT[lang()].resetNote, '', 4200);
+  if (Object.keys(s.killed ?? {}).length && !s.leftAt && !pitOver) toast(XPIT[lang()].resetNote, '', 4200);
   instLeave(s); save(state);
 }
-/** 링 위의 시합: 몇째 판 · 판돈 · 배당 · 이번 판에 쓰러진 선수 · 음악 끄기 */
-let pitRing: { round: number; bet: number; odds: number; down: Set<string>; stop?: () => void } | null = null;
-/** 링의 주인 쩨홍: 캠프가 서 있으면 기다리게 · 오늘 이미 이겼으면 내일 · 아니면 판돈(배당은 내 몰골로) → 종 → 세 판 */
-async function pitPromoter() {
-  if (busy || dlg.isOpen || !world) return;
-  const X = XPIT[lang()], s = pitSave(), city = hereCity();
-  busy = true;
-  dlg.open({ name: X.promoName, exit: true });
-  if (pitRing) { await dlg.say(pick(X.promoBusy)); endTalk(); return; }
-  if (pitMobs(2).some((m) => !s.killed?.[m.id])) { await dlg.say(pick(X.promoWait)); endTalk(); return; }
-  if (s.doneDay === instDay()) { await dlg.say(pick(X.promoDone)); if (s.wins && !dlg.cancelled) await dlg.say(X.wins.replace('{n}', String(s.wins))); endTalk(); return; }
-  for (const l of s.wins ? [pick(X.promoAgain)] : X.promoFirst) { await dlg.say(l); if (dlg.cancelled) break; }
-  if (dlg.cancelled) { endTalk(); return; }
-  { const M = X297[lang()], n = muayLeft((s.wins ?? 0), { mk: s.mkAt, pj: s.pj }); // 297차: 크루가 이긴 사람에게 주는 것
-    if (s.mkAt === undefined) await dlg.say(M.promoMk); else if (n) await dlg.say(M.promoPj.replace('{n}', String(n))); }
-  if (dlg.cancelled) { endTalk(); return; }
-  const odds = pitOdds(world.hpNow() / Math.max(1, world.hpMax()));
-  await dlg.say(X.odds.replace('{o}', odds.toFixed(1)));
-  const bets = PIT_BETS.filter((b) => b <= (state.wallet ?? 0));
-  if (!bets.length && !dlg.cancelled) await dlg.say(X.broke);
-  const opts = [X.betNone, ...bets.map((b) => X.bet.replace('{p}', cashText(b, city))), X.later];
-  const c = dlg.cancelled ? -1 : await dlg.choose(opts);
-  if (dlg.cancelled || c < 0 || c === opts.length - 1) { endTalk(); return; }
-  const bet = c === 0 ? 0 : bets[c - 1] ?? 0;
-  if (bet > (state.wallet ?? 0)) { endTalk(); return; }
-  if (bet) { state.wallet = (state.wallet ?? 0) - bet; ecoLog('spend', 'inst', bet, false); renderHud(); save(state); }
-  sfx.ringBell(1);
-  for (const l of X.bell) { await dlg.say(l); if (dlg.cancelled) break; }
-  endTalk();
-  pitRing = { round: 0, bet, odds, down: new Set(), stop: sfx.sarama() };
-  pitStartRound(0);
+/** 링 위의 시합: 몇째 판(0부터) · 음악 끄기 */
+let pitRing: { round: number; stop?: () => void } | null = null;
+const pitRingHere = () => isPit(world?.zone.interior?.inst?.id) && world?.zone.interior?.inst?.floor === PIT_RING;
+/**
+ * 지하 3층에 내려섰다: 총구 여덟 → 쩨홍 "네가 뛰어라" (끝까지 거절하면 모두 쏜다) → 지갑의 돈 전부를 건다(다 이긴다 / N라운드에 죽는다)
+ *   → 줄을 넘어 링으로 → 진행자의 소개 → 첫 판
+ */
+async function pitStage() {
+  const w = world, S = P346[lang()], X = XPIT[lang()], s = pitSave(), city = hereCity();
+  if (!w || pitRing || pitStaging || pitOver || !pitRingHere()) return;
+  pitStaging = true;
+  const gone = () => world !== w || w.isDead || !pitRingHere(), free = () => { w.qFreeze(false); w.evCalm(0); };
+  try {
+    w.pitGunsIn(); w.evCalm(900); w.qFreeze(true);
+    w.thought(S.gunsIn, 'rest'); await sleepMs(6000); if (gone()) return;
+    for (let n = 0; n < 20 && (busy || dlg.isOpen); n++) await sleepMs(300);
+    busy = true; dlg.open({ name: X.promoName });
+    if (s.wins) await dlg.say(pick(S.again));
+    for (const l of S.order) await dlg.say(l);
+    if ((await dlg.choose([S.yes, S.no])) === 1) {
+      for (const l of S.threat) await dlg.say(l);
+      if ((await dlg.choose([S.yes2, S.no2])) === 1) { for (const l of S.fire) await dlg.say(l); endTalk(); if (gone()) return; free(); w.pitGunsFire(); return; }
+    }
+    for (const l of S.rule) await dlg.say(l);
+    { const M = X297[lang()], n = muayLeft((s.wins ?? 0), { mk: s.mkAt, pj: s.pj }); if (s.mkAt === undefined) await dlg.say(M.promoMk); else if (n) await dlg.say(M.promoPj.replace('{n}', String(n))); } // 297차
+    const stake = Math.max(0, Math.floor(state.wallet ?? 0)), odds = pitOdds(w.hpNow() / Math.max(1, w.hpMax()));
+    let wager: PitWager | null = null;
+    if (!stake) await dlg.say(S.broke);
+    else {
+      if (stake * (Math.max(odds, PIT_DIE_ODDS[4]) - 1) > PIT_HOUSE) await dlg.say(S.vault.replace('{c}', cashText(PIT_HOUSE, city)));
+      const opts = [S.winOpt.replace('{o}', odds.toFixed(1)), ...PIT_DIE_ODDS.map((o, n) => S.dieOpt.replace('{n}', String(n + 1)).replace('{o}', o.toFixed(1)))];
+      while (!wager) {
+        await dlg.say(S.ask.replace('{m}', cashText(stake, city)));
+        const c = Math.max(0, await dlg.choose(opts)), o = c ? PIT_DIE_ODDS[c - 1] : odds;
+        await dlg.say(S.sure.replace('{w}', opts[c]).replace('{m}', cashText(stake, city)).replace('{p}', cashText(pitPay(stake, o), city)));
+        if ((await dlg.choose([S.sureYes, S.sureNo])) !== 1) wager = { k: c ? 'die' : 'win', n: c, stake, odds: o };
+        if (gone()) return;
+      }
+      await dlg.say(pick(wager.k === 'die' ? S.dieJoke : S.winJoke));
+      if (gone()) return;
+      state.wallet = Math.max(0, (state.wallet ?? 0) - stake); s.wager = wager; ecoLog('spend', 'inst', stake, false); renderHud(); save(state);
+    }
+    // 낀 것이 없고 가방에도 없으면 낡은 삼끈을 감아 준다 (맨주먹 그대로는 다섯 판을 버틸 수 없다)
+    { const g = gear(); if (!g.glove && !g.fistFull) { const own = Object.keys(state.bag ?? {}).find((k) => (state.bag![k] ?? 0) > 0 && !!itemByKey(k)?.glove); for (const l of own ? S.wrapOwn : S.wrap) await dlg.say(l); if (gone()) return; if (!own) addToBag(itemByKey('ropewraps')); equipItem(own ?? 'ropewraps'); } }
+    endTalk(); if (gone()) return;
+    if (w.escN > 0) toast(S.matesOut, '', 4600);
+    w.pitGunsPost(); w.pitMcIn();
+    await w.pitIntoRing(); if (gone()) return;
+    sfx.crowdRoar(1.8, 0.7); pitRing = { round: 0, stop: sfx.sarama() };
+    for (const l of S.mc) { if (gone()) return; w.pitMc(l, 1.1); await sleepMs(3000); }
+    if (gone()) return;
+    toast(S.stompHow, '', 5200); free();
+    pitStartRound(0);
+  } finally { pitStaging = false; if (dlg.isOpen) endTalk(); if (world === w && !pitRing && w.isDead) free(); }
 }
-/** 판을 연다: 종 · 그 판의 선수들이 코너에서 · 관중이 달아오른다 */
+/** 판을 연다: 진행자의 소개 · 종 · 상대가 줄을 넘어 들어온다 */
 function pitStartRound(n: number) {
-  const r = pitRing, w = world, X = XPIT[lang()];
-  if (!r || !w || !isPit(w.zone.interior?.inst?.id) || w.zone.interior?.inst?.floor !== 2) { pitRingLose('left'); return; }
-  r.round = n; r.down = new Set();
-  sfx.ringBell(1); sfx.crowdRoar(1.6, 0.6);
-  toast(X.roundToast[n], '', 3400);
-  w.pitHype(true);
-  w.thought(pick(X.roundIn[n]), 'rest');
-  w.pitRound(PIT_ROUNDS[n]);
+  const r = pitRing, w = world, S = P346[lang()], m = PIT_ROUNDS[n];
+  if (!r || !w || !m || !pitRingHere()) { pitRingLose('left'); return; }
+  r.round = n; w.pitHype(true);
+  w.pitMc(pick(S.mcNext[m.key as keyof typeof S.mcNext]), 1.6);
+  toast(S.round.replace('{n}', String(n + 1)).replace('{f}', XPIT[lang()].title[m.key]), '', 3400);
+  setTimeout(() => { if (pitRing !== r || !world || world.isDead) return; w.pitMcOut(); sfx.ringBell(1); w.pitBout(m); }, 2600);
 }
-/** 링 위의 선수 하나가 쓰러졌다 — 그 판이 끝나면 쉬는 시간(얼음물) 뒤 다음 판 · 셋째 판이면 우승 */
+/** 숨이 멎었다 — 쉬는 시간(얼음물) 뒤 다음 판 · 다섯째 판이면 끝 */
 function pitRoundDown(id: string) {
   const r = pitRing, w = world, X = XPIT[lang()];
-  if (!r || !w) return;
-  r.down.add(id);
-  if (!PIT_ROUNDS[r.round]?.every((m) => r.down.has(m.id))) return;
-  if (r.round + 1 >= PIT_ROUNDS.length) { pitWin(); return; }
+  if (!r || !w || PIT_ROUNDS[r.round]?.id !== id) return;
+  if (r.round + 1 >= PIT_ROUNDS.length) { void pitWin(); return; }
   sfx.ringBell(2); w.pitHype(false);
-  toast(X.breakToast, 'good', 3000);
-  setTimeout(() => { if (pitRing !== r || !world || world.isDead) return; world.heal(world.hpMax() * PIT_BREAK_HEAL); world.thought(pick(X.breakLines), 'rest'); }, 900);
+  setTimeout(() => { if (pitRing !== r || !world || world.isDead) return; world.heal(world.hpMax() * PIT_BREAK_HEAL); toast(X.breakToast, 'good', 3000); world.thought(pick(X.breakLines), 'rest'); }, 1500);
   const next = r.round + 1;
   setTimeout(() => { if (pitRing === r) pitStartRound(next); }, PIT_BREAK_MS);
 }
-/** 우승: 상금 + 판돈 × 배당 · 하루 한 번 · 관중이 지폐를 던진다 */
-function pitWin() {
-  const r = pitRing; if (!r) return;
-  pitRing = null; r.stop?.();
-  const X = XPIT[lang()], s = pitSave(), city = hereCity();
-  const won = r.bet ? Math.round(r.bet * r.odds) : 0;
+/** 다섯을 다 눕혔다: 대전료 + 역배당 · 총구가 내려가고 길이 열린다 · 크루가 줄 밖에서 걸어와 이마에 몽콘을 얹는다 · 이번 주는 끝 */
+async function pitWin() {
+  const r = pitRing, w = world; if (!r || !w) return;
+  pitRing = null; r.stop?.(); pitOver = true; w.pitFightEnd();
+  const X = XPIT[lang()], S = P346[lang()], s = pitSave(), city = hereCity(), g = s.wager;
+  const won = g?.k === 'win' ? pitPay(g.stake, g.odds) : 0, cap = g?.k === 'win' && g.stake * (g.odds - 1) > PIT_HOUSE;
+  // 돈과 장부는 먼저 (이야기 도중에 꺼져도 내 것)
   state.wallet = (state.wallet ?? 0) + PIT_PURSE + won; ecoLog('earn', 'inst', PIT_PURSE + won, false);
-  s.doneDay = instDay(); s.clears = (s.clears ?? 0) + 1; s.wins = (s.wins ?? 0) + 1; save(state); renderHud();
-  sfx.ringBell(3); sfx.crowdRoar(3.4, 1);
-  world?.pitHype(false, true);
-  X.winLines.forEach((l, q) => setTimeout(() => world?.thought(l, 'rest'), 900 + q * 2600));
-  toast(X.winToast.replace('{p}', cashText(PIT_PURSE, city)), 'good', 5200);
-  muayGive(s, 900 + X.winLines.length * 2600); // 297차 몽콘 장비
-  if (won) setTimeout(() => toast(X.winBet.replace('{b}', cashText(r.bet, city)).replace('{o}', r.odds.toFixed(1)).replace('{w}', cashText(won, city)), 'good', 5200), 1600);
+  delete s.wager; s.doneWeek = gameClock().week; s.clears = (s.clears ?? 0) + 1; s.wins = (s.wins ?? 0) + 1; const prize = muayPick(s); save(state); renderHud();
+  const gone = () => world !== w || w.isDead || !pitRingHere();
+  w.evCalm(120); w.qFreeze(true);
+  try {
+    sfx.ringBell(3); sfx.crowdRoar(3.4, 1); w.pitHype(false, true); w.pitMc(S.mcWin[0]);
+    await sleepMs(2800); if (gone()) return; w.pitMc(S.mcWin[1], 3); w.pitHype(false, true); w.thought(S.win[0], 'rest');
+    await sleepMs(2600); if (gone()) return;
+    w.pitGunsLower(); toast(S.winGuns, '', 4600); await w.pitOutRing(); if (gone()) return;
+    await sleepMs(500);
+    busy = true; dlg.open({ name: X.promoName }); await dlg.say(S.win[1]); for (const l of S.promoAfter) await dlg.say(l);
+    if (g?.k === 'win' && cap) await dlg.say(S.winCap); else if (!g) await dlg.say(S.purseOnly);
+    endTalk();
+    toast(S.winToast.replace('{p}', cashText(PIT_PURSE, city)), 'good', 5200);
+    if (won) toast(S.winPay.replace('{o}', g!.odds.toFixed(1)).replace('{m}', cashText(g!.stake, city)).replace('{w}', cashText(won, city)), 'good', 6000);
+    else if (g) toast(S.lostBet.replace('{b}', cashText(g.stake, city)), '', 4600);
+    if (gone()) return;
+    if (prize) await pitPrize(w, prize);
+    if (!gone()) toast(S.nextSunday, '', 3600);
+  } finally { if (dlg.isOpen) endTalk(); if (world === w) { w.qFreeze(false); w.evCalm(0); w.pitStageEnd(); } }
 }
+/** 쩨홍에게 말을 건다 (판이 끝난 뒤) */
+async function pitPromoter() {
+  if (busy || dlg.isOpen || !world || pitRing || pitStaging) return;
+  const X = XPIT[lang()], S = P346[lang()], s = pitSave();
+  busy = true; dlg.open({ name: X.promoName, exit: true });
+  await dlg.say(pick(S.promoAfter.slice(1))); if (!dlg.cancelled) await dlg.say(S.nextSunday); if (s.wins && !dlg.cancelled) await dlg.say(X.wins.replace('{n}', String(s.wins)));
+  endTalk();
+}
+
 // ───────────────────────── 298차 불타는 도시의 환영 · 환생 직후 혼잣말 ─────────────────────────
 /** 다시 태어나 거리로 나온 사람이 처음 하는 말 (기온이 몹시 높거나 낮으면 그 말도) */
 function birthLines(from: VisFrom): string[] {
@@ -3799,17 +3920,24 @@ setInterval(() => {
 setInterval(() => { if (!world?.inVision && document.body.classList.contains('in-vision')) document.body.classList.remove('in-vision'); }, 1000); // 도중에 장면이 바뀌어도 단추가 사라진 채 남지 않게
 
 // ───────────────────────── 297차 무에타이 장비: 스승의 몽콘 · 쁘라찌앗 · 와이크루 ─────────────────────────
-/** 우승의 물건: 첫 우승 몽콘 · 두 번 더 이기면 쁘라찌앗 · 그다음은 열에 하나꼴로 한 벌 더. 물건은 바로 가방에(저장), 이야기는 이긴 말 뒤에 (at = 몇 ms 뒤) */
-function muayGive(s: PitSave, at: number) {
+/** 우승의 물건: 첫 우승 몽콘 · 두 번 더 이기면 쁘라찌앗 · 그다음은 열에 하나꼴로 한 벌 더. 물건은 바로 가방에 (346차: 크루가 걸어와 건네는 것은 pitPrize) */
+function muayPick(s: PitSave): { lines: string[]; it?: ItemDef; left?: number } | null {
   const M = X297[lang()], got: MuayGot = { mk: s.mkAt, pj: s.pj }, wins = s.wins ?? 1;
   const held = (x: string) => (state.bag?.[x] ?? 0) > 0 || Object.values(state.equip ?? {}).includes(x), k = muayPrize(wins, got, [MONGKOL, PRAJIOUD].filter((x) => !held(x)));
-  if (!k) { const n = muayLeft(wins, got); if (n) setTimeout(() => toast(M.left.replace('{n}', String(n)), '', 4600), at); return; }
+  if (!k) { const n = muayLeft(wins, got); return n ? { lines: [], left: n } : null; }
   const more = k === MONGKOL ? s.mkAt !== undefined : !!s.pj;
   if (k === MONGKOL && !more) s.mkAt = wins; else if (k === PRAJIOUD && !more) s.pj = true;
-  const it = itemByKey(k); addToBag(it); save(state);
-  const lines = more ? M.moreLines : k === MONGKOL ? M.crownLines : M.armLines;
-  lines.forEach((l, q) => setTimeout(() => world?.thought(l, 'rest'), at + q * 2800));
-  setTimeout(() => { toast(withItem(M.got, it.name[lang()]), 'good', 5200); bagSoon(); }, at + lines.length * 2800);
+  const it = itemByKey(k); addToBag(it);
+  return { lines: more ? M.moreLines : k === MONGKOL ? M.crownLines : M.armLines, it };
+}
+/** 346차: 크루가 줄 밖에서 걸어와 채워 준다 (예전엔 아무도 없이 글만 떴다) */
+async function pitPrize(w: NonNullable<typeof world>, z: NonNullable<ReturnType<typeof muayPick>>) {
+  const M = X297[lang()];
+  if (!z.it) { toast(M.left.replace('{n}', String(z.left)), '', 4600); return; }
+  const k = await w.pitKru(M.kruName); if (world !== w || w.isDead) return;
+  busy = true; dlg.open({ name: M.kruName });
+  for (const l of z.lines) await dlg.say(l);
+  endTalk(); toast(withItem(M.got, z.it.name[lang()]), 'good', 5200); bagSoon(); w.pitWalkOff(k);
 }
 /** 스승의 가호가 이어지는 중인가 */
 function waiOn(): boolean { return (state.wai ?? 0) > Date.now(); }
@@ -3850,20 +3978,23 @@ setInterval(() => {
   if (on !== waiWas) { if (waiWas && !on && state.equip?.head && itemByKey(state.equip.head)?.sprite === MONGKOL) toast(X297[lang()].over); waiWas = on; world?.setGear(gear()); }
 }, 400);
 
-/** 졌다 (쓰러졌거나 · 링 층을 떠났다): 시합은 끝 · 판돈은 하우스로 */
+/** 끝까지 서 있지 못했다: 쓰러졌으면 — 'N라운드에 죽는다'를 맞혔으면 방콕 통장으로 · 아니면 하우스로. 떠났으면 내기는 무효 */
 function pitRingLose(why: 'dead' | 'left') {
   const r = pitRing; if (!r) return;
-  pitRing = null; r.stop?.();
-  world?.pitHype(false);
-  const X = XPIT[lang()];
-  toast((why === 'dead' ? X.loseDead : X.loseLeft) + (r.bet ? ` — ${X.loseBet.replace('{b}', cashText(r.bet, hereCity()))}` : ''), '', 4600);
+  pitRing = null; r.stop?.(); world?.pitHype(false); world?.pitFightEnd();
+  const S = P346[lang()], s = pitSave(), g = s.wager, n = r.round + 1; delete s.wager;
+  if (why === 'left') { if (g) toast(S.voided, '', 5200); }
+  else if (g?.k === 'die' && g.n === n) { const p = pitPay(g.stake, g.odds); bankPut('bkk', p); ecoLog('earn', 'inst', p, false); toast(S.dieHit.replace('{n}', String(n)).replace('{w}', cashText(p, 'bkk')), 'good', 8000); }
+  else toast(S.dieMiss.replace('{n}', String(n)) + (g ? ` ${S.lostBet.replace('{b}', cashText(g.stake, 'bkk'))}` : ''), '', 6000);
+  save(state);
 }
-/** 시합 중: 쓰러졌거나 링 층을 벗어나면 진 것 */
+/** 시합 중: 쓰러졌거나 링 층을 벗어나면 진 것 · 밖에 있으면 맡긴 무기를 돌려받는다 · 판이 깨진 채 다시 들어왔으면 내기는 무효 */
 setInterval(() => {
-  if (!pitRing) return;
-  const w = world;
-  if (w?.isDead) { pitRingLose('dead'); return; }
-  if (!w || !isPit(w.zone.interior?.inst?.id) || w.zone.interior?.inst?.floor !== 2) pitRingLose('left');
+  const w = world; if (!w || scene !== 'world') return;
+  if (pitRing) { if (w.isDead) pitRingLose('dead'); else if (!pitRingHere()) pitRingLose('left'); return; }
+  const s = state.inst?.[PIT_ID] as PitSave | undefined; if (!s || pitStaging || busy) return;
+  if (s.wager && !pitRingHere()) { delete s.wager; save(state); toast(P346[lang()].voided, '', 5200); }
+  if (s.held && !isPit(w.zone.interior?.inst?.id)) pitArmsBack();
 }, 500);
 
 // ───────────────────────── 292차 도시 인스턴스 2: 두바이 '사라브 호' (불법 카지노 요트) ─────────────────────────
@@ -4133,7 +4264,8 @@ function designateCi(z: Zone) {
     if (d.take && !z.buildings.some(free)) free = (x) => pois(x).length > 0 && pois(x).every((q) => d.take!.includes(q.t ?? '')) && !x.rnd && x.w * x.d >= 48 && base(x); // 빈 건물이 없는 구역: 흔한 가게 하나가 문을 닫았다
     const c = z.buildings.map((x) => ({ x, f: free(x) ? buildingFront(z, x) : null }))
       .filter((q) => q.f && Math.hypot(q.f[0] - d0.i, q.f[1] - d0.j) >= 16)
-      .sort((a, b) => Number(seen(b.x, b.f!)) - Number(seen(a.x, a.f!)) || Math.hypot(a.f![0] - d0.i, a.f![1] - d0.j) - Math.hypot(b.f![0] - d0.i, b.f![1] - d0.j) || a.x.i0 - b.x.i0)[0];
+      .sort((a, b) => Number(seen(b.x, b.f!)) - Number(seen(a.x, a.f!)) || (d.big ? b.x.w * b.x.d - a.x.w * a.x.d : 0) || Math.hypot(a.f![0] - d0.i, a.f![1] - d0.j) - Math.hypot(b.f![0] - d0.i, b.f![1] - d0.j) || a.x.i0 - b.x.i0)[0];
+    if (c && d.big) c.x.sign = c.f![1] >= c.x.j0 + c.x.d ? 'left' : 'right'; // 346차: 문이 난 면에 간판
     if (c) { (c.x as { inst?: string }).inst = d.id; if (ciSave(d).found) ciPlate(d, c.x); else if (pois(c.x).length) (c.x as { pois?: unknown[] }).pois = []; if (d.take) (c.x as { sign?: unknown }).sign = undefined; }
   }
 }
@@ -4190,8 +4322,42 @@ function ciMark(id: string): boolean {
   if (d.id === OSS_ID) return ossMark(d, id);
   if (d.id === JAIL_ID) return jailMark(d, id);
   if (d.id === FUN_ID) return funMark(d, id);
+  if (d.id === MALL_ID) return mallMark(d, id); // 346차
   if (d.id === ISLE_ID) return isleMark(id); // 319차
   return true;
+}
+// ── 346차 다우쁘라답 백화점 (물에 잠긴 옛 백화점) ──
+/** 배전반(c층번호): 다가서면 내린다 — 그 층의 것을 다 내리면 물이 멎는다 · 분실물 보관함 */
+function mallMark(d: CiDef, id: string): boolean {
+  const s = ciSave(d), X = XMALL[lang()], w = world!, fl = w.zone.interior?.inst?.floor ?? 0;
+  if (id.startsWith('c')) {
+    if (s.on?.includes(id)) return true;
+    (s.on ??= []).push(id); save(state); w.mallSwitch(id);
+    if (MALL_SW[fl].every((_, n) => s.on!.includes(`c${fl}${n}`))) toast(X.swAll, 'good', 3800); else w.thought(pick(X.swOff), 'rest');
+    return true;
+  }
+  if (busy || dlg.isOpen) return false;
+  if (id === 'lost') void mallLost(d);
+  return true;
+}
+/** 지배인이 배전반을 도로 올렸다 */
+function mallPowerUp() { const d = MALL, s = ciSave(d), fl = world?.zone.interior?.inst?.floor ?? 0; if (!s.on?.some((x) => x.startsWith(`c${fl}`))) return; s.on = s.on.filter((x) => !x.startsWith(`c${fl}`)); save(state); toast(XMALL[lang()].swNone, 'evil', 3600); }
+/** 분실물: 장부대로 돌려보내거나(선업 · 사례금) 통째로 판다(악업) — 하루 한 번 */
+async function mallLost(d: CiDef) {
+  if (busy || dlg.isOpen || !world) return;
+  const s = ciSave(d), X = XMALL[lang()];
+  if (s.doneDay === instDay()) { world.thought(X.doneToday, 'rest'); return; }
+  if (!ciBossDown(d)) { world.thought(X.managerUp, 'rest'); return; }
+  busy = true; dlg.open({ name: X.lostName, monologue: true, exit: true });
+  for (const ln of [X.open, X.rows, X.mine]) { if (dlg.cancelled) break; await dlg.say(ln); }
+  const c = dlg.cancelled ? -1 : await dlg.choose([X.give, X.sell, X.later]);
+  if (c < 0 || c > 1 || dlg.cancelled) { endTalk(); return; }
+  const give = c === 0, pay = give ? MALL_GIVE : MALL_KEEP;
+  s.doneDay = instDay(); s.clears = (s.clears ?? 0) + 1; if (give) s.gives = (s.gives ?? 0) + 1; else s.keeps = (s.keeps ?? 0) + 1;
+  state.wallet = (state.wallet ?? 0) + pay; ecoLog('earn', 'inst', pay, false); save(state);
+  for (const ln of give ? X.giveLines : X.sellLines) { if (dlg.cancelled) break; await dlg.say(ln); }
+  endTalk(); recordDeed(give ? 'soulRest' : 'steal');
+  renderHud(); sfx.chime(); toast((give ? X.giveToast : X.sellToast).replace('{p}', cashText(pay, 'bkk')), give ? 'good' : 'evil', 5200);
 }
 // ── 311차 산타마리아 장례식장 ──
 /** 관 곁 · 재판석의 선불 장부 */
@@ -5691,7 +5857,7 @@ function stopTraining(quiet = false) {
 /** 46차 아큐버스 데이트: 장소마다 하루 한 번 — 둘의 짧은 말, 하트, 마음이 놓여 체력이 조금 찬다 */
 function accDate(key: string) {
   const L = t();
-  const day = svcDayKey();
+  const day = realDayKey();
   const h = (state.heaven ??= {} as NonNullable<typeof state.heaven>);
   const seen = h.dates && h.dates.day === day ? h.dates.keys : [];
   if (seen.includes(key)) return;
@@ -5718,7 +5884,7 @@ async function palaceTalk() {
       await dlg.say(L.palaceFind.replace('{g}', String(Math.round(d.good * 10) / 10)).replace('{e}', String(Math.round(d.evil * 10) / 10)).replace('{r}', String(state.heaven?.rites ?? 0)));
     } else if (c === 1) { for (const line of L.palaceAbout) await dlg.say(line); }
     else if (c === 2) { for (const line of L.palaceUp) await dlg.say(line); } // 51차: 위층은 미스터리
-    else if (c === 3) await dlg.say(X154[lang()].palaceSvc.replace('{t}', svcLeftSay())); // 154차: 12일마다
+    else if (c === 3) await dlg.say(X154[lang()].palaceSvc.replace('{t}', svcLeftSay())); // 346차: 일요일마다
     else break;
     if (dlg.cancelled) break;
   }
@@ -6206,7 +6372,7 @@ function openPostBox(ls: net.Letter[]) {
 function ywToday(cat: string): ItemDef[] {
   const all = ITEMS.filter((x) => x.cat === cat && x.store === 'yw');
   if (all.length <= 2) return all;
-  const day = svcDayKey();
+  const day = realDayKey();
   let h = 0; for (const ch of day + cat) h = (h * 131 + ch.charCodeAt(0)) >>> 0;
   const rnd = () => ((h = (h * 1103515245 + 12345) >>> 0) / 4294967296);
   const keep = all.filter(() => rnd() < 0.62);
@@ -6232,7 +6398,7 @@ function feedWith(who: 'animal' | 'sinner' | 'monster'): boolean {
   if (!k) { toast(t().feedNone); return false; }
   const it = itemByKey(k)!;
   state.bag![k] -= 1; if (state.bag![k] <= 0) delete state.bag![k];
-  const day = svcDayKey();
+  const day = realDayKey();
   if (state.feedDay !== day) { state.feedDay = day; state.feedN = 0; }
   state.feedN = (state.feedN ?? 0) + 1;
   save(state);
@@ -6343,6 +6509,7 @@ function clerkTalk(skipBoss = false, skipBl = false, skipQ = false) {
     // 45차: 헬스장 · 도장 — 한 번 값을 내면 한 시간 운동 · 259차: 단련장마다 값 · 1분의 육격 · 지치는 빠르기가 다르다 (하루 상한 없이 — 피로 70%면 멈춘다)
     const h = hallOf(info.kind) ?? 'gym', hv = TRAIN_HALL[h], body = livingBody() && !!state.look && realm() === 'real';
     opts.push({ label: body ? X259[lang()].trainBtn.replace('{h}', hallName(h)).replace('{p}', moneyText(hv.fee)).replace('{e}', String(hv.exp)) : L.trainGym.replace('{p}', moneyText(TRAIN_HALL.gym.fee / 2)), act: () => startTraining(info.kind as 'gym' | 'dojo' | 'boxing') });
+    if (info.kind !== 'gym' && realm() === 'real') for (const k of info.kind === 'boxing' ? ['boxgloves', 'ropewraps'] : ['ropewraps', 'boxgloves']) { const it = itemByKey(k), Z = X346[lang()]; opts.push({ label: Z.gymBuy.replace('{item}', it.name[lang()]).replace('{p}', moneyText(it.price)), act: () => { if (pay(it.price)) { addToBag(it); save(state); bagSoon(); toast(withItem(Z.gymTip, it.name[lang()]), 'good'); world?.clerkBubble(pick(Z.gymSold)); } } }); } // 346차: 복싱장 · 도장에서 권투 글러브와 밧줄 권갑
     if (info.kind === 'dojo') opts.push({ label: sparM(L.sparBtn).replace('{p}', moneyText(SPAR_FEE)), act: () => startSpar() }); // 54차 관장과 맨손 대련
   } else if (info.kind === 'massage') {
     // 21차: 마사지 — 체력을 가득 채우고 넘치게 (최대 체력의 40%만큼 더, 맞으면 먼저 깎이고 10분에 걸쳐 빠진다)
@@ -7709,7 +7876,7 @@ const outText = (e: { dr?: 1 | 2; np?: 1 }) => [e.dr ? (e.dr === 1 ? X325[lang()
 const healOffText = (e: { hk?: string; hn?: number }) => { const it = e.hk ? itemByKey(e.hk) : null; return it && e.hn ? withItem(X324[lang()].healOff, it.name[lang()]).replace('{n}', String(e.hn)) : ''; };
 /** 한 줄로 — 무엇에게 쓰러졌는지, 모르면 까닭을 */
 function clogDeathText(e: NonNullable<Save['clog']>[number]): string {
-  const X = X307[lang()], by = e.why === 'demon' || e.why === 'beaten' || e.why === 'pk';
+  const X = X307[lang()], by = e.why === 'demon' || e.why === 'beaten' || e.why === 'shot' || e.why === 'pk';
   const c = e.why === 'old' ? X.clOld : e.why === 'oremet' ? X.clOrmet : e.why === 'hz' ? X.clHz : by && e.who ? (e.pk ? X.clByPk : X.clBy).replace('{name}', e.who) : by ? X.clUnknown : e.why && e.why in X154[lang()].why ? X154[lang()].why[e.why as DeathWhy] : X.clUnknown;
   const off = [healOffText(e), outText(e)].filter(Boolean).join('\n'); // 324차 · 325차
   return `${c}${e.aw ? ` · ${X.clAway}` : ''}${off ? `\n${off}` : ''}`;
@@ -15409,7 +15576,7 @@ function addToBag(it: ItemDef) {
  */
 function ammoGear() { queueMicrotask(() => { if (world) { world.setGear(gear()); renderAmmo(); } }); }
 /** 20차: 방패는 권총·활·양손 무기와 함께 들 수 없다 */
-const noShieldWith = (k?: string) => { const it = k ? itemByKey(k) : null; return !!it && (twoHanded(it) || !!it.dual); }; // 146차: 쌍검도 두 손을 다 쓴다
+const noShieldWith = (k?: string) => { const it = k ? itemByKey(k) : null; return !!it && (twoHanded(it) || !!it.dual || !!it.glove); }; // 146차: 쌍검도 두 손을 다 쓴다
 // ───────────────────────── 30차: 내구도 · 수리 · 템브라 강화 ─────────────────────────
 /**
  * 장비의 처음 내구도 (35차: 너무 빨리 망가진다 — 늘렸다): 칼·연장 220 · 양손 무기 260 · 쏘는 무기 240 · 방어구 220.
@@ -16182,23 +16349,25 @@ function gear() {
   const fx = accSum(Object.values(eq).map((k) => (k && !broken(k) ? itemByKey(k) : null)), dustOff); // 322차 장신구가 하는 일
   const def = Math.max(0, Object.entries(eq).reduce((s, [slot, k]) => (slot === 'weapon' || !k || broken(k) ? s : s + eDef(itemByKey(k))), 0) + defBonus(trait())); // 122차 특성: 격투선수 +1 · 엘리트 −2
   // 122차 특성의 무기 덤: 맨손(격투선수) · 한손검 · 활 · 총 · 양손검 · 채찍 · 창 · 둔기 — 활 · 총은 쏠 때만
-  const tw = !w || wBroken ? null : { group: itemGroup(w)[0], sprite: w.sprite ?? w.key, gun: !!w.ranged && itemGroup(w)[0] !== 17 && w.note !== 'fuel' };
+  const tw = !w || wBroken || w.glove ? null : { group: itemGroup(w)[0], sprite: w.sprite ?? w.key, gun: !!w.ranged && itemGroup(w)[0] !== 17 && w.note !== 'fuel' };
   const tAtk = tw && w?.ranged && !ranged ? 0 : atkBonus(trait(), tw);
   const dr = Object.entries(eq).reduce((s, [, k]) => (!k ? s : s + (itemByKey(k)?.dr ?? 0)), 0);
   // 297차 무에타이 장비: 맨손(무기가 없거나 · 부서졌거나 · 화살이 떨어져 주먹)일 때만 — 둘을 함께 두르면 맨주먹 벌점이 풀리고 발차기가 섞인다
   const muay = Object.entries(eq).map(([, k]) => (k && !broken(k) ? itemByKey(k) : undefined)).filter((x): x is ItemDef => !!x?.fist);
   const muaySet = muay.some((x) => x.sprite === MONGKOL) && muay.some((x) => x.sprite === PRAJIOUD);
-  const bareNow = !w || wBroken || (!!w.ranged && !ranged && (!state.unloaded || w.note === 'fuel')); // 327차: 연료도
-  const muayAtk = !bareNow || !muay.length ? 0 : muay.reduce((s, x) => s + (x.fist ?? 0), 0) + (waiOn() ? WAI_ATK : 0);
+  const glove = w?.glove && !wBroken ? w.glove : undefined; // 346차
+  const bareNow = !w || wBroken || !!glove || (!!w.ranged && !ranged && (!state.unloaded || w.note === 'fuel')); // 327차: 연료도
+  const muayAtk = !bareNow || !muay.length ? 0 : Math.round((muay.reduce((s, x) => s + (x.fist ?? 0), 0) + (waiOn() ? WAI_ATK : 0)) * (glove ? GLOVE_FIST : 1)); // 346차: 권갑 · 글러브를 끼면 3분의 1만 (빠른 만큼 자주 더해진다)
   const aHaste = Object.entries(eq).reduce((s, [slot, k]) => (slot === 'weapon' || !k || broken(k) ? s : s + itemSpd(itemByKey(k)?.haste, dustOff ? 0 : itemByKey(k)?.enh ?? 0)), fx.haste ?? 0); // 79차 멈춘 손목 시계 · 308차: 에틸라를 깊이 입히면 배로
   // 308차 공속: 레벨(10마다 1%) + 무기 강화(문턱마다) + 장비 — 더한 뒤 무기의 기본 빠르기에 곱한다 (한계 2.50). 146차 쌍검은 번갈아 휘둘러 빠르다
   const spd: SpdParts = { lv: lvSpd(combatRank()), enh: w?.enh && !dustOff && !wBroken ? enhSpd(w.enh) : 0, acc: Math.min(0.6, aHaste) };
   const gapMul = ranged && !wBroken ? w?.rate ?? (w?.note === 'needsArrows' ? BOW_GAP : w?.note !== 'fuel' ? 1.75 : 1) : twoMelee(w) && !wBroken ? TWO_GAP : 1, spdSum = spd.lv + spd.enh + spd.acc;
-  const hs = hasteOf(spdSum, gapMul, w?.dual && !wBroken ? DUAL_GAP : 1);
+  const hs = hasteOf(spdSum, gapMul, glove ? GLOVE_GAP[glove] : w?.dual && !wBroken ? DUAL_GAP : 1);
   const hsF = hasteOf(spdSum, 1);
   const crit = Object.entries(eq).reduce((s, [, k]) => (!k || broken(k) ? s : s + (itemByKey(k)?.crit ?? 0)), fx.crit ?? 0) + (bareNow ? muay.reduce((s, x) => s + (x.fistCrit ?? 0), 0) : 0); // 297차 몽콘(맨손) // 146차: 치명타를 올리는 장신구
   // 40차: 천 색이 있는 겉옷은 '그림#색'으로 (같은 그림을 물건마다 다른 색으로 입힌다)
   const armor = Object.entries(eq).filter(([slot, k]) => slot !== 'weapon' && !HIDDEN_SLOTS.has(slot) && k && itemByKey(k) && !itemByKey(k).clothes).map(([, k]) => { const it = itemByKey(k as string), sp = it.sprite ?? (k as string); return it.tint ? `${sp}${it.tint}${it.metal ?? ''}` : sp; });
+  if (glove) armor.push(`${GLOVE_ART[glove]}${w!.tint ?? ''}`); // 346차: 손에 끼는 무기 — 몸은 맨손 자세, 손만 덮는다
   if (w?.wtint && !wBroken) armor.push(`wtint${w.wtint}`); // 45차: 무기의 쇠 빛 (천국 무기는 흰 금빛) — 방어구 목록에 실어 남의 기기에도 같은 빛으로
   // 24차: 활과 화살이 공격력을 반씩 나눈다 (활 < 근접 < 총)
   const arrowIt = w?.note === 'needsArrows' ? itemByKey(state.arrowKey ?? (inHell() ? 'harrows' : 'arrows')) : null;
@@ -16206,7 +16375,7 @@ function gear() {
   const cp = eq.back && !broken(eq.back) ? itemByKey(eq.back)?.cape : undefined; // 50차 등 칸의 특수 기능
   const r0 = hellGun && ranged ? roundsFor(w!.gun!)[0] : undefined; // 다음에 들어갈 탄
   const fistNow = !!w?.ranged && !wBroken && !ranged && (!state.unloaded || w.note === 'fuel'); // 327차: 연료가 떨어진 방사기도 주먹으로 — 쏠 것이 떨어지면 죽을 때까지 주먹으로 싸운다 (서버의 자리를 비운 몸과 같게) · 231차: 화살 · 탄이 떨어지면 활 · 총을 내리고 맨주먹으로 (남에게도 맨손으로 보인다)
-  return { realGun: !!w?.gun && !hellGun && ranged && !wBroken, /* 219차: 이승의 총 — 힘 · 민첩 · 육격과 상관없이 총의 공격력만 */ gun: r0 ? { rd: ROUND_DMG[r0.t] ?? 0, m: w!.gun!.m, c: w!.gun!.c, holy: r0.holy, fire: w!.gun!.f === 'fire' } : undefined, res: resSum(Object.values(eq).map((k) => (k && !broken(k) ? itemByKey(k) : null)), dustOff), /* 330차 저항 */ bump: livingBody() ? (bodyLv() - 1) * BODY_HIT : 0, burn: !!w?.burn && !wBroken && !w.ranged, zap: w?.zap && !wBroken && !w.ranged ? w.zap : 0, fx, hazard: cp?.hazard, quiet: Math.min(ACC_CAP.quiet!, (cp?.quiet ?? 0) + (fx.quiet ?? 0)) || undefined, arrowFx: ranged && arrowIt ? arrowIt.arrowFx : r0 && w!.gun!.f === 'fire' ? 'fire' : undefined, /* 218차 신호탄총: 맞은 악마가 탄다 */ atk: (wBroken ? 0 : w?.ranged ? (ranged ? eAtk(w) + arrowAtk : 1) : w ? eAtk(w) : 0) + tAtk + muayAtk, kick: (trait() === 'fighter' || muaySet) && (!w || wBroken), fistFull: muaySet || undefined, /* 297차 무에타이 장비 */ wenh: wBroken || dustOff ? 0 : w?.enh ?? 0, def: guardOf(def, livingBody() ? bodyLv() : soulRank()) /* 322차 방어력 = 맨몸 10 + 방어구 + 레벨의 절반 */, dr, ranged: ranged && !wBroken, dry: !!w?.ranged && !wBroken && !ranged, fist: fistNow, flame: w?.note === 'fuel', range: w?.range, rate: w?.rate ?? (w?.note === 'needsArrows' ? BOW_GAP : w?.ranged && w.note !== 'fuel' ? 1.75 : undefined), /* 48차: 총은 가장 느린 무기 · 308차: 활은 양손 무기보다 조금 빠르게 (같은 활을 권속은 1.75배 빨리 쏘고 있었다) */ spd, haste: hs < 1 ? hs : undefined, fHaste: hsF < 1 ? hsF : undefined, /* 286차: 권속에게 얹을 내 공속(강화 · 장신구) — 쌍검처럼 무기 생김새에서 오는 것은 빼고 */ crit: crit || undefined, reach: !wBroken && !w?.ranged ? w?.reach : undefined, weapon: w && !fistNow ? w.sprite ?? w.key : null, armor };
+  return { realGun: !!w?.gun && !hellGun && ranged && !wBroken, /* 219차: 이승의 총 — 힘 · 민첩 · 육격과 상관없이 총의 공격력만 */ gun: r0 ? { rd: ROUND_DMG[r0.t] ?? 0, m: w!.gun!.m, c: w!.gun!.c, holy: r0.holy, fire: w!.gun!.f === 'fire' } : undefined, res: resSum(Object.values(eq).map((k) => (k && !broken(k) ? itemByKey(k) : null)), dustOff), /* 330차 저항 */ bump: livingBody() ? (bodyLv() - 1) * BODY_HIT : 0, burn: !!w?.burn && !wBroken && !w.ranged, zap: w?.zap && !wBroken && !w.ranged ? w.zap : 0, fx, hazard: cp?.hazard, quiet: Math.min(ACC_CAP.quiet!, (cp?.quiet ?? 0) + (fx.quiet ?? 0)) || undefined, arrowFx: ranged && arrowIt ? arrowIt.arrowFx : r0 && w!.gun!.f === 'fire' ? 'fire' : undefined, /* 218차 신호탄총: 맞은 악마가 탄다 */ atk: (wBroken ? 0 : w?.ranged ? (ranged ? eAtk(w) + arrowAtk : 1) : w ? eAtk(w) : 0) + tAtk + muayAtk, kick: (trait() === 'fighter' || muaySet) && (!w || wBroken), fistFull: muaySet || undefined, /* 297차 무에타이 장비 */ wenh: wBroken || dustOff ? 0 : w?.enh ?? 0, def: guardOf(def, livingBody() ? bodyLv() : soulRank()) /* 322차 방어력 = 맨몸 10 + 방어구 + 레벨의 절반 */, dr, ranged: ranged && !wBroken, dry: !!w?.ranged && !wBroken && !ranged, fist: fistNow, flame: w?.note === 'fuel', range: w?.range, rate: w?.rate ?? (w?.note === 'needsArrows' ? BOW_GAP : w?.ranged && w.note !== 'fuel' ? 1.75 : undefined), /* 48차: 총은 가장 느린 무기 · 308차: 활은 양손 무기보다 조금 빠르게 (같은 활을 권속은 1.75배 빨리 쏘고 있었다) */ spd, haste: hs < 1 ? hs : undefined, fHaste: hsF < 1 ? hsF : undefined, /* 286차: 권속에게 얹을 내 공속(강화 · 장신구) — 쌍검처럼 무기 생김새에서 오는 것은 빼고 */ crit: crit || undefined, reach: !wBroken && !w?.ranged ? w?.reach : undefined, glove, edge: (!!glove && !!w!.edge) || undefined, weapon: w && !fistNow && !w.glove ? w.sprite ?? w.key : null, armor };
 }
 /** 실시간으로 남에게 보이는 나 */
 /** 80차: 내 길드 번호 (PK에서 같은 길드를 치지 않게 · 남에게도 알린다) — 로그인 뒤 한 번, 길드 창을 열 때마다 새로 */
@@ -17736,6 +17905,7 @@ function equipItem(k: string): Slot | null {
   const L = t(), sl0 = slotOf(k);
   if (!sl0) return null;
   if (itemByKey(k)?.femOnly && (state.look ?? state.arrival?.look)?.sex !== 'f') { toast(pick(X214[lang()].femOnly)); return null; } // 214차 서큐버스의 레오타드: 여자 몸만
+  if (pitHeld() && pitWeapon(k)) { toast(P346[lang()].locked); return null; } // 346차 얼음공장
   const eq = (state.equip ??= {});
   const sl: Slot = sl0 === 'ring' ? (!eq.ring ? 'ring' : !eq.ring2 ? 'ring2' : 'ring') : sl0;
   // 262차: 가방에 있는 수보다 많이 낄 수는 없다 — 하나뿐인 반지가 두 반지 칸에 다 끼워지던 것 (반지가 둘로 보이고 거래 · 맡기기에서 셈이 어긋났다)
@@ -17892,6 +18062,7 @@ function useFromBag(k: string, el: HTMLElement) {
 // 즐겨찾기한 기능은 화면 오른쪽 아래, 소비품 빠른 칸 위에 단추로 (없으면 단추도 없다). 지금 기능: 등 칸 덮고 쉬기 — 앞으로 늘어난다
 /** 218차 던지기: 지옥의 들판에서 · 쉼터 밖에서 · 고른 적(없으면 가장 가까운 적, 그것도 없으면 바라보는 쪽 세 칸 앞)에 */
 function throwUse(k: string): boolean {
+  if (pitHeld()) { toast(P346[lang()].locked); return false; } // 346차
   const it = itemByKey(k), X = X218[lang()], Y = X219[lang()];
   if (!it?.thr || !((state.bag?.[k] ?? 0) > 0)) return false;
   if (!inHell() || crusading() || !world || scene !== 'world' || world.zone.interior) { toast(X.throwHere); return false; }
@@ -19880,11 +20051,11 @@ function ywArrivalTry() {
 /** 138차: 두 번째 대화부터의 한마디 — 늘 하는 말에 그때 맞는 말(예배 전후 · 밤 · 아직 낯섦 · 다정했던 뒤 · 다시 온 영혼)을 두 배로 섞는다. 같은 말 연달아 없이 */
 let ywLast = '';
 function ywLine(): string {
-  const T = X138[lang()].talk, h = state.heaven ?? {}, { h: hr, day } = gameClock();
+  const T = X138[lang()].talk, h = state.heaven ?? {}, { h: hr, wd } = gameClock();
   const pool = [...T.base];
   const add = (a: string[]) => { pool.push(...a, ...a); };
   if (svcDoneToday()) add(T.post);
-  else if (day === WORSHIP_DAY - 1 || day === WORSHIP_DAY) add(T.pre); // 154차: 예배일 전날 · 예배일
+  else if (wd === 6 || wd === 0) add(T.pre); // 토요일 · 일요일
   if (hr >= 22 || hr < 5) add(T.night);
   if (!h.rites) add(T.fresh);
   if ((h.praise ?? 0) + (h.gifts ?? 0) > 0) add(T.fond);
@@ -20309,14 +20480,16 @@ async function runCeremony() {
 }
 
 // ───────────────────────── 46차: 천국의 예배 (하루 한 번 · 예고 종 두 번 · 칼을 뽑은 노을이 데리러 온다 · 5분 앉아 있기) ─────────────────────────
-// 154차: 예배는 12일마다 (게임의 12일 = 현실 하루의 마지막 두 시간) — 그날 하루 종일. 그날 천국에 있으면 언제든 노을이나 황색날개가 데리러 온다.
+// 154차 → 346차: 예배는 윤회력 일요일마다 (현실 14시간에 한 번, 두 시간) — 그날 하루 종일. 그날 천국에 있으면 언제든 노을이나 황색날개가 데리러 온다.
 //   들어가 앉으면 5분 (그때만 묶인다 · 따로 정해진 출석 시각은 없다). 성소는 그날 하루 종일 예배 중. 빠지면 다음에 천국에서 한 소리 듣는다.
 const SVC_LEN_MS = 5 * 60_000;
 type Sanct = 'church' | 'temple' | 'mosque';
-/** 이번 12일 묶음의 열쇠 (예배를 드렸나 · 그날의 계획 · 하루 한 번씩인 것들 — 현실 하루에 한 번 바뀐다) */
-const svcDayKey = () => `c${gameClock().cycle}`;
+/** 이번 주의 열쇠 (예배를 드렸나 · 그 주의 계획) — 월요일에 시작해 일요일에 끝난다 */
+const svcDayKey = () => `w${gameClock().week}`;
+/** 현실 하루에 한 번 바뀌는 열쇠 (윤회력 12일 묶음 — 데이트 · 황색날개의 진열 · 먹이 · 전화) */
+const realDayKey = () => `c${gameClock().cycle}`;
 /** 다음 예배일 말로 ('오늘' · '3일 뒤') */
-const svcLeftSay = () => { const X = X154[lang()], d = gameClock().day; if (d === WORSHIP_DAY && !svcDoneToday()) return X.svcToday; return X.svcLeft.replace('{n}', String(d === WORSHIP_DAY ? WORSHIP_DAY : WORSHIP_DAY - d)); };
+const svcLeftSay = () => { const X = X154[lang()], d = daysToSunday(); if (!d && !svcDoneToday()) return X.svcToday; return X.svcLeft.replace('{n}', String(d || 7)); };
 let svc: { kind: Sanct; end: number; chip: HTMLElement; next: number; mur: number; k: number; part?: number; ser?: string[]; si?: number } | null = null;
 let svcBell = '';
 let svcForce = false; // 개발용: 지금이 예배 시간인 것으로
@@ -20336,17 +20509,17 @@ function svcTick() {
   WorldScene.allDayService = realm() === 'heaven' && worshipDay(); // 154차: 성소는 예배일 하루 종일 예배 중
   { // 154차: 예배일에 접속해 있었는데 드리지 않았다 → 묶음이 지나면 천국에서 노을이나 황색날개가 한 소리
     const c = gameClock(), h0 = state.heaven;
-    if (h0?.met && h0.noeulMet && !state.crusade && state.look && c.day === WORSHIP_DAY && !svcDoneToday() && !svc && h0.svcOwe !== c.cycle) { state.heaven = { ...h0, svcOwe: c.cycle }; save(state); } // 251차: 노을과 말을 나누기 전엔 빚도 없다
+    if (h0?.met && h0.noeulMet && !state.crusade && state.look && c.wd === 0 && !svcDoneToday() && !svc && h0.svcOwe !== c.week) { state.heaven = { ...h0, svcOwe: c.week }; save(state); } // 251차: 노을과 말을 나누기 전엔 빚도 없다
     const owe = state.heaven?.svcOwe;
-    if (owe !== undefined && owe < c.cycle) {
-      if (state.heaven?.svcDay === `c${owe}`) { const nh = { ...state.heaven }; delete nh.svcOwe; state.heaven = nh; save(state); }
+    if (owe !== undefined && owe < c.week) {
+      if (owe < 30_000 /* 346차 전의 12일 묶음 번호 — 옛 빚은 묻지 않는다 */ || state.heaven?.svcDay === `w${owe}`) { const nh = { ...state.heaven }; delete nh.svcOwe; state.heaven = nh; save(state); }
       else if (realm() === 'heaven' && world && scene === 'world' && !world.zone.interior && !busy && !dlg.isOpen && !svcGoing && !world.seated && !world.leaping && !state.heaven?.greet && !state.hstrike?.prison) void svcScold(owe);
     }
   }
   if (svc) { svcRun(); return; }
   if (realm() !== 'heaven' || !world || scene !== 'world' || state.crusade || !state.heaven?.met || !state.heaven?.noeulMet || state.heaven?.arr || (state.heaven?.greet && !ywAwayNow()) || state.hstrike?.prison || svcDoneToday()) return; // 251차: 예배(종 · 데리러 옴)는 노을과 처음 말을 나눈 뒤부터 — 막 깨어난 날 노을이 끌고 가던 것 // 138차: 첫 대화를 아직 못 들었으면(황색날개가 자리를 비운 날은 예외) · 지하 감옥에 갇힌 동안은 데려가지 않는다
   const c = gameClock(), day = svcDayKey(), X4 = X154[lang()];
-  if (!svcForce && c.day === WORSHIP_DAY - 1 && c.h >= 20 && svcBell !== day + '1') { svcBell = day + '1'; chime(); toast(X4.svcEve); } // 154차: 전날 저녁 첫 종
+  if (!svcForce && c.wd === 6 && c.h >= 20 && svcBell !== day + '1') { svcBell = day + '1'; chime(); toast(X4.svcEve); } // 154차: 전날 저녁 첫 종
   else if (svcInWindow() && svcBell !== day + '2') { svcBell = day + '2'; chime(); toast(svcPlanToday().who === 'yw' ? X4.svcDayYw : X4.svcDay); } // 예배일의 종 — 오늘 데리러 오는 이
   else if (svcInWindow() && !busy && !dlg.isOpen && !world.seated && !svcGoing && !world.leaping) void svcEscort(); // 139차: 번지 점프 중에는 기다린다
 }
@@ -20383,7 +20556,7 @@ async function svcScold(owe: number) {
   svcScolding = true;
   const nh = { ...state.heaven }; delete nh.svcOwe; state.heaven = nh; save(state);
   const p = state.heaven?.svcPlan, X4 = X154[lang()], L = t();
-  const who: 'yw' | 'noeul' = p?.day === `c${owe}` ? p.who : Math.random() < 0.5 ? 'yw' : 'noeul';
+  const who: 'yw' | 'noeul' = p?.day === `w${owe}` ? p.who : Math.random() < 0.5 ? 'yw' : 'noeul';
   busy = true;
   try {
     if (who === 'yw' && !ywAwayNow() && world.ywMeet()) {
@@ -25676,10 +25849,10 @@ function updateHud() {
   const seoul = (!inHell() && scene === 'world' && zNow?.city === 'seoul') || (scene === 'shop' && state.region === 'seoul' && realm() === 'real');
   setCurrency(realm() === 'heaven' ? (lang() === 'ko' ? 'won' : lang() === 'en' ? 'usd' : 'baht') : realm() === 'real' && state.region === 'seoul' ? 'won' : realm() === 'real' && state.region === 'hk' ? 'hkd' : realm() === 'real' && state.region === 'paris' ? 'eur' : realm() === 'real' && state.region === 'nyc' || state.region === 'baba' ? 'usd' : realm() === 'real' && state.region === 'dubai' ? 'aed' : 'baht'); // 113차 홍콩은 HK$ // 43차: 천국 돈은 쓰는 사람의 언어를 따른다
   const hkNow = !seoul && ((!inHell() && scene === 'world' && zNow?.city === 'hk') || (scene === 'shop' && state.region === 'hk' && realm() === 'real')); // 113차 홍콩 시각
-  if (el) { // 154차: 체력 막대 밑에 아주 작게 — '7일 14:00 / 26°C' (게임 시각 · 도시마다 시차 없음 · 12일은 예배일 빛)
+  if (el) { // 154차: 체력 막대 밑에 아주 작게 — '7일 14:00 / 26°C' (게임 시각 · 도시마다 시차 없음 · 일요일은 금빛)
     el.hidden = border || !state.look || !!world?.zone.interior?.duo || world?.zone.interior?.kind === CLASS_KIND || memOf(world?.zone.interior) === 'cut'; /* 337차 · 301차 회상 속 겨울밤엔 지금의 시각 · 기온이 없다 */
-    const gt = el.querySelector('.gt') as HTMLElement, c = gameClock(), cal = calendar(), txt = `${calShort(cal, lang())} ${c.label}`; // 158차 윤회력 (달 · 날) — 예배일은 따로 12일마다 금빛
-    if (gt.textContent !== txt) { const gd = document.createElement('span'); gd.className = 'gd'; gd.textContent = `${calShort(cal, lang())} `; gt.replaceChildren(gd, c.label); /* 312차: 세로 휴대폰에서는 날짜를 감춰 장소 이름에 자리를 준다 */ gt.classList.toggle('wday', c.day === WORSHIP_DAY); el.title = X158[lang()].calTip.replace('{y}', String(cal.y)).replace('{mo}', String(cal.mo)).replace('{d}', String(cal.d)).replace('{t}', c.label); }
+    const gt = el.querySelector('.gt') as HTMLElement, c = gameClock(), cal = calendar(), wd = WD_SHORT[lang()][c.wd], txt = `${calShort(cal, lang())} ${wd} ${c.label}`; // 158차 윤회력 (달 · 날) · 346차 요일 — 일요일은 금빛
+    if (gt.textContent !== txt) { const gd = document.createElement('span'); gd.className = 'gd'; gd.textContent = `${calShort(cal, lang())} `; gt.replaceChildren(gd, `${wd} ${c.label}`); /* 312차: 세로 휴대폰에서는 날짜를 감춰 장소 이름에 자리를 준다 */ gt.classList.toggle('wday', c.wd === 0); el.title = X158[lang()].calTip.replace('{y}', String(cal.y)).replace('{mo}', String(cal.mo)).replace('{d}', String(cal.d)).replace('{t}', `${WD_LONG[lang()][c.wd]} ${c.label}`); }
   }
   { // 267차: 25% 이하로 닳은 장비를 끼고 있으면 소지품 단추가 붉다 (누르면 장비 칸에서 짚어 준다)
     const bb = hud.querySelector('.to-bag') as HTMLElement | null;
@@ -25998,15 +26171,15 @@ function renderSoul() {
   ho.querySelector('b')!.textContent = Y22.hitRow; ho.querySelector('em')!.textContent = `${Math.round(hitP(livingBody() ? accFrom(3) : peerAcc(soul.rank), evadeOf(g.def, sc.agi)) * 100)}%`; ho.title = livingBody() ? Y22.hitTipReal : Y22.hitTip;
   { const wpn = state.equip?.weapon ? itemByKey(state.equip.weapon) : null, two = !g.ranged && TWO.has(g.weapon ?? '');
     // 257차: 싸울 때의 셈 그대로 — 근접은 힘 · 활은 민첩 · 총은 어떤 스탯도 타지 않는다 (현실의 총: 총의 공격력만 · 지옥의 총: 탄 × 총의 배수) · 현실의 맨주먹은 힘이 반만 · 한 대도 약하게
-    const realNow = realm() === 'real', fistNow = !g.ranged && (!g.weapon || !!g.fist), hg = g.ranged ? g.gun : undefined, gunNow = !!hg || (g.ranged && !!g.realGun);
-    const sd = gunNow ? 0 : statDamage(sc, g.ranged) * (realNow && fistNow ? FIST_STR : 1) + (g.bump ?? 0);
-    const rm = realNow && fistNow && !g.fistFull ? FIST_REAL : 1, hit = hg ? hg.rd * hg.m : 6 + g.atk * 3 + (g.realGun ? g.atk * 2 : 0) + sd; // 한 대의 피해 (악마 기준 · 치명타 없이)
+    const realNow = realm() === 'real', fistNow = !g.ranged && !g.glove && (!g.weapon || !!g.fist), hg = g.ranged ? g.gun : undefined, gunNow = !!hg || (g.ranged && !!g.realGun);
+    const sd = gunNow ? 0 : g.glove ? gloveStat(g.glove, sc) + (g.bump ?? 0) : statDamage(sc, g.ranged) * (realNow && fistNow && !world?.fistRoom ? FIST_STR : 1) + (g.bump ?? 0);
+    const rm = realNow && fistNow && !g.fistFull && !world?.fistRoom ? FIST_REAL : 1, hit = hg ? hg.rd * hg.m : 6 + g.atk * 3 + (g.realGun ? g.atk * 2 : 0) + sd; // 한 대의 피해 (악마 기준 · 치명타 없이)
     const at = document.createElement('div'); at.className = 'stat-row soft'; at.innerHTML = '<b></b><em></em>';
     at.querySelector('b')!.textContent = L.attackRow;
     const atv = Math.max(0, ((hit - 6) * (hg ? 1 : (two ? 1.35 : 1) * enhDmgMul(g.wenh ?? 0) * rm)) / 3);
     at.querySelector('em')!.textContent = String(Math.round(atv * 10) / 10); // 257차: 소수 한 자리 (힘 한 점 = 공격력 0.4쯤 — 반올림에 묻혀 '그대로'로 보이던 것) · 101차: 강화 배수 포함 · 79차: 무기 공격력과 같은 단위 (한 대 피해 ≈ 6 + 공격력 × 3)
     // 114차 초당 피해: 공격력은 한 번 휘두를 때의 값 — 양손 무기는 1.6배 느리게 휘두르니 초당으로도 함께 (치명타 기댓값 포함 · 악마 기준, 싸울 때 뜨는 피해 숫자와 같은 단위)
-    const per = (hg ? hit : hit * (two ? 1.35 : 1) * enhDmgMul(g.wenh ?? 0) * rm) * (hg ? 1 : 1 + ((critChance(cFai, sc.agi) + (g.crit ?? 0) + perkCritNow()) / 100) * (CRIT_MULTIPLIER - 1)); // 지옥의 총은 치명타와 상관없이
+    const per = (hg ? hit : hit * (two ? 1.35 : 1) * enhDmgMul(g.wenh ?? 0) * rm * gloveAvg(g.glove)) * (hg ? 1 : 1 + ((critChance(cFai, sc.agi) + (g.crit ?? 0) + perkCritNow()) / 100) * (CRIT_MULTIPLIER - 1)); // 지옥의 총은 치명타와 상관없이
     const gap = ATK_INTERVAL * (two ? TWO_GAP : 1) * (g.ranged ? g.rate ?? 1 : 1) * (g.haste ?? 1);
     const dp = document.createElement('div'); dp.className = 'stat-row soft'; dp.innerHTML = '<b></b><em></em>';
     dp.querySelector('b')!.textContent = L.dpsRow;
@@ -26197,12 +26370,12 @@ const REMIT: Record<BankCity, { send: number; foreign: number; margin: number }>
 };
 /** 환율 줄: 100 아래는 소수 둘째 자리까지 (฿39.05 — cashText 는 바트를 정수로 적는다) */
 const fx2 = (baht: number, c: BankCity) => { const v = baht * curRate(c), sym = c === 'seoul' ? '₩' : c === 'hk' ? 'HK$' : c === 'paris' ? '€' : c === 'nyc' || c === 'baba' ? '$' : c === 'dubai' ? 'AED ' : '฿'; return sym + (v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(2)); };
-/** 192차: 일반 송금은 게임 시간으로 은행 영업일 4일 (예배일에는 은행도 쉰다 — 그날은 세지 않는다) · 급송은 게임 2시간 (현실 10분) */
+/** 192차: 일반 송금은 게임 시간으로 은행 영업일 4일 (일요일에는 은행도 쉰다 — 그날은 세지 않는다) · 급송은 게임 2시간 (현실 10분) */
 const GDAY_MS = 864e5 / GAME_SPEED;
 function remitDue(from: number, fast: boolean) {
   if (fast) return from + REMIT_FAST_MS;
   let t = from, n = 0;
-  for (let k = 0; n < 4 && k < 12; k++) { t += GDAY_MS; if (gameClock(t).day !== WORSHIP_DAY) n++; }
+  for (let k = 0; n < 4 && k < 12; k++) { t += GDAY_MS; if (gameClock(t).wd !== 0) n++; }
   return t;
 }
 const REMIT_FAST_MS = 2 * 3600e3 / GAME_SPEED, BANK_ORDER: BankCity[] = ['seoul', 'bkk', 'hk', 'paris', 'nyc', 'dubai', 'baba'];
@@ -27135,7 +27308,7 @@ function setStance(s: Stance) {
 const lockChip = document.createElement('div');
 lockChip.className = 'lock-chip';
 lockChip.hidden = true;
-lockChip.innerHTML = `<span class="lc-ic">${'<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>'}</span><canvas class="lc-face" width="44" height="44" hidden></canvas><b></b><em class="lc-weak" hidden></em><i class="lc-hp"><i></i></i><button class="lc-x" aria-label="release">✕</button>`;
+lockChip.innerHTML = `<span class="lc-ic">${'<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>'}</span><canvas class="lc-face" width="44" height="44" hidden></canvas><b></b><i class="lc-hp"><i></i></i><button class="lc-x" aria-label="release">✕</button>`;
 document.body.appendChild(lockChip);
 let lockFaceW: unknown = null, lockFaceOk = false;
 (lockChip.querySelector('.lc-x') as HTMLButtonElement).onclick = (e) => { e.stopPropagation(); world?.clearLock(); syncFightUi(); };
@@ -27158,10 +27331,7 @@ function syncFightUi() {
     if (b.textContent !== info.name) b.textContent = info.name;
     { // 217차 도감: 서른 마리를 쓰러뜨린 괴물은 대상 창에 약점이 보인다 (그 전엔 쓰러뜨린 수만 — 누르고 있으면)
       const X = X217[lang()], mk = inHell() ? (info.w as unknown as { mdef?: { key: string } } | undefined)?.mdef?.key : undefined, seen = mk ? state.dex?.[mk] ?? 0 : 0, show = !!mk && seen >= DEX_REVEAL;
-      const wk = lockChip.querySelector('.lc-weak') as HTMLElement, txt = show ? X.weakTag.replace('{w}', X.weakName[weakOf(mk!)]) : ''; // 222차: '둔기' → '둔기 약점' (무슨 약점인지 한눈에)
-      if (wk.textContent !== txt) wk.textContent = txt;
-      wk.hidden = !show;
-      const tip = mk ? `${X.dexLine.replace('{n}', String(seen))}${show ? ` · ${X.dexWeak.replace('{w}', X.weakName[weakOf(mk)])}` : ''}` : '';
+      const tip = mk ? `${X.dexLine.replace('{n}', String(seen))}${show ? ` · ${X.dexWeak.replace('{w}', weakText(mk))}` : ''}` : '';
       if (lockChip.title !== tip) lockChip.title = tip;
     }
     // 175차: 대상의 얼굴 (사람은 머리 · 어깨, 괴물 · 짐승은 온몸) — 그림이 아직 없으면 과녁 표시 그대로
@@ -28126,7 +28296,7 @@ async function phoneCallOut(who: PhoneWho) {
   if ((who === 'noeul' || who === 'yellowwing') && world?.nearKind(who, 12)) { toast(L.phoneBeside.replace('{n}', name)); return; }
   if (who === 'noeul' && qReportOpen()) { await qReport(name); return; } // 308차 감시 보고서 — 310차: 그날 이미 통화했거나 답하다 끊었어도 이 일은 받는다
   // 342차: 하루에 한 번이 아니라 — 처음엔 대개 받고, 십 분 안에 또 걸수록 받지 않는다. 받으면 한두 마디 (셋에 하나쯤 쓸모 있는 이야기), 못 받은 전화엔 가끔 문자가 온다
-  const ph = (state.phone ??= {}), day = svcDayKey(), C = X342P[lang()].c[who as Callee], now = Date.now();
+  const ph = (state.phone ??= {}), day = realDayKey(), C = X342P[lang()].c[who as Callee], now = Date.now();
   if (ph.day !== day) { ph.day = day; ph.answered = {}; ph.calls = {}; }
   const c = ((ph.calls ??= {})[who] ??= { at: 0, k: 0 }); c.k = now - c.at < 10 * 60e3 ? c.k + 1 : 0; c.at = now;
   const first = !ph.answered?.[who], P_ANS = [0.88, 0.6, 0.35, 0.15, 0.05], picks = callForce ?? (Math.random() < (who === 'noeul' ? 0.12 : P_ANS[Math.min(4, c.k)]));
@@ -29099,6 +29269,22 @@ function moraBite(k: string) {
   else poisonStart();
 }
 // ── 332차 온사: 이야기를 끝까지 듣는다 · 모자란 물과 밥을 가끔 건넨다 ──
+/** 346차 권갑 · 글러브를 파는 영혼: 8층의 무에타이 영혼(밧줄 권갑) · 층을 떠도는 권투하는 영혼 '나인'(글러브) — 싸구려 한 벌씩만 */
+async function fistTalk(kind: 'muay' | 'box', name: string) {
+  const S = X346[lang()][kind], X = X346[lang()], it = itemByKey(kind === 'muay' ? 'hropewraps' : 'hboxgloves'), p = it.price;
+  await qTalk({ name, exit: true }, async () => {
+    await dlg.say(pick(S.hello));
+    for (;;) {
+      if (dlg.cancelled) return;
+      const c = await dlg.choose([X.buy.replace('{item}', it.name[lang()]).replace('{p}', priceText(p, true)), S.what, S.who, S.bye]);
+      if (c === 3 || c < 0 || dlg.cancelled) { if (!dlg.cancelled) await dlg.say(pick(S.byeSay)); return; }
+      if (c === 1 || c === 2) { for (const l of c === 1 ? S.whatSay : S.whoSay) { await dlg.say(l); if (dlg.cancelled) return; } continue; }
+      const hs = hellState(); if (hs.notes < p) { await dlg.say(pick(S.poor)); continue; }
+      hs.notes -= p; ecoLog('spend', 'shop', p, true); addToBag(it); save(state); renderHud(); bagSoon(); toast(withItem(X.got, it.name[lang()]), 'good');
+      await dlg.say(pick(S.bought));
+    }
+  });
+}
 async function onsaTalk() {
   const X = L332(), sp = { name: X.onsa, portrait: 'onsa' as const, exit: true };
   await qTalk(sp, async () => {
@@ -30098,6 +30284,7 @@ function qTouch(w: { q308?: string; kind: string; kwonsa?: boolean; goat?: boole
   if (w.q308 === 'tb' || w.q308 === 'tg') { void qTwins(); return true; }
   if (w.q308 === 'mora') { if (look) return false; void moraTalk(); return true; } // 332차 (살펴보기는 큰 그림 창)
   if (w.q308 === 'onsa') { if (look) return false; void onsaTalk(); return true; }
+  if (w.q308 === 'box346') { if (look) npcSay(w.name, X346[lang()].boxLook); else void fistTalk('box', w.name); return true; } // 346차
   if (w.q308 === 'evhell') { if (look) npcSay(w.name, X337[lang()].faith.hellLook, 'evangel'); else void evHellTalk(); return true; } // 337차
   if (w.q308 === 'evang') { if (look) npcSay(w.name, X337[lang()].faith.look, 'evangel'); return true; }
   if (w.q308 === 'zero') { if (look) npcSay(X.zName, X.zSigh); else void qZeroTalk(); return true; }

@@ -30,7 +30,7 @@ export interface T158 {
 }
 
 const ko: T158 = {
-  calTip: '윤회력 {y}년 {mo}월 {d}일 {t}\n현실 2시간이 하루, 현실 30일이 한 해. 예배일은 12일마다 (금빛 날짜)',
+  calTip: '윤회력 {y}년 {mo}월 {d}일 {t}\n현실 2시간이 하루, 현실 30일이 한 해. 일요일은 예배일 (금빛 날짜)',
   stage: { young: '청년', prime: '장년', old: '노년' },
   ageTag: '{s} · {n}세', diedTag: '향년 {n}세', ageTip: '이 몸의 나이 — 게임의 1년은 현실 30일',
   ailSick: '쇠약', ailSickDesc: '이유를 알 수 없다. 날마다 오르내린다 · 최대 체력 −{p}%', lockSick: '쇠약 {p}%', lockInj: '부상 {p}%',
@@ -82,7 +82,7 @@ const ko: T158 = {
 };
 
 const th: T158 = {
-  calTip: 'ปฏิทินเวียนเกิด ปีที่ {y} เดือน {mo} วันที่ {d} {t}\n2 ชั่วโมงจริงเท่ากับหนึ่งวัน 30 วันจริงเท่ากับหนึ่งปี วันนมัสการทุก 12 วัน (วันที่สีทอง)',
+  calTip: 'ปฏิทินเวียนเกิด ปีที่ {y} เดือน {mo} วันที่ {d} {t}\n2 ชั่วโมงจริงเท่ากับหนึ่งวัน 30 วันจริงเท่ากับหนึ่งปี วันอาทิตย์เป็นวันนมัสการ (วันที่สีทอง)',
   stage: { young: 'วัยหนุ่มสาว', prime: 'วัยกลางคน', old: 'วัยชรา' },
   ageTag: '{s} · {n} ปี', diedTag: 'สิริอายุ {n} ปี', ageTip: 'อายุของร่างนี้ — หนึ่งปีในเกมคือ 30 วันจริง',
   ailSick: 'อ่อนเพลีย', ailSickDesc: 'ไม่รู้สาเหตุ ขึ้น ๆ ลง ๆ ทุกวัน · พลังชีวิตสูงสุด −{p}%', lockSick: 'อ่อนเพลีย {p}%', lockInj: 'บาดเจ็บ {p}%',
@@ -133,7 +133,7 @@ const th: T158 = {
 };
 
 const en: T158 = {
-  calTip: 'Samsara Calendar, Year {y}, Month {mo}, Day {d} {t}\n2 real hours make a day, 30 real days make a year. Service every 12 days (golden date)',
+  calTip: 'Samsara Calendar, Year {y}, Month {mo}, Day {d} {t}\n2 real hours make a day, 30 real days make a year. Sunday is the day of service (golden date)',
   stage: { young: 'Youth', prime: 'Prime', old: 'Old age' },
   ageTag: '{s} · Age {n}', diedTag: 'Died at {n}', ageTip: 'The age of this body — a game year is 30 real days',
   ailSick: 'Frailty', ailSickDesc: 'No known cause. Rises and falls by the day · Max HP −{p}%', lockSick: 'frailty {p}%', lockInj: 'injury {p}%',

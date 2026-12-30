@@ -80,7 +80,7 @@ const ko: T247b = {
     draw: '(스릉 — 칼을 뽑는다. 그런데 눈은 웃고 있다)',
     sheathe: '(칼을 거두며) …됐어. 다음엔 나도 끼워 줘.',
     prowl: ['(칼을 뽑았다가 너를 보고 반쯤 거둔다)', '황색날개한테만 그러면 섭섭하다.', '…나한테도 그렇게 말해 봐.', '기록은 안 해. 질투도 안 해. …조금만 해.', '칼은 버릇이야. 너한테 겨눈 거 아니야.', '둘이 웃는 소리, 여기까지 들린다.'],
-    tell: '예배는 윤회력 12일마다, 그날 하루 종일. 다음은 {t}. 그날은 내가 데리러 간다. 숨어도 찾아. 너는 꼭 찾아.',
+    tell: '예배는 일요일마다, 하루 종일. 다음은 {t}. 그날은 내가 데리러 간다. 숨어도 찾아. 너는 꼭 찾아.',
     crusadeOffer: '지옥 정벌 간다. 어비스 주인 목은 내가 딴다. 너는 내 등만 맡아. …같이 가자.',
     crusadeExcuse: [
       '오늘은 안 돼. 날개가 아직 뜨거워. 너까지 데려가서 다치게 할 순 없어.',
@@ -147,7 +147,7 @@ const en: T247b = {
     draw: '(Shing — Noeul draws her sword, but there’s a smile in her eyes.)',
     sheathe: '(Sheathing the sword) …Fine. Include me next time.',
     prowl: ['(Draws the sword, sees you, and half-sheathes it)', 'Only kind to Yellow Wing? That stings.', '…Try saying that to me.', 'I won’t write it down. I won’t be jealous. …Only a little.', 'Drawing my sword is a habit. I wasn’t aiming it at you.', 'I can hear you two laughing from here.'],
-    tell: 'Service is every 12 Samsara days, all day long. The next one is {t}. I’ll come get you that day. Hide and I’ll find you. You, I always find.',
+    tell: 'Service is every Sunday, all day long. The next one is {t}. I’ll come get you that day. Hide and I’ll find you. You, I always find.',
     crusadeOffer: 'I’m going to crush hell. The Abyss Lord’s head is mine. You just watch my back. …Come with me.',
     crusadeExcuse: [
       'Not today. My wings are still hot. I won’t drag you in and get you hurt.',
@@ -214,7 +214,7 @@ const th: T247b = {
     draw: '(ฉึ่ง — ชักดาบออกมา แต่ดวงตากลับยิ้มอยู่)',
     sheathe: '(เก็บดาบ) …ช่างเถอะ คราวหน้าให้ข้าร่วมด้วย',
     prowl: ['(ชักดาบ เห็นเจ้าแล้วเก็บกลับครึ่งหนึ่ง)', 'ใจดีแต่กับปีกเหลือง น้อยใจนะ', '…ลองพูดแบบนั้นกับข้าบ้างสิ', 'ไม่จด ไม่หึง …หึงนิดเดียว', 'ข้าชักดาบจนติดเป็นนิสัย ไม่ได้เล็งไปที่เจ้าหรอก', 'ได้ยินเสียงหัวเราะสองคนมาถึงนี่เลย'],
-    tell: 'พิธีมีทุก 12 วันตามปฏิทินเวียนเกิด จัดทั้งวัน ครั้งหน้า {t} วันนั้นข้าจะไปรับ ซ่อนยังไงข้าก็หาเจอ ถ้าเป็นเจ้า ข้าหาเจอเสมอ',
+    tell: 'พิธีมีทุกวันอาทิตย์ จัดทั้งวัน ครั้งหน้า {t} วันนั้นข้าจะไปรับ ซ่อนยังไงข้าก็หาเจอ ถ้าเป็นเจ้า ข้าหาเจอเสมอ',
     crusadeOffer: 'ข้าจะไปปราบนรก หัวเจ้าแห่งห้วงเหวเป็นของข้า เจ้าแค่ระวังหลังให้ข้า …ไปด้วยกันนะ',
     crusadeExcuse: [
       'วันนี้ไม่ได้ ปีกยังร้อนอยู่ จะพาเจ้าไปเจ็บด้วยไม่ได้',

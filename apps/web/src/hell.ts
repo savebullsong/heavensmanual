@@ -2442,24 +2442,59 @@ export function hymnNave(): Zone {
 }
 
 // ───────────────────────── 217차 몹 약점 · 단단함 · 경험치 ─────────────────────────
-/** 약점: 이 갈래로 치면 몹 방어가 절반 — 화살 · 베기 · 둔기 · 주먹 (총은 방어를 아예 무시하니 약점이 따로 없다) */
-export type Weak = 'arrow' | 'blade' | 'blunt' | 'fist';
-const WEAK: Record<string, Weak> = {
-  // 뼈와 갑옷은 둔기에 부서진다
-  bonewalker: 'blunt', mirrorbones: 'blunt', drownbones: 'blunt', huntbones: 'blunt', clockbones: 'blunt', rotbones: 'blunt', inkbones: 'blunt', palacebones: 'blunt', maskbones: 'blunt', ovenbones: 'blunt', wellbones: 'blunt', debtbones: 'blunt', chainbones: 'blunt',
-  ironclad: 'blunt', shardknight: 'blunt', headless: 'blunt', clockknight: 'blunt', fallenknight: 'blunt', ironmask: 'blunt', argon: 'blunt', puppetsoldier: 'blunt', jailer: 'blunt', hammerman: 'blunt', palacegiant: 'blunt', saltgolem: 'blunt', glassspider: 'blunt', gateyak: 'blunt',
-  ashgal: 'blunt', barkan: 'blunt', lilmir: 'blunt', dorkain: 'blunt', crovel: 'blunt', thanator: 'blunt', harden: 'blunt',
-  // 살과 가죽은 날에 갈라진다
-  ashbug: 'blade', mudworm: 'blade', pactworm: 'blade', shadowwolf: 'blade', tickbug: 'blade', rotworm: 'blade', ovenboar: 'blade', bucketcat: 'blade', cracklurk: 'blade', serane: 'blade',
-  glutton: 'blade', bogdead: 'blade', nullmaw: 'blade', doughfiend: 'blade', mimic: 'blade', gurma: 'blade', hornhunter: 'blade', chainfiend: 'blade', cinderimp: 'blade', morbia: 'blade', banchi: 'blade', galsoe: 'blade', rationkeeper: 'blade', varg: 'blade', temrok: 'blade', rokk: 'blade', gulon: 'blade',
-  // 흐릿한 것 · 멀리서 노리는 것 · 춤추듯 피하는 것은 화살로 꿰뚫는다
-  ashen: 'arrow', lostreflection: 'arrow', drownedwraith: 'arrow', loopwraith: 'arrow', paperwraith: 'arrow', starveling: 'arrow', whisperer: 'arrow', formless: 'arrow', nomel: 'arrow', abyssshadow: 'arrow', maskfiend: 'arrow', irene: 'arrow', manette: 'arrow', blankfiend: 'arrow',
-  fenrza: 'arrow', formlessking: 'arrow', marcion: 'arrow', insitor: 'arrow', voidgiant: 'arrow', dominion: 'arrow', memcollector: 'arrow', enochra: 'arrow',
-  // 빚진 자 · 굶은 자 · 사람이었던 것은 맨주먹에 무너진다
-  evictor: 'blunt', doorcrab: 'blunt', mover: 'blade', pactimp: 'blade', wireman: 'arrow', doorpick: 'fist', makin: 'fist', // 331차 16층
-  haggler: 'fist', broker: 'fist', chaindead: 'fist', stillcitizen: 'fist', courtier: 'fist', feastghost: 'fist', hunted: 'fist', lostname: 'fist', blackservant: 'fist', parchmouth: 'fist', waterbailiff: 'fist', dryseeker: 'fist', merk: 'fist', ferron: 'fist', ornel: 'fist', molden: 'fist',
+/**
+ * 약점: 이 갈래로 치면 몹 방어가 절반 (총은 방어를 아예 무시하니 약점이 따로 없다). 346차: 눈에 보이는 모습대로 다시 정했다 — 하나 또는 둘.
+ *   화살 arrow = 빠르거나 떠 있는 것 · 짐승 · 느려서 피하지 못하는 큰 몸      날붙이 blade = 맨살 · 부푼 살 · 가죽 · 천
+ *   둔기 blunt = 뼈 · 돌 · 유리 · 도자기 · 갑옷                               맨손 fist  = 갑옷 없이 사람 꼴로 다가오는 것 (멱살이 잡히는 것)
+ *   불 fire   = 종이 · 봉랍 · 나무 · 털 · 마른 것 · 곰팡이 · 어둠으로 된 것      전기 elec  = 젖은 것 · 온몸이 쇠인 것 · 태엽 · 몸이 비치는 것
+ * 층주 · 필드 보스 · 인시토르에게는 화살 약점을 두지 않는다 — 모두 '화살 저항'(−30%)이라 두 글자가 함께 뜨면 어긋난다.
+ * 치는 쪽: 화살은 화살 · 불화살은 화살과 불 · 구리선 화살은 화살과 전기 · 불붙은 무기는 제 갈래와 불 · 전기 채찍은 날붙이와 전기 · 맨손과 권갑과 글러브는 맨손.
+ */
+export type Weak = 'arrow' | 'blade' | 'blunt' | 'fist' | 'fire' | 'elec';
+export const WEAK_KEYS: readonly Weak[] = ['arrow', 'blade', 'blunt', 'fist', 'fire', 'elec'];
+const WEAK: Record<string, readonly Weak[]> = {
+  // 1층 재의 문턱
+  ashbug: ['arrow', 'blunt'] /* 숯 판갑 · 떼로 달린다 */, ashen: ['arrow', 'elec'] /* 반쯤 비친다 */, bonewalker: ['blunt'], gateyak: ['blunt'], ashgal: ['blunt'] /* 숯이 된 바위 */, rokk: ['blunt'] /* 등의 돌덩이 */,
+  // 2층 굶주림의 늪
+  mudworm: ['blade', 'elec'] /* 젖은 살 */, glutton: ['blade', 'fist'], bogdead: ['elec', 'blade'] /* 진흙은 때려도 도로 붙는다 */, gurma: ['blade', 'fist'] /* 부푼 배 */, gulon: ['blunt'] /* 빈 항아리 */,
+  // 3층 피의 시장
+  pactworm: ['fire', 'blade'] /* 양피지와 봉랍 */, haggler: ['fist', 'arrow'], debtbones: ['blunt'], broker: ['fist', 'blade'], serane: ['blade', 'fire'] /* 살덩이 애벌레 */, merk: ['elec', 'blunt'] /* 걸어다니는 금고 */,
+  // 4층 비명의 용광로
+  chainbones: ['blunt', 'elec'], cinderimp: ['arrow', 'fist'] /* 작고 날래다 */, hammerman: ['blunt', 'arrow'], ironclad: ['blunt', 'elec'], barkan: ['blunt', 'elec'], ferron: ['blunt', 'elec'] /* 굴뚝 달린 용광로 */,
+  // 5층 가면의 도시
+  maskfiend: ['fist', 'blunt'] /* 도자기 가면 */, whisperer: ['arrow', 'fist'], puppetsoldier: ['fire', 'blade'] /* 나무와 실 */, maskbones: ['blunt'], marcion: ['blunt', 'fire'] /* 가면 · 예복 */, manette: ['fire', 'blunt'] /* 거대한 목각 인형 */,
+  // 6층 거울 미궁
+  glassspider: ['blunt', 'arrow'], mimic: ['fist', 'blade'], shardknight: ['blunt'], mirrorbones: ['blunt'], lostreflection: ['elec', 'blunt'], lilmir: ['blunt'], irene: ['blunt'] /* 수정 몸 */,
+  // 7층 사슬의 감옥해
+  chainfiend: ['elec', 'blunt'] /* 온몸에 감긴 쇠사슬 */, drownedwraith: ['elec', 'arrow'], jailer: ['blunt', 'elec'], drownbones: ['blunt', 'elec'], chaindead: ['fist', 'elec'], dorkain: ['elec', 'blunt'], varg: ['blunt', 'elec'] /* 감옥을 진 게 */,
+  // 8층 검은 사냥숲
+  shadowwolf: ['arrow', 'fire'] /* 짐승 · 털 */, hornhunter: ['arrow', 'blade'], headless: ['blunt', 'elec'], huntbones: ['blunt'], hunted: ['fist', 'arrow'], fenrza: ['fire', 'blade'], ornel: ['blade', 'fire'] /* 가지 뿔 사슴 */,
+  // 9층 멈춘 시간의 도시
+  tickbug: ['arrow', 'blunt'] /* 모래시계 배 */, loopwraith: ['elec', 'arrow'], clockknight: ['elec', 'blunt'] /* 태엽 */, clockbones: ['blunt', 'elec'], stillcitizen: ['fist'], crovel: ['elec', 'blunt'], temrok: ['blunt', 'elec'] /* 걷는 종 */,
+  // 10층 부패의 궁정
+  rotworm: ['fire', 'blade'], blackservant: ['fist', 'blade'], fallenknight: ['blunt', 'elec'], rotbones: ['blunt', 'fire'] /* 곰팡이 */, feastghost: ['fist', 'blade'], morbia: ['fire', 'blade'], molden: ['fire', 'blade'] /* 썩은 고목 */,
+  // 11층 무명의 서고
+  paperwraith: ['fire', 'blade'], blankfiend: ['fire', 'fist'], memcollector: ['fist', 'arrow'], inkbones: ['blunt', 'elec'] /* 잉크에 젖었다 */, lostname: ['fist'], enochra: ['fire', 'blade'], nomel: ['fire', 'blade'],
+  // 12층 왕관 없는 황궁
+  ironmask: ['blunt', 'elec'], dominion: ['arrow', 'fist'], palacegiant: ['blunt', 'arrow'], palacebones: ['blunt'], courtier: ['fist', 'fire'] /* 삭은 예복 */, thanator: ['blunt', 'elec'], harden: ['blade', 'fist'] /* 법복 한 벌 */, argon: ['blunt', 'elec'],
+  // 13층 심연의 옥좌
+  formless: ['fire', 'elec'], voidgiant: ['fire', 'arrow'] /* 빛을 삼킨다 · 느리다 */, abyssshadow: ['fist', 'fire'] /* 나를 닮은 그림자 */, formlessking: ['fire', 'elec'], nullmaw: ['fire'], insitor: ['fist', 'blade'],
+  // 14층 반쪽빵 골목
+  starveling: ['fist', 'arrow'], doughfiend: ['fire', 'blade'] /* 반죽은 썰고 굽는다 */, rationkeeper: ['fist', 'blade'], ovenbones: ['blunt'], banchi: ['fist', 'blade'], ovenboar: ['blade'] /* 네발 짐승 */,
+  // 15층 갈라진 우물터
+  parchmouth: ['fist', 'fire'], cracklurk: ['blunt'] /* 흙 판갑 */, waterbailiff: ['fist', 'fire'] /* 장부 */, saltgolem: ['blunt'], wellbones: ['blunt'], dryseeker: ['fist', 'fire'], galsoe: ['fist', 'blade'], bucketcat: ['elec', 'blade'] /* 거대한 메기 */,
+  // 16층 지워진 문패길
+  doorpick: ['fist', 'blade'], mover: ['fire', 'blade'] /* 등에 진 장롱 */, evictor: ['blade', 'fist'] /* 양복 윗도리 */, squatter: ['fist', 'blunt'], squatterf: ['fist', 'blade'], wireman: ['arrow', 'blunt'] /* 전기는 통하지 않는다 */, pactimp: ['fire', 'arrow'] /* 계약서를 말아 만든 몸 */, makin: ['fist', 'fire'] /* 문패와 집문서 */, doorcrab: ['blunt', 'fire'] /* 나무 문짝 */,
 };
-export function weakOf(key: string): Weak { return WEAK[key] ?? (['blade', 'blunt', 'arrow', 'fist'] as const)[[...key].reduce((s, c) => s + c.charCodeAt(0), 0) % 4]; }
+export function weaksOf(key: string): readonly Weak[] { return WEAK[key] ?? [(['blade', 'blunt', 'arrow', 'fist'] as const)[[...key].reduce((s, c) => s + c.charCodeAt(0), 0) % 4]]; }
+/** 치는 갈래 가운데 이 몹의 약점에 닿는 것 (없으면 null) */
+export function weakAny(key: string, kinds: readonly Weak[]): Weak | null { if (!kinds.length) return null; const w = weaksOf(key); return kinds.find((k) => w.includes(k)) ?? null; }
+/** 약점 갈래 ↔ 서버에 알리는 수 (첫째 + 10 × 둘째 · 1부터) */
+export const weakCode = (kinds: readonly Weak[]) => (WEAK_KEYS.indexOf(kinds[0]) + 1) + 10 * (WEAK_KEYS.indexOf(kinds[1]) + 1);
+export function weakFrom(code: number): Weak[] { const c = Math.max(0, Math.floor(code) || 0); return [WEAK_KEYS[(c % 10) - 1], WEAK_KEYS[Math.floor(c / 10) - 1]].filter((x): x is Weak => !!x); }
+/** 218차 성수탄이 1.5배로 드는 것: 흐릿한 것 — 몸이 비치거나 정해진 몸이 없는 것 (346차까지는 '화살에 약한 것'으로 갈음했다) */
+const WISPY = new Set(['ashen', 'lostreflection', 'drownedwraith', 'loopwraith', 'paperwraith', 'starveling', 'whisperer', 'formless', 'nomel', 'abyssshadow', 'maskfiend', 'irene', 'manette', 'blankfiend', 'fenrza', 'formlessking', 'marcion', 'insitor', 'voidgiant', 'dominion', 'memcollector', 'enochra']);
+export const wispy = (key: string) => WISPY.has(key);
 /** 단단한 놈(갑옷 · 쇠 · 소금 · 큰 몸) 방어 × 1.6 · 무른 놈(벌레 · 반죽 · 부푼 살) × 0.6 */
 const HARD = new Set(['ironclad', 'shardknight', 'headless', 'clockknight', 'fallenknight', 'ironmask', 'argon', 'jailer', 'hammerman', 'palacegiant', 'saltgolem', 'barkan', 'thanator', 'harden', 'puppetsoldier', 'voidgiant', 'doorcrab', 'evictor']);
 const SOFT = new Set(['mudworm', 'pactworm', 'rotworm', 'ashbug', 'tickbug', 'doughfiend', 'nullmaw', 'glutton', 'bogdead', 'starveling', 'mimic', 'serane']);

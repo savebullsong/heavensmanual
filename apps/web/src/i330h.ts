@@ -1,6 +1,16 @@
 /** 330차 살펴보기 — 물건마다 하나씩 (예전엔 무기 · 방어구 · 먹을거리가 같은 한 줄을 나눠 썼다). 숫자는 적지 않는다: 하는 일은 물건 줄의 효과가 말한다 */
 import type { Lang } from './i18n.ts';
 export const HINT330: Record<string, Record<Lang, string>> = {
+  // 346차 권갑 · 글러브 · 구리선 화살
+  ropewraps: { ko: "삼끈을 물에 적셔 감으면 마르면서 주먹에 맞춰진다. 너클마다 매듭이 하나씩 앉는다.", th: "ชุบน้ำแล้วพัน พอแห้งเชือกจะเข้ารูปกำปั้นเอง มีปมนั่งอยู่บนสันหมัดทีละปม", en: "Soak the hemp, wind it on, and it dries to the shape of your fist. One knot sits on each knuckle." },
+  boxgloves: { ko: "새 가죽 냄새가 난다. 끈을 혼자 묶을 수 없어서 늘 누군가 옆에 있어야 한다.", th: "กลิ่นหนังยังใหม่ ผูกเชือกเองไม่ได้ เลยต้องมีใครสักคนอยู่ข้าง ๆ เสมอ", en: "They smell of new leather. You can't tie the laces yourself, so you always need someone beside you." },
+  hropewraps: { ko: "끈 끝이 보푸라기로 풀려 있다. 감았던 사람의 주먹 모양이 아직 남아 있다.", th: "ปลายเชือกคลายเป็นขุย ยังเหลือรูปกำปั้นของคนที่เคยพัน", en: "The rope ends have gone to fluff. It still holds the shape of someone else's fist." },
+  hboxgloves: { ko: "터진 솔기로 말털이 비져나온다. 안쪽에 볼펜으로 쓴 체급이 두 번 지워져 있다.", th: "ขนม้าทะลักจากตะเข็บที่ปริ ข้างในมีรุ่นน้ำหนักเขียนด้วยปากกา ถูกขีดฆ่าไปสองครั้ง", en: "Horsehair pokes out of the split seam. Inside, a weight class in ballpoint has been crossed out twice." },
+  saltwraps: { ko: "땀이 마른 소금이 켜켜이 굳어 사포 같다. 주먹을 쥐면 서걱거린다.", th: "เหงื่อแห้งเป็นเกลือทับกันหลายชั้น สากเหมือนกระดาษทราย กำหมัดแล้วดังกรอบแกรบ", en: "Dried sweat has set in layers, rough as sandpaper. It crunches when you make a fist." },
+  tencount: { ko: "심판이 열을 다 세는 동안 바닥에 닿아 있던 글러브. 그 뒤로 다시는 바닥에 닿지 않았다고 한다.", th: "นวมที่แนบพื้นอยู่ตอนกรรมการนับครบสิบ เขาว่าหลังจากนั้นมันไม่เคยแตะพื้นอีกเลย", en: "These gloves lay on the canvas while the referee counted all ten. They say they never touched it again." },
+  ethylagloves: { ko: "정제하지 않은 에틸라를 빻아 겉에 발라 구웠다. 보랏빛 가루가 아니라 유리 조각이다. 끼는 사람도 조심해야 한다.", th: "บดเอทิลาที่ยังไม่ได้กลั่นมาเคลือบแล้วอบ ที่เห็นเป็นสีม่วงไม่ใช่ผง แต่เป็นเศษคมเหมือนแก้ว คนสวมก็ต้องระวัง", en: "Unrefined Ethyla, crushed and baked onto the leather. That violet isn't dust, it's shards. Mind your own face." },
+  bloodwraps: { ko: "여러 사람의 것이 한 빛깔로 말랐다. 물에 담가도 풀리지 않는다.", th: "ของหลายคนแห้งรวมเป็นสีเดียว แช่น้ำก็ไม่ละลาย", en: "Many people's, dried to one colour. Soaking doesn't loosen it." },
+  coilarrows: { ko: "촉 뒤에 구리선을 촘촘히 감았다. 꽂히고 나서 한 박자 뒤에 파랗게 튄다.", th: "พันลวดทองแดงถี่ ๆ ไว้หลังหัวธนู ปักแล้วอีกจังหวะหนึ่งถึงจะแตกเป็นประกายฟ้า", en: "Copper wire is wound tight behind the head. It sticks first, then a beat later it spits blue." },
   // 342차 천국의 식료품점 · 온사의 마늘밥
   hvokmi: { ko: "옥처럼 속이 비치는 쌀. 씻어도 물이 흐려지지 않는다.", th: "ข้าวใสเหมือนหยก ซาวแล้วน้ำก็ไม่ขุ่น", en: "Rice as clear as jade. Wash it and the water stays clean." },
   hvgarlic: { ko: "껍질을 까면 작은 종소리가 난다. 맵지 않고 조금 슬프다.", th: "พอแกะเปลือกจะมีเสียงกระดิ่งเบาๆ ไม่เผ็ด แต่เศร้านิดหน่อย", en: "Peel it and a tiny bell rings. It is not hot, only a little sad." },

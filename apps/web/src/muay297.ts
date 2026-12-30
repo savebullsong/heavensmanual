@@ -27,7 +27,7 @@ export const muayLeft = (wins: number, got: MuayGot) => (got.mk === undefined ||
 
 interface M297 {
   fist: string; crit: string; setOne: string; setTwo: string; wai: string; waiStop: string; waiTip: string;
-  crownLines: string[]; armLines: string[]; moreLines: string[]; got: string; left: string;
+  /** 346차 */ kruName: string; crownLines: string[]; armLines: string[]; moreLines: string[]; got: string; left: string;
   start: string[]; mid: string[]; done: string[]; doneToast: string; ringHush: string; cut: string; over: string;
   fight: string; here: string; wait: string; busyOn: string;
   /** 링의 주인 쩨홍이 흘리는 말: 아직 못 받은 것 */ promoMk: string; promoPj: string;
@@ -36,9 +36,9 @@ export const X297: Record<Lang, M297> = {
   ko: {
     fist: '맨손일 때 공격력 +{n}', crit: ' · 치명타율 +{n}%', setOne: '쁘라찌앗과 함께 두르면 맨주먹이 제 무게로 들어가고 발차기가 섞인다', setTwo: '몽콘과 함께 두르면 맨주먹이 제 무게로 들어가고 발차기가 섞인다',
     wai: '와이크루', waiStop: '와이크루 그만두기', waiTip: '장비 활용: 와이크루 — 스승에게 절을 올리면 5분 동안 맨손 공격력 +{n}',
-    crownLines: ['(링 아래에서 흰 수염의 크루가 올라온다. 두 손에 무언가를 받쳐 들었다.)', '크루: 고개 숙여. 이건 내가 스승한테 받은 거다. 스승은 그 스승한테 받았고.', '(이마에 몽콘이 얹힌다. 꼰 실에서 향냄새와 오래된 땀 냄새가 난다.)'],
-    armLines: ['크루: 또 너냐. 팔 내밀어.', '크루: 어떤 놈은 어머니 치맛단을 찢어 감았지. 네 건 링 줄을 묶던 천이다. 끊어진 적이 없어.', '(두 팔에 쁘라찌앗이 단단히 묶인다.)'],
-    moreLines: ['(내려가는 길에 캠프 막내가 뛰어와 천 꾸러미를 쥐여 준다. 누군가 링을 떠나며 두고 간 것이라고 한다.)'],
+    kruName: '늙은 크루', crownLines: ['(줄 밖에서 흰 수염의 크루가 걸어온다. 두 손에 무언가를 받쳐 들었다.)', '고개 숙여. 이건 내가 스승한테 받은 거다. 스승은 그 스승한테 받았고.', '(이마에 몽콘이 얹힌다. 꼰 실에서 향냄새와 오래된 땀 냄새가 난다.)'],
+    armLines: ['또 너냐. 팔 내밀어.', '어떤 놈은 어머니 치맛단을 찢어 감았지. 네 건 링 줄을 묶던 천이다. 끊어진 적이 없어.', '(두 팔에 쁘라찌앗이 단단히 묶인다.)'],
+    moreLines: ['(크루가 허리춤에서 낡은 천 꾸러미를 꺼내 내민다.)', '이건 먼저 간 녀석이 남긴 거다. 묶을 팔이 없어진 지 오래됐지.', '네가 쓰든 누굴 주든 해라. 서랍에 넣어 두지만 마라.'],
     got: '{item}을(를) 받았다', left: '쁘라찌앗까지 {n}번 더',
     start: ['(무릎을 꿇고, 두 손을 모은다.)', '(이마를 바닥에 댄다. 한 번은 스승에게.)'],
     mid: ['(두 번째 절은 이 자리를 지나간 사람들에게.)', '(두 번째 절은 나를 때려눕혔던 사람들에게.)', '(두 번째 절은 밥을 먹여 준 사람에게.)'],
@@ -50,9 +50,9 @@ export const X297: Record<Lang, M297> = {
   th: {
     fist: 'พลังโจมตีมือเปล่า +{n}', crit: ' · โอกาสคริติคอล +{n}%', setOne: 'สวมคู่กับประเจียด หมัดเปล่าจะลงเต็มน้ำหนักและมีเตะแทรก', setTwo: 'สวมคู่กับมงคล หมัดเปล่าจะลงเต็มน้ำหนักและมีเตะแทรก',
     wai: 'ไหว้ครู', waiStop: 'หยุดไหว้ครู', waiTip: 'ใช้อุปกรณ์: ไหว้ครู — กราบครูแล้วพลังโจมตีมือเปล่า +{n} นาน 5 นาที',
-    crownLines: ['(ครูเคราขาวเดินขึ้นเวที สองมือประคองของบางอย่างมา)', 'ครูมวย: ก้มหัวลง อันนี้ข้าได้มาจากครูของข้า ครูของข้าก็ได้มาจากครูของเขา', '(มงคลสวมลงบนหน้าผาก เส้นด้ายถักมีกลิ่นธูปกับกลิ่นเหงื่อเก่า ๆ)'],
-    armLines: ['ครูมวย: เอ็งอีกแล้วเหรอ ยื่นแขนมา', 'ครูมวย: บางคนฉีกชายผ้าถุงแม่มาพัน ของเอ็งเป็นผ้าที่เคยมัดเชือกเวที ไม่เคยขาดสักครั้ง', '(ประเจียดถูกผูกแน่นที่ต้นแขนทั้งสองข้าง)'],
-    moreLines: ['(ตอนเดินลง เด็กค่ายวิ่งมายัดห่อผ้าใส่มือ บอกว่าเป็นของที่ใครบางคนทิ้งไว้ตอนลาเวที)'],
+    kruName: 'ครูมวยเฒ่า', crownLines: ['(ครูเคราขาวเดินมาจากนอกเชือก สองมือประคองของบางอย่างมา)', 'ก้มหัวลง อันนี้ข้าได้มาจากครูของข้า ครูของข้าก็ได้มาจากครูของเขา', '(มงคลสวมลงบนหน้าผาก เส้นด้ายถักมีกลิ่นธูปกับกลิ่นเหงื่อเก่า ๆ)'],
+    armLines: ['เอ็งอีกแล้วเหรอ ยื่นแขนมา', 'บางคนฉีกชายผ้าถุงแม่มาพัน ของเอ็งเป็นผ้าที่เคยมัดเชือกเวที ไม่เคยขาดสักครั้ง', '(ประเจียดถูกผูกแน่นที่ต้นแขนทั้งสองข้าง)'],
+    moreLines: ['(ครูดึงห่อผ้าเก่าๆ ออกจากเอวแล้วยื่นให้)', 'ของเด็กคนหนึ่งที่ไปก่อนแล้ว ไม่มีแขนให้ผูกมานานแล้วล่ะ', 'จะใช้เองหรือจะให้ใครก็ได้ แต่อย่าเอาไปเก็บไว้ในลิ้นชัก'],
     got: 'ได้รับ{item}', left: 'ชนะอีก {n} ครั้งจะได้ประเจียด',
     start: ['(คุกเข่าลง พนมมือ)', '(ก้มกราบลงกับพื้น ครั้งแรกให้ครู)'],
     mid: ['(กราบครั้งที่สองให้คนที่เคยผ่านที่ตรงนี้ไป)', '(กราบครั้งที่สองให้คนที่เคยน็อกเรา)', '(กราบครั้งที่สองให้คนที่เลี้ยงข้าวเรามา)'],
@@ -64,9 +64,9 @@ export const X297: Record<Lang, M297> = {
   en: {
     fist: 'Barehanded attack +{n}', crit: ' · crit chance +{n}%', setOne: 'Worn with the prajioud: bare fists land at full weight and kicks mix in', setTwo: 'Worn with the mongkol: bare fists land at full weight and kicks mix in',
     wai: 'Wai kru', waiStop: 'Stop the wai kru', waiTip: 'Gear use: wai kru — bow to your teacher for barehanded attack +{n} for 5 minutes',
-    crownLines: ['(An old kru with a white beard climbs into the ring, carrying something in both hands.)', 'Kru: Head down. My teacher gave me this. His teacher gave it to him.', '(The mongkol settles on your brow. The braid smells of incense and old sweat.)'],
-    armLines: ['Kru: You again. Give me your arms.', "Kru: Some boys tear a strip from their mother's skirt. Yours held the ring ropes together. It has never snapped.", '(The prajioud are tied tight around both arms.)'],
-    moreLines: ['(On your way down the camp boy runs up and presses a cloth bundle into your hand. Someone left it behind when they left the ring for good.)'],
+    kruName: 'Old kru', crownLines: ['(An old kru with a white beard walks up from outside the ropes, carrying something in both hands.)', 'Head down. My teacher gave me this. His teacher gave it to him.', '(The mongkol settles on your brow. The braid smells of incense and old sweat.)'],
+    armLines: ['You again. Give me your arms.', "Some boys tear a strip from their mother's skirt. Yours held the ring ropes together. It has never snapped.", '(The prajioud are tied tight around both arms.)'],
+    moreLines: ['(The kru takes an old cloth bundle from his waistband and holds it out.)', 'A boy who went ahead of us left this. It hasn’t had an arm to be tied to for a long time.', 'Use it or give it to someone. Just don’t leave it in a drawer.'],
     got: 'You received: {item}', left: '{n} more wins until the prajioud',
     start: ['(You kneel and press your palms together.)', '(Forehead to the floor. The first bow is for the teacher.)'],
     mid: ['(The second bow is for everyone who passed through here.)', '(The second bow is for the ones who knocked you down.)', '(The second bow is for whoever kept you fed.)'],

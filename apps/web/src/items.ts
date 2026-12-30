@@ -1,4 +1,5 @@
 // 우주새 상품: 소비품 · 무기 · 방어구 (브랜드 실명 없음, 가격은 바트)
+import { GLOVE_TX, type GloveKind } from './glove346.ts';
 import { food342 } from './foodicon342.ts'; // 342차
 import { X334 } from './i334.ts'; // 334차 딤섬 게임의 이름
 import { isAcc, accLine } from './acc322.ts'; // 322차 장신구
@@ -13,6 +14,7 @@ import { ROUND_DMG, THROW_DMG, THROW_RAD } from '../../../packages/shared/src/ru
 
 export type ItemCat = 'goods' | 'weapon' | 'armor';
 export interface ItemDef {
+  /** 346차 두 손에 끼는 무기: muay 밧줄 권갑(주먹 · 발차기) · box 권투 글러브(주먹만) — 셈은 glove346.ts · edge = 날붙이 약점도 본다 */ glove?: GloveKind; edge?: boolean;
   key: string;
   cat: ItemCat;
   price: number;
@@ -25,7 +27,7 @@ export interface ItemDef {
   qty?: number;
   note?: 'rope' | 'needsAmmo' | 'ammo' | 'needsArrows' | 'arrows' | 'fuel' | 'needsRifle' | 'rifleammo' | 'needsShell';
   /** 44차 화살 종류의 효과: pierce 꿰뚫기(층주·필드 보스·경비병에게 1.3배) · fire 불붙이기(3초 동안 타오른다) · slow 붙잡기(느려진다) · drain 거머리(준 피해의 2할을 되찾는다) */
-  arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain';
+  arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain' | 'zap' /* 346차 구리선 화살: 전기 약점 · 가끔 굼떠진다 */;
   /** 26차: 쏘는 거리(칸, 없으면 5) · 쏘는 간격 배수 (저격총) */
   range?: number; rate?: number;
   /** 25차: 세계를 건너가도 봉인되지 않고 몸에 남는다 (마스크 팔이 소녀의 검은 마스크) */
@@ -225,6 +227,9 @@ export const ITEMS: ItemDef[] = [
   { key: 'wrench', cat: 'weapon', price: 750, atk: 6, store: 'tools', name: { ko: '파이프 렌치', th: 'ประแจจับท่อ', en: 'Pipe wrench' } },
   { key: 'machete', cat: 'weapon', price: 900, atk: 6, store: 'tools', name: { ko: '마체테', th: 'มีดพร้า', en: 'Machete' } },
   { key: 'bat', cat: 'weapon', price: 800, atk: 6, store: 'dept', name: { ko: '나무 야구방망이', th: 'ไม้เบสบอลทำจากไม้', en: 'Wooden baseball bat' } },
+  // 346차 권갑 · 글러브 (현실: 체육관 · 복싱장 · 도장에서 / 지옥: 8층 무에타이 영혼 · 층을 떠도는 복싱하는 영혼 / 비싼 것은 드랍)
+  { key: 'ropewraps', cat: 'weapon', price: 2200, atk: 3, kg: 0.3, store: 'drop', glove: 'muay', sprite: 'ropewrap', icon: 'ropewrap', tint: '#d8c39a#efe2c2#8a7048', name: { ko: '무에타이 밧줄 권갑', th: 'คาดเชือก', en: 'Muay Thai rope wraps' } },
+  { key: 'boxgloves', cat: 'weapon', price: 2600, atk: 3, kg: 0.6, store: 'drop', glove: 'box', sprite: 'boxmitt', icon: 'boxmitt', tint: '#b8262a#ece8de#7a1418', name: { ko: '권투 글러브', th: 'นวมชกมวย', en: 'Boxing gloves' } },
   { key: 'metalbat', cat: 'weapon', price: 1500, atk: 7, store: 'dept', name: { ko: '금속 야구방망이', th: 'ไม้เบสบอลโลหะ', en: 'Metal baseball bat' } },
   { key: 'dagger', cat: 'weapon', price: 2500, atk: 6, name: { ko: '단검', th: 'มีดสั้น', en: 'Dagger' } },
   { key: 'arming', cat: 'weapon', price: 6000, atk: 7, name: { ko: '한손검', th: 'ดาบมือเดียว', en: 'Arming sword' } }, // 20차: 방패와 함께
@@ -332,6 +337,12 @@ export const ITEMS: ItemDef[] = [
   { key: 'hashbow', cat: 'weapon', price: 120, atk: 1, ranged: true, note: 'needsArrows', hell: true, sprite: 'bow', icon: 'bow', tint: '#7a6e62', name: { ko: '잿나무 활', th: 'ธนูไม้เถ้า', en: 'Ashwood bow' } },
   // 35차 지옥 채찍·장창: 멀리서부터 때리는 근접 무기
   { key: 'hwhip', cat: 'weapon', price: 1500, atk: 7, hell: true, sprite: 'whip', reach: 2.4, sale: [2, 3, 4], name: { ko: '가시 채찍', th: 'แส้หนาม', en: 'Thorn whip' } },
+  { key: 'hropewraps', cat: 'weapon', price: 9_000, atk: 4, kg: 0.3, hell: true, store: 'drop', glove: 'muay', sprite: 'ropewrap', icon: 'ropewrap', tint: '#8a7a5c#a89878#4a3c28', name: { ko: '해진 밧줄 권갑', th: 'คาดเชือกขาดรุ่ย', en: 'Frayed rope wraps' } },
+  { key: 'hboxgloves', cat: 'weapon', price: 9_500, atk: 4, kg: 0.6, hell: true, store: 'drop', glove: 'box', sprite: 'boxmitt', icon: 'boxmitt', tint: '#5a2a2a#a89c8a#2e1414', name: { ko: '솔기 터진 권투 글러브', th: 'นวมตะเข็บปริ', en: 'Split-seam boxing gloves' } },
+  { key: 'saltwraps', cat: 'weapon', price: 1_900_000, atk: 8, kg: 0.4, crit: 3, hell: true, floor: 10, store: 'drop', glove: 'muay', sprite: 'ropewrap', icon: 'ropewrap', tint: '#c8ccd0#f2f4f4#6a7480', name: { ko: '소금 밴 밧줄 권갑', th: 'คาดเชือกคราบเกลือ', en: 'Salt-stained rope wraps' } },
+  { key: 'tencount', cat: 'weapon', price: 2_000_000, atk: 8, kg: 0.6, crit: 5, hell: true, floor: 11, store: 'drop', glove: 'box', sprite: 'boxmitt', icon: 'boxmitt', tint: '#1c1c22#c9a23e#0c0c10', name: { ko: '열을 센 글러브', th: 'นวมนับสิบ', en: 'Ten-count gloves' } },
+  { key: 'ethylagloves', cat: 'weapon', price: 3_400_000, atk: 9, kg: 0.7, crit: 4, edge: true, hell: true, floor: 13, store: 'drop', glove: 'box', sprite: 'boxmitt', icon: 'boxmitt', tint: '#4a2a6a#c8b0ff#241238', name: { ko: '에틸라 복싱 글러브', th: 'นวมเอทิลา', en: 'Ethyla boxing gloves' } },
+  { key: 'bloodwraps', cat: 'weapon', price: 3_200_000, atk: 9, kg: 0.4, crit: 5, hell: true, floor: 16, store: 'drop', glove: 'muay', sprite: 'ropewrap', icon: 'ropewrap', tint: '#5a1c1a#8a3a30#2a0c0c', name: { ko: '마른 피 밧줄 권갑', th: 'คาดเชือกเลือดแห้ง', en: 'Dried-blood rope wraps' } },
   { key: 'hlance', cat: 'weapon', price: 7500, atk: 9, hell: true, sprite: 'spear', reach: 2.2, sale: [3, 4], name: { ko: '흑철 장창', th: 'หอกยาวเหล็กดำ', en: 'Black-iron lance' } },
   { key: 'hsword', cat: 'weapon', price: 1800, atk: 7, sale: [2, 3], hell: true, sprite: 'sword', name: { ko: '흑철 검', th: 'ดาบเหล็กดำ', en: 'Black-iron sword' } },
   { key: 'hmaul', cat: 'weapon', price: 4000, atk: 8, sale: [2], hell: true, two: true, sprite: 'maul', name: { ko: '가시 철퇴', th: 'กระบองหนาม', en: 'Spiked maul' } },
@@ -715,6 +726,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'harrows', cat: 'weapon', price: 45, qty: 100, atk: 3, note: 'arrows', hell: true, store: 'harms', icon: 'arrows', name: { ko: '흑요석 화살 100대', th: 'ลูกธนูหินออบซิเดียน 100 ดอก', en: 'Obsidian arrows ×100' } },
   // 44차 화살 종류 (지옥 무기상): 뼈 화살(꿰뚫기) · 유황 불화살(불) · 봉랍 화살(붙잡기) · 거머리 화살(되찾기)
   { key: 'boneharrows', cat: 'weapon', price: 100, qty: 100, atk: 5, note: 'arrows', arrowFx: 'pierce', hell: true, store: 'harms', icon: 'arrows', tint: '#e8dcc0', name: { ko: '뼈 화살 100대', th: 'ลูกธนูกระดูก 100 ดอก', en: 'Bone arrows ×100' } },
+  { key: 'coilarrows', cat: 'weapon', price: 210, qty: 100, atk: 3, note: 'arrows', arrowFx: 'zap', hell: true, store: 'harms', icon: 'arrows', tint: '#5ab8e8', name: { ko: '구리선 화살 100대', th: 'ลูกธนูลวดทองแดง 100 ดอก', en: '100 copper-wire arrows' } },
   { key: 'brimarrows', cat: 'weapon', price: 175, qty: 100, atk: 4, note: 'arrows', arrowFx: 'fire', hell: true, store: 'harms', icon: 'arrows', tint: '#ffb020', name: { ko: '유황 불화살 100대', th: 'ลูกธนูไฟกำมะถัน 100 ดอก', en: 'Brimstone arrows ×100' } },
   { key: 'sealarrows', cat: 'weapon', price: 150, qty: 100, atk: 3, note: 'arrows', arrowFx: 'slow', hell: true, store: 'harms', icon: 'arrows', tint: '#c8281e', name: { ko: '봉랍 화살 100대', th: 'ลูกธนูตราครั่ง 100 ดอก', en: 'Waxseal arrows ×100' } },
   { key: 'leecharrows', cat: 'weapon', price: 225, qty: 100, atk: 3, note: 'arrows', arrowFx: 'drain', hell: true, store: 'harms', icon: 'arrows', tint: '#6a8a3a', name: { ko: '거머리 화살 100대', th: 'ลูกธนูปลิง 100 ดอก', en: 'Leech arrows ×100' } },
@@ -1151,6 +1163,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   if (it.def && !skipStats) parts.push(E.defN.replace('{n}', String(it.def)));
   if (isAcc(it)) parts.push(accLine(it, l)); // 322차
   if (it.two || /^(spear|greatsword)$/.test(it.sprite ?? it.key)) parts.push(E.two); // 309차: 창 · 천하제일검도 양손
+  if (it.glove) { const G = GLOVE_TX[l]; parts.push(G[it.glove]); if (it.edge) parts.push(G.edge); } // 346차
   if (it.reach && !it.ranged) parts.push(({ ko: '닿는 거리 {n}칸 · 맞으면 잠깐 묶인다', th: 'ระยะเอื้อม {n} ช่อง · โดนแล้วถูกรัดไว้ครู่หนึ่ง', en: 'Reach {n} tiles · a hit binds briefly' } as Record<Lang, string>)[l].replace('{n}', String(it.reach))); // 80차: 채찍 · 창이 멀리서 닿는 것을 처음으로 적었다
   if (it.ranged && !it.gun && it.key !== 'pistol' && it.note !== 'fuel' && it.note !== 'needsRifle') parts.push(E.ranged); // 218차: 총은 영격 · 민첩과 상관없다 (지옥)
   if (it.note) parts.push(E[it.note]);
@@ -1165,7 +1178,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
     }
     if (it.gun?.f === 'fire') parts.push(({ ko: '맞은 악마가 3초 동안 탄다', th: 'ปีศาจที่โดนไหม้ 3 วินาที', en: 'Sets the demon alight for 3s' } as Record<Lang, string>)[l]);
     if (it.rnd) parts.push(({ ko: `지옥의 총에 저절로 들어간다 · 한 발 피해 ${ROUND_DMG[it.rnd.t].toLocaleString()} (악마의 방어 · 회피를 무시)`, th: `ใส่ปืนในนรกเอง · ความเสียหายนัดละ ${ROUND_DMG[it.rnd.t].toLocaleString()} (ไม่สนเกราะ · การหลบของปีศาจ)`, en: `Loads itself into hell's guns · ${ROUND_DMG[it.rnd.t].toLocaleString()} per round (ignores demon armor and evasion)` } as Record<Lang, string>)[l]);
-    if (it.rnd?.holy) parts.push(({ ko: '흐릿한 악마(화살에 약한 것)에게 1.5배', th: 'แรงขึ้น 1.5 เท่ากับปีศาจเลือนราง (ที่แพ้ธนู)', en: '×1.5 against wispy demons (the ones weak to arrows)' } as Record<Lang, string>)[l]);
+    if (it.rnd?.holy) parts.push(({ ko: '흐릿한 악마(망령 · 가면 · 형체 없는 것)에게 1.5배', th: 'แรงขึ้น 1.5 เท่ากับปีศาจเลือนราง (วิญญาณ หน้ากาก และพวกไร้รูปร่าง)', en: '×1.5 against wispy demons (wraiths, masks, the shapeless)' } as Record<Lang, string>)[l]);
     if (it.pack) parts.push(({ ko: '가방에 넣으면 {n}발로 풀린다', th: 'ใส่กระเป๋าแล้วแตกเป็น {n} นัด', en: 'Breaks into {n} rounds in your bag' } as Record<Lang, string>)[l].replace('{n}', String(it.pack.n)));
     if (it.thr) parts.push(it.thr === 'flash'
       ? ({ ko: `지옥에서 던진다 · 반경 ${THROW_RAD.flash}칸 악마의 눈을 4초 멀게 한다`, th: `ขว้างในนรก · ปีศาจในรัศมี ${THROW_RAD.flash} ช่องตาบอด 4 วินาที`, en: `Thrown in hell · blinds demons within ${THROW_RAD.flash} tiles for 4s` } as Record<Lang, string>)[l]
@@ -1175,6 +1188,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   if (it.arrowFx) parts.push(({ pierce: { ko: '꿰뚫기: 층주 · 기사 악마 · 경비병에게 1.3배', th: 'ทะลวง: แรงขึ้น 1.3 เท่ากับเจ้าชั้น อัศวินปีศาจ และยาม', en: 'Pierce: ×1.3 vs floor lords, demon knights, guards' },
     fire: { ko: '불붙이기: 3초 동안 타오른다', th: 'ติดไฟ: ไหม้ 3 วินาที', en: 'Ignite: burns for 3s' },
     slow: { ko: '붙잡기: 2.5초 동안 느려진다', th: 'ตรึง: ช้าลง 2.5 วินาที', en: 'Bind: slows for 2.5s' },
+    zap: { ko: '감전: 전기 약점에 통한다 · 가끔 2.5초 동안 굼떠진다', th: 'ช็อต: ได้ผลกับตัวที่แพ้ไฟฟ้า · บางครั้งทำให้ช้าลง 2.5 วินาที', en: 'Shock: counts against a weakness to electricity · sometimes slows for 2.5s' },
     drain: { ko: '거머리: 준 피해의 2할을 되찾는다', th: 'ปลิง: ดูดคืน 20% ของความเสียหาย', en: 'Leech: regain 20% of damage dealt' } } as Record<string, Record<Lang, string>>)[it.arrowFx][l]); // 44차
   if (it.steal) parts.push(E.steal.replace('{n}', String(Math.round(it.steal * 100))));
   if (it.quest) return Q308T[l].note[it.key] ?? ''; // 308차 할 일의 물건: 한마디만
@@ -1199,7 +1213,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
     if (it.cure === 'ill') parts.push(({ ko: '열병을 낫게 한다', th: 'รักษาไข้', en: 'Cures fever' } as Record<Lang, string>)[l]);
     if (it.cure === 'poison') parts.push(({ ko: '중독을 푼다', th: 'ถอนพิษ', en: 'Cures poison' } as Record<Lang, string>)[l]);
     if (it.foul) parts.push(({ ko: '갈증은 풀리지만 1분 동안 중독된다', th: 'ดับกระหายได้ แต่ติดพิษ 1 นาที', en: 'Quenches thirst, but poisons you for 1 min' } as Record<Lang, string>)[l]); }
-  if (it.fist) { const M = X297[l]; parts.push(M.fist.replace('{n}', String(it.fist)) + (it.fistCrit ? M.crit.replace('{n}', String(it.fistCrit)) : ''), it.sprite === 'mongkol' ? M.setOne : M.setTwo); if (it.sprite === 'mongkol') parts.push(M.waiTip.replace('{n}', String(WAI_ATK))); } // 297차 무에타이 장비
+  if (it.fist) { const M = X297[l]; parts.push(M.fist.replace('{n}', String(it.fist)) + ` (${GLOVE_TX[l].fist})` + (it.fistCrit ? M.crit.replace('{n}', String(it.fistCrit)) : ''), it.sprite === 'mongkol' ? M.setOne : M.setTwo); if (it.sprite === 'mongkol') parts.push(M.waiTip.replace('{n}', String(WAI_ATK))); } // 297차 무에타이 장비
   if (it.haste) parts.push(({ ko: '공격속도 +{n}%', th: 'ความเร็วโจมตี +{n}%', en: 'Attack speed +{n}%' } as Record<Lang, string>)[l].replace('{n}', String(Math.round(it.haste * 100)))); // 79차
   if (it.enhW) parts.push((it.enh ? ({ ko: '쓰고 있으면 가방 무게 −{n}', th: 'สวมอยู่แล้วกระเป๋าเบาลง −{n}', en: 'While worn, bag weight −{n}' } as Record<Lang, string>)[l].replace('{n}', String(-it.enhW * it.enh)) : ({ ko: '무게 0 · 강화할 때마다 쓰고 있으면 가방 무게 −{n}', th: 'น้ำหนัก 0 · ตีบวกแต่ละขั้น สวมแล้วกระเป๋าเบาลง −{n}', en: 'Weightless · each upgrade lightens your bag by {n} while worn' } as Record<Lang, string>)[l].replace('{n}', String(-it.enhW))));
   if (it.sprite === 'skirt') parts.push(({ ko: '입으면 치마가 보인다 (긴 겉옷을 걸치면 가려진다)', th: 'ใส่แล้วเห็นกระโปรง (เสื้อคลุมยาวจะบังไว้)', en: 'Shows as a skirt (hidden under long coats)' } as Record<Lang, string>)[l]);
@@ -1275,6 +1289,7 @@ const WEAPON_GROUP: Record<string, [number, string]> = {
   hammer: [12, '한손 둔기 · 갈고리'], bat: [12, '한손 둔기 · 갈고리'], femur: [12, '한손 둔기 · 갈고리'], pickaxe: [12, '한손 둔기 · 갈고리'], hook: [12, '한손 둔기 · 갈고리'],
   greatsword: [13, '양손검'],
   maul: [14, '양손 둔기 · 도끼'], sledge: [14, '양손 둔기 · 도끼'], fireaxe: [14, '양손 둔기 · 도끼'], boltcutter: [14, '양손 둔기 · 도끼'],
+  boxmitt: [12.5, '권갑 · 글러브'], ropewrap: [12.5, '권갑 · 글러브'], // 346차
   spear: [15, '창'], whip: [16, '채찍'], chainwhip: [16, '채찍'], bow: [17, '활'],
 };
 const ARMOR_GROUP: Record<string, [number, string]> = { head: [30, '투구 · 머리'], body: [31, '갑옷'], hands: [32, '장갑 · 손'], legs: [33, '다리'], shins: [34, '정강이'], feet: [35, '신발'], offhand: [36, '방패'] };
@@ -2675,6 +2690,25 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
       P([[16, 24], [16, 13], [18, 10], [20, 13], [21, 9], [23, 12], [24, 9], [26, 13], [27, 17], [28, 24]], '#e0b84a');
       R(4, 22, 12, 5, '#8a6a2a'); R(16, 24, 12, 5, '#9a7a32');
       break;
+    case 'boxmitt': { // 346차 권투 글러브: 끈으로 묶어 걸어 둔 한 켤레
+      const T = (tint ?? '#b8262a#ece8de#7a1418').split(/(?=#)/), C = T[0], W = T[1] ?? '#ece8de', D = T[2] ?? shade(C, -0.35);
+      R(10, 2, 1, 5, W); R(21, 3, 1, 5, W); R(11, 2, 10, 1, W);
+      R(6, 6, 9, 6, W); R(7, 8, 7, 1, D); E(10, 18, 7, 8, C); E(9, 15, 3, 3, shade(C, 0.22)); E(16, 16, 3, 4, D); R(5, 24, 10, 1, D);
+      R(17, 9, 9, 6, W); R(18, 11, 7, 1, D); E(21, 21, 7, 8, shade(C, -0.08)); E(20, 18, 3, 3, shade(C, 0.18)); E(27, 19, 3, 4, D); R(16, 27, 10, 1, D);
+      break;
+    }
+    case 'ropewrap': { // 346차 밧줄 권갑: 주먹에 감은 삼끈 두 벌 · 너클의 매듭
+      const T = (tint ?? '#d8c39a#efe2c2#8a7048').split(/(?=#)/), C = T[0], H = T[1] ?? shade(C, 0.2), D = T[2] ?? shade(C, -0.35);
+      for (const [ox, oy, k] of [[3, 3, 0], [16, 6, 1]] as const) {
+        P([[ox + 2, oy + 8], [ox + 10, oy + 8], [ox + 11, oy + 23], [ox + 1, oy + 23]], C);
+        E(ox + 6, oy + 5, 6, 5, k ? shade(C, -0.06) : C);
+        for (let q = 0; q < 5; q++) { R(ox + 1, oy + 9 + q * 3, 10, 1, D); R(ox + 2, oy + 10 + q * 3, 8, 1, H); }
+        for (let q = 0; q < 3; q++) E(ox + 3 + q * 3, oy + 2, 1.6, 1.6, H);
+        P([[ox + 2, oy + 6], [ox + 10, oy + 3], [ox + 10, oy + 4.4], [ox + 2, oy + 7.4]], D);
+      }
+      R(13, 25, 1, 4, H); R(14, 28, 3, 1, H);
+      break;
+    }
     case 'workpants':
       P([[8, 3], [24, 3], [26, 29], [19, 29], [16, 12], [13, 29], [6, 29]], '#2f3c55');
       R(8, 3, 16, 3, '#25304a'); R(15, 4, 2, 6, '#1c2438'); R(7, 18, 6, 5, '#46557a'); R(19, 18, 6, 5, '#46557a');
@@ -3142,12 +3176,12 @@ export const FLOOR_LOOT: Record<number, [string, number][]> = {
   7: [['tearbread', 8], ['lockbox', 3], ['jailcoat', 0.35], ['wardenflail', 0.3], ['drownlocket', 0.25], ['jailbangle', 0.25]], // 59차 7층: 고유 물건은 아주 드물게 (팔지 않는다)
   8: [['rootstew', 8], ['blackantler', 2], ['wolfcloak', 0.35], ['headlessplate', 0.3], ['fenrzafang', 0.22]], // 60차 8층: 사냥꾼의 뿔창 하나만 가게에서 · 나머지는 아주 드물게
   9: [['frozenbread', 8], ['stilledhand', 2], ['gearmail', 0.3], ['pendulumaxe', 0.28], ['stoppedwatch', 0.22]], // 60차 9층: 모두 드랍으로만
-  10: [['stalecake', 8], ['rotcore', 1.2], ['butlercoat', 0.28], ['feastcleaver', 0.26], ['moldring', 0.2], ['banquetboots', 0.28]], // 124차 신발 // 60차 3단계 10~13층: 모두 드랍으로만 (아주 드물게)
-  11: [['inkbread', 8], ['parchmentrobe', 0.27], ['quillspear', 0.25], ['erasedtag', 0.2], ['inkshirt', 0.32]], // 122차 상의
+  10: [['stalecake', 8], ['rotcore', 1.2], ['butlercoat', 0.28], ['feastcleaver', 0.26], ['moldring', 0.2], ['banquetboots', 0.28], ['saltwraps', 0.2]], // 124차 신발 // 60차 3단계 10~13층: 모두 드랍으로만 (아주 드물게)
+  11: [['inkbread', 8], ['parchmentrobe', 0.27], ['quillspear', 0.25], ['erasedtag', 0.2], ['inkshirt', 0.32], ['tencount', 0.2]], // 122차 상의
   12: [['royalcrumb', 8], ['gildedplate', 0.26], ['usurperblade', 0.24], ['nationseal', 0.18], ['gildedboots', 0.26]], // 124차 신발
-  13: [['starcrust', 8], ['abysscore', 0.8], ['abyssmail', 0.24], ['voidsaber', 0.22], ['fallenstar', 0.16], ['starsilk', 0.28]],
+  13: [['starcrust', 8], ['abysscore', 0.8], ['abyssmail', 0.24], ['voidsaber', 0.22], ['fallenstar', 0.16], ['starsilk', 0.28], ['ethylagloves', 0.2]],
   14: [['burntcrust', 8], ['halfloaf', 7], ['twinmoon', 0.2], ['halfmoonpendant', 0.16]],
-  16: [['coldbun', 7], ['scratchplate', 5], ['foulwater', 1.6], ['plateshield', 0.18], ['rubberglove', 0.16], ['wirelash', 0.07]], // 331차 지워진 문패길
+  16: [['coldbun', 7], ['scratchplate', 5], ['foulwater', 1.6], ['plateshield', 0.18], ['rubberglove', 0.16], ['wirelash', 0.07], ['bloodwraps', 0.07]], // 331차 지워진 문패길
   15: [['saltcrust', 8], ['dregwater', 1.2], ['foulwater', 1.6], ['sawpail', 0.2], ['dripring', 0.15], ['dewshirt', 0.18]], // 216차 오염된 물 · 응로복 // 206차 15층: 물은 아주 드물게 // 147차 14층 반쪽빵 골목 (반쪽빵은 괴물이 따로 떨군다) // 122차 상의
 };
 /** 25차: 깊을수록 무기·방어구가 잘 나온다 (층마다 장비 무게 +35%) */
