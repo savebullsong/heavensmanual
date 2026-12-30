@@ -62,7 +62,13 @@ function drawFurn(kind: string, c: FCtx): boolean {
     }
     case 'c7cubby': { // 뒤쪽 신발장: 칸마다 실내화 주머니
       box(i + 0.05, j + 0.12, i1 - 0.05, j1 - 0.06, 0, 25, '#c79a5e', '#93693a', '#7c5830');
-      for (let r = 0; r < 2; r++) for (let k = 0; k < 4; k++) { const x = i + 0.14 + k * 0.45, z = 2.5 + r * 11; onF(x, x + 0.38, z, z + 9, '#3e2a18', 1, j1 - 0.05); if ((k + r) % 3 !== 2) { const col = ['#d85a5a', '#4a7ac0', '#e8c04a', '#6aa86a'][(k * 3 + r) % 4]; onF(x + 0.06, x + 0.32, z, z + 6, col, 1, j1 - 0.045); onF(x + 0.12, x + 0.26, z + 6, z + 7.4, mix(col, '#ffffff', 0.4), 1, j1 - 0.045); } else onF(x + 0.06, x + 0.32, z, z + 2.6, '#e8e4da', 1, j1 - 0.045); }
+// 343차: 칸은 교실 안쪽(칠판 쪽)을 본다 — 화면에서는 등판만 보인다 (실내화 주머니가 벽 쪽으로 진열되어 있던 것). 등판에 청소 당번표와 아이 그림
+      for (const x of [0.52, 0.98, 1.44]) line(P(i + x, j1 - 0.05, 2), P(i + x, j1 - 0.05, 24), '#7f5930', 1);
+      onF(i + 0.05, i1 - 0.05, 0, 2.4, '#6e4c2a', 1, j1 - 0.045); onF(i + 0.05, i1 - 0.05, 22.6, 25, '#a87a46', 1, j1 - 0.045);
+      onF(i + 0.3, i + 0.82, 8, 19, '#f2ecdc', 1, j1 - 0.04); for (let r = 0; r < 4; r++) onF(i + 0.36, i + 0.76, 10 + r * 2.2, 10.7 + r * 2.2, r % 2 ? '#b8c4d0' : '#d8b0a8', 1, j1 - 0.035); onF(i + 0.52, i + 0.6, 18.4, 19.6, '#d84a4a', 1, j1 - 0.03);
+      onF(i + 1.1, i + 1.66, 7, 17, '#fbf6e8', 1, j1 - 0.04); onF(i + 1.16, i + 1.6, 7.8, 10, '#8abf6a', 1, j1 - 0.035); onF(i + 1.4, i + 1.52, 13, 15.4, '#f0b83a', 1, j1 - 0.035); onF(i + 1.22, i + 1.34, 9.6, 13, '#c8604a', 1, j1 - 0.035);
+      // 위에서 들여다보이는 칸막이의 안쪽 턱
+      for (let k = 1; k < 4; k++) line(P(i + 0.05 + k * 0.475, j + 0.13, 25), P(i + 0.05 + k * 0.475, j + 0.3, 25), '#93693a', 1.2);
       { const [a, b] = P(i + 0.5, j + 0.5, 25); g.fillStyle = '#b8683a'; g.fillRect(a - 5, b - 7, 10, 7); for (let k = 0; k < 9; k++) { const x = a - 8 + rr() * 16; line([a, b - 6], [x, b - 12 - rr() * 8], k % 2 ? '#5a8a4a' : '#7aa85a', 1.6); } }
       { const [a, b] = P(i + 1.4, j + 0.55, 25); g.fillStyle = 'rgba(190,220,232,0.55)'; g.fillRect(a - 9, b - 12, 18, 12); g.fillStyle = 'rgba(110,170,196,0.6)'; g.fillRect(a - 9, b - 9, 18, 9); g.fillStyle = '#e8803a'; g.fillRect(a - 3, b - 6, 4, 2); g.fillRect(a + 1, b - 7, 1, 4); g.fillStyle = '#e8b04a'; g.fillRect(a + 4, b - 4, 3, 2); } // 어항
       return true;
@@ -140,11 +146,17 @@ export const CLASS_DEF: CiDef = {
   id: CLASS_KIND, kind: CLASS_KIND, zone: '-', city: 'seoul', floors: 1, boss: '-', poi: 'school', plan: none, foes: {}, look: () => ({}) as never, night: () => false, drawFurn, drawWalls, drawTile, X: {} as never,
   extra: { c7podium: 24, c7organ: 22, c7cubby: 24, c7stove: 16, c7desk: 14 }, floorsCol: { c7wood: ['#a97c4a', '#a17444'] },
 };
-/** 교실의 두 아이: 유내(빛바랜 붉은 카디건 · 노란 머리끈) · 시연(하늘빛 스웨터 · 짧은 머리) — 마주 본다 */
+/** 교실의 두 아이: 유내(빛바랜 붉은 카디건 · 노란 머리끈) · 시연(여자아이 — 긴 생머리에 붉은 머리핀 · 하늘빛 스웨터 · 남색 주름치마) — 마주 본다 (343차: 짧은 머리에 바지라 남자아이로 보이던 것) */
 export async function classKids(): Promise<[KidArt, KidArt]> {
   return Promise.all([
     coatKid('#b8483c', '#4a5468', '#e8e0d0', 3, 'e', (g, h) => { const y = h.y0 + Math.round((h.y1 - h.y0) * 0.66); g.fillStyle = '#a8801c'; g.fillRect(h.x0 + 1, y, 5, 4); g.fillStyle = '#f6d23e'; g.fillRect(h.x0 + 1, y, 5, 2); g.fillStyle = '#fff0a0'; g.fillRect(h.x0 + 2, y, 2, 1); }, 'casualL'),
-    coatKid('#86a8cc', '#6a5a50', '#8a6a5a', 1, 'w', (g, h) => { g.fillStyle = '#e8e4da'; g.fillRect(h.fl + 1, h.y1 - 1, Math.max(4, h.fr - h.fl), 2); }, 'casualL'),
+    coatKid('#86a8cc', '#efe6dc', '#b8485a', 3, 'w', (g, h) => {
+      g.fillStyle = '#e8e4da'; g.fillRect(h.x0 + 4, h.y1 - 1, 6, 2); // 흰 깃
+      const x = h.x0 + 8, y = h.y0 + Math.round((h.y1 - h.y0) * 0.3); g.fillStyle = '#7a1c24'; g.fillRect(x, y, 5, 3); g.fillStyle = '#e8545e'; g.fillRect(x, y, 5, 2); g.fillStyle = '#ffc0c0'; g.fillRect(x + 1, y, 2, 1); // 머리핀
+      const B = g.canvas.height - 4 - h.y1, w0 = h.y1 + Math.round(B * 0.3), w1 = h.y1 + Math.round(B * 0.68), cx = g.canvas.width / 2 - 1; // 주름치마
+      for (let yy = w0; yy <= w1; yy++) { const k = (yy - w0) / (w1 - w0), hw = Math.round(5 + k * 3.4), L = Math.round(cx - hw), R = Math.round(cx + hw); g.fillStyle = '#141a2c'; g.fillRect(L - 1, yy, R - L + 2, 1); for (let xx = L; xx < R; xx++) { g.fillStyle = (xx - L) % 4 === 0 ? '#24304e' : xx - L < 3 ? '#5a70a4' : '#3c4e7c'; g.fillRect(xx, yy, 1, 1); } }
+      g.fillStyle = '#141a2c'; g.fillRect(Math.round(cx - 9), w1 + 1, 17, 1);
+    }, 'casualL'),
   ]);
 }
 

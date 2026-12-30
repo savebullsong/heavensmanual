@@ -190,7 +190,13 @@ export async function coatKid(coat: string, pants: string, shoe: string, hair: n
   return { canvas: out, ax: 0.5, ay: (y0 + bodyH - 3) / out.height };
 }
 export interface KidArt { canvas: HTMLCanvasElement; ax: number; ay: number }
-/** 유내(왼쪽 · 빛바랜 붉은 패딩 · 노란 머리끈) · 시연(오른쪽 · 물려받은 하늘빛 패딩 · 털모자와 목도리 · 빨간 코) — 서로 마주 본다 */
+/** 땋아 내린 머리 한 가닥: 마디마다 빛나는 자리 · 끝에 머리끈 */
+export function braid(g: CanvasRenderingContext2D, x: number, y: number, len: number, tie: string) {
+  g.fillStyle = '#160e0c'; g.fillRect(x - 1, y, 7, len + 6);
+  for (let k = 0; k < len; k += 4) { const s = (k / 4) % 2; g.fillStyle = '#3a2a24'; g.fillRect(x + s, y + k, 4, 4); g.fillStyle = '#6a5044'; g.fillRect(x + s + (s ? 2 : 0), y + k, 2, 1); }
+  g.fillStyle = tie; g.fillRect(x, y + len, 5, 2); g.fillStyle = '#3a2a24'; g.fillRect(x + 1, y + len + 2, 3, 3);
+}
+/** 유내(왼쪽 · 빛바랜 붉은 패딩 · 노란 머리끈) · 시연(오른쪽 · 여자아이 — 털모자 밑으로 땋아 내린 긴 머리 · 물려받은 하늘빛 패딩 · 목도리 · 빨간 코) — 서로 마주 본다 (343차: 머리가 짧아 남자아이로 보이던 것) */
 export async function duoKids(): Promise<[KidArt, KidArt]> {
   return Promise.all([
     coatKid('#c2503f', '#3a4258', '#e8e0d0', 3, 'e', (g, h) => { // 오른쪽을 본다: 뒤통수(왼쪽)에 묶은 노란 머리끈 · 털 달린 모자가 등에
@@ -198,16 +204,17 @@ export async function duoKids(): Promise<[KidArt, KidArt]> {
       g.fillStyle = '#a8801c'; g.fillRect(h.x0 + 1, y, 5, 4); g.fillStyle = '#f6d23e'; g.fillRect(h.x0 + 1, y, 5, 2); g.fillStyle = '#fff0a0'; g.fillRect(h.x0 + 2, y, 2, 1);
       g.fillStyle = '#7e2e24'; g.fillRect(h.x0 + 2, h.y1 + 2, 6, 5); g.fillStyle = '#e8dcc6'; g.fillRect(h.x0 + 2, h.y1 + 1, 8, 2);
     }),
-    coatKid('#7f9fc4', '#5a4a44', '#8a6a5a', 1, 'w', (g, h) => { // 왼쪽을 본다: 방울 달린 털모자 · 목도리 · 빨개진 코
+    coatKid('#7f9fc4', '#8a4a5c', '#c8606e', 3, 'w', (g, h) => { // 왼쪽을 본다: 방울 달린 털모자 · 목도리 · 빨개진 코 · 땋은 머리
       const w = h.x1 - h.x0 - 3, x = h.x0 + 1, y = h.y0 + 1;
       g.fillStyle = '#241c20'; g.fillRect(x + 1, y - 2, w - 2, 3); g.fillRect(x - 1, y, w + 2, 11);
       g.fillStyle = '#e4dac6'; g.fillRect(x + 2, y - 1, w - 4, 3); g.fillRect(x, y + 1, w, 6);
       g.fillStyle = '#c6b89e'; for (let k = 2; k < w - 1; k += 3) g.fillRect(x + k, y, 1, 7);
       g.fillStyle = '#b06a72'; g.fillRect(x, y + 7, w, 3); g.fillStyle = '#cf8c92'; g.fillRect(x, y + 7, w, 1);
       g.fillStyle = '#241c20'; g.fillRect(x + w / 2 - 3, y - 8, 7, 7); g.fillStyle = '#f6efe2'; g.fillRect(x + w / 2 - 2, y - 7, 5, 5); g.fillStyle = '#d6cab4'; g.fillRect(x + w / 2 + 1, y - 4, 2, 2);
-      g.fillStyle = '#e2564e'; g.fillRect(h.fl, h.y1 - 7, 2, 2); // 코끝
+      g.fillStyle = '#e2564e'; g.fillRect(h.x0 + 4, h.y1 - 10, 2, 1); // 코끝
       g.fillStyle = '#4a1826'; g.fillRect(x - 1, h.y1 - 3, w + 3, 8); g.fillStyle = '#a83e54'; g.fillRect(x, h.y1 - 2, w + 1, 6); g.fillStyle = '#c86478'; g.fillRect(x, h.y1 - 2, w + 1, 2);
-      g.fillStyle = '#4a1826'; g.fillRect(x + w - 5, h.y1 + 4, 7, 15); g.fillStyle = '#96344a'; g.fillRect(x + w - 4, h.y1 + 4, 5, 13); for (let k = 0; k < 3; k++) g.fillRect(x + w - 4 + k * 2, h.y1 + 17, 1, 3);
+      g.fillStyle = '#4a1826'; g.fillRect(x + 1, h.y1 + 4, 6, 13); g.fillStyle = '#96344a'; g.fillRect(x + 2, h.y1 + 4, 4, 11); for (let k = 0; k < 2; k++) g.fillRect(x + 2 + k * 2, h.y1 + 15, 1, 3); // 목도리 끝은 가슴 앞으로
+      braid(g, x + w - 4, y + 9, 25, '#e2564e');
     }),
   ]);
 }

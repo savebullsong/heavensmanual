@@ -1,7 +1,8 @@
 // 관리자 페이지: 주요 인물 그림(대화창) · 게임 속 도트 그림 교체 — 두 메뉴로 나눔
 import './canvasfix.ts'; // 29차: 맨 먼저 — 2D 캔버스를 메모리 쪽에
 import './admin.css';
-import { PORTRAIT_SLOTS, SPRITE_SLOTS, DEFAULT_PORTRAITS, LOAD_SLOTS, LOAD_SIZE, FULL_CHARS, isFullSlot, isSceneSlot, type PortraitSlot } from './portraits.ts';
+import { PORTRAIT_SLOTS, SPRITE_SLOTS, DEFAULT_PORTRAITS, LOAD_SLOTS, LOAD_SIZE, FULL_CHARS, isFullSlot, isSceneSlot, forgetOverrides, type PortraitSlot } from './portraits.ts';
+import { faceBg, faceOf } from './face343.ts';
 import { charSet, charSet3, frameOf, artDensity, MISS_HWANG, HWANGHON, BESK_LOOK, TALUS_LOOK, MASKGIRL_LOOK, yunaeLook, PX, hellVendorLook, VENDOR_WEAPON, type DotVendor } from './sprites.ts';
 import { BULDA_LOOK } from './border.ts';
 import { drawCosmicBird, drawCosmicBirdHeaven } from './ujusae.ts';
@@ -23,6 +24,7 @@ import type { PageLang } from './abouttext.ts';
 
 const NAMES0: Partial<Record<PortraitSlot, { name: string; where: string }>> = {
   'scene-yw-wake': { name: '이벤트 씬 · 황색날개가 깨운다', where: '천국에 처음 닿아 구름 위 오두막 침대에서 눈뜰 때 화면 가득 뜨는 그림 · 가로 그림 (1920×1080 또는 1536×1024 권장 · 긴 쪽 1920px로 줄여 올라갑니다) · 아래 4분의 1은 대화창이 덮습니다' },
+  magwi: { name: '마귀', where: '천국 · 천궁대 양궁장의 천사 (흐트러진 올림머리 · 금 후광 · 긴 활)' },
   'miss-hwang': { name: '미스 황', where: '현실 · 우주새 점원' },
   'yellow-wing': { name: '황색날개', where: '천국 · 우주새 점원' },
   hwanghon: { name: '황혼', where: '지옥 · 유황새 점원 (미스 황과는 다른 사람이라고 믿는다)' },
@@ -1639,6 +1641,43 @@ function dotCard(slot: PortraitSlot) {
   return card;
 }
 
+/** 343차 얼굴 자리 맞추기: 휴대전화의 '기억나는 사람 · 연락처'에 들어갈 네모를 그림 위에서 끌어 옮기고 크기를 고른다. 비워 두면(자동) 게임이 스스로 찾는다 */
+async function faceEdit(slot: PortraitSlot, card: HTMLElement, frame: HTMLElement, status: HTMLElement) {
+  if (card.querySelector('.face-ed')) { card.querySelector('.face-ed')!.remove(); frame.hidden = false; return; }
+  status.textContent = '얼굴을 찾는 중…';
+  forgetOverrides(); const q = await faceOf(slot);
+  if (!q) { status.textContent = '그림을 읽지 못했습니다.'; return; }
+  let [x, y, s] = q.face; const r = q.r;
+  const box = h('div', 'face-ed'), pic = h('div', 'fe-pic'), im = h('img'), sq = h('i', 'fe-sq'), row = h('div', 'fe-row'), pv = h('i', 'fe-pv'), pv2 = h('i', 'fe-pv round'), rg = h('input'), act = h('div', 'actions');
+  im.src = q.url; im.draggable = false; pic.append(im, sq); rg.type = 'range'; rg.min = '0.15'; rg.max = String(Math.min(1, r).toFixed(2)); rg.step = '0.01'; rg.value = String(s); rg.setAttribute('aria-label', '네모 크기');
+  const draw = () => {
+    s = Math.max(0.15, Math.min(s, 1, r)); x = Math.max(s / 2, Math.min(1 - s / 2, x)); y = Math.max(s / 2, Math.min(r - s / 2, y));
+    sq.style.left = `${(x - s / 2) * 100}%`; sq.style.top = `${((y - s / 2) / r) * 100}%`; sq.style.width = `${s * 100}%`; sq.style.height = `${(s / r) * 100}%`;
+    for (const p of [pv, pv2]) p.style.background = faceBg(q.url, [x, y, s], r);
+  };
+  pic.onpointerdown = (e) => {
+    e.preventDefault(); pic.setPointerCapture(e.pointerId); const b = pic.getBoundingClientRect(), px = (v: PointerEvent) => [(v.clientX - b.left) / b.width, (v.clientY - b.top) / b.width];
+    const [ax, ay] = px(e), inside = Math.abs(ax - x) < s / 2 && Math.abs(ay - y) < s / 2; if (!inside) { x = ax; y = ay; draw(); }
+    const ox = x - ax, oy = y - ay; pic.onpointermove = (v) => { const [mx, my] = px(v); x = mx + ox; y = my + oy; draw(); }; pic.onpointerup = pic.onpointercancel = () => { pic.onpointermove = null; };
+  };
+  pic.addEventListener('wheel', (e) => { e.preventDefault(); s *= e.deltaY > 0 ? 1.04 : 0.96; draw(); rg.value = String(s); }, { passive: false });
+  rg.oninput = () => { s = Number(rg.value); draw(); };
+  const send = async (v: [number, number, number], ok: string) => {
+    status.textContent = '저장하는 중…';
+    try {
+      const a = await api('POST', `?face=${slot}&x=${v[0].toFixed(3)}&y=${v[1].toFixed(3)}&s=${v[2].toFixed(3)}`);
+      if (a.status === 401) { showLogin('다시 로그인해 주세요.'); return; }
+      if (!a.ok) throw new Error(String(a.status));
+      forgetOverrides(); box.remove(); frame.hidden = false; status.textContent = ok;
+    } catch (e) { status.textContent = `저장하지 못했습니다 (${e instanceof Error ? e.message : '오류'})`; }
+  };
+  const bs = h('button', 'primary', '저장'), ba = h('button', '', '자동으로'), bc = h('button', '', '닫기');
+  bs.onclick = () => void send([x, y, s], '얼굴 자리를 저장했습니다. 1분 안에 게임에 반영됩니다.');
+  ba.onclick = () => void send([0, 0, 0], '맞춘 자리를 지웠습니다. 게임이 스스로 찾습니다.');
+  bc.onclick = () => { box.remove(); frame.hidden = false; status.textContent = ''; };
+  row.append(pv, pv2, rg); act.append(bs, ...(q.own ? [ba] : []), bc); box.append(pic, row, act); frame.hidden = true; frame.after(box);
+  status.textContent = q.own ? '맞춰 둔 자리입니다. 네모를 끌어 옮기세요.' : '게임이 스스로 찾은 자리입니다. 네모를 끌어 옮기고 막대로 크기를 고르세요.'; draw();
+}
 function slotCard(slot: PortraitSlot, need?: readonly [number, number]) {
   const card = h('section', need ? 'card load' : 'card');
   const info = NAMES[slot];
@@ -1669,6 +1708,7 @@ function slotCard(slot: PortraitSlot, need?: readonly [number, number]) {
     status.textContent = overrides[slot] ? '바꾼 그림' : DEFAULT_PORTRAITS[slot] ? '기본 그림' : '';
     actions.innerHTML = '';
     actions.append(pick);
+    if (cur && !need && !isFullSlot(slot) && !isSceneSlot(slot)) { const fb = h('button', '', '얼굴 자리'); fb.onclick = () => void faceEdit(slot, card, frame, status); actions.append(fb); } // 343차
     if (overrides[slot]) actions.append(reset);
   };
   pick.onclick = () => file.click();

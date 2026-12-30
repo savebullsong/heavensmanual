@@ -380,6 +380,7 @@ function palette(look: Look): Uint8ClampedArray[] {
 // ───────────────────────── 어떤 층을 쓰나 ─────────────────────────
 export function layerKeys(look: Look, weapon: string | null, armorIn0: string[] = []): { base: string; hair: string | null; weapon: string | null; armor: { key: string; piece: string; tint?: string }[]; mode: Mode; two?: boolean; stab?: boolean; wtint?: string } {
   // 45차: 'wtint#쇠빛#나무빛' — 무기의 빛 (방어구 목록에 실려 온다)
+  if (weapon === 'matchlock') { weapon = 'rifle'; if (!armorIn0.some((a) => a.startsWith('wtint#'))) armorIn0 = [...armorIn0, 'wtint#4a4448#6a3a22']; } // 343차 화승총: 긴 총 자세 · 거무스름한 총열 · 붉은 나무 개머리
   if (weapon === 'hoekal') { weapon = 'knife'; if (!armorIn0.some((a) => a.startsWith('wtint#'))) armorIn0 = [...armorIn0, 'wtint#eef4f8#d8b888']; } // 328차 회칼: 식칼 자세 · 흰 날 · 나무 자루
   const wt = armorIn0.find((a) => a.startsWith('wtint#'));
   const armorIn = wt ? armorIn0.filter((a) => a !== wt) : armorIn0;

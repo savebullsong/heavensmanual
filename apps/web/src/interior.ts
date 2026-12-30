@@ -2,7 +2,7 @@
 // 방 = 작은 존. 뒤쪽 두 벽(i=0 줄, j=0 줄)은 막히고, 앞쪽 두 가장자리는 잘라 보인다(컷어웨이).
 // 앞 가장자리 가운데의 매트를 밟으면 거리로 나간다.
 import { TYPES, finalize, lodgeGuess, type Zone, type Building, type Furn, type InteriorInfo } from './zone.ts';
-import { kindOf, mainPoi, hasBank, storeOf, cuisineOf, cafeNamed } from './names.ts';
+import { kindOf, mainPoi, hasBank, storeOf, canWork, cuisineOf, cafeNamed } from './names.ts';
 import { faithOf } from './street.ts';
 import { TW, TH } from './gfx.ts';
 import { BESK_LOOK, YELLOW_WING_LOOK } from './sprites.ts';
@@ -69,6 +69,21 @@ export function canEnter(b: Building) {
   return !!b.sign || ['place_of_worship', 'hospital', 'clinic', 'bank', 'fitness_centre', 'fitness_center', 'sports_centre', 'gym', 'dojo', 'martial_arts', 'hotel', 'motel', 'guest_house', 'hostel', 'apartment_hotel'].includes(p.t) || !!storeOf(b) || hasBank(b); // 45차: 헬스장 · 도장은 간판이 없어도 들어간다
 }
 
+/** 343차: 업종만 적힌 가게(이름 없는 옷가게 · 영화관 · 전자 가게 …)인데 간판이 없어, 누르면 '옷가게'라고 뜨면서 문은 없던 것 — 걸어 닿는 앞면에 간판과 문을 단다.
+ *  (서울에는 들어갈 수 있는 옷가게가 하나도 없었다.) 집 · 사무실 · 모스크를 고르는 다른 일이 모두 끝난 뒤에 부른다 */
+const DOOR_KINDS = new Set(['clothes', 'shoes', 'bag', 'tailor', 'cinema', 'electronics', 'mobile_phone', 'computer', 'massage', 'pub', 'bar', 'nightclub', 'furniture', 'sports', 'gift', 'optician', 'laundry', 'hairdresser', 'shop']);
+export function openDoors(z: { city?: string; buildings: Building[] }, walk: (i: number, j: number) => boolean): number {
+  if (z.city === 'paris') return 0; let n = 0;
+  for (const b of z.buildings) {
+    if (b.sign || b.noDoor || b.foot || canEnter(b)) continue;
+    const p = mainPoi(b) as { t: string; n?: string } | null; if (!p || p.n || !DOOR_KINDS.has(p.t)) continue;
+    const okL = [0, 1, -1].some((d) => walk(b.i0 + Math.floor(b.w / 2) + d, b.j0 + b.d)), okR = [0, 1, -1].some((d) => walk(b.i0 + b.w, b.j0 + Math.floor(b.d / 2) + d));
+    if (okL || okR) { b.sign = okL ? 'left' : 'right'; n++; }
+  }
+  return n;
+}
+/** 343차: 이름은 있어도 들어갈 수 없고 할 일도 없는 곳 — 누를 때 이름을 띄우지 않는다 (문이 없는 여느 건물) */
+export const closedPlace = (b: Building) => b.cat !== 'ujusae' && !b.mafia && !(b as { lmk?: string }).lmk && !(b as { citytop?: string }).citytop && !canEnter(b) && !storeOf(b) && !canWork(b) && !hasBank(b);
 /** 17차: 우주새와 다른 무기를 파는 거리 상인 — 철물점·수리점(공구) · 백화점·쇼핑몰(주방칼·운동용품) */
 export function streetSeller(b: Building): 'tools' | 'dept' | 'antique' | 'clothes' | 'jewel' | undefined {
   const k = kindOf(b);
@@ -2709,6 +2724,8 @@ export function tvScreen(f: Furn): [number, number, number, number] {
   const [y0, y2] = big ? [f.j - 0.15, j1 + 0.15] : [f.j + 0.22, j1 - 0.22];
   return [y0, y2, 12, 12 + Math.round((y2 - y0) * 18)]; // 90차: 16:9에 가까운 큰 화면 (가로로 길쭉한 띠처럼 보이던 것)
 }
+/** 343차 등판: [빛, 몸통이 칸에서 들어간 만큼, 앞면이 어느 쪽인가 (r = +i · l = +j · long = 긴 쪽)] */
+const FURN_BACK: Record<string, [string, number, 'r' | 'l' | 'long']> = { wardrobe: ['#bda582', 0.04, 'long'], lockers: ['#94693f', 0.1, 'r'], shelf: ['#8a9096', 0, 'long'], keyrack: ['#745634', 0.25, 'r'], cooler: ['#d6dcdf', 0.28, 'l'], tv: ['#3e3026', 0.2, 'l'], bookwall: ['#5e4430', 0, 'long'], wallcase: ['#5a4a3e', 0, 'long'], ethshelf: ['#2a2226', 0, 'long'] };
 export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas: HTMLCanvasElement; x: number; y: number; k?: number } {
   if (f.kind === 'boat' || f.kind === 'bigdrift' || f.kind === 'netpole' || f.kind === 'drift' || f.kind === 'flot' || SHORE_THINGS.has(f.kind)) return drawShoreFurn(f); // 114차 후속: 식탁 · 요트 · 인어
   if (f.kind === 'shuttle') { const e = document.createElement('canvas'); e.width = e.height = 1; return { canvas: e, x: 0, y: 0 }; } // 우주선은 장면이 따로 세운다 (떠오를 수 있게)
@@ -5629,6 +5646,15 @@ export function drawFurn(f: Furn, info: InteriorInfo, night: boolean): { canvas:
   for (let k2 = 3; k2 < im.data.length; k2 += 4) im.data[k2] = im.data[k2] > 200 ? 255 : im.data[k2] < 30 ? 0 : im.data[k2];
   g.putImageData(im, 0, 0);
   { const hr = hiresWith(c, texts); if (hr) return { canvas: hr, x: minX, y: minY, k: 3 }; } // 175차: 글씨가 있는 가구는 3배 한 장 (도트는 그대로 키우고 글씨만 또렷하게)
+  { // 343차: 물건 · 문 · 화면이 있는 앞면이 화면 앞쪽의 잘린 벽(오른쪽 아래 +i · 왼쪽 아래 +j)에 붙어 있으면, 방 안쪽을 보고 선 것으로 치고 등판만 보인다 — 벽을 향해 진열하던 것
+    const B = FURN_BACK[f.kind], e = (info as { edge?: [number, number] }).edge;
+    if (B && e) {
+      const right = i1 >= e[0] - 1 && (B[2] === 'r' || (B[2] === 'long' && d > w) || (B[2] === 'long' && d === w && f.kind === 'shelf')), left = j1 >= e[1] - 1 && (B[2] === 'l' || (B[2] === 'long' && w > d)), s = B[1];
+      const dk = mixHex(B[0], '#000000', 0.22), lt = mixHex(B[0], '#ffffff', 0.12);
+      const face = (u0: number, u1: number, z0: number, z1: number, col: string) => right ? poly([P(i1 - s + 0.01, j + u0, z0), P(i1 - s + 0.01, j + u1, z0), P(i1 - s + 0.01, j + u1, z1), P(i1 - s + 0.01, j + u0, z1)], col) : poly([P(i + u0, j1 - s + 0.01, z0), P(i + u1, j1 - s + 0.01, z0), P(i + u1, j1 - s + 0.01, z1), P(i + u0, j1 - s + 0.01, z1)], col);
+      if (right || left) { const L = right ? d : w, a = Math.min(s, 0.3), b = L - a, top = f.kind === 'cooler' ? h - 12 : h; face(a, b, 0, top, B[0]); face(a, b, 0, 3, dk); face(a, b, top - 2, top, lt); for (let u = a + 0.5; u < b - 0.2; u += 0.5) face(u, u + 0.03, 3, top - 2, dk); }
+    }
+  }
   return { canvas: c, x: minX, y: minY };
 }
 

@@ -179,7 +179,8 @@ import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cui
 import { elemMul, ELEC_DR, type Elem, type ResSum } from './resist.ts'; // 330차 공격의 갈래 · 저항
 import { X329, type GazeRole } from './i329.ts'; // 329차 거리의 눈길
 import { X334 } from './i334.ts'; import { isHole, isStair, HOLE_RISE, HOLE_STEPS } from './stair335.ts'; // 335차 내려가는 계단
-import { X340 } from './i340.ts'; import { X342 } from './i342.ts'; import { X335 } from './i335.ts'; import { X337 } from './i337.ts'; import { X338, type StreetCity, type StreetTx } from './i338.ts'; import { CLASS_KIND, CLASS_KIDS, classKids, memOf, EVANG_LOOK, EVANG_COAT, EVANG_COAT_HELL, drawFloorSciss } from './room337.ts'; import { stayOf, LODGE_KIND } from './stay334.ts'; import { INN_SPOTS, type Inn16, type InnWho } from './inn334.ts'; import { X332 } from './i332.ts'; import { onsaFloor, ONSA_LOOK, MORA_LOOK, drawMeal332 } from './onsa332.ts'; // 332차
+import { X340 } from './i340.ts'; import { X343 } from './i343.ts';
+import { X342 } from './i342.ts'; import { X335 } from './i335.ts'; import { X337 } from './i337.ts'; import { X338, type StreetCity, type StreetTx } from './i338.ts'; import { CLASS_KIND, CLASS_KIDS, classKids, memOf, EVANG_LOOK, EVANG_COAT, EVANG_COAT_HELL, drawFloorSciss } from './room337.ts'; import { stayOf, LODGE_KIND } from './stay334.ts'; import { INN_SPOTS, type Inn16, type InnWho } from './inn334.ts'; import { X332 } from './i332.ts'; import { onsaFloor, ONSA_LOOK, MORA_LOOK, drawMeal332 } from './onsa332.ts'; // 332차
 import { X331 } from './i331.ts'; import { h16Of, H16_VEND, MORA_DEAD } from './house16.ts'; import { POLE_ARMS, drawHook15, LAIR_RUG } from './town16.ts'; // 331차 16층
 import { VILLA_ID, VILLA_CASH, VILLA_RARE, ISLE_CASH, ISLE_POSTS, ISLE_WARN_S, VILLA_WARN_S, X329V } from './villa329.ts'; // 329차 물방울 섬의 별장
 import { X328 } from './i328.ts'; // 328차
@@ -380,7 +381,7 @@ import { HARBOUR_KINDS, HARBOUR_BOB } from './harbourprop.ts';
 import { snapToGround } from './bldsnap.ts';
 import { decorOf } from './decor.ts';
 import { type TextLayer, setTextK, TEXT_K } from './textlayer.ts';
-import { canEnter, drawRoom, drawFurn, tvScreen, clerkLook, grandpaLook, roomKind as roomKindOf, plaqueArt, doorPlaqueArt, deptName, HPAL, PAWN_LOOK, streetSeller } from './interior.ts';
+import { canEnter, closedPlace, drawRoom, drawFurn, tvScreen, clerkLook, grandpaLook, roomKind as roomKindOf, plaqueArt, doorPlaqueArt, deptName, HPAL, PAWN_LOOK, streetSeller } from './interior.ts';
 import { HANG164 } from './temple164.ts'; // 164차 천장에 매단 향 · 등
 import { locustOn } from './locust164.ts'; // 164차 사막메뚜기 (하루 한 번 30분)
 import { X164b } from './i164.ts';
@@ -523,7 +524,7 @@ const SOULRUN = new Map<number, SoulRun>();
 export function soulRunOf(floor: number) { return SOULRUN.get(floor) ?? null; }
 /** 목격자: 계단 대기소에서 이만큼(칸) 안에 들어선 사람 */
 const SOUL_WITNESS = 16;
-export interface NetPos { /** 330차 불 · 전기의 배수 % (물리에 견준) */ per?: [number, number]; /** 312차 타고 있는 시내버스의 번호 */ bu?: number; /** 307차 화면은 켜 두었지만 3분 넘게 손대지 않았다 (오르멧이 묻는다) */ zz?: 1; /** 252차 자리를 비운 몸이 서버에서 칠 한 대 (기기와 같은 셈 — atkNet) · 줍기를 켠 권속이 줍는 거리 */ pat?: number[]; /** 254차 지옥 총의 탄 계획 [총 배수, 한 발 · 수 · 성수 …] */ pgr?: number[]; fl?: number; /** 252차 킵: 마귀 권속이 쏠 수 있는 화살 수 (주인의 화살과 같은 화살통) */ fal?: number; /** 248차 일기장 · 가게로 빠져나갔다 (남의 화면에서 몸이 남지 않게) */ tp?: 1; /** 247차 권속 최대 체력 · 막는 몫(248차: 한 대에서 빼는 값) · 248차 권속 AC */ fmh?: number; fdr?: number; fac?: number; /** 250차 곁의 경호원 · 조직원 [종류 0 경호원 · 1 방망이 · 2 총, x, y, 방향, 체력%, 번호, 쓰러짐] (남의 화면에도) */ es?: number[][]; /** 249차 내 몸의 AC · 영격의 피해 감소(비율) · 장비의 막기 · 악마의 치명타 확률(%) — 끊긴 몸을 서버가 같은 셈으로 */ pac?: number; pdp?: number; pdr?: number; pcr?: number; /** 241차 자동 회복 설정 */ /** 324차 싸움이 끊긴 동안 1초에 차는 체력 · 끝 */ rg?: [number, number]; /** 325차 내 명중 · 권속의 명중 */ mac?: number; fma?: number; ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) · 334차 lie: 숙소에 누웠다 */ st?: 'sit' | 'lotus' | 'doze' | 'lie' | /** 340차 누운 자리에서 윗몸을 일으켰다 */ 'up'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
+export interface NetPos { /** 343차 누워 있지만 잠은 끝났다 (다음 손님이 오면 일어난다) */ ld?: 1; /** 330차 불 · 전기의 배수 % (물리에 견준) */ per?: [number, number]; /** 312차 타고 있는 시내버스의 번호 */ bu?: number; /** 307차 화면은 켜 두었지만 3분 넘게 손대지 않았다 (오르멧이 묻는다) */ zz?: 1; /** 252차 자리를 비운 몸이 서버에서 칠 한 대 (기기와 같은 셈 — atkNet) · 줍기를 켠 권속이 줍는 거리 */ pat?: number[]; /** 254차 지옥 총의 탄 계획 [총 배수, 한 발 · 수 · 성수 …] */ pgr?: number[]; fl?: number; /** 252차 킵: 마귀 권속이 쏠 수 있는 화살 수 (주인의 화살과 같은 화살통) */ fal?: number; /** 248차 일기장 · 가게로 빠져나갔다 (남의 화면에서 몸이 남지 않게) */ tp?: 1; /** 247차 권속 최대 체력 · 막는 몫(248차: 한 대에서 빼는 값) · 248차 권속 AC */ fmh?: number; fdr?: number; fac?: number; /** 250차 곁의 경호원 · 조직원 [종류 0 경호원 · 1 방망이 · 2 총, x, y, 방향, 체력%, 번호, 쓰러짐] (남의 화면에도) */ es?: number[][]; /** 249차 내 몸의 AC · 영격의 피해 감소(비율) · 장비의 막기 · 악마의 치명타 확률(%) — 끊긴 몸을 서버가 같은 셈으로 */ pac?: number; pdp?: number; pdr?: number; pcr?: number; /** 241차 자동 회복 설정 */ /** 324차 싸움이 끊긴 동안 1초에 차는 체력 · 끝 */ rg?: [number, number]; /** 325차 내 명중 · 권속의 명중 */ mac?: number; fma?: number; ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) · 334차 lie: 숙소에 누웠다 */ st?: 'sit' | 'lotus' | 'doze' | 'lie' | /** 340차 누운 자리에서 윗몸을 일으켰다 */ 'up'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
 /** 254차 피해의 갈래 */
 // 330차: 갈래와 저항은 resist.ts
 /** 254차: 사람의 불화살이 맞은 사람을 태우는 초당 피해 (그 한 대의 15% · 괴물은 30%) */
@@ -747,6 +748,7 @@ interface Walker {
   seatDy?: number; /** 163차 서서 꾸벅: 몸을 앞으로 살짝 기울인다 (라디안) */ nodRot?: number; ascendT?: number; /** 130차 왕자: 땅 밑 층으로 옮겨졌나 · 구름 자국을 냈나 */ leapUnder?: boolean; leapPuff?: boolean; leapGo?: boolean;
   /** 251차: 황색날개가 방을 나서는 중 (이때가 지나면 사라진다) */
   ywOut?: number;
+  /** 343차 남이 누워 있지만 잠은 끝났다 */ lieDone?: boolean;
   still?: 'sit' | 'lie' | 'lotus' | 'ledge' | 'doze'; // 155차 doze: 쭈그려 앉아 존다 (dozeF = 고개 장면 0 반쯤 · 1 꾸벅)
   dozeF?: number; // 128차 ledge: 섬 끝에 걸터앉아 다리를 늘어뜨림 · 마을의 지친 영혼: 앉아 있거나 누워 있다 · 24차 가부좌 (경계의 완성자·카드 치는 천사)
   vend?: HellVendor | 'street' | 'massage' | 'bar' | 'heaven'; // 마을 장사꾼 · 19차 현실: 손수레 노점 · 마사지 호객 · 바 호객 · 21차 천국: 먹을 것을 파는 천사
@@ -1098,7 +1100,8 @@ export interface WorldHooks {
   /** 217차 위조 '마지막 숨': 쓰러질 한 대를 체력 1로 버틸 수 있나 (쓰면 셈한다) */
   lastBreath?(): boolean;
   /** 217차 도감: 지옥 괴물을 쓰러뜨렸다 (내가 거든 것만) */
-  dexKill?(key: string): void;
+  dexKill?(key: string, el?: boolean): void;
+  /** 343차 지옥호텔: 누운 사람 사이의 말 */ bedMsg?(from: string, p: Record<string, unknown>): void;
   died(cause: 'car' | 'beaten' | 'hell' | 'suicide' | 'oremet' | 'starve' | 'drown' | 'burn' | 'thorn' | 'heat' | 'cold' | 'ill' | 'fall'): void; // 157차 fall = 추락사 (13층 심연 · 맨홀) // 156차(2) heat · cold = 열사 · 동사 (더위 · 추위 주사위) · 156차(3) ill = 드문 병사 // 154차 drown · burn · thorn = 지옥의 깊은 물 · 불길 · 가시밭 (죽음의 이유를 따로 보인다 — 처리는 suicide와 같다) // 50차 suicide = 지옥의 물 · 위험한 길에서 스스로 (씻김 횟수에 들지 않는다)
   menu(title: string, sub: string, options: { label: string; danger?: boolean; act: () => void }[], x: number, y: number): void;
   say(name: string, text: string, portrait?: PortraitSlot): void;
@@ -5141,8 +5144,8 @@ export class WorldScene {
   }
   /** 거리: 멀리서 걸어와 앞에 선다 → then */
   evCome(then: () => void): boolean {
-    if (this.zone.interior || this.dead || this.qCome) return false; this.evGone(); const at = this.qSpot(9.5); if (!at) return false;
-    const w = this.evBody('evang', at); w.speed = 1.3; w.wait = 0; this.qCome = { w, then, t: 0, r: 1.5 }; return true;
+    if (this.zone.interior || this.dead || this.qCome) return false; this.evGone(); const o = this.openSpot(8.5), at = o?.at ?? this.qSpot(9.5); if (!at) return false; // 343차: 보이는 길로
+    const w = this.evBody('evang', at); w.speed = 1.3; w.wait = 0; if (o) w.path = o.path.slice(0, -1); this.qCome = { w, then, t: 0, r: 1.5 }; return true;
   }
   /** 종교시설 문 앞: 이미 와서 기다리고 있다 */
   evWait(): boolean {
@@ -7177,6 +7180,31 @@ export class WorldScene {
     for (let k = 0; k < 60; k++) { const a = Math.random() * Math.PI * 2, d = r * (0.85 + Math.random() * 0.3), i = Math.floor(from.x + Math.cos(a) * d), j = Math.floor(from.y + Math.sin(a) * d); if (walkable(this.zone, i, j) && findPath(this.zone, i, j, Math.floor(from.x), Math.floor(from.y))) return [i, j]; }
     return this.nearestWalkable(Math.floor(from.x), Math.floor(from.y));
   }
+  /** 343차: 그 자리에 선 사람이 앞쪽 건물에 가려 보이지 않나 */
+  private hiddenAt(x: number, y: number): boolean {
+    const [px, py] = iso(x, y), d = x + y;
+    for (const v of this.bViews.values()) {
+      if (v.b.cat === 'upgate' || v.x > px + 12 || v.x + v.w < px - 12 || v.y > py - 4 || v.y + v.h < py - 48) continue;
+      const over = (s: Sprite) => s.zIndex > d && s.x < px + 12 && s.x + s.width > px - 12 && s.y < py - 4 && s.y + s.height > py - 48, c = v.cut;
+      if (c && c.a > 0.5) { if ((c.ok ?? 1) > 0.7 && c.parts.some(over) && this.cutOpaque(c, px - c.x, py - 26 - c.y)) return true; continue; } // 위층을 걷어낸 건물
+      if ((v.parts[0]?.alpha ?? 1) > 0.7 && v.parts.some(over) && this.opaqueAt(v, px - v.x, py - 26 - v.y)) return true; // 내 앞이라 이미 비치는 건물은 가리지 않는 것으로
+    }
+    return false;
+  }
+  /** 343차: 내 둘레 r칸쯤에서, 서 있는 모습도 걸어오는 길도 건물에 가리지 않는 자리 (건물 뒤에서 걸어 나오면 벽을 뚫고 나오는 것처럼 보였다). from = 거기까지 걸어갈 사람 (없으면 거기서 나에게로) */
+  private openSpot(r: number, from?: { x: number; y: number }): { at: [number, number]; path: [number, number][]; hid: number } | null {
+    const p = this.player, pi = Math.floor(p.x), pj = Math.floor(p.y); let best: { at: [number, number]; path: [number, number][]; hid: number } | null = null, bs = 1e9, seen = 0;
+    for (let k = 0; k < 90 && seen < 26; k++) {
+      const a = Math.random() * Math.PI * 2, d = r * (0.78 + Math.random() * 0.4), i = Math.floor(p.x + Math.cos(a) * d), j = Math.floor(p.y + Math.sin(a) * d);
+      if (!walkable(this.zone, i, j) || this.hiddenAt(i + 0.5, j + 0.5) || this.walkers.some((o) => o !== from && o.down <= 0 && Math.hypot(o.x - i - 0.5, o.y - j - 0.5) < 0.8)) continue;
+      const path = from ? findPath(this.zone, Math.floor(from.x), Math.floor(from.y), i, j) : findPath(this.zone, i, j, pi, pj); if (!path) continue; seen++;
+      const hid = path.reduce((n, [x, y]) => n + (this.hiddenAt(x + 0.5, y + 0.5) ? 1 : 0), 0), s = hid * 3 + Math.max(0, path.length - r * 1.3) * 0.5;
+      if (s < bs) { bs = s; best = { at: [i, j], path, hid }; if (!hid && path.length < r * 1.6) break; }
+    }
+    return best;
+  }
+  /** 봇: 그 이름표의 몸이 눈에 보이나 */
+  qSeen(id: string) { const w = id === 'kwonsa' ? this.walkers.find((x) => x.kwonsa && !x.sprite.destroyed) : this.qW(id); return w ? { hid: this.hiddenAt(w.x, w.y), d: Math.hypot(w.x - this.player.x, w.y - this.player.y), at: [w.x, w.y] } : null; }
   private qMake(id: string, look: Look, at: [number, number], title: string, kind: Walker['kind'] = 'soul', weapon: string | null = null): Walker {
     this.prioDress = true;
     const w = this.makeWalker(look, at[0], at[1], kind, weapon);
@@ -7211,9 +7239,15 @@ export class WorldScene {
   private qCome: { w: Walker; then: () => void; t: number; r: number } | null = null;
   qWalkUp(id: 'kwonsa' | 'om', then: () => void) {
     let w = id === 'kwonsa' ? this.walkers.find((x) => x.kwonsa && !x.sprite.destroyed) ?? null : this.qW(id);
-    if (!w) { const at = this.qSpot(10); if (!at) { then(); return; } w = this.qMake('kwonsa', KWONSA_LOOK, at, t().kwonsaName, 'elder'); w.kwonsa = true; w.speed = 0.9; }
-    else if (Math.hypot(w.x - this.player.x, w.y - this.player.y) > 12) { const at = this.qSpot(10); if (at) { w.x = at[0] + 0.5; w.y = at[1] + 0.5; } }
-    w.patrol = undefined; w.speed = 1.25; w.wait = 0; w.bubbleT = 0;
+    // 343차: 눈에 보이는 길로 걸어온다 — 곁에 있던 사람도 건물 뒤에 있었으면 보이는 자리에서 새로 걸어온다
+    const near = w && Math.hypot(w.x - this.player.x, w.y - this.player.y) <= 12 ? findPath(this.zone, Math.floor(w.x), Math.floor(w.y), Math.floor(this.player.x), Math.floor(this.player.y)) : null;
+    let path = near && !this.hiddenAt(w!.x, w!.y) && !near.some(([x, y]) => this.hiddenAt(x + 0.5, y + 0.5)) ? near : null;
+    if (!path) {
+      const o = this.openSpot(8.5) ?? this.openSpot(5), at = o?.at ?? this.qSpot(10); if (!at) { then(); return; } path = o?.path ?? null;
+      if (!w) { w = this.qMake('kwonsa', KWONSA_LOOK, at, t().kwonsaName, 'elder'); w.kwonsa = true; w.speed = 0.9; } else { w.x = at[0] + 0.5; w.y = at[1] + 0.5; }
+    }
+    if (!w) { then(); return; }
+    w.patrol = undefined; w.speed = 1.25; w.wait = 0; w.bubbleT = 0; w.path = path?.slice(0, -1) ?? [];
     this.qCome = { w, then, t: 0, r: 1.6 };
   }
   /** 오르멧이 하늘에서 내려선다 (회당 · 마을 · 12층) */
@@ -7637,12 +7671,15 @@ export class WorldScene {
     }
   }
   // ── 한 권사의 싸움 ──
-  private kwF: { w: Walker; t: number; called: boolean; n: number; lv: number; talkT: number } | null = null;
-  kwonsaFight(lv: number) {
-    const w = this.walkers.find((x) => x.kwonsa && !x.sprite.destroyed); if (!w) return;
+  private kwF: { w: Walker; t: number; called: boolean; n: number; lv: number; talkT: number; lookT: number } | null = null;
+  /** 싸움이 붙었으면 true */
+  kwonsaFight(lv: number): boolean {
+    let w = this.walkers.find((x) => x.kwonsa && !x.sprite.destroyed);
+    if (!w || Math.hypot(w.x - this.player.x, w.y - this.player.y) > 9) { const at = this.openSpot(2)?.at ?? this.qSpot(2); if (!at) return false; if (w) { w.x = at[0] + 0.5; w.y = at[1] + 0.5; } else { w = this.qMake('kwonsa', KWONSA_LOOK, at, t().kwonsaName, 'elder'); w.kwonsa = true; } } // 343차: 그사이 멀어졌으면 다시 곁에
+    w.wait = 0; w.path = [];
     w.patrol = undefined; w.maxHp = w.hp = 60_000; w.hardDmg = [10 + lv, 18 + lv * 2]; w.hardRate = 1.1; w.speed = 1.3; w.target = this.player; w.firstBy = this.player; w.home = [Math.floor(w.x), Math.floor(w.y)];
-    this.kwF = { w, t: 0, called: false, n: 0, lv, talkT: 3 };
-    this.attack(w);
+    this.kwF = { w, t: 0, called: false, n: 0, lv, talkT: 3, lookT: 0 };
+    this.attack(w); return true;
   }
   get kwonsaFighting() { return !!this.kwF; }
   private kwLions() { return this.walkers.filter((x) => x.q308 === 'lion' && !x.sprite.destroyed); }
@@ -7655,7 +7692,7 @@ export class WorldScene {
       else {
         const d = Math.hypot(c.w.x - p.x, c.w.y - p.y);
         if (c.w.q308 === 'evang' && d > c.r && (d > 17 || c.t > 16)) this.evGo(); // 337차: 걸어가 버린 사람은 쫓지 않는다
-        else if (d <= c.r || c.t > 14) { if (d > c.r + 1) { const at = this.qSpot(1.4); if (at) { c.w.x = at[0] + 0.5; c.w.y = at[1] + 0.5; } } c.w.path = []; this.qFace(c.w); c.w.wait = 20; p.dir = dirFromTile(c.w.x - p.x, c.w.y - p.y, p.dir); this.qCome = null; c.then(); }
+        else if (d <= c.r || c.t > 14) { if (d > c.r + 1) { const at = this.openSpot(1.6)?.at ?? this.qSpot(1.4); if (at) { c.w.x = at[0] + 0.5; c.w.y = at[1] + 0.5; } } c.w.path = []; this.qFace(c.w); c.w.wait = 20; p.dir = dirFromTile(c.w.x - p.x, c.w.y - p.y, p.dir); this.qCome = null; c.then(); }
         else if (!c.w.path.length) c.w.path = findPath(this.zone, Math.floor(c.w.x), Math.floor(c.w.y), Math.floor(p.x), Math.floor(p.y))?.slice(0, -1) ?? [];
       }
     }
@@ -7687,8 +7724,14 @@ export class WorldScene {
       setTimeout(() => { if (this.kwF === f && !this.root.destroyed) this.kwSummon(f); }, 1500);
     }
     if (f.called) {
-      this.qFace(f.w); f.w.hp = Math.max(f.w.hp, 20_000);
-      if ((f.talkT -= dt) <= 0 && f.n > 0) { f.talkT = 5 + Math.random() * 4; this.bubble(f.w, pick(X.kwLaugh), true); }
+      f.w.hp = Math.max(f.w.hp, 20_000);
+      // 343차: 물러선 권사는 건물 뒤로 숨지 않고, 네댓 칸 떨어진 보이는 자리에서 구경한다 (싸움이 옮겨 가면 따라온다)
+      if ((f.lookT -= dt) <= 0) {
+        f.lookT = 0.7; const d = Math.hypot(f.w.x - p.x, f.w.y - p.y);
+        if (!f.w.path.length && (d < 2.4 || d > 7.5 || this.hiddenAt(f.w.x, f.w.y))) { const o = this.openSpot(4.6, f.w); if (o) { if (o.path.length > 16) { f.w.x = o.at[0] + 0.5; f.w.y = o.at[1] + 0.5; } else { f.w.path = o.path; f.w.wait = 0; f.w.speed = 1.9; } f.lookT = 1.6; } else if (d < 2.4 || d > 9) { const q = this.qSpot(4.4); if (q) { f.w.path = findPath(this.zone, Math.floor(f.w.x), Math.floor(f.w.y), q[0], q[1]) ?? []; f.w.wait = 0; f.w.speed = 1.9; } f.lookT = 2; } }
+      }
+      if (!f.w.path.length) { this.qFace(f.w); f.w.wait = 1e9; }
+      if ((f.talkT -= dt) <= 0 && f.n > 0) { f.talkT = 5 + Math.random() * 4; this.bubble(f.w, pick(Math.random() < 0.6 ? X343[lang()].kwWatch : X.kwLaugh), true); }
       if (f.n > 0) {
         const live = this.kwLions().filter((x) => x.down <= 0);
         for (const l of live) if (!l.target || l.target.down > 0) l.target = p;
@@ -9940,7 +9983,7 @@ export class WorldScene {
   /** 처치 몫(lx: 공적 · 경험치 · 필드 보스) · 습격 기여(lr) — 213차: 끊긴 동안 받은 몫도 돌아와 이 길로 */
   private rewardEv(ev: Record<string, unknown>) {
     if (ev.e === 'lr') { this.raidReward(Math.max(0, Math.min(1e6, Number(ev.c) || 0)), Math.max(1, Math.min(200, Number(ev.m) || 1)), Math.max(0.01, Math.min(1, Number(ev.s) || 1))); return; }
-    if (typeof ev.b === 'string' && this.hooks.bossClaim && !this.hooks.bossClaim(ev.b.slice(0, 40), String(ev.kid ?? '').slice(0, 60))) return; const sv = Math.max(0.01, Math.min(1, Number(ev.s) || 1)), k = String(ev.k ?? ''); if (ev.el) this.hooks.eliteDown?.(); if (k === 'hellMonster') this.hooks.deed('hellMonster', { floor: Math.max(1, Math.min(200, Number(ev.m) || 1)), ...(sv < 0.995 ? { share: sv } : {}) }); else if (k && k in DEED_TABLE) this.hooks.deed(k as DeedKey); if (ev.fb) this.hooks.fbossDown(String(ev.fb), true);
+    if (typeof ev.b === 'string' && this.hooks.bossClaim && !this.hooks.bossClaim(ev.b.slice(0, 40), String(ev.kid ?? '').slice(0, 60))) return; const sv = Math.max(0.01, Math.min(1, Number(ev.s) || 1)), k = String(ev.k ?? ''); if (ev.el) this.hooks.eliteDown?.(); if (typeof ev.mk === 'string') this.hooks.dexKill?.(ev.mk.slice(0, 40), !!ev.el); /* 343차 */ if (k === 'hellMonster') this.hooks.deed('hellMonster', { floor: Math.max(1, Math.min(200, Number(ev.m) || 1)), ...(sv < 0.995 ? { share: sv } : {}) }); else if (k && k in DEED_TABLE) this.hooks.deed(k as DeedKey); if (ev.fb) this.hooks.fbossDown(String(ev.fb), true);
   }
   mobEvent(host: string, ev: Record<string, unknown>) {
     if (!this.srvFrom(host) && (this.netRole !== 'guest' || host !== this.netHost)) return; // 144차: 서버의 나눔 · 줍기 · 경험치는 역할과 상관없이
@@ -9963,6 +10006,8 @@ export class WorldScene {
     if (this.srvFrom(host) && (ev.e === 'gs' || ev.e === 'gw' || ev.e === 'mask' || ev.e === 'mpull' || ev.e === 'jw' || ev.e === 'jdn' || ev.e === 'tqs' || ev.e === 'sgw' || ev.e === 'insd' || ev.e === 'insu')) { this.srvBossEv(m, ev); return; }
     if (this.srvFrom(host) && ev.e === 'fbn') { this.srvFbNews(String(ev.k ?? ''), String(ev.a ?? ''), Number(ev.x) / 100, Number(ev.y) / 100); return; } // 166차 4-5b
     if (this.srvFrom(host) && ev.e === 'gwv') { this.gateWaveNotice(Number(ev.u) || 0, Number(ev.bb) || 0); return; } // 213차: 아래층 문이 열려 위층 악마 떼가 섰다 (지친 영혼은 목격자를 기다린다)
+    if (this.srvFrom(host) && ev.e === 'bed') { if (ev.to === this.myNetId) this.hooks.bedMsg?.(String(ev.by ?? ''), { a: ev.a, t: ev.t }); return; } // 343차 지옥호텔
+    if (this.srvFrom(host) && ev.e === 'pgo') { this.soulGate(Number(ev.i) || 0, Number(ev.j) || 0); return; } // 343차 7층: 싸우는 영혼이 감옥문을 열고 지난다
     if (this.srvFrom(host) && ev.e === 'bcl') { this.hooks.bossCalled?.(String(ev.by ?? '')); return; } // 342차 누가 뇌물로 층주를 불렀다
     if (this.srvFrom(host) && ev.e === 'rst') { const f = this.zone.hell?.floor; this.srvRaid = { on: !!ev.on, ov: !!ev.ov }; if (f) { if (ev.on) { WorldScene.RAID_END.delete(f); this.raidEarly = -1; } else if (raidState(f).on) { this.raidEarly = this.raidCycle(f); WorldScene.RAID_END.set(f, this.raidEarly); } } return; } // 342차 서버의 습격이 지금 어떤지 (들어올 때 · 바뀔 때)
     if (this.srvFrom(host) && ev.e === 'rov') { if (this.zone.hell) this.hooks.notice(t().raidOver); return; } // 2-2b(5) 서버의 습격이 끝났다 (증원이 다 쓸었다)
@@ -12251,7 +12296,7 @@ export class WorldScene {
         ps.zIndex = f.i + f.j + 2.2; ps.eventMode = 'none'; this.objects.addChild(ps);
         continue;
       }
-      const d = drawFurn(f, info, nightIn) as { canvas: HTMLCanvasElement; x: number; y: number; k?: number };
+      const d = drawFurn(f, { ...info, edge: [this.zone.W, this.zone.H] } as typeof info, nightIn) as { canvas: HTMLCanvasElement; x: number; y: number; k?: number };
       const fk = d.k ?? 1, ftx = tex(d.canvas);
       if (fk > 1) ftx.source.scaleMode = 'linear'; // 114차 후속: 두 배로 그린 해변 볼거리 (식탁 · 요트 · 인어)
       this.strips(ftx, d.x, d.y, f.i, f.j, f.w, f.d, f.h <= 2 && !HANG164.has(f.kind) && !f.kind.startsWith('strail') ? -40 : f.kind === 'podshell' ? -1.6 : FRONT308.has(f.kind) ? 0.45 : -0.2, fk); // 92차: 부활 칸 뒤 껍데기는 그 안에 선 사람보다 뒤에
@@ -13830,7 +13875,7 @@ export class WorldScene {
     look.outfit = 'casual';
     // 80차: 가끔 갑옷을 갖춰 입은 고수(넷에 하나) · 활이나 총을 쓰는 영혼(여섯에 하나)
     const roll = Math.random(), ace = roll < 0.25, shooter = !ace && roll < 0.42;
-    const weapon = shooter ? (Math.random() < 0.55 ? 'bow' : 'pistol') : ace ? (['sword', 'arming', 'saber', 'spear'] as const)[R(4)] : (['bat', 'pipe', 'hammer', 'knife', 'sword', 'hatchet', 'shovel'] as const)[R(7)];
+    const weapon = shooter ? (Math.random() < 0.55 ? 'bow' : 'matchlock') /* 343차: 권총은 밀수품이라 화승총으로 */ : ace ? (['sword', 'arming', 'saber', 'spear'] as const)[R(4)] : (['bat', 'pipe', 'hammer', 'knife', 'sword', 'hatchet', 'shovel'] as const)[R(7)];
     const g = this.villageGate(k);
     const kit = ace ? [(['platecoat', 'hauberk'] as const)[R(2)] + (['#5a5e66', '#3a3e46', '#6a5a48'] as const)[R(3)], (['greathelm', 'hornhelm', 'helmet'] as const)[R(3)], 'gloves', 'shinguard', 'boots'] : Math.random() < 0.5 ? ['vest'] : ['jacket'];
     const w = this.makeWalker(look, g[0], g[1], 'fighter', weapon, kit);
@@ -20504,6 +20549,13 @@ export class WorldScene {
   // 342차 7층: 결계가 걷힌 동안 감옥문이 모두 열린다 (괴물은 들어오고, 사람은 열쇠 없이 나간다)
   private gate7: { s: Sprite; k: number; tx: Texture; o: number; i: number; j: number }[] = [];
   private gates7On = false;
+  /** 343차: 싸우는 영혼이 제 열쇠로 연다 — 그 문만 잠깐 열린 그림 (길은 여전히 막혀 있다: 사람은 제 열쇠로) */
+  private soulGate(i: number, j: number) {
+    if (this.gates7On || !this.gate7.length) return; const set = this.gate7.filter((g) => Math.abs(g.i - i) + Math.abs(g.j - j) <= 3 && !g.s.destroyed); if (!set.length) return;
+    for (const g of set) { const tx = Texture.from(hellDecor('pgateopen', floorDef(this.zone.hell!.floor).theme, 0, g.o).canvas); tx.source.scaleMode = g.tx.source.scaleMode; g.s.texture = tx; }
+    if (Math.hypot(i - this.player.x, j - this.player.y) < 18) sfx.doorCreak(true);
+    setTimeout(() => { if (this.root.destroyed || this.gates7On) return; for (const g of set) if (!g.s.destroyed) g.s.texture = g.tx; }, 2400);
+  }
   /** 감옥문이 열려 있나 (열쇠를 묻지 않는다) */
   get gatesOpen() { return this.gates7On; }
   private gates7(open: boolean) {
@@ -20953,6 +21005,7 @@ export class WorldScene {
       v: end ? Math.round(this.moveSpeed(p) * 10) / 10 : undefined, // 132차: 무게 · 가시밭 · 물가 · 활 당김까지 든 실제 빠르기 (예전엔 기본 빠르기만 보내 남의 화면에서 앞서 가다 뒤로 튀었다)
       a: p.act && p.act.anim !== 'fall' && !p.act.dn ? p.act.anim : undefined, // 214차: 춤의 발차기 · 주먹 흔들기는 공격이 아니다
       bu: this.busRiding?.rt.n, // 312차: 몇 번 버스에 타고 있는가 (남의 화면에서는 그 버스 안으로)
+      ...(this.bedDone && this.inBed ? { ld: 1 as const } : {}),
       st: !p.path.length && (p.still === 'sit' || p.still === 'lotus' || p.still === 'doze' || (p.still === 'lie' && this.pbed)) ? (p.still === 'lie' && p.sitGo !== undefined ? 'up' : p.still) : undefined, // 334차 lie: 숙소의 침대 · 매트리스에 누웠다
       h: Math.round((p.hp / p.maxHp) * 100) / 100,
       c: this.criminalT > 0 ? 1 : undefined,
@@ -21727,6 +21780,9 @@ export class WorldScene {
       this.bubble(w, line);
       return;
     }
+    if (k === 'x343') { // 343차 7층의 싸우는 영혼: 열쇠를 꺼낸다
+      if (!w || w.sprite.destroyed || w.down > 0) return; const l = X343[lang()].keySay; this.bubble(w, l[Math.floor(Math.random() * l.length)]); return;
+    }
     if (k === 'x331') { // 331차 16층: 집주인 막인 · 문짝게
       const s = String(ev.s ?? ''), pool = (X331[lang()].say as Record<string, string[]>)[s]; if (!Array.isArray(pool)) return;
       const line = pool[Math.floor(Math.random() * pool.length)].replace('{n}', String(Number(ev.n) || 0));
@@ -22361,6 +22417,20 @@ export class WorldScene {
     const now = Date.now(), b = this.beds.filter((q) => !this.bedTaken(q)).sort((x, y) => Number(this.bedWant(x.k, now)) - Number(this.bedWant(y.k, now)) || Math.hypot(x.cx - this.player.x, x.cy - this.player.y) - Math.hypot(y.cx - this.player.x, y.cy - this.player.y))[0];
     return b ? { cx: b.cx, cy: b.cy, fx: b.x, fy: b.y, dir: WorldScene.bedDir[b.o === 1 ? 1 : 0], lift: 0, hb: b.k } : null;
   }
+  /** 343차: 호텔의 자리에 누워 있는 다른 사람들 (밖의 매트리스 · 16층의 이부자리) */
+  bedLiers(): string[] {
+    const spots = this.zone.interior ? this.zone.interior.furn.filter((f) => f.kind === 'h6bed').map((f) => [f.i + f.w / 2, f.j + 1.1]) : this.beds.map((b) => [b.cx, b.cy]);
+    return this.walkers.filter((r) => r.kind === 'remote' && !!r.rid && r.still === 'lie' && spots.some(([x, y]) => Math.hypot(r.x - x, r.y - y) < 0.75)).map((r) => r.rid!);
+  }
+  /** 343차: 내 잠이 끝났나 (main의 bedDoneAt과 함께) */ bedDone = false;
+  lieDone(id: string) { return !!this.walkers.find((r) => r.kind === 'remote' && r.rid === id)?.lieDone; }
+  /** 343차: 잠이 끝난 채 전화기가 멈춰 있는 손님(화면을 끄고 넣어 둔 전화는 '일어나'를 듣지 못한다) — 내 화면에서 그 몸을 침대 옆 바닥에 내려놓는다. 그 기기가 깨어나면 제 화면에서도 일어난다 */
+  bedShove(id: string): boolean {
+    const r = this.walkers.find((q) => q.kind === 'remote' && q.rid === id); if (!r || r.still !== 'lie' || !r.lieDone) return false;
+    const near = this.bedOff({ cx: r.x, cy: r.y, dir: r.dir, lift: 0 } as unknown as PBed); this.remoteStill(r, undefined); if (near) { r.x = near[0] + 0.5; r.y = near[1] + 0.5; } r.path = []; r.rpath = []; if (r.rpos) r.rpos = { ...r.rpos, x: r.x, y: r.y, st: undefined, ld: undefined }; return true;
+  }
+  /** 343차: 화면이 꺼진 채 누워 있던 사람은 일어나는 그림 없이 바로 옆 바닥에 선다 */
+  bedEvict() { const b = this.pbed, p = this.player; if (!b || b.ph === 'go') return; const o = b.out ?? b.near ?? this.bedOff(b); this.bedDrop(); if (o) { p.x = o[0] + 0.5; p.y = o[1] + 0.5; } }
   /** 객실 매진 — 매트리스마다 정말로 누가 누워 있다 (334차: 예전엔 '올 예정인 손님'까지 세어, 비어 보이는데 만실이라 했다) */
   hotelFull(): boolean { return this.beds.length > 0 && !this.zone.interior && !this.hotelSpot(); }
   /** 334차: 결계가 걷혀 마을이 덮쳐진 동안 */
@@ -22685,6 +22755,7 @@ export class WorldScene {
       r = this.makeWalker(info.look, Math.floor(pos.x), Math.floor(pos.y), 'remote', info.weapon, info.armor);
       r.x = pos.x; r.y = pos.y; r.rid = id; r.rinfo = info; r.rpos = pos; r.hp = pos.h ?? 1; r.maxHp = 1; r.down = pos.k ? 999 : 0; // 173차: 쓰러진 채 구역에 들어온 사람도 처음부터 쓰러진 몸으로 (전엔 다음 자리가 올 때까지 서 있었다)
       if (pos.dn && !pos.m && !pos.k) this.danceBegin(r, pos.dn); // 214차 남의 춤
+      r.lieDone = !!pos.ld; // 343차
       if (pos.st && !pos.m) this.remoteStill(r, pos.st); // 155차: 앉은 · 조는 사람은 그 자세로 (앉을 땐 맨몸 · 졸 땐 든 것만 내려놓는다)
       this.walkers.push(r);
       if (pos.cp && !pos.m && !pos.k) this.remoteCamp(r, pos.cp); // 221차: 덮고 쉬는 사람은 처음부터 담요 더미로
@@ -22702,6 +22773,7 @@ export class WorldScene {
       this.syncRmerc(id, pos); // 174차 그 사람의 깃털 용병
       this.syncResc(id, pos); // 250차 그 사람의 경호원
       this.syncRlift(id, pos.lf); // 186차 그 사람의 엘리베이터
+      r.lieDone = !!pos.ld; // 343차
       const st = pos.st && !pos.m ? pos.st : undefined; // 155차: 앉고 · 쭈그려 졸고 · 일어서는 것을 남의 화면에도
       if (st !== r.still && r.rinfo) this.remoteStill(r, st);
       const dn = pos.dn && !pos.m && !pos.k ? pos.dn : undefined; // 214차 남의 춤: 같은 씨앗이면 같은 안무
@@ -24512,7 +24584,7 @@ export class WorldScene {
       const isShop = b.cat === 'ujusae';
       const loan = b.cat === 'loan';
       if (isShop) this.hooks.place(t().shopLabel, '');
-      else if (interactive(b) || loan || b.mafia) { const n = this.nameOf(b); if (n) this.hooks.place(n, this.subOf(b)); }
+      else if ((interactive(b) && (this.realm !== 'real' || !closedPlace(b))) || loan || b.mafia) { const n = this.nameOf(b); if (n) this.hooks.place(n, this.subOf(b)); } // 343차: 문이 없는 곳은 이름도 띄우지 않는다
       const door = isShop ? (this.realm === 'heaven' ? null : [this.zone.door.i, this.zone.door.j] as [number, number]) : interactive(b) || loan || b.mafia ? this.frontCached(kb) : null; // 198차: 천국 우주새는 문 앞으로 걸어가지 않는다
       if (door && this.nearDoor(door, wx, wy)) {
         this.cancelActs();
@@ -25649,6 +25721,7 @@ export class WorldScene {
     if (w.kind === 'changer') return M.changer;
     if (w.muay) return w.muay === 'm' ? L.muayLook : L.muayFLook; // 83차
     if (w.kind === 'stockman') return L.stockLook;
+    if (w.kind === 'fighter' && this.zone.hell?.gates && Math.random() < 0.5) return one(X343[lang()].keyLook); // 343차: 7층의 영혼은 감옥 열쇠를 지녔다
     if (w.kind === 'fighter') return w.ace ? one(L.lookFighterAce) : w.shooter ? one(L.lookFighterShooter) : one(L.lookFighter); // 80차
     if (w.kind === 'soul' && this.zone.hell && !w.still) return one(L.lookHellSoul);
     if ((w.kind === 'passer' || w.kind === 'soul') && this.realm === 'heaven' && !w.mdef) return one(L.lookHeavenSoul);
@@ -27240,7 +27313,7 @@ export class WorldScene {
       if (w.leader) { const pl = this.player; if (pl && Math.hypot(w.x - pl.x, w.y - pl.y) < 14) this.hooks.notice(t().packLeaderDown.replace('{n}', w.mdef.name[lang()])); for (const o of this.walkers) if (o.packLead === w) { o.packLead = undefined; if (o.down <= 0 && !o.target) o.speed *= 1.15; } }
       // 69차 기여도 나눔: 거울(손님 화면)이면 방장이 정해서 보낸다. 방장 · 혼자면 여기서 — 경험치 · 노전은 저마다 준 피해만큼
       //   (경비병 · 싸우는 영혼 몫은 아무에게도 가지 않는다), 물건은 비싼 것부터 기여 1위 · 2위 · 3위 …, 저마다 3초 동안 먼저 주울 권리
-      if (this.hfl && (w.pdmg ?? 0) > 0) this.hooks.dexKill?.(w.mdef.key); // 217차 도감: 내가 한 대라도 친 괴물
+      if (this.hfl && (w.pdmg ?? 0) > 0 && !w.mirror && !w.srv) this.hooks.dexKill?.(w.mdef.key, !!(w.elite || w.leader)); // 217차 도감: 내가 한 대라도 친 괴물
       if (w.mirror) return;
       if (w.instId) { // 277차 인스턴스의 원혼: 경험치는 준 피해만큼 · 노전이 아니라 그 도시의 돈 조금 · 처치를 층 장부에
         if (!w.ciRe) { // 295차: 다시 일어선 유골은 경험치 · 돈이 없다
@@ -28752,6 +28825,10 @@ export class WorldScene {
     g.zIndex = 1e6 - 4;
     this.objects.addChild(g);
     this.floaters.push({ obj: g, t: 0.09, vy: 0 });
+    if (from.isPlayer ? this.gear.gun?.c === 'm' && !!this.zone.hell : from.weapon === 'matchlock') for (let k = 0; k < 6; k++) { // 343차 화승총: 총구와 불판에서 흰 연기가 뭉게뭉게
+      const s = new Graphics(), pan = k > 3, v = Math.random(); s.circle(0, 0, pan ? 2.4 + v * 1.6 : 3 + v * 3.4).fill({ color: k % 2 ? 0xe6e0d4 : 0xc4bcb0, alpha: 0.5 });
+      s.position.set(pan ? ax + (dx / L) * 4 : mx + (dx / L) * (2 + k * 4) + (Math.random() - 0.5) * 4, pan ? ay - 33 - v * 3 : my + (dy / L) * (k * 2) - v * 3); s.zIndex = 1e6 - 5; this.objects.addChild(s); this.floaters.push({ obj: s, t: 0.55 + v * 0.45, vy: -9 - v * 9 });
+    }
   }
   private swing(from: Walker, to: Walker, ranged = false, flame = false) {
     if (flame) { this.flameJet(from, to); return; }
@@ -29162,9 +29239,9 @@ export class WorldScene {
       this.startAttack(w, tg, dmg, crit);
       if (two && w.pend) w.pend.splash = raw; // 104차 양손 근접(양손창 포함): 앞쪽 부채꼴의 다른 적에게도 10%
     } else {
-      w.atkT = w.hardRate ? w.hardRate : w.merc ? w.merc.rate : w.fr === 'knight' ? 0.72 : w.bl === 'jus' ? 0.78 : w.muay ? (w.muay === 'm' ? 0.55 : 0.62) : w.monkFist ? 0.72 : w.hguard ? 0.85 : w.gunEater ? 0.22 : w.spar?.rate ? w.spar.rate : w.noeulAlly ? 0.48 : w.kind === 'goat' ? 1.05 : w.kind === 'dog' ? 0.75 : w.gdef ? w.gdef.atk : w.mdef ? w.mdef.atk : w.kind === 'suturer' ? (w.monster ? 0.62 : 0.72) : w.weak ? 1.25 : w.gang && BB_GANGS_SET.has(w.gang) ? BABA_FOES[w.gang].rate : w.weapon === 'pistol' ? 1.4 : w.gang === 'singsi' ? 0.75 : w.fb === 'loting' ? 0.85 : w.gang ? 0.8 : 0.9;
+      w.atkT = w.hardRate ? w.hardRate : w.merc ? w.merc.rate : w.fr === 'knight' ? 0.72 : w.bl === 'jus' ? 0.78 : w.muay ? (w.muay === 'm' ? 0.55 : 0.62) : w.monkFist ? 0.72 : w.hguard ? 0.85 : w.gunEater ? 0.22 : w.spar?.rate ? w.spar.rate : w.noeulAlly ? 0.48 : w.kind === 'goat' ? 1.05 : w.kind === 'dog' ? 0.75 : w.gdef ? w.gdef.atk : w.mdef ? w.mdef.atk : w.kind === 'suturer' ? (w.monster ? 0.62 : 0.72) : w.weak ? 1.25 : w.gang && BB_GANGS_SET.has(w.gang) ? BABA_FOES[w.gang].rate : w.weapon === 'pistol' ? 1.4 : w.weapon === 'matchlock' ? 2.4 : w.gang === 'singsi' ? 0.75 : w.fb === 'loting' ? 0.85 : w.gang ? 0.8 : 0.9;
       const f = this.hfl || 1;
-      const base = w.bl === 'esc' ? (w.escK === 'gun' || w.escK === 'ggun' ? rand(70, 100) : w.escK === 'bat' || w.escK === 'gdef' ? rand(38, 56) : rand(30, 46)) /* 251차: 경호원 · 조직원 (예전엔 행인 주먹 3~9 — 거리의 적 체력 300~500에 닳지도 않았다) */ : w.hardDmg ? rand(w.hardDmg[0], w.hardDmg[1]) : w.bl === 'jus' ? rand(48, 72) /* 290차 거리의 영웅 (예전엔 행인 주먹 5~9 — 마피아 하나 쓰러뜨리는 데 1분이 넘었다) */ : w.fr === 'knight' ? rand(72, 104) : w.monkFist ? rand(140, 190) : w.muay === 'm' ? rand(60, 85) : w.muay === 'f' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * 1.9 : w.hguard ? rand(95, 140) : w.gunEater ? rand(70, 105) : w.spar ? rand(w.spar.dmg[0], w.spar.dmg[1]) : w.fb && FB[w.fb] ? rand(FB[w.fb].dmg[0], FB[w.fb].dmg[1]) * FB_HIT : w.kind === 'goat' ? rand(10, 19) : w.kind === 'dog' ? rand(4, 9) * (this.night === 1 ? 1.25 : 1) : w.kind === 'angel' ? rand(30, 52) : w.gdef ? rand(w.gdef.dmg[0], w.gdef.dmg[1]) * GUARD_POW * (tg.sealT && tg.sealT > 0 ? 1.5 : 1) : w.mdef ? rand(w.mdef.dmg[0], w.mdef.dmg[1]) * (w.mdef.boss || w.judge ? BOSS_HIT * (1 + 0.15 * (f - 1)) * bossHitFloorMul(w.mdef.key, f) : hellDmgMul(f)) * (w.sealT && w.sealT > 0 ? 0.5 : 1) * (w.elite ? 1.5 : 1) * floorCurve(f).dmg * knightMul(w.mdef.key, f) * (w.mdef.boss || w.judge ? 1 : fieldDmgMul(f)) : w.kind === 'suturer' ? (w.pkDmg ? rand(Math.round(w.pkDmg * 0.8), Math.round(w.pkDmg * 1.2)) : rand(16, 28) * (w.monster ? 1.6 : 1)) /* 201차: 대식자 더 세게 (10~18 → 16~28 · 체력 700 → 1200 · 걸음 1.55 → 1.75) */ : w.marion ? rand(w.marion.dmg[0], w.marion.dmg[1]) : w.hn ? rand(20, 34) * (1 + 0.3 * (f - 1)) /* 273차 맞선 마을 영혼 · 장사꾼 */ : w.kind === 'fighter' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * (w.ace ? 1.6 : w.shooter ? 0.9 : 1) : w.weak ? rand(1, 4) : w.stiffBoss ? (w.stiffBoss === 2 ? rand(26, 42) : rand(6, 12)) + (w.weapon ? 3 : 0) : w.kind === 'passer' ? (w.gunman ? rand(14, 22) : rand(3, 7) + (w.weapon ? 3 : 0)) * (1 + 0.9 * (w.ptier ?? 0)) * (w.civ ? CIV[w.civ].dmg : 1) : w.gang && BB_GANGS_SET.has(w.gang) ? rand(BABA_FOES[w.gang].dmg[0], BABA_FOES[w.gang].dmg[1]) : w.gang === 'singsi' ? rand(22, 34) : w.gang === 'mafia' ? rand(10, 17) + (w.weapon ? 4 : 0) : w.gang === 'robber' ? rand(6, 12) + (w.weapon ? 3 : 0) : w.gang === 'enforcer' ? rand(13, 21) + (w.weapon ? 4 : 0) : w.gang === 'boxer' ? rand(11, 19) : w.gang === 'apache' ? rand(8, 15) + (w.weapon ? 3 : 0) : w.gang === 'pickpocket' ? rand(3, 6) + (w.weapon ? 3 : 0) : w.gang === 'collector' ? rand(8, 14) + (w.weapon ? 3 : 0) : w.gang === 'guard' ? rand(12, 19) + (w.weapon ? 4 : 0) : w.gang === 'yachtthug' ? rand(9, 15) + (w.weapon ? 3 : 0) : w.gang === 'goldthief' ? rand(7, 13) + (w.weapon ? 3 : 0) : w.gang === 'heir' ? rand(5, 10) + (w.weapon ? 4 : 0) : w.gang === 'scammer' ? rand(4, 9) + (w.weapon ? 3 : 0) : w.gang === 'broke' ? rand(4, 8) + (w.weapon ? 2 : 0) : rand(3, 7) + (w.weapon ? 2 : 0); // 230차 두바이 여섯
+      const base = w.bl === 'esc' ? (w.escK === 'gun' || w.escK === 'ggun' ? rand(70, 100) : w.escK === 'bat' || w.escK === 'gdef' ? rand(38, 56) : rand(30, 46)) /* 251차: 경호원 · 조직원 (예전엔 행인 주먹 3~9 — 거리의 적 체력 300~500에 닳지도 않았다) */ : w.hardDmg ? rand(w.hardDmg[0], w.hardDmg[1]) : w.bl === 'jus' ? rand(48, 72) /* 290차 거리의 영웅 (예전엔 행인 주먹 5~9 — 마피아 하나 쓰러뜨리는 데 1분이 넘었다) */ : w.fr === 'knight' ? rand(72, 104) : w.monkFist ? rand(140, 190) : w.muay === 'm' ? rand(60, 85) : w.muay === 'f' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * 1.9 : w.hguard ? rand(95, 140) : w.gunEater ? rand(70, 105) : w.spar ? rand(w.spar.dmg[0], w.spar.dmg[1]) : w.fb && FB[w.fb] ? rand(FB[w.fb].dmg[0], FB[w.fb].dmg[1]) * FB_HIT : w.kind === 'goat' ? rand(10, 19) : w.kind === 'dog' ? rand(4, 9) * (this.night === 1 ? 1.25 : 1) : w.kind === 'angel' ? rand(30, 52) : w.gdef ? rand(w.gdef.dmg[0], w.gdef.dmg[1]) * GUARD_POW * (tg.sealT && tg.sealT > 0 ? 1.5 : 1) : w.mdef ? rand(w.mdef.dmg[0], w.mdef.dmg[1]) * (w.mdef.boss || w.judge ? BOSS_HIT * (1 + 0.15 * (f - 1)) * bossHitFloorMul(w.mdef.key, f) : hellDmgMul(f)) * (w.sealT && w.sealT > 0 ? 0.5 : 1) * (w.elite ? 1.5 : 1) * floorCurve(f).dmg * knightMul(w.mdef.key, f) * (w.mdef.boss || w.judge ? 1 : fieldDmgMul(f)) : w.kind === 'suturer' ? (w.pkDmg ? rand(Math.round(w.pkDmg * 0.8), Math.round(w.pkDmg * 1.2)) : rand(16, 28) * (w.monster ? 1.6 : 1)) /* 201차: 대식자 더 세게 (10~18 → 16~28 · 체력 700 → 1200 · 걸음 1.55 → 1.75) */ : w.marion ? rand(w.marion.dmg[0], w.marion.dmg[1]) : w.hn ? rand(20, 34) * (1 + 0.3 * (f - 1)) /* 273차 맞선 마을 영혼 · 장사꾼 */ : w.kind === 'fighter' ? rand(20, 34) * (1 + 0.3 * (f - 1)) * (w.ace ? 1.6 : w.weapon === 'matchlock' ? 1.55 /* 343차: 느린 만큼 세게 */ : w.shooter ? 0.9 : 1) : w.weak ? rand(1, 4) : w.stiffBoss ? (w.stiffBoss === 2 ? rand(26, 42) : rand(6, 12)) + (w.weapon ? 3 : 0) : w.kind === 'passer' ? (w.gunman ? rand(14, 22) : rand(3, 7) + (w.weapon ? 3 : 0)) * (1 + 0.9 * (w.ptier ?? 0)) * (w.civ ? CIV[w.civ].dmg : 1) : w.gang && BB_GANGS_SET.has(w.gang) ? rand(BABA_FOES[w.gang].dmg[0], BABA_FOES[w.gang].dmg[1]) : w.gang === 'singsi' ? rand(22, 34) : w.gang === 'mafia' ? rand(10, 17) + (w.weapon ? 4 : 0) : w.gang === 'robber' ? rand(6, 12) + (w.weapon ? 3 : 0) : w.gang === 'enforcer' ? rand(13, 21) + (w.weapon ? 4 : 0) : w.gang === 'boxer' ? rand(11, 19) : w.gang === 'apache' ? rand(8, 15) + (w.weapon ? 3 : 0) : w.gang === 'pickpocket' ? rand(3, 6) + (w.weapon ? 3 : 0) : w.gang === 'collector' ? rand(8, 14) + (w.weapon ? 3 : 0) : w.gang === 'guard' ? rand(12, 19) + (w.weapon ? 4 : 0) : w.gang === 'yachtthug' ? rand(9, 15) + (w.weapon ? 3 : 0) : w.gang === 'goldthief' ? rand(7, 13) + (w.weapon ? 3 : 0) : w.gang === 'heir' ? rand(5, 10) + (w.weapon ? 4 : 0) : w.gang === 'scammer' ? rand(4, 9) + (w.weapon ? 3 : 0) : w.gang === 'broke' ? rand(4, 8) + (w.weapon ? 2 : 0) : rand(3, 7) + (w.weapon ? 2 : 0); // 230차 두바이 여섯
       if (w.maskPhase === 1) w.atkT *= 0.7; // 54차 마르시온 웃는 가면: 빠르게
       // 228차 마귀: 가방의 화살을 한 대 쓴다 (비싼 것부터) — 화살의 공격력이 한 대에 더해진다 · 다 떨어지면 싸우지 않는다
       let arB = 0;
@@ -29380,7 +29457,7 @@ export class WorldScene {
     // 160차 악마의 방어: 영혼이 악마 · 지옥의 필드 보스를 칠 때도 주사위 (불길은 빼고 — 불줄은 닿는 대로 탄다). 헛방이면 휘두르는 소리만, 옅은 '헛방' 글자
     // 217차 총: 악마의 회피를 무시하지만 늘 2%는 빗나가고, 움직이며 쏘면 열에 일곱은 빗나간다 (멈춰서 쏠 것)
     const gunShot = w.isPlayer && ranged && !flame && this.kindOf(w) === 'gun';
-    if (gunShot && this.zone.hell) { this.gunNoise(w.x, w.y); this.contrabandUse('g', tg, this.gear.gun?.c === 's' ? 5 : 3); } // 218차: 총소리가 12칸 밖까지 들린다 · 220차: 밀수품 단속 · 소란도
+    if (gunShot && this.zone.hell) { this.gunNoise(w.x, w.y); if (this.gear.gun?.c !== 'm') this.contrabandUse('g', tg, this.gear.gun?.c === 's' ? 5 : 3); /* 343차: 화승총은 무기상이 파는 떳떳한 물건 */ } // 218차: 총소리가 12칸 밖까지 들린다 · 220차: 밀수품 단속 · 소란도
     if (gunShot && this.hfl && this.gear.gun?.c === 'm' && Math.random() < MATCH_MISFIRE) { // 219차 화승총: 불발 (탄만 사라진다)
       this.slowNext = 0; this.burst(w.x, w.y, 0x8a8478, 10);
       if (this.time - this.missTxtAt > 0.6) { this.missTxtAt = this.time; this.float(w, X219[lang()].matchMisfire[Math.floor(Math.random() * 3)], '#b8b0a0'); }
@@ -29396,7 +29473,7 @@ export class WorldScene {
       if (this.time - this.missTxtAt > 0.6) { this.missTxtAt = this.time; this.float(tg, X160[lang()].miss, '#a8b0bc'); }
       return;
     }
-    this.cbNow = gunShot && this.zone.hell ? 'g' : ''; // 220차: 총알 한 대 — 서버가 층주 · 필드 보스를 쏜 것을 안다
+    this.cbNow = gunShot && this.zone.hell && this.gear.gun?.c !== 'm' ? 'g' : ''; // 220차: 총알 한 대 — 서버가 층주 · 필드 보스를 쏜 것을 안다
     try { this.hit(w, tg, pd.dmg, pd.crit, this.kindOf(w)); } finally { this.cbNow = ''; }
     if (pd.splash && w.isPlayer && melee) this.splashHit(w, tg, pd.splash, range);
     if (flame && w.isPlayer) this.flameLine(w, tg, pd.dmg); // 104차 화염방사기: 곧은 불줄 곁의 적 모두
@@ -30212,6 +30289,7 @@ export class WorldScene {
             if (this.realm === 'heaven' && (w.kind === 'passer' || w.kind === 'angel')) { w.hp = w.maxHp; w.act = null; w.riseT = 0.5; w.sprite.rotation = 0; w.target = null; w.kb = undefined; w.flee = 2; continue; } // 210차: 누운 채 달아나던 것 // 21차: 천국에서는 아무도 죽지 않는다 — 털고 일어난다
             if (w.fr === 'rioter') { this.respawnRioter(w); continue; } // 162차 쓰러진 복면은 먼 불탄 자리에서 다른 얼굴로
             if (w.kind !== 'passer' && w.kind !== 'thug') { w.hp = w.maxHp; w.act = null; w.riseT = 0.5; w.sprite.rotation = 0; w.target = null; w.flee = 0; w.path = []; w.kb = undefined; continue; } // 81차: 이름 있는 이 · 점원 · 자리 지키는 이는 그 자리에서 털고 일어난다 (예전엔 거리의 아무 곳으로 다시 태어났다)
+            if (w.q308) { this.removeWalker(w); continue; } // 343차: 믿음의 사자 — 먼저 쓰러진 사자가 보통 불량배로 되살아나 셋째처럼 덤비던 것
             this.spawnNpc(w.kind as NpcKind, w);
           }
         }

@@ -79,7 +79,7 @@ export interface Save {
   w291?: number;
   /** 322차 새 전투 공식 · 장신구: 옮긴 저장본 · 알림(0 아직 · 1 했다) */
   /** 329차: 물방울 섬에 한 번 다녀왔다 (다시 갈 수 있다) */ isleSeen?: 1;
-  acc322?: 1; w322?: number; /** 342차 바뀐 것 알림 (0 = 아직 · 1 = 했다) */ w342?: number;
+  acc322?: 1; w322?: number; /** 342차 바뀐 것 알림 (0 = 아직 · 1 = 했다) */ w342?: number; w343?: number;
   /** 324차 자동 회복 [켬 1 · 끔 0, 선 %] — 예전엔 기기에만 남아, 다른 기기로 들어오면 꺼진 채였다. 한 번도 고르지 않았으면 없다 */
   heal?: [0 | 1, number];
   /** 325차 내부 기록 — 왜 쓰러졌는지 (bbox325.ts) */
@@ -216,7 +216,7 @@ export interface Save {
   /** 24차: 서울 달동네 골목에서 '내 집이 여기 있다…'를 이미 보았는가 (한 번만) */
   homeSeen?: boolean;
   /** 43차: 집에 들어간 서울 날짜 (하루에 한 번만) */
-  homeDay?: string;
+  homeDay?: string; /** 343차: 서울 집에 마지막으로 들어선 때 (윤회력 열이틀에 한 번) */ homeAt?: number;
   /** 43차: 다시 태어난 뒤 집의 회상이 잦은 남은 횟수 · 골목에서 낯익음을 느낄 차례 */
   bond?: number; bondAlley?: boolean;
   /** 40차 유내 미용실: 원장에게 유내를 물은 횟수 · 들어가 본 적 있는가 */
@@ -429,7 +429,7 @@ export interface Save {
   homes?: { bkk?: boolean; seoul?: boolean; hk?: boolean; /** 187차 뉴욕 콘도 · 14번가 스튜디오(룸) */ nyc?: boolean; nycroom?: boolean; /** 230차 두바이 마리나 탑 · JBR 스튜디오(룸) */ dubai?: boolean; dubairoom?: boolean; /** 311차 바바오요 */ baba?: boolean; /** 188차 파리 오스만 아파트 · 지붕 밑 방 */ paris?: boolean; parisroom?: boolean };
   /** 116차 일자리: 일터(구역 · 건물 자리) · 시급(바트 셈) · 하루 몫의 체력 소모 · 피로 · 받을 돈 · 오늘 일한 초 · 연달아 일하기 */
   /** 308차 평생의 셈: 사람(과 그 영혼)을 쓰러뜨린 수 · 조장 · 죽은 수 · 마지막 일곱 번의 까닭 (군단병은 dex · 기사는 records.fb · 대장은 records.fl) */
-  tally?: { hum: number; el: number; die: number; last: { at: number; k: 'death'; why?: string; who?: string; pk?: 1; at2?: string; aw?: 1 }[] };
+  tally?: { hum: number; el: number; /** 343차 군단병 */ mob?: number; /** 앞의 것은 어림한 수 */ mobEst?: 1; die: number; last: { at: number; k: 'death'; why?: string; who?: string; pk?: 1; at2?: string; aw?: 1 }[] };
   /** 308차 할 일(퀘스트): 진행 중 · 끝낸 것 · 만남 수 (quest308.ts) */
   q308?: import('./quest308.ts').Q308;
   /** 312차 남의 더미(3초 규칙) 안내를 보았다 */

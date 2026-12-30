@@ -189,3 +189,10 @@ header button { grid-column: 2; grid-row: 1; }
 .rent-item { display: flex; flex-direction: column; gap: 3px; padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.06); font-size: 12px; overflow-wrap: anywhere; }
 .rent-item img { width: 64px; height: 64px; image-rendering: pixelated; border-radius: 4px; }
 .rent-item a { font-size: 11px; }
+/* 343차 얼굴 자리 맞추기 */
+.fe-pic { position: relative; cursor: move; touch-action: none; user-select: none; border-radius: 6px; overflow: hidden; background: #1a1410; }
+.fe-pic img { display: block; width: 100%; height: auto; opacity: 0.55; pointer-events: none; }
+.fe-sq { position: absolute; border: 2px solid #ffd97a; box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(0, 0, 0, 0.6); pointer-events: none; }
+.fe-row { display: flex; align-items: center; gap: 10px; margin: 10px 0 6px; }
+.fe-row input { flex: 1; min-width: 60px; accent-color: #d8b25a; }
+.fe-pv { flex: none; width: 54px; height: 54px; border: 3px solid #fffdf5; } .fe-pv.round { width: 42px; height: 42px; border: 0; border-radius: 50%; }

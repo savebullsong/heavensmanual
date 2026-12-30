@@ -1,6 +1,6 @@
 // 주요 인물 그림(대화창 초상화). 기본 그림은 public/portraits, 관리자 페이지에서 바꾼 그림이 있으면 그것을 쓴다
 // sprite-* = 게임 속 도트 그림 (화가가 손본 그림으로 갈아 끼우는 칸). 지금 구운 그림과 크기가 똑같은 투명 PNG만 받는다
-export const PORTRAIT_SLOTS = ['magwi', 'full-magwi', 'full-onsa', 'full-mora', 'kaldrek', 'full-kaldrek', 'evangel', 'full-evangel', 'miss-hwang', 'yellow-wing', 'hwanghon', 'parrot', 'luen', 'pashar', 'goat-king', 'changer', 'ferum', 'succubus', 'accubus', 'besk', 'talus', 'grandpa', 'bulda', 'yunae', 'yunae-teen', 'yunae-20s', 'yunae-30s', 'kwonsa', 'maskgirl', 'grete', 'clavis', 'luka', 'tempo', 'firefly', 'mollo', 'nameless', 'regal', 'starcounter', 'noeul', 'parlo', 'chansaem', 'imado', 'dumi', 'mora', 'onsa', 'sprite-miss-hwang', 'sprite-hwanghon', 'sprite-parrot', 'sprite-parrot-up', 'sprite-besk', 'sprite-talus', 'sprite-bulda', 'sprite-maskgirl', 'sprite-yunae-teen', 'sprite-yunae-20s', 'sprite-yunae-30s', 'sprite-goat-king', 'sprite-vendor-butcher', 'sprite-vendor-junk', 'sprite-vendor-water', 'sprite-vendor-medic', 'sprite-vendor-trader', 'sprite-vendor-arms', 'sprite-vendor-hotel', 'sprite-vendor-smith', 'sprite-vendor-tailor', 'bld-ujusae', 'bld-ujusae-night', 'bld-ujusae-heaven', 'bld-loan', 'bld-hell-1', 'bld-hell-2', 'bld-hell-3', 'bld-hell-4', 'bld-hell-5', 'bld-hell-6', 'bld-hell-7', 'bld-hell-8', 'bld-hell-9', 'bld-hell-10', 'bld-hell-11', 'bld-hell-12', 'bld-hell-13', 'load-w1', 'load-w2', 'load-w3', 'load-w4', 'load-t1', 'load-t2', 'load-t3', 'load-t4', 'harden', 'rsuccubus', 'full-miss-hwang', 'full-yellow-wing', 'full-hwanghon', 'full-luen', 'full-pashar', 'full-goat-king', 'full-changer', 'full-ferum', 'full-succubus', 'full-rsuccubus', 'full-accubus', 'full-besk', 'full-talus', 'full-grandpa', 'full-bulda', 'full-yunae', 'full-yunae-teen', 'full-yunae-30s', 'full-kwonsa', 'full-maskgirl', 'full-grete', 'full-clavis', 'full-luka', 'full-tempo', 'full-firefly', 'full-mollo', 'full-nameless', 'full-regal', 'full-starcounter', 'full-noeul', 'full-parlo', 'full-harden', 'full-chansaem', 'full-imado', 'full-dumi', 'scene-yw-wake'] as const; // 141차 12층 법관 문지방 하르덴
+export const PORTRAIT_SLOTS = ['magwi', 'full-magwi', 'full-onsa', 'full-mora', 'kaldrek', 'full-kaldrek', 'evangel', 'full-evangel', 'miss-hwang', 'yellow-wing', 'hwanghon', 'parrot', 'luen', 'pashar', 'goat-king', 'changer', 'succubus', 'accubus', 'besk', 'talus', 'grandpa', 'bulda', 'yunae', 'yunae-teen', 'yunae-20s', 'yunae-30s', 'kwonsa', 'maskgirl', 'grete', 'clavis', 'luka', 'tempo', 'firefly', 'mollo', 'nameless', 'regal', 'starcounter', 'noeul', 'parlo', 'chansaem', 'imado', 'dumi', 'mora', 'onsa', 'sprite-miss-hwang', 'sprite-hwanghon', 'sprite-parrot', 'sprite-parrot-up', 'sprite-besk', 'sprite-talus', 'sprite-bulda', 'sprite-maskgirl', 'sprite-yunae-teen', 'sprite-yunae-20s', 'sprite-yunae-30s', 'sprite-goat-king', 'sprite-vendor-butcher', 'sprite-vendor-junk', 'sprite-vendor-water', 'sprite-vendor-medic', 'sprite-vendor-trader', 'sprite-vendor-arms', 'sprite-vendor-hotel', 'sprite-vendor-smith', 'sprite-vendor-tailor', 'bld-ujusae', 'bld-ujusae-night', 'bld-ujusae-heaven', 'bld-loan', 'bld-hell-1', 'bld-hell-2', 'bld-hell-3', 'bld-hell-4', 'bld-hell-5', 'bld-hell-6', 'bld-hell-7', 'bld-hell-8', 'bld-hell-9', 'bld-hell-10', 'bld-hell-11', 'bld-hell-12', 'bld-hell-13', 'load-w1', 'load-w2', 'load-w3', 'load-w4', 'load-t1', 'load-t2', 'load-t3', 'load-t4', 'harden', 'rsuccubus', 'full-miss-hwang', 'full-yellow-wing', 'full-hwanghon', 'full-luen', 'full-pashar', 'full-goat-king', 'full-changer', 'full-succubus', 'full-rsuccubus', 'full-accubus', 'full-besk', 'full-talus', 'full-grandpa', 'full-bulda', 'full-yunae', 'full-yunae-teen', 'full-yunae-30s', 'full-kwonsa', 'full-maskgirl', 'full-grete', 'full-clavis', 'full-luka', 'full-tempo', 'full-firefly', 'full-mollo', 'full-nameless', 'full-regal', 'full-starcounter', 'full-noeul', 'full-parlo', 'full-harden', 'full-chansaem', 'full-imado', 'full-dumi', 'scene-yw-wake'] as const; // 141차 12층 법관 문지방 하르덴
 // 57차 load-* = 구역을 옮길 때의 로딩 그림 (w = 가로 1920×1080 · t = 세로 1080×1920). 비어 있으면 그림 없이 막대만
 export const LOAD_SLOTS = ['load-w1', 'load-w2', 'load-w3', 'load-w4', 'load-t1', 'load-t2', 'load-t3', 'load-t4'] as const;
 export const LOAD_SIZE = { w: [1920, 1080], t: [1080, 1920] } as const;
@@ -47,15 +47,18 @@ export const DEFAULT_PORTRAITS: Partial<Record<PortraitSlot, string>> = {
 };
 
 let overrides: Promise<Partial<Record<PortraitSlot, string>>> | null = null;
+/** 343차: 관리자가 맞춘 얼굴 자리 (칸 → [x, y, 네모 한 변]) */
+let faces: Record<string, [number, number, number]> = {};
 let missed = false; // 110차: 관리자 그림 목록을 받지 못했다 (느린 망 · 시간 넘김) — 다음에 다시 묻는다
 
+let fresh = false; // 343차: 관리자 페이지는 가장자리 캐시를 건너뛴다
 function fetchOverrides(): Promise<Partial<Record<PortraitSlot, string>>> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 6000);
   missed = false;
-  return fetch('api/portraits', { signal: ctl.signal })
+  return fetch(fresh ? `api/portraits?fresh=${Date.now()}` : 'api/portraits', { signal: ctl.signal })
     .then((r) => { if (!(r.ok && (r.headers.get('content-type') ?? '').includes('json'))) { missed = true; return { slots: {} }; } return r.json(); })
-    .then((j: { slots?: Record<string, string> }) => (j.slots ?? {}) as Partial<Record<PortraitSlot, string>>)
+    .then((j: { slots?: Record<string, string>; faces?: Record<string, [number, number, number]> }) => { if (!missed) faces = j.faces ?? {}; return (j.slots ?? {}) as Partial<Record<PortraitSlot, string>>; })
     .catch(() => { missed = true; return {}; })
     .finally(() => clearTimeout(timer));
 }
@@ -69,6 +72,15 @@ export async function portraitUrl(slot: PortraitSlot): Promise<string | null> {
   if (!url && slot.startsWith('yunae-')) return o.yunae ?? DEFAULT_PORTRAITS.yunae ?? null;
   if (!url && slot.startsWith('full-yunae-')) return o['full-yunae'] ?? DEFAULT_PORTRAITS['full-yunae'] ?? null; // 170차 후속: 유내 시절별 전신이 비면 공통 전신으로
   return url;
+}
+
+/** 343차: 관리자가 이 칸의 얼굴 자리를 맞춰 두었나 (유내의 나이별 칸이 비어 공통 그림을 쓰면 공통 칸의 자리로) */
+/** 관리자 페이지: 방금 바꾼 그림 · 자리를 다시 받게 */
+export function forgetOverrides() { overrides = null; fresh = true; }
+export async function faceOver(slot: PortraitSlot, url: string): Promise<[number, number, number] | null> {
+  const o = (await (overrides ?? Promise.resolve({}))) as Partial<Record<PortraitSlot, string>>;
+  const own = o[slot] ?? DEFAULT_PORTRAITS[slot];
+  return (own === url ? faces[slot] : slot.startsWith('yunae-') ? faces.yunae : undefined) ?? null;
 }
 
 /** 대화가 열리기 전에 미리 받아 둔다 */

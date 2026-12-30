@@ -711,7 +711,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'hnosleep', cat: 'goods', price: 70, heal: 20, hell: true, store: 'hmed', name: { ko: '수면방해제', th: 'ยากันหลับ', en: 'Sleep-breaker pills' } },
   { key: 'hbonebow', cat: 'weapon', price: 2000, atk: 3, ranged: true, note: 'needsArrows', hell: true, store: 'harms', sprite: 'bow', icon: 'bow', name: { ko: '뼈활', th: 'ธนูกระดูก', en: 'Bone bow' } },
   { key: 'hlongbow', cat: 'weapon', price: 5000, atk: 4, ranged: true, note: 'needsArrows', hell: true, store: 'harms', sprite: 'bow', icon: 'bow', name: { ko: '힘줄 장궁', th: 'ธนูยาวเอ็น', en: 'Sinew longbow' } },
-  { key: 'hmatchlock', cat: 'weapon', price: 46_000, atk: 9, ranged: true, gun: { c: 'm', t: 0, m: 1 }, note: 'needsAmmo', range: 6, rate: 3.2, kg: 4.2, hell: true, store: 'harms', sprite: 'pistol', icon: 'pistol', name: { ko: '유황 화승총', th: 'ปืนคาบชุดกำมะถัน', en: 'Sulfur matchlock' } },
+  { key: 'hmatchlock', cat: 'weapon', price: 46_000, atk: 9, ranged: true, gun: { c: 'm', t: 0, m: 1 }, note: 'needsAmmo', range: 6, rate: 3.2, kg: 4.2, hell: true, store: 'harms', sprite: 'matchlock', icon: 'pistol', name: { ko: '유황 화승총', th: 'ปืนคาบชุดกำมะถัน', en: 'Sulfur matchlock' } },
   { key: 'harrows', cat: 'weapon', price: 45, qty: 100, atk: 3, note: 'arrows', hell: true, store: 'harms', icon: 'arrows', name: { ko: '흑요석 화살 100대', th: 'ลูกธนูหินออบซิเดียน 100 ดอก', en: 'Obsidian arrows ×100' } },
   // 44차 화살 종류 (지옥 무기상): 뼈 화살(꿰뚫기) · 유황 불화살(불) · 봉랍 화살(붙잡기) · 거머리 화살(되찾기)
   { key: 'boneharrows', cat: 'weapon', price: 100, qty: 100, atk: 5, note: 'arrows', arrowFx: 'pierce', hell: true, store: 'harms', icon: 'arrows', tint: '#e8dcc0', name: { ko: '뼈 화살 100대', th: 'ลูกธนูกระดูก 100 ดอก', en: 'Bone arrows ×100' } },
@@ -1170,7 +1170,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
     if (it.thr) parts.push(it.thr === 'flash'
       ? ({ ko: `지옥에서 던진다 · 반경 ${THROW_RAD.flash}칸 악마의 눈을 4초 멀게 한다`, th: `ขว้างในนรก · ปีศาจในรัศมี ${THROW_RAD.flash} ช่องตาบอด 4 วินาที`, en: `Thrown in hell · blinds demons within ${THROW_RAD.flash} tiles for 4s` } as Record<Lang, string>)[l]
       : ({ ko: `지옥에서 던진다 · 반경 ${THROW_RAD[it.thr]}칸 모두에게 ${THROW_DMG[it.thr].toLocaleString()}${it.thr === 'fire' ? ' · 불이 붙는다' : ''}`, th: `ขว้างในนรก · ทุกตัวในรัศมี ${THROW_RAD[it.thr]} ช่องโดน ${THROW_DMG[it.thr].toLocaleString()}${it.thr === 'fire' ? ' · ติดไฟ' : ''}`, en: `Thrown in hell · ${THROW_DMG[it.thr].toLocaleString()} to everything within ${THROW_RAD[it.thr]} tiles${it.thr === 'fire' ? ' · sets them alight' : ''}` } as Record<Lang, string>)[l]);
-    if (it.gun || it.rnd || it.thr) parts.push(({ ko: '지옥 상인은 산 값의 15%만 쳐준다', th: 'พ่อค้านรกรับซื้อแค่ 15% ของราคาซื้อ', en: 'Hell merchants pay only 15% of the price' } as Record<Lang, string>)[l]);
+    if ((it.gun || it.rnd || it.thr) && !lawfulGun(it)) parts.push(({ ko: '지옥 상인은 산 값의 15%만 쳐준다', th: 'พ่อค้านรกรับซื้อแค่ 15% ของราคาซื้อ', en: 'Hell merchants pay only 15% of the price' } as Record<Lang, string>)[l]);
   }
   if (it.arrowFx) parts.push(({ pierce: { ko: '꿰뚫기: 층주 · 기사 악마 · 경비병에게 1.3배', th: 'ทะลวง: แรงขึ้น 1.3 เท่ากับเจ้าชั้น อัศวินปีศาจ และยาม', en: 'Pierce: ×1.3 vs floor lords, demon knights, guards' },
     fire: { ko: '불붙이기: 3초 동안 타오른다', th: 'ติดไฟ: ไหม้ 3 วินาที', en: 'Ignite: burns for 3s' },
@@ -3100,8 +3100,10 @@ export function armorMat(it: ItemDef | undefined): ArmorMat | null {
 const HARD_GEAR = new Set(['kevlar', 'vest', 'vest3a', 'helmet', 'tachelmet', 'shinguard', 'hshin', 'shield', 'ashmask', 'boghornhelm', 'porcelainmask', 'sealmask', 'h9watch', 'ashshell']);
 export type Mend = 'metal' | 'soft' | 'bow';
 /** 319차 누가 고치나: 쇠(무기 · 판금 · 사슬 · 장신구 · 딱딱한 보호구) · 무른 것(망토 · 천 · 가죽 옷) · 지옥의 활 */
+/** 343차: 화승총과 그 납탄은 무기상이 내놓고 파는 물건이다 — 밀수품이 아니다 (수배 · 소란 · 무게 · 15% 매입에서 뺀다) */
+export const lawfulGun = (it: ItemDef) => it.gun?.c === 'm' || it.rnd?.c === 'm';
 export function mendOf(it: ItemDef): Mend {
-  if (it.cat === 'weapon') return it.ranged && !it.gun && it.hell ? 'bow' : 'metal';
+  if (it.cat === 'weapon') return it.ranged && (!it.gun || lawfulGun(it)) && it.hell ? 'bow' : 'metal'; // 343차: 화승총은 판 사람(무기상)이 고친다
   const m = armorMat(it);
   if (it.wear === 'back' || m === 'cloth' || rootKey(it) === 'starveil' || (it.clothes && m !== 'chain' && m !== 'plate')) return 'soft'; // 속에 입어도 사슬은 쇠붙이다
   return m === 'leather' && !HARD_GEAR.has(rootKey(it)) ? 'soft' : 'metal';
