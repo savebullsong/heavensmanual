@@ -125,7 +125,7 @@ export const isMall = (b: Building) => ['emquartier', 'emqtower', 'emporium'].in
 export const HPAL = {
   lobby: 59, hallW: 16,
   doors: [{ j: 55, dept: 5 }, { j: 50, dept: 6 }, { j: 45, dept: 4 }, { j: 40, dept: 0 }, { j: 35, dept: 2 }, { j: 30, dept: 3 }, { j: 25, dept: 9 }, { j: 20, dept: 10 }, { j: 15, dept: 1 }, { j: 11, dept: 8 }],
-  teller: { i: 9, j: 61, w: 11 }, counterJ: 62, ticket: { i: 25, j: 67 }, chief: [2, 62, 31, 69] as [number, number, number, number],
+  teller: { i: 9, j: 61, w: 11 }, counterJ: 62, ticket: { i: 19, j: 68 } /* 344차: 의자 뒤 구석 → 들어서면 바로 오른쪽 */, chief: [2, 62, 31, 69] as [number, number, number, number],
   board: { i: 14.5, j: 58 },
 };
 /** 53차 국 방 크기 (국 번호 → 가로 · 세로) */

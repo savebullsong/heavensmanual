@@ -75,6 +75,7 @@ import { X342G } from './i342g.ts'; // 342차 천국의 마늘밥
 import { HINT330 } from './i330h.ts';
 import { minWage, dayIn, nycInterest, usExempt, type YearCity } from './year342.ts';
 import { X343 } from './i343.ts';
+import { X344 } from './i344.ts';
 import { X342 } from './i342.ts'; // 342차
 import { X339 } from './i339.ts'; // 339차 구글로 로그인
 import { googleLink, googleCall, inApp, outsideUrl } from './google339.ts';
@@ -1726,7 +1727,7 @@ async function boot() {
     look: () => { const g = state.bag ?? {}; return { bag: { ...g }, equip: { ...(state.equip ?? {}) }, vault: JSON.parse(JSON.stringify(state.vault ?? {})), cap: cageCap() }; },
   }, k342: { law: (d: string) => { const ms = Date.parse(d); return (['bkk', 'seoul', 'hk', 'paris', 'nyc', 'dubai', 'baba'] as YearCity[]).map((c) => [c, dayIn(c, ms), minWage(c, ms), Math.round(jobMul(c, ms) * 1000) / 1000]).concat([['nyc-int', '', nycInterest(ms), usExempt(ms)]]); }, raise: (d?: string) => { jobRaise(d ? Date.parse(d) : undefined); return state.job && [state.job.wage, state.job.mw]; }, res: (r: ResSum | null) => { resForce = r; }, body: (k: string, c?: string) => { const b = phoneBody(); b.k = k; if (c) b.c = c; save(state); }, call: (w: string, v: boolean | null) => { callForce = v; void phoneCallOut(w as PhoneWho); }, wallet: (n = 1) => { walletForce = n; }, wdrop: (n: number) => world?.walletDrop(n), omw: () => state.omw ?? null, settle: () => { settleHellBank(); return [hellState().bank, hellState().bankD]; }, fee: hbankFeeOf, drop: (n: number) => world?.dropMoney(n, inHell()) }, k339: { open: (t0: 'signup' | 'login' | 'forgot') => openSignup(t0), soul: () => { document.querySelector('.set-panel')?.remove(); toggleSettings(); } }, k337: { ready: (id: QId) => { devTp = true; adminReady(id); }, next: (id: QId) => { devTp = true; adminNext(id); }, tip: (id: QId) => qTip(id), force: () => qForce, go: (g: 'street' | 'faith' | 'school' | 'stair') => { devTp = true; adminGo337(g); }, places: (c?: string) => faithPlaces(c as never), cities: () => Object.keys(CITY_IDS), on: (id: QId) => qOn(id) ?? null, done: (id: QId) => qDone(id), open: () => [evOpen(), evNever(), evStill, evHeld()], unforce: () => { qForce = ''; }, room: () => chopRoom(), kwCall: () => void kwonsaCall(t().kwonsaName), report: () => void qReport(t().noeulName), use: (k: string) => qUse(k), key: () => { const w = world, k = w?.zone.buildings.findIndex((b) => b.cat === 'staffdoor' && b.hk !== 'bunkerout') ?? -1, s = w?.zone.hell?.staff; if (w && s) { w.placeNear(s.door.i, s.door.j + 2); w.tapDoor(k); } return k; }, hen: () => qHenTap(), dead: () => void babaTalk('busman', X311[lang()].names.busman, Number(qOn('busenv')?.d?.k ?? 0), true), ripple: () => { const q = sackRips().find((x) => x.type === 2 && !x.done) ?? sackRips().find((x) => x.type === 1 && !x.done); if (q) sackRipple(q.k); return q ?? null; }, glow: () => isleMark('glow'), name: (k: string) => ({ carp: X311[lang()].names.carp, keeper: X318[lang()].keeper.n, son: X319Q[lang()].pearl.sonName, dad: X319Q[lang()].pearl.dadName, boat: X230[lang()].names.boatman, goat: X200[lang()].goatName } as Record<string, string>)[k]
   }, k335: { // 335차 시험용: 인스턴스의 어느 층이든 거리에서 바로 · 장면
-    tp: (tab?: 'quest' | 'here') => { devTp = true; if (tab) tpTab = tab; openAdminTp(); }, qgo: (n: number) => { devTp = true; const s = questList()[n]; if (s) adminQuestGo(s); return s ? { q: s.q, name: s.name, who: s.who, at: s.at } : null; },
+    tp: (tab?: 'quest' | 'here') => { devTp = true; if (tab) tpTab = tab; openAdminTp(); }, qname: (n: number) => questList()[n]?.name ?? null, qgo: (n: number) => { devTp = true; const s = questList()[n]; if (s) adminQuestGo(s); return s ? { q: s.q, name: s.name, who: s.who, at: s.at } : null; },
     qat: (who: string) => { const a = world?.questAt(who), p = world?.playerTile(); return a && p ? [a, [p.i, p.j], Math.hypot(a[0] - p.i, a[1] - p.j)] : null; },
     quest: (id: QId, d: Record<string, number> = {}, st = 0) => { const z = world?.zone.id ?? ''; (state.q308 ??= {} as never); const q = state.q308 as unknown as { on: Record<string, unknown> }; (q.on ??= {})[id] = { s: st, t: Date.now(), d: { z, x: -1, y: -1, ...d } }; save(state); return JSON.parse(JSON.stringify(q)); },
     w: () => world,
@@ -2383,7 +2384,7 @@ function adminQuestGo(s: QSpot, plain = false) {
   const near = (): boolean => { const at = who ? world?.questAt(who) : null; if (!at || !world) return false; world.placeNear(at[0], at[1] + 1, hp()); return true; };
   if (questHere(s.at) && near()) return;
   toast(X.tpFind.replace('{n}', s.name), '', 2200); if (scene === 'shop') leaveShop(); // 342차: 새 가게 안에서 누르면 26초 뒤 '지금은 없다'만 뜨던 것
-  let ph: 'go' | 'isle' | 'door' | 'seek' = 'go', t0 = Date.now(), sent = false;
+  let ph: 'go' | 'isle' | 'door' | 'seek' = 'go', t0 = Date.now(), sent = false, courted = false;
   questGoIv = window.setInterval(() => {
     const w = world, now = Date.now();
     if (!who && ((ph === 'door' && sent && w?.zone.interior) || ph === 'seek')) { clearInterval(questGoIv); return; } if (busy || dlg.isOpen) { t0 = Math.max(t0, now - 400); return; } // 337차: 들어서자마자 이야기가 열리면 '지금은 없다'가 뜨던 것
@@ -2402,7 +2403,11 @@ function adminQuestGo(s: QSpot, plain = false) {
       if (sent) return; sent = true;
       const k = w.zone.buildings.findIndex((b) => s.inn!(b)), f = k >= 0 ? buildingFront(w.zone, w.zone.buildings[k]) : null; if (!f) { t0 = 0; return; }
       w.placeNear(f[0], f[1], hp()); setTimeout(() => { if (world === w && !w.zone.interior && !busy) { admIn = Date.now() + 1500; enterInterior(k, { i: f[0], j: f[1] }, null); } }, 150);
-    } else { if (now - t0 < 500) return; if (!who || near()) clearInterval(questGoIv); }
+    } else {
+      if (now - t0 < 500) return;
+      if (s.court && !courted) { courted = true; const c = w.hardenCourt(); if (c) { w.placeNear(c[0], c[1], hp()); t0 = now; return; } } // 344차: 하르덴은 신전 앞뜰에 있다 — 층에 내려 준 자리(유황새 앞)에서는 그 몸이 보이지 않아 거기 멈춰 섰다
+      if (!who || near()) clearInterval(questGoIv);
+    }
   }, 250);
 }
 /** 228차 관리자 순간이동: 같은 이름 칩을 누른 횟수 (누를 때마다 다음 곳) */
@@ -3243,6 +3248,7 @@ const hooks: WorldHooks = {
   q308(w, look, mark) { return qTouch(w, look, mark); }, // 308차 할 일
   henTap() { return qHenTap(); },
   q308Ev(ev) { qEvent(ev); },
+  calmOff() { admSafe = 0; }, // 344차
   judgeTalk() { void talkToHarden(); }, // 141차 12층 법관
   hardenFoe(set) { if (set) { hardenFoe = true; hardenStage = 0; } return hardenFoe && inHell() && hellState().floor === 12; }, // 183차: 한 번 덤빈 하르덴은 이 층에 머무는 동안 계속 적
   judgeDown(mine, cloak) { hardenFoe = false; const X = X141[lang()]; if (mine) toast(X.hardenDown, 'good'); if (cloak) setTimeout(() => toast(X.cloakDrop, 'good'), 900); },
@@ -28508,9 +28514,10 @@ function qStep(id: QId, s: number) { const e = qOn(id); if (e) { e.s = s; save(s
 /** 끝났다 (win = 보상을 받고 끝낸 것) */
 function qEnd(id: QId, win = true) {
   navEnd('quest'); // 334차
+  if (id === 'debt') qSetN('refuse', 0); // 344차: 다녀왔으니 환생 서류가 돌아온다
   const q = Q(); if (q.on) delete q.on[id];
   (q.done ??= {})[id] = Date.now(); if (win && Q_ONCE.has(id)) (q.ever ??= {})[id] = Date.now();
-  save(state); if (win) toast(X308[lang()].todoEnd.replace('{t}', qT().title[id]), 'good', 4200); renderHud();
+  save(state); toast(X308[lang()].todoEnd.replace('{t}', qT().title[id]), win ? 'good' : '', 4600); renderHud(); // 344차: 어떻게 끝났든 '할 일이 끝났다'
 }
 /** 레벨에 견준 경험치 — 다음 레벨까지 필요한 양의 몫. 319차: 현실(산 몸)에서 끝나면 육격과 영격이 함께, 사후세계에서 끝나면 영격만 (몸은 이미 없다) — 시작한 곳이 아니라 끝난 곳을 본다 */
 function qExp(p: number) {
@@ -28810,16 +28817,18 @@ async function qOrmetOrder() {
   await qTalk({ name: t().oremetName }, async () => {
     for (const l of X.omHi) await dlg.say(l);
     await dlg.say(X.omOrder); yes = (await dlg.choose([X.omYes, X.omNo])) === 0; await dlg.say(yes ? X.omTake : X.omThreat);
+    if (!yes) for (const l of X344[lang()].omForce) await dlg.say(l);
   });
-  if (yes) { qSetN('refuse', 0); qStart('debt'); } else { qSetN('refuse', 1); save(state); }
-  w.qGone('om', 0x8a7ab0);
+  // 344차: 거절해도 지시는 떨어진다 — 예전엔 거절하면 할 일이 적히지 않아 하르덴이 아무 말도 하지 않았다. 환생 서류는 다녀올 때까지 오르멧이 쥔다
+  if (!yes) { qSetN('refuse', 1); toast(X344[lang()].omForceNote, 'evil', 5200); } else qSetN('refuse', 0);
+  qStart('debt'); w.qGone('om', 0x8a7ab0);
 }
 /** 환생 창구: 오르멧의 지시를 거부했으면 서류가 묶여 있다 (true = 환생할 수 없다) */
 async function qPasharBlock(): Promise<boolean> {
   if (!qN('refuse')) return false; const X = qT();
   for (const l of X.pasBlock) await dlg.say(l);
   if ((await dlg.choose([X.pasTell, t().lobbyWait])) !== 0) return true;
-  qSetN('refuse', 0); qStart('debt'); await dlg.say(X.pasTold); return false;
+  qSetN('refuse', 0); if (!qOn('debt')) qStart('debt'); await dlg.say(X.pasTold); return false;
 }
 /** 하르덴에게 상환을 요구한다 (true = 이야기가 여기서 끝났다) */
 async function qHarden(): Promise<boolean> {
@@ -28829,7 +28838,7 @@ async function qHarden(): Promise<boolean> {
   await dlg.say(X.hd1); dlg.open(qMe()); await dlg.say(X.hdMe); dlg.open(H); await dlg.say(X.hd2);
   const c = await dlg.choose([X.hdPower, X.hdLaw]);
   if (c === 0) { await dlg.say(X.hdGive); qGive('qsack'); qStep('debt', 1); }
-  else if (c === 1) { await dlg.say(X.hdCall); await dlg.say(X.hdJudge); qSetN('helper', 1); qEnd('debt'); }
+  else if (c === 1) { await dlg.say(X.hdCall); await dlg.say(X.hdJudge); qSetN('helper', 1); qExp(Q_EXP.debt); qEnd('debt'); } // 344차: 오르멧을 거스르고 법의 편을 들어도 경험치는 같다
   return true;
 }
 /** 자루를 들고 마을에 들어섰다 */
@@ -30048,7 +30057,7 @@ function adminNext(id: QId) {
     case 'noname': admSpot(id); return;
     case 'kwonsa': if (s === 0) { d.n = Math.max(6, Number(d.n) || 0); d.shops = []; save(state); admInto('seoul-gangnam', (b) => canEnter(b) && !(b as { yunae?: boolean }).yunae && ['mart', 'cafe', 'pharmacy'].includes(roomKindOf(b))); } else if (world?.zone.interior) leaveInterior(true); return;
     case 'bread': if (s === 0) { d.n = Math.max(11, Number(d.n) || 0); (state.bag ??= {}).qhalf = 1; save(state); renderQuick(); admFloor(14, () => world?.nearFighter()); } else admSpot(id); return;
-    case 'debt': if (s === 0) admSpot(id, 1); else admFloor(1, () => { const r = world!.zone.hell!.rest; world!.placeNear(r.i, r.j, state.hp ?? maxHp()); }); return;
+    case 'debt': if (s === 0) admSpot(id, 1); else admFloor(inHell() ? hellState().floor : 1, () => { const r = world!.zone.hell!.rest; world!.placeNear(r.i, r.j, state.hp ?? maxHp()); }); return;
     case 'report': return;
     case 'egg': admSpot(id, s === 0 ? 1 : 0); return;
     case 'pill': if (!inHell()) adminTeleport(15); return;
@@ -30102,6 +30111,7 @@ function qTouch(w: { q308?: string; kind: string; kwonsa?: boolean; goat?: boole
 function qEvent(ev: string) {
   if (ev === 'lion') qExp(Q_EXP.lion);
   if (ev === 'kwWin' || ev === 'kwRun' || ev === 'kwLose') kwFin(ev); // 343차
+  if (ev === 'omWin') { qSetN('helper', 0); save(state); } // 344차: 하르덴이 쓰러졌다 — 오르멧의 볼일도 끝
   if (ev === 'chaseWin') toast(X220[lang()].staffWin, 'good');
 }
 /** 2초마다: 지금 있는 곳에 나와야 할 몸 · 이어질 장면 */
@@ -30124,8 +30134,9 @@ function qTick() {
   if (!info && h.floor === 16) w.evHell(); // 337차 15층으로 오르는 계단 앞의 전도사
   if (!info && h.floor === 1 && qOn('collar')?.s === 0) w.qPet();
   if (!info && qN('chase') === h.floor && !busy && !dlg.isOpen) { if (w.qChase(pick(qT().keyChase))) { qSetN('chase', 0); save(state); } }
-  if (!info && qOn('debt')?.s === 1 && qHave('qsack') && w.safeSpot() && !w.fighting && !busy && !dlg.isOpen) void qOrmetBack();
-  if (!info && h.floor === 12 && qN('helper') && !w.qHas('om') && w.qOrmetAlly()) { qSetN('helper', 0); save(state); w.qSay('om', qT().omHelp); }
+  if (qN('refuse') && !qOn('debt') && !qDone('debt') && !busy && !dlg.isOpen) { qStart('debt'); toast(X344[lang()].omForceNote, 'evil', 5200); } // 344차: 예전에 거절해 둔 사람
+  if (!info && qOn('debt')?.s === 1 && qHave('qsack') && w.atVillage() && !w.fighting && !busy && !dlg.isOpen) void qOrmetBack();
+  if (!info && h.floor === 12 && qN('helper') && !w.qHas('om') && w.qOrmetAlly()) w.qSay('om', qT().omHelp); // 344차: 하르덴이 쓰러질 때까지는 몇 번이고 (omWin에서 끝)
 }
 window.setInterval(qTick, 2000);
 /** 소지품의 할 일 물건을 눌렀다 */

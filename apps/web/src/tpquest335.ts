@@ -25,6 +25,7 @@ export interface QSpot {
   at: QWhere;
   /** 이 건물 안에 있다 */ inn?: (b: Building) => boolean;
   /** 언제 · 어떤 때 나오나 (늘 있는 이는 비운다) */ when?: string;
+  /** 344차: 12층 신전 앞뜰 — 서버가 굴리는 몸은 곁에 가야 보인다 */ court?: boolean;
   /** 337차: 찾아가는 길이 따로 있는 곳 (거리에서 다가오는 전도사 · 가까운 종교시설 · 집의 회상 · 16층 계단) */ go?: 'street' | 'faith' | 'school' | 'stair';
 }
 type B2 = Building & { yunae?: boolean; lmk?: string; att?: string };
@@ -44,7 +45,7 @@ export function questSpots(l: Lang, fut: string, owner: string | null): QSpot[] 
     { q: 'kwonsa', name: L.kwonsaName, who: L.kwonsaName, at: { w: 'real', zone: 'seoul-gangnam' } },
     { q: 'bread', name: L.dumiShort, who: L.dumiShort, at: { w: 'hell', floor: 14 } },
     { q: 'debt', name: L.oremetName, who: L.oremetName, at: { w: 'hell', floor: 1 }, inn: (b) => String(b.cat) === 'atone', when: X.tpOrmet },
-    { q: 'debt', name: X141[l].hardenName, who: X141[l].hardenName, at: { w: 'hell', floor: 12 } },
+    { q: 'debt', name: X141[l].hardenName, who: X141[l].hardenName, at: { w: 'hell', floor: 12 }, court: true },
     { q: 'report', name: L.noeulName, who: L.noeulName, at: { w: 'heaven' } },
     { q: 'egg', name: `${L.twinBoy} · ${L.twinGirl}`, who: L.twinBoy, at: { w: 'heaven' } },
     { q: 'egg', name: X200[l].henName, at: { w: 'isle' } },
