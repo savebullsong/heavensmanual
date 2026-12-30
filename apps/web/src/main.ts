@@ -28838,9 +28838,11 @@ async function qHarden(): Promise<boolean> {
   await dlg.say(X.hd1); dlg.open(qMe()); await dlg.say(X.hdMe); dlg.open(H); await dlg.say(X.hd2);
   const c = await dlg.choose([X.hdPower, X.hdLaw]);
   if (c === 0) { await dlg.say(X.hdGive); qGive('qsack'); qStep('debt', 1); }
-  else if (c === 1) { await dlg.say(X.hdCall); await dlg.say(X.hdJudge); qSetN('helper', 1); qExp(Q_EXP.debt); qEnd('debt'); } // 344차: 오르멧을 거스르고 법의 편을 들어도 경험치는 같다
+  else if (c === 1) { await dlg.say(X.hdCall); await dlg.say(X.hdJudge); qSetN('helper', 1); qExp(Q_EXP.debt); qEnd('debt'); setTimeout(qDuel, 900); } // 344차: 오르멧을 거스르고 법의 편을 들어도 경험치는 같다 · 345차: 기소를 받은 오르멧이 곧바로 내려온다
   return true;
 }
+/** 345차: 기소당한 오르멧이 하르덴 앞에 내려서서 맞붙는다 (하르덴이 13칸 안에 있을 때 — 자리를 떠났다 돌아와도) */
+function qDuel() { const w = world; if (!w || busy || dlg.isOpen || scene !== 'world' || !qN('helper') || realm() !== 'hell') return; w.qOrmetDuel(); }
 /** 자루를 들고 마을에 들어섰다 */
 let qOmBusy = false;
 async function qOrmetBack() {
@@ -30136,7 +30138,7 @@ function qTick() {
   if (!info && qN('chase') === h.floor && !busy && !dlg.isOpen) { if (w.qChase(pick(qT().keyChase))) { qSetN('chase', 0); save(state); } }
   if (qN('refuse') && !qOn('debt') && !qDone('debt') && !busy && !dlg.isOpen) { qStart('debt'); toast(X344[lang()].omForceNote, 'evil', 5200); } // 344차: 예전에 거절해 둔 사람
   if (!info && qOn('debt')?.s === 1 && qHave('qsack') && w.atVillage() && !w.fighting && !busy && !dlg.isOpen) void qOrmetBack();
-  if (!info && h.floor === 12 && qN('helper') && !w.qHas('om') && w.qOrmetAlly()) w.qSay('om', qT().omHelp); // 344차: 하르덴이 쓰러질 때까지는 몇 번이고 (omWin에서 끝)
+  if (!info && h.floor === 12 && qN('helper') && !w.qHas('om')) qDuel(); // 345차: 하르덴이 쓰러질 때까지는 몇 번이고 (omWin에서 끝)
 }
 window.setInterval(qTick, 2000);
 /** 소지품의 할 일 물건을 눌렀다 */

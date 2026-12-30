@@ -1,9 +1,8 @@
-/** 344차의 글 — 오르멧의 강제 지시 · 하르덴과의 싸움에서 오르멧이 하는 말 · 결계가 걷힌 날의 순한 악마 · 천국 침공 때 싸우는 이와 달아나는 이 */
+/** 344차의 글 — 오르멧의 강제 지시 · 하르덴을 쓰러뜨린 오르멧의 말 · 결계가 걷힌 날의 순한 악마 · 천국 침공 때 싸우는 이와 달아나는 이 */
 export const X344 = {
   ko: {
     omForce: ['거절은 접수하지 않네. 지시서에는 벌써 자네 이름이 적혀 있어.', '12층의 하르덴에게 가게. 자네의 환생 서류는 다녀올 때까지 내가 쥐고 있겠네.'],
     omForceNote: '거절했지만 오르멧의 지시가 떨어졌다.',
-    omFight: ['법전은 두껍더군. 목은 그렇지 않을 걸세.', '자네는 숨을 고르게. 이건 내 일이네.', '하르덴, 자네 판결문은 늘 길었지. 오늘은 짧네.', '이자까지 계산하면 이쯤이 맞겠군.', '(말없이 칼을 고쳐 쥔다)', '물러서지 말게. 빚쟁이는 물러서면 두 배가 되네.', '왼쪽을 맡게. 오른쪽은 벌써 끝났으니.', '법관을 베는 건 처음이 아니네. 장부에 다 있어.'],
     omWin: ['폐정일세.', '항소는 받지 않네.', '원금은 회수했다. 자네 몫은 자네가 챙기게.'],
     omLeave: ['여기까지군. 다음에 다시 부르게.', '채무자가 살아 있으니 계산도 살아 있네.'],
     meekRaid: ['결계가 걷혔잖아. 오늘은 걷기만 하러 온 게 아니야.', '평소엔 참았어. 문이 닫혀 있었으니까.', '마을 냄새가 나네. 배가 고팠다는 걸 잊고 있었어.', '비켜. 다들 들어가는데 나만 밖에 있을 순 없지.', '걷다 보니 여기까지 왔어. 그런데 문이 열려 있더라.', '오늘은 먼저 때려도 된다고 하던데.'],
@@ -20,7 +19,6 @@ export const X344 = {
   th: {
     omForce: ['ข้าไม่รับคำปฏิเสธ ในใบคำสั่งมีชื่อเจ้าเขียนไว้แล้ว', 'ไปหาฮาร์เดนที่ชั้น 12 ส่วนเอกสารเกิดใหม่ของเจ้า ข้าจะถือไว้จนกว่าเจ้าจะกลับมา'],
     omForceNote: 'ปฏิเสธไปแล้ว แต่คำสั่งของออร์เมตก็ลงมาอยู่ดี',
-    omFight: ['ประมวลกฎหมายนั้นหนา แต่คอคงไม่หนาเท่า', 'เจ้าพักหายใจเถอะ นี่งานของข้า', 'ฮาร์เดน คำพิพากษาของเจ้ายาวเสมอ วันนี้สั้นหน่อย', 'ถ้าคิดดอกเบี้ยด้วย ก็ราวๆ เท่านี้', '(จับดาบใหม่โดยไม่พูดอะไร)', 'อย่าถอย ลูกหนี้ที่ถอย หนี้จะเพิ่มเป็นสองเท่า', 'เจ้ารับด้านซ้าย ด้านขวาข้าจัดการเสร็จแล้ว', 'ข้าไม่ได้ฟันตุลาการเป็นครั้งแรก มีจดไว้ในบัญชีหมด'],
     omWin: ['ปิดศาล', 'ไม่รับอุทธรณ์', 'เงินต้นเก็บครบแล้ว ส่วนของเจ้า เจ้าเก็บเอง'],
     omLeave: ['ได้แค่นี้สินะ คราวหน้าค่อยเรียกใหม่', 'ลูกหนี้ยังมีชีวิต บัญชีก็ยังไม่ปิด'],
     meekRaid: ['ม่านอาคมเปิดแล้วนี่ วันนี้ไม่ได้มาเดินเล่นเฉยๆ นะ', 'ปกติก็อดทนอยู่ เพราะประตูมันปิด', 'ได้กลิ่นหมู่บ้าน ลืมไปเลยว่าหิวอยู่', 'หลีกไป คนอื่นเข้ากันหมดแล้ว จะให้ข้าอยู่ข้างนอกคนเดียวได้ไง', 'เดินไปเดินมาก็ถึงนี่ แล้วประตูดันเปิดอยู่', 'เขาว่าวันนี้ตีก่อนได้'],
@@ -37,7 +35,6 @@ export const X344 = {
   en: {
     omForce: ['Refusals are not accepted. Your name is already on the order.', 'Go to Harden on floor 12. I will hold your rebirth papers until you are back.'],
     omForceNote: 'You refused. Ormet gave the order anyway.',
-    omFight: ['The law book is thick. The neck, I expect, is not.', 'Catch your breath. This part is my work.', 'Harden, your rulings always ran long. Today’s is short.', 'With interest, this comes out about right.', '(He shifts his grip and says nothing)', 'Don’t step back. A debtor who steps back owes double.', 'Take the left. The right is already done.', 'This is not my first judge. It’s all in the ledger.'],
     omWin: ['Court is closed.', 'No appeals.', 'The principal is recovered. Your share, collect yourself.'],
     omLeave: ['That’s as far as it goes. Call me next time.', 'The debtor lives, so the account stays open.'],
     meekRaid: ['The ward is down. I didn’t come just to walk today.', 'I usually hold back. The gate was always shut.', 'I can smell the village. I’d forgotten I was hungry.', 'Move. Everyone else is going in. I’m not staying out here alone.', 'I was walking, and I ended up here. And the gate was open.', 'They said we could hit first today.'],

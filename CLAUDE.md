@@ -167,6 +167,14 @@
 - 결계가 걷힌 동안 순한 악마(meek)는 순하지 않다: `raider`로 만들 때 `untilHit = false`, 혼잣말도 하지 않는다. 맞으면 `X344.meekRaid`.
 - 할 일이 끝나면 어떻게 끝났든 `todoEnd`('할 일이 끝났다 — …')가 뜬다 (`qEnd`).
 
+## 345차 — 하르덴과 오르멧의 맞대결
+
+- 각본은 `duel345.ts` 하나 (서버 · 게임이 같은 파일 — `sync-vendor.mts`). 한 합(beat) = 두 몸의 길 + 신호. 새 합은 `make()`에 한 갈래 · `HURT`에 몫 · 각본 줄에 이름. 고친 뒤 끝자리가 걸을 수 있는 칸인지 서버 시험 `test/r345.test.ts`.
+- 흐름: 법의 편을 들면(`helper`) 말이 끝나자마자 `qDuel` → `world.qOrmetDuel` → `sv {a:'omin'}` → 서버 `duelTick`이 합마다 'duo'를 방 모두에게 → 저마다 `duelIn` · `duelTick` · `duelCue`가 그린다. 떠났다 돌아와도 13칸 안이면 다시. 서버가 굴리지 않는 하르덴이면 내 기기가 각본을 굴린다(`duel.run`).
+- 하르덴은 반드시 진다: 사람의 칼은 `floor()` 아래로 깎지 못하고, 마지막은 신호 'd'. 사람이 도우면 합을 건너뛴다. 하르덴을 친 사람만 휘말리고(`foes`), 둘레의 악마는 물러서서 구경한다(`duelWatch` — 끝난 뒤 8초는 흩어진다).
+- 싸우는 몸(`w.dueling`)은 think · moveMirror가 건드리지 않는다. 붙든 자세 `holdF` · 뜬 높이 `airZ`(날개도 함께) · 눌린 키 `sqY`. 싸움터는 `duelArena`(형틀 · 벽을 피한 자리), 가만히 보면 화면이 기운다(`duelLook`).
+- 오르멧의 몸에는 'heavy' 그림이 없다(swing만) — 휘두르게 할 땐 `w.cs?.attack ?? 'swing'`. 없는 동작을 주면 소리만 나고 서 있는다.
+
 ## 배포
 
 - 웹: `git push origin main` 뒤 Vercel `create_deployment` (프로젝트 heavensmanual). '배포'라고 할 때만.

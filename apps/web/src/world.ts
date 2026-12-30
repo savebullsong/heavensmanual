@@ -179,7 +179,7 @@ import { buildingName, buildingSub, interactive, canWork, hasBank, bankName, cui
 import { elemMul, ELEC_DR, type Elem, type ResSum } from './resist.ts'; // 330차 공격의 갈래 · 저항
 import { X329, type GazeRole } from './i329.ts'; // 329차 거리의 눈길
 import { X334 } from './i334.ts'; import { isHole, isStair, HOLE_RISE, HOLE_STEPS } from './stair335.ts'; // 335차 내려가는 계단
-import { X340 } from './i340.ts'; import { X343 } from './i343.ts'; import { X344 } from './i344.ts';
+import { X340 } from './i340.ts'; import { X343 } from './i343.ts'; import { X344 } from './i344.ts'; import { X345 } from './i345.ts'; import { Duel, duelAt, type DuelBeat, type DuelCue } from './duel345.ts';
 import { X342 } from './i342.ts'; import { X335 } from './i335.ts'; import { X337 } from './i337.ts'; import { X338, type StreetCity, type StreetTx } from './i338.ts'; import { CLASS_KIND, CLASS_KIDS, classKids, memOf, EVANG_LOOK, EVANG_COAT, EVANG_COAT_HELL, drawFloorSciss } from './room337.ts'; import { stayOf, LODGE_KIND } from './stay334.ts'; import { INN_SPOTS, type Inn16, type InnWho } from './inn334.ts'; import { X332 } from './i332.ts'; import { onsaFloor, ONSA_LOOK, MORA_LOOK, drawMeal332 } from './onsa332.ts'; // 332차
 import { X331 } from './i331.ts'; import { h16Of, H16_VEND, MORA_DEAD } from './house16.ts'; import { POLE_ARMS, drawHook15, LAIR_RUG } from './town16.ts'; // 331차 16층
 import { VILLA_ID, VILLA_CASH, VILLA_RARE, ISLE_CASH, ISLE_POSTS, ISLE_WARN_S, VILLA_WARN_S, X329V } from './villa329.ts'; // 329차 물방울 섬의 별장
@@ -466,6 +466,7 @@ const BEDS = new Set(['cbed', 'cotbed', 'futon', 'vbed', 'kbed', 's3bed']);
 /** 334차 눕는 자리: 몸 가운데(cx, cy) · 눕는 그림이 없는 몸의 발치(fx, fy) · 바라보는 쪽 · 침대 높이(화면 점) · 곁에 서는 칸 · 일어나 설 칸 · 지옥 호텔 매트리스 번호 */
 /** 340차 일어나는 빠르기(초): 윗몸을 일으켜 앉아 있기까지 · 침대 끝에 걸터앉은 동안 · 내려서는 한 걸음 */
 const BED_UP = { sit: 1.05, edge: 0.38, step: 0.24 };
+const pickOf = <T>(l: readonly T[]): T => l[Math.floor(Math.random() * l.length)];
 export interface BedSpot { cx: number; cy: number; fx?: number; fy?: number; dir: Dir; lift: number; near?: [number, number]; out?: [number, number]; hb?: number; /** 다 일어선 뒤 */ up?: () => void }
 interface PBed extends BedSpot { ph: 'go' | 'down' | 'lie' | 'up'; t: number; tries: number; at0?: boolean; zt?: number; now?: boolean; res?: (ok: boolean) => void }
 export type NpcKind = 'passer' | 'thug' | 'suturer' | 'monster' | 'pashar' | 'clerk' | 'angel' | 'yellowwing' | 'officer' | 'guard' | 'talus' | 'soul' | 'vendor' | 'fighter' | 'elder' | 'sleeper' | 'goat' | 'maskgirl' | 'yunae' | 'goatking' | 'changer' | 'noeul' | 'mari' | 'marionette' | 'caged' | 'dog' | 'gkwalk' | 'oremet' | 'grete' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'muay' | 'stockman' | 'chansaem' | 'dusk'; // 206차 15층 물소리꾼 찬샘 · 떠도는 황혼 · 83차 수쿰빗 무에타이 고수 · 강남 주식 아저씨 // 60차 루카 · 템포 · 반딧불이 · 3단계 몰로 · 무명의 기록관 · 레갈 · 별을 세는 자 // 55차 오르멧 · 59차 그레테 · 열쇠공 · 거울 속 인간
@@ -474,8 +475,6 @@ export type Realm = 'real' | 'ghost' | 'hell' | 'heaven' | 'border'; // 24차: b
  * 92차 천국 침공: 지옥 결계처럼 실제 시계로 — 한 시간에 한 번, 매시 정각부터 3분 동안 지옥문이 열린다 (모두에게 같은 시각).
  * 한국 · 태국은 UTC와 정각 단위로 어긋나므로 어디서나 'xx시 00분'. 1분 전에 문이 들썩인다고 알린다.
  */
-/** 344차 오르멧의 칼 한 번: 하르덴의 최대 체력의 몫 (서버 HellSim OM_BLOW와 같게) */
-const OM_BLOW = 0.02;
 export const INVADE = { every: 2 * 60 * 60, length: 15 * 60, off: 2 * 60 * 60 - 15 * 60, warn: 60, xp: 8 }; // 246차: 윤회력 하루(현실 2시간)에 한 번 · 15분 · 물결 10 → 20 → 30 (다 쓰러지면 다음) · 경험치 이벤트 (예전: 한 시간마다 3분) // 93차 xp: 악마 한 마리 = 경험치 10 × 5 (기여만큼 나눔)
 let invadeForce: boolean | null = null;
 const INV_WAVES = [10, 20, 30]; // 246차 물결
@@ -973,7 +972,7 @@ interface Walker {
   /** 308차: 나에게 손을 댄 때 (빗나가도) */
   swungT?: number;
   /** 308차 할 일의 몸 (future 미래에서 온 남자 · pet 날개 달린 짐승 · lion 믿음의 사자 · om 오르멧 · tb/tg 놀이공원의 쌍둥이 · zero 민원인 · cust 미용실 손님) — 나만의 것 */
-  q308?: string; qEye?: Graphics; /** 337차 품에 안은 전단지 */ flyer?: Graphics; qBread?: boolean; qAlly?: { h: Walker; t: number; n: number; calm?: number; talk?: number }; /** 344차 침공 때: 싸움에 나선 지 (초) · 숨을 고르는 중 · 다시 고르기까지 */ war?: number; warRest?: number; warPick?: number; warSpd?: number; /** 344차 싸우지 못하는 이가 달아나는 중 (초) */ warRun?: number;
+  q308?: string; qEye?: Graphics; /** 337차 품에 안은 전단지 */ flyer?: Graphics; qBread?: boolean; /** 345차 맞대결: 각본이 몸을 옮긴다 · 붙든 자세 [동작, 장] · 눌린 키 · 떠 있는 높이(px) */ dueling?: boolean; holdF?: [Anim, number]; sqY?: number; airZ?: number; /** 344차 침공 때: 싸움에 나선 지 (초) · 숨을 고르는 중 · 다시 고르기까지 */ war?: number; warRest?: number; warPick?: number; warSpd?: number; /** 344차 싸우지 못하는 이가 달아나는 중 (초) */ warRun?: number;
   /** 212차: 서버 몹(거울)을 마지막으로 친 것이 내 권속인가 — 권속이 쓰러뜨린 것은 내 화면을 흔들지 않는다 */
   famHitT?: number; meHitT?: number;
   netActRef?: unknown; netActN?: number;
@@ -7343,8 +7342,8 @@ export class WorldScene {
     this.qCome = { w, then, t: 0, r: 1.6 };
   }
   /** 오르멧이 하늘에서 내려선다 (회당 · 마을 · 12층) */
-  qOrmet(near?: { x: number; y: number }) {
-    const c = near ?? this.player, at = this.qSpot(2.2, c); if (!at) return;
+  qOrmet(near?: { x: number; y: number }, r = 2.2) {
+    const c = near ?? this.player; let at = this.qSpot(r, c); for (let k = 0; k < 14 && r > 3 && at && (this.hiddenAt(at[0] + 0.5, at[1] + 0.5) || Math.hypot(at[0] + 0.5 - c.x, at[1] + 0.5 - c.y) < r - 0.9); k++) at = this.qSpot(r, c); if (!at) return;
     this.qGone('om');
     const w = this.qMake('om', OREMET_LOOK, at, t().oremetName, 'soul', 'greatsword');
     w.size = 1.22; w.speed = 0; w.wait = 1e9; this.giveWings(w, 0x17131c, 0x3a3046); w.dir = dirFromTile(c.x - w.x, c.y - w.y, w.dir);
@@ -7353,17 +7352,168 @@ export class WorldScene {
   /** 오르멧의 칼 한 번 (그림 · 소리 · 흔들림) — 셋째 칼이면 쓰러진다 */
   qOrmetCut(last: boolean) {
     const w = this.qW('om'), p = this.player; if (!w) return;
-    this.qFace(w); w.act = { anim: 'heavy', t: 0 };
+    this.qFace(w); w.act = { anim: w.cs?.attack ?? 'swing', t: 0 }; // 345차: 오르멧의 몸에는 'heavy' 그림이 없어 칼을 휘두르는 모습이 보이지 않았다
     const [sx, sy] = iso(p.x, p.y); sfx.impact('blade', this.spotOf(p), true, this.bodyOf(p), 1, 0.9); p.flashT = 0.1; p.hurtT = 0.25; if (!last) p.act = { anim: 'hit', t: 0 };
     for (let n = 0; n < 18; n++) { const a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 90; this.sparks.push({ x: sx, y: sy - 26, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6, t: 0.32, col: n % 3 ? 0xd8d0f0 : 0xff3a2a }); }
     this.shakeT = Math.max(this.shakeT, 0.3); this.shakeA = Math.max(this.shakeA, 8);
     if (last) { p.hp = 0; this.hooks.hp(0, p.maxHp); this.die('oremet'); } else { p.hp = Math.max(1, Math.round(p.hp * 0.45)); this.meHurtAt = this.time; this.hooks.hp(p.hp, p.maxHp); }
   }
-  /** 하르덴과 싸우는 동안 오르멧이 곁에서 함께 벤다 (한 번) */
-  qOrmetAlly(): boolean {
-    const h = this.walkers.find((x) => x.judge && x.down <= 0 && (x.target === this.player || this.player.target === x || (x.hitMeT !== undefined && this.time - x.hitMeT < 6))); if (!h) return false;
-    this.qOrmet(h); const w = this.qW('om'); if (!w) return false;
-    w.qAlly = { h, t: 0.4, n: 0 }; return true;
+  // ───────── 345차 하르덴과 오르멧의 맞대결 — 각본은 duel345.ts · 서버가 이끌고('duo') 모두의 화면이 같은 길을 그린다 (서버가 굴리지 않는 하르덴이면 내 기기가 이끈다) ─────────
+  private duel: { h: Walker; om: Walker; mine: boolean; run?: Duel; q: { b: DuelBeat; at: number }[]; b: DuelBeat | null; t0: number; ci: number; off: [number, number, number, number]; at: number; tries: number; c: [number, number]; glow: Graphics[]; talkT: number; away?: boolean; gh: [boolean, boolean]; gt: number; rev: boolean; fin?: number; chains: unknown[] } | null = null;
+  private duelGh: { s: Sprite; t: number }[] = [];
+  private duelDim: Graphics | null = null; private duelDark = 0; private duelFlash = 0; private duelOff = 0;
+  private duelBye: { w: Walker; t: number } | null = null;
+  /** 오르멧이 하르덴 앞에 내려선다 — 둘이 서로를 알아보고 맞붙는다 (법의 편을 든 사람 · 하르덴이 13칸 안에 있을 때) */
+  qOrmetDuel(): boolean {
+    const p = this.player; if (this.duel || this.duelBye || this.zone.interior || this.dead || this.time < this.duelOff) return false;
+    const h = this.walkers.find((x) => x.judge && x.down <= 0 && !x.sprite.destroyed && Math.hypot(x.x - p.x, x.y - p.y) < 13); if (!h || (h.mirror && !h.srv)) return false;
+    this.qOrmet(h, 3.4); const om = this.qW('om'); if (!om) return false;
+    this.duelNew(h, om, true);
+    if (h.srv) this.duelAsk();
+    else this.duel!.run = new Duel([h.x, h.y], [om.x, om.y], { ok: (x, y) => walkable(this.zone, Math.floor(x), Math.floor(y)) && !this.inRest(x, y), rnd: Math.random, hp: () => h.hp / h.maxHp }, false, this.duel!.c);
+    this.hooks.notice(X345[lang()].note); return true;
+  }
+  private duelNew(h: Walker, om: Walker, mine: boolean) {
+    this.duel = { h, om, mine, q: [], b: null, t0: 0, ci: 0, off: [0, 0, 0, 0], at: this.time, tries: 0, gh: [false, false], gt: 0, rev: false, chains: [], c: mine ? this.duelArena(h, om) : [(h.x + om.x) / 2, (h.y + om.y) / 2], talkT: 9, glow: [0xffa030, 0x8a68d8].map((col) => { const g = new Graphics(); for (let r = 58; r > 10; r -= 5) g.ellipse(0, -46, r, r * 1.08).fill({ color: col, alpha: 0.03 }); g.eventMode = 'none'; return this.objects.addChild(g); }) }; // 뒤에 비치는 빛: 어두운 층에서 검은 옷의 두 몸이 바닥에 묻히지 않게
+    om.dueling = true; om.maxHp = 1000; om.hp = 1000; h.path = []; om.path = [];
+    if (!om.hshadow) { const s = new Graphics().ellipse(0, 0, 17, 6).fill({ color: 0x000000, alpha: 0.34 }); s.eventMode = 'none'; this.objects.addChild(s); om.hshadow = s; }
+  }
+  /** 싸움터 가운데: 하르덴 둘레에서 가장 트인 자리 (걸을 수 있고 벽 · 건물에 가리지 않는 곳 — 내 화면 안, 내 몸 위는 피해서) */
+  private duelArena(h: Walker, om: Walker): [number, number] {
+    const p = this.player; let best: [number, number] = [(h.x + om.x) / 2, (h.y + om.y) / 2], bs = -1e9; const props = (this.zone.props as { kind: string; i: number; j: number }[]).filter((q) => Math.hypot(q.i - h.x, q.j - h.y) < 14 && q.kind !== 'bones' && q.kind !== 'blood');
+    for (let a = -8; a <= 8; a += 2) for (let b = -8; b <= 8; b += 2) {
+      const x = Math.floor(h.x) + a + 0.5, y = Math.floor(h.y) + b + 0.5, dp = Math.hypot(x - p.x, y - p.y); if (Math.hypot(a, b) > 9 || dp > 8.5 || !walkable(this.zone, Math.floor(x), Math.floor(y)) || this.inRest(x, y) || this.hiddenAt(x, y)) continue;
+      let s = -props.filter((q) => Math.hypot(q.i + 0.5 - x, q.j + 0.5 - y) < 3.4).length * 2.2 - Math.hypot(a, b) * 0.45 - Math.max(0, 3 - dp) * 2.5 - Math.max(0, dp - 5) * 1.2;
+      for (let k = 0; k < 24; k++) { const r = [1.7, 3, 4.2][k % 3], t = (Math.floor(k / 3) / 8) * Math.PI * 2, qx = x + Math.cos(t) * r, qy = y + Math.sin(t) * r; s += !walkable(this.zone, Math.floor(qx), Math.floor(qy)) || this.inRest(qx, qy) ? -1 : this.hiddenAt(qx, qy) ? -0.4 : 1; }
+      if (s > bs) { bs = s; best = [x, y]; }
+    }
+    return best;
+  }
+  private duelAsk() { const d = this.duel; if (!d?.h.nid) return; d.tries++; d.at = this.time; this.mobOut?.srv?.('sv', { a: 'omin', i: d.h.nid, x: Math.round(d.om.x * 100), y: Math.round(d.om.y * 100), cx: Math.round(d.c[0] * 100), cy: Math.round(d.c[1] * 100), ...(d.b ? { r: 1 } : {}) }); }
+  /** 서버: 새 합 · 헤어졌다 */
+  private duelIn(h: Walker | undefined, ev: Record<string, unknown>) {
+    let d = this.duel;
+    if (ev.e === 'duq') { if (d) this.duelLeave(pickOf(X344[lang()].omLeave)); return; }
+    const b = ev.b as DuelBeat | undefined, p = this.player; if (!h || !b?.h?.length || !b.o?.length || !Array.isArray(b.c)) return;
+    if (this.zone.interior || h.down > 0) return;
+    if (!d) { // 남이 부른 맞대결을 곁에서 본다
+      const dist = Math.hypot(b.o[0][1] - p.x, b.o[0][2] - p.y); if (dist > 32 || this.duelBye) return;
+      this.qGone('omv'); const om = this.qMake('omv', OREMET_LOOK, [Math.floor(b.o[0][1]), Math.floor(b.o[0][2])], t().oremetName, 'soul', 'greatsword'); om.x = b.o[0][1]; om.y = b.o[0][2]; om.size = 1.22; om.speed = 0; om.wait = 1e9; this.giveWings(om, 0x17131c, 0x3a3046); this.burst(om.x, om.y, 0x8a7ab0, 26);
+      this.duelNew(h, om, false); d = this.duel!; this.hooks.notice(dist > 14 ? X345[lang()].noteFar : X345[lang()].note);
+    }
+    if (d.h !== h) { d.h.dueling = false; d.h = h; }
+    this.duelBeat(b, Math.max(0, Math.min(2, Number(ev.in) || 0)), Number(ev.om));
+  }
+  private duelBeat(b: DuelBeat, left: number, om: number) { const d = this.duel; if (!d) return; d.at = this.time + left + b.T; d.q.push({ b, at: this.time + left }); if (d.q.length > 3) d.q.shift(); if (Number.isFinite(om)) d.om.hp = Math.max(1, Math.round(om * d.om.maxHp)); }
+  /** 가만히 서서 지켜보면 화면이 싸우는 쪽으로 천천히 기운다 (내 몸은 늘 화면 안 — 걷거나 싸우면 돌아온다) */
+  private duelCam: [number, number] = [0, 0];
+  private duelLook(dt: number, vw: number, vh: number): [number, number] {
+    const d = this.duel, c = this.duelCam; let gx = 0, gy = 0; const p = this.player;
+    if (d && !p.path.length && !p.target && !this.keyDir.on && !this.dead) { const [ax, ay] = iso(d.h.x, d.h.y), [bx, by] = iso(d.om.x, d.om.y), [px, py] = iso(p.x, p.y), mx = vw * 0.3, my = vh * 0.2; gx = Math.max(-mx, Math.min(mx, ((ax + bx) / 2 - px) * 0.75)); gy = Math.max(-my, Math.min(my, ((ay + by) / 2 - py) * 0.75)); }
+    else if (!c[0] && !c[1]) return c;
+    const k = Math.min(1, dt * (d ? 1.6 : 2.4)); c[0] += (gx - c[0]) * k; c[1] += (gy - c[1]) * k; if (!d && Math.abs(c[0]) + Math.abs(c[1]) < 0.4) c[0] = c[1] = 0;
+    return c;
+  }
+  private duelGlowOff() { for (const g of this.duel?.glow ?? []) if (!g.destroyed) g.destroy(); }
+  private duelFree(w: Walker) { w.dueling = false; w.holdF = undefined; w.sqY = undefined; w.airZ = 0; w.nodRot = undefined; w.zb = undefined; w.speed = w.judge ? w.speed : 0; if (w.mirror) { w.mirror.mv = false; w.mirror.buf = []; w.mirror.pv = undefined; w.mirror.tx = w.x; w.mirror.ty = w.y; } }
+  /** 오르멧이 한마디 하고 날아오른다 */
+  private duelLeave(line: string) { const d = this.duel; if (!d) return; this.duelGlowOff(); this.duelFree(d.h); this.duelFree(d.om); this.duel = null; this.duelDark = 0; this.duelOff = this.time + 12; this.bubble(d.om, line, true); this.duelBye = { w: d.om, t: 0 }; }
+  /** 그림이 사라졌다 (건물에 들어갔다 · 멀어졌다) */
+  private duelDrop() { const d = this.duel; if (!d) return; this.duelGlowOff(); if (!d.h.sprite.destroyed) this.duelFree(d.h); this.duel = null; this.duelDark = 0; this.duelOff = this.time + 6; if (!d.om.sprite.destroyed) this.removeWalker(d.om); }
+  private duelTick(dt: number) {
+    for (let k = this.duelGh.length - 1; k >= 0; k--) { const g = this.duelGh[k]; if ((g.t -= dt) <= 0 || g.s.destroyed) { if (!g.s.destroyed) g.s.destroy(); this.duelGh.splice(k, 1); } else g.s.alpha = 0.42 * (g.t / 0.3); }
+    if (this.duelBye) { // 날개를 펴고 떠난다
+      const y = this.duelBye, w = y.w; y.t += dt; if (w.sprite.destroyed) this.duelBye = null;
+      else if (y.t > 2.5) { if (y.t - dt <= 2.5) { sfx.swing('blunt', this.spotOf(w)); this.duelDust(w.x, w.y, 12); } w.airZ = (y.t - 2.5) ** 2 * 420 + 1; w.sprite.alpha = Math.max(0, 1 - (y.t - 2.5) / 0.85); if (y.t > 3.4) { this.removeWalker(w); this.duelBye = null; } }
+    }
+    const d = this.duel, want = d && !d.fin ? this.duelDark : 0;
+    if (this.duelDim || want || this.duelFlash > 0) { // 마지막 한 합: 둘만 남기고 어두워진다 · 번쩍
+      const g = (this.duelDim ??= this.objects.addChild(new Graphics())); g.eventMode = 'none'; g.zIndex = 9e4;
+      const st = g as Graphics & { a?: number }; st.a = (st.a ?? 0) + (want - (st.a ?? 0)) * Math.min(1, dt * 5); this.duelFlash = Math.max(0, this.duelFlash - dt);
+      const [cx, cy] = iso(this.player.x, this.player.y); g.clear(); if (st.a > 0.01) g.rect(cx - 2600, cy - 2000, 5200, 4000).fill({ color: 0x050308, alpha: st.a * 0.72 }); if (this.duelFlash > 0) g.rect(cx - 2600, cy - 2000, 5200, 4000).fill({ color: 0xffffff, alpha: (this.duelFlash / 0.16) * 0.8 });
+      if (st.a <= 0.01 && !want && this.duelFlash <= 0) { g.destroy(); this.duelDim = null; }
+    }
+    if (!d) return;
+    const { h, om } = d;
+    if (om.sprite.destroyed || h.sprite.destroyed || this.zone.interior) { this.duelDrop(); return; }
+    if (d.run && !d.fin) d.run.tick(dt, (b, left) => this.duelBeat(b, left, d.run!.om), (c) => { if (c[1] === 'h' && c[2] === 0) h.hp = Math.max(Math.ceil(h.maxHp * 0.03), h.hp - Math.round(h.maxHp * d.run!.hurt(Number(c[3])))); else if (c[1] === 'd') this.knockDown(h, this.player); });
+    if (h.down > 0) { // 하르덴이 쓰러졌다
+      if (!d.fin) { d.fin = this.time; d.glow[0].visible = false; this.duelFree(h); h.baseTint = undefined; om.holdF = undefined; om.zb = undefined; om.airZ = 0; this.duelDark = 0; this.duelQuake(h.x, h.y, 0.5, 6); this.duelDust(h.x, h.y, 20); sfx.thud(this.spotOf(h)); this.hooks.q308Ev?.('omWin'); const l = this.walkers.filter((x) => x.mdef && !x.judge && x.down <= 0 && x.sprite.visible && Math.hypot(x.x - h.x, x.y - h.y) < 13).sort(() => Math.random() - 0.5).slice(0, 3), say = [...X345[lang()].crowdEnd].sort(() => Math.random() - 0.5); l.forEach((x, k) => setTimeout(() => { if (!x.sprite.destroyed && !this.root.destroyed && x.down <= 0) this.bubble(x, say[k], true); }, 700 + k * 900)); }
+      om.dir = dirFromTile(h.x - om.x, h.y - om.y, om.dir); if (this.time - d.fin > 1.4) this.duelLeave(pickOf(X344[lang()].omWin));
+      return;
+    }
+    h.dueling = true; h.barT = 4; if (d.b) om.barT = 4;
+    if (!d.run && this.time - d.at > 3.2) { if (d.mine && d.tries < 3) this.duelAsk(); else { this.duelLeave(pickOf(X344[lang()].omLeave)); return; } } // 소식이 끊겼다 (서버가 다시 켜졌다): 다시 부른다
+    while (d.q.length && this.time >= d.q[0].at) {
+      const n = d.q.shift()!; d.b = n.b; d.t0 = n.at; d.ci = 0; d.gh = [false, false]; d.away = false;
+      const a = duelAt(n.b.h, 0), c = duelAt(n.b.o, 0); d.off = [h.x - a[0], h.y - a[1], om.x - c[0], om.y - c[1]]; if (Math.hypot(d.off[0], d.off[1]) > 5) d.off[0] = d.off[1] = 0; if (Math.hypot(d.off[2], d.off[3]) > 5) d.off[2] = d.off[3] = 0;
+      for (const w of [h, om]) { w.holdF = undefined; w.sqY = undefined; w.nodRot = undefined; }
+    }
+    const b = d.b; if (!b) { om.dir = dirFromTile(h.x - om.x, h.y - om.y, om.dir); if (h.mirror) h.mirror.mv = false; h.dir = dirFromTile(om.x - h.x, om.y - h.y, h.dir); return; } // 아직 첫 합이 오지 않았다: 서로를 본다
+    const t0 = this.time - d.t0; while (d.ci < b.c.length && b.c[d.ci][0] <= t0) this.duelCue(d, b.c[d.ci++]);
+    const k = Math.max(0, 1 - t0 / 0.25), P = [duelAt(b.h, t0), duelAt(b.o, t0)];
+    [h, om].forEach((w, n) => {
+      const x = P[n][0] + d.off[n * 2] * k, y = P[n][1] + d.off[n * 2 + 1] * k, v = Math.hypot(x - w.x, y - w.y) / Math.max(1e-3, dt), walk = v > 0.25 && v < 3.4 && !P[n][2] && !w.holdF && !w.act;
+      w.x = x; w.y = y; w.airZ = P[n][2];
+      if (w.mirror) { w.mirror.mv = walk; w.mirror.vel = v; } else { w.closeT = walk ? 0.12 : 0; w.speed = walk ? v : 0; }
+      if (v >= 3.4 && !w.holdF && !w.act) w.holdF = ['walk', 3]; else if (v < 3.4 && w.holdF?.[0] === 'walk') w.holdF = undefined; // 박차고 나가는 자세
+    });
+    d.glow.forEach((g, n) => { const q = n ? om : h, [x, y] = iso(q.x, q.y); g.position.set(x, y - (q.airZ ?? 0)); g.zIndex = q.x + q.y - 0.3 + (q.zb ?? 0); g.alpha = (n || !h.baseTint ? 0.9 : 1.5) + Math.sin(this.time * 5 + n) * 0.12; });
+    if ((d.talkT -= dt) <= 0) { // 둘러선 악마들이 웅성거린다
+      d.talkT = 2.2 + Math.random() * 3; const l = this.duelDark ? [] : this.walkers.filter((x) => x.mdef && !x.judge && x.down <= 0 && !x.bubble && !x.target && x.sprite.visible && Math.hypot(x.x - h.x, x.y - h.y) < 12); if (l.length) this.bubble(pickOf(l), pickOf(X345[lang()].crowd));
+    }
+    if (!d.away) { h.dir = dirFromTile(om.x - h.x, om.y - h.y, h.dir); om.dir = dirFromTile(h.x - om.x, h.y - om.y, om.dir); }
+    if ((d.gt -= dt) <= 0) { d.gt = 0.035; [h, om].forEach((w, n) => { if (d.gh[n] && w.sprite.visible && this.duelGh.length < 40) this.duelGhost(w, n ? 0x9a7aff : 0xffb040); }); }
+    if (h.baseTint && Math.random() < dt * 26) { const [x, y] = iso(h.x, h.y); this.sparks.push({ x: x + (Math.random() - 0.5) * 30, y: y - 10 - Math.random() * 50, vx: (Math.random() - 0.5) * 14, vy: -40 - Math.random() * 30, t: 0.6, col: Math.random() < 0.5 ? 0xff6a2a : 0xffc050 }); }
+  }
+  /** 잔상 한 장 */
+  private duelGhost(w: Walker, tint: number) { const o = w.sprite, s = new Sprite(o.texture); s.anchor.copyFrom(o.anchor); s.scale.copyFrom(o.scale); s.position.copyFrom(o.position); s.rotation = o.rotation; s.tint = tint; s.alpha = 0.42; s.zIndex = o.zIndex - 0.01; s.eventMode = 'none'; this.objects.addChild(s); this.duelGh.push({ s, t: 0.3 }); }
+  private duelQuake(x: number, y: number, t: number, a: number) { const k = Math.max(0, 1 - Math.hypot(this.player.x - x, this.player.y - y) / 18); if (k <= 0) return; this.shakeT = Math.max(this.shakeT, t); this.shakeA = Math.max(this.shakeA, a * (0.4 + 0.6 * k)); }
+  private duelDust(x: number, y: number, n: number) { const [sx, sy] = iso(x, y); for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = 30 + Math.random() * 60; this.skPuffs.push({ x: sx + Math.cos(a) * 8, y: sy + Math.sin(a) * 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.45 - 8, t: 0.55, T: 0.55, r: 3 + Math.random() * 3, col: k % 2 ? 0x9a8c78 : 0x6a5e50, grow: 1.4 }); } }
+  private duelCue(d: NonNullable<typeof this.duel>, c: DuelCue) {
+    const w = c[2] === 1 ? d.om : d.h, o = c[2] === 1 ? d.h : d.om, N = (k: number) => Number(c[k]) || 0, spot = (x: number, y: number) => this.spotOf({ x, y } as Walker), spk = (x: number, y: number, z: number, n: number, v: number, cols: number[]) => { const [sx, sy] = iso(x, y); for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, u = v * (0.35 + Math.random() * 0.8); this.sparks.push({ x: sx, y: sy - z, vx: Math.cos(a) * u, vy: Math.sin(a) * u * 0.7 - 20, t: 0.22 + Math.random() * 0.25, col: cols[k % cols.length] }); } };
+    switch (c[1]) {
+      case 'a': { // 휘두른다: 궤적은 금빛(하르덴의 지팡이) · 보랏빛(오르멧의 대검)
+        w.holdF = undefined; w.nodRot = undefined; w.act = { anim: w.cs?.attack ?? 'swing', t: 0 }; sfx.swing(this.kindOf(w), this.spotOf(w)); d.rev = !d.rev;
+        this.skSweeps.push({ x: w.x, y: w.y, r: 2.1, a: Math.atan2(o.y - w.y, o.x - w.x), h: 1.35, t: 0, T: 0.15, col: c[2] === 1 ? 0x9a7aff : 0xe8a030, core: c[2] === 1 ? 0xf2ecff : 0xfff0c8, wd: 1.15, rev: d.rev }); return;
+      }
+      case 'H': {
+        const k = String(c[3]); w.sqY = undefined; w.nodRot = undefined; w.act = k ? null : w.act; if (!k) { w.holdF = undefined; return; }
+        w.holdF = k === 'raise' ? ['swing', 2] : k === 'lock' ? ['swing', 4] : k === 'fling' ? (c[2] === 1 ? ['hit', 1] : ['fall', 1]) : ['hit', 0]; if (k === 'kneel') w.sqY = 0.78;
+        if (k === 'fling') { const sx = w.x - w.y - (o.x - o.y); w.nodRot = (sx >= 0 ? 1 : -1) * (c[2] === 1 ? 0.42 : 0.16); }
+        return;
+      }
+      case 'g': d.gh[N(2)] = !!N(3); return;
+      case 'x': { // 쇠와 쇠
+        const [x, y, s] = [N(2), N(3), N(4)], [sx, sy] = iso(x, y); sfx.impact('blade', spot(x, y), s > 0.9, 'metal', 0.9 + Math.random() * 0.25, 0.7 + s * 0.4); spk(x, y, 34, Math.round(14 * s) + 6, 120 + 60 * s, [0xffffff, 0xffe0a0, 0xffb040, 0xd8d0f0]);
+        for (let k = 0; k < (s > 0.9 ? 4 : 2); k++) { const a = Math.random() * Math.PI, L = 22 + 20 * s; this.skStreaks.push({ x0: sx - Math.cos(a) * L, y0: sy - 34 - Math.sin(a) * L * 0.7, x1: sx + Math.cos(a) * L, y1: sy - 34 + Math.sin(a) * L * 0.7, t: 0, T: 0.16, col: 0xffffff, wd: 1.5 + s, dots: false }); }
+        this.duelQuake(x, y, 0.1 + 0.08 * s, 1.5 + 2.4 * s); return;
+      }
+      case 'h': { // 맞았다
+        const f = N(3); w.hurtT = 0.2; w.flashT = 0.06; w.barT = 5; if (!w.holdF && !w.act) w.act = { anim: 'hit', t: 0 };
+        if (f <= 0) return; if (c[2] === 1) w.hp = Math.max(1, w.hp - Math.round(f * w.maxHp));
+        sfx.impact(c[2] === 1 ? 'blunt' : 'blade', this.spotOf(w), true, this.bodyOf(w), 1, 0.8 + Math.min(0.6, f * 5)); spk(w.x, w.y, 32 + (w.airZ ?? 0), 12 + Math.round(f * 120), 110 + f * 500, c[2] === 1 ? [0xb9a0ff, 0x6a4ab0, 0xffffff] : [0xff3a2a, 0xa01818, 0xffc070]); this.duelQuake(w.x, w.y, 0.14 + f, 2 + f * 30); return;
+      }
+      case 'w': { // 충격파: 고리 · 먼지 · 갈라진 자국
+        const [x, y, r, who] = [N(2), N(3), N(4), N(5)], col = who === 0 ? 0xe8a030 : who === 1 ? 0xb9a0ff : 0xcfc4b4, [sx, sy] = iso(x, y);
+        this.skWaves.push({ x, y, r0: 0.3, r1: r, t: 0, T: 0.32, col }, { x, y, r0: 0.1, r1: r * 0.7, t: 0, T: 0.42, col: 0xffffff }); this.duelDust(x, y, Math.round(6 + r * 4));
+        if (r >= 2.4) { for (let k = 0, a = Math.random() * 6; k < 7; k++, a += 0.9 + Math.random() * 0.2) { const L = (0.35 + Math.random() * 0.3) * r * 32; const mx = sx + Math.cos(a) * L * 0.5 + (Math.random() - 0.5) * 8, my = sy + Math.sin(a) * L * 0.25; this.skStreaks.push({ x0: sx, y0: sy, x1: mx, y1: my, t: 0, T: 1.8, col: 0x120c0a, wd: 2.6, dots: false }, { x0: mx, y0: my, x1: sx + Math.cos(a) * L, y1: sy + Math.sin(a) * L * 0.5, t: 0, T: 1.7, col: 0x120c0a, wd: 1.6, dots: false }); } sfx.boom(spot(x, y)); spk(x, y, 4, 16, 150, [col, 0xffffff, 0x8a7a66]); }
+        else sfx.thud(spot(x, y));
+        this.duelQuake(x, y, 0.16 + r * 0.06, 2 + r * 1.7); return;
+      }
+      case 's': { const l = (X345[lang()] as unknown as Record<string, string[]>)[String(c[3])]; if (Array.isArray(l) && l.length) this.bubble(w, l[Math.min(l.length - 1, Math.floor(N(4) * l.length))], true); return; }
+      case 'c': { // 사슬: 땅에서 솟아 오르멧을 감는다
+        const m = d.om, [mx, my] = iso(m.x, m.y); d.chains = []; for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + 0.3, [gx, gy] = iso(m.x + Math.cos(a) * 1.7, m.y + Math.sin(a) * 1.7), st = { x0: gx, y0: gy, x1: mx + (Math.random() - 0.5) * 12, y1: my - 22 - (k % 3) * 14, t: 0, T: N(2) * 2.4, col: k % 2 ? 0xd8a850 : 0xa88038, wd: 1.6, dots: true }; this.skStreaks.push(st); d.chains.push(st); this.burst(m.x + Math.cos(a) * 1.7, m.y + Math.sin(a) * 1.7, 0xd8a850, 4); }
+        sfx.impact('whip', this.spotOf(m), true, 'metal', 0.8, 1.2); return;
+      }
+      case 'b': this.skStreaks = this.skStreaks.filter((s) => !d.chains.includes(s)); d.chains = []; spk(d.om.x, d.om.y, 34, 34, 230, [0xd8a850, 0xfff0c8, 0x8a6a30]); sfx.impact('whip', this.spotOf(d.om), true, 'metal', 1.3, 1.5); return;
+      case 'l': { const [ax, ay] = iso(N(2), N(3)), [bx, by] = iso(N(4), N(5)); for (const [wd, col, z, T] of [[7, 0x7a5ae0, 26, 0.34], [2.6, 0xffffff, 27, 0.4], [1.4, 0xd8c8ff, 14, 0.3]] as const) this.skStreaks.push({ x0: ax, y0: ay - z, x1: bx, y1: by - z, t: 0, T, col, wd, dots: false }); return; }
+      case 'u': this.duelDust(w.x, w.y, 9); return;
+      case 'r': d.h.baseTint = 0xffb4a0; this.duelQuake(d.h.x, d.h.y, 0.5, 4); sfx.scream('roar', this.spotOf(d.h), 'attack', 0.8, 1.4); return;
+      case 'v': d.away = !!N(2); return;
+      case 'q': this.duelDark = N(2); for (const q of [d.h, d.om]) q.zb = N(2) ? 1e5 : undefined; return;
+      case 'f': this.duelFlash = 0.16; return;
+    }
   }
   /** 위층 직원이 쫓아 내려왔다 — 곧바로 덤빈다 (맞지 않는 열쇠) */
   qChase(line: string): boolean {
@@ -7792,20 +7942,7 @@ export class WorldScene {
       const show = w.sprite.visible && w.down <= 0 && (w.dir === 'se' || w.dir === 'sw' || w.dir === 's'); w.qEye.visible = show;
       if (show) { w.qEye.position.set(w.sprite.x, w.sprite.y); w.qEye.scale.x = w.dir === 'sw' ? -1 : 1; w.qEye.zIndex = w.sprite.zIndex + 0.2; w.qEye.alpha = 0.75 + Math.sin(this.time * 7 + w.x) * 0.25; }
     }
-    const om = this.qW('om');
-    if (om?.qAlly) { // 344차: 아홉 번만 베고(그마저 서버에서 버려졌다) 사라지던 것 — 하르덴이 쓰러질 때까지 곁에서 싸우고, 내가 쓰러지거나 달아나면 다음에 다시 온다
-      const a = om.qAlly, h = a.h, X4 = X344[lang()], one4 = (l: string[]) => l[Math.floor(Math.random() * l.length)]; a.t += dt; a.talk = (a.talk ?? 5) - dt;
-      a.calm = h.untilHit ? (a.calm ?? 0) + dt : 0;
-      const leave = (line: string, ms: number) => { om.qAlly = undefined; this.bubble(om, line, true); setTimeout(() => { if (!this.root.destroyed) this.qGone('om', 0x8a7ab0); }, ms); };
-      if (h.down > 0) { leave(one4(X4.omWin), 2600); this.hooks.q308Ev?.('omWin'); }
-      else if (h.sprite.destroyed || this.dead || (a.calm ?? 0) > 6 || Math.hypot(h.x - p.x, h.y - p.y) > 26) leave(one4(X4.omLeave), 2000);
-      else {
-        const d = Math.hypot(h.x - om.x, h.y - om.y);
-        if (d > 2.1) { const v = Math.min(d - 1.6, (d > 8 ? 9 : 4.6) * dt); om.x += ((h.x - om.x) / d) * v; om.y += ((h.y - om.y) / d) * v; om.dir = dirFromTile(h.x - om.x, h.y - om.y, om.dir); }
-        if (a.t > 1.1 && d < 2.8) { a.t = 0; a.n++; om.dir = dirFromTile(h.x - om.x, h.y - om.y, om.dir); om.act = { anim: 'heavy', t: 0 }; this.startAlly(h); }
-        if ((a.talk ?? 0) <= 0 && !om.bubble) { a.talk = 9 + Math.random() * 7; this.bubble(om, one4(X4.omFight)); }
-      }
-    }
+    this.duelTick(dt); // 345차
     const f = this.kwF; if (!f) return;
     const X = Q308T[lang()], pick = (l: string[]) => l[Math.floor(Math.random() * l.length)];
     f.t += dt;
@@ -7837,7 +7974,6 @@ export class WorldScene {
       }
     }
   }
-  private startAlly(h: Walker) { const [sx, sy] = iso(h.x, h.y); h.hurtT = 0.2; h.barT = 5; sfx.impact('blade', this.spotOf(h), true, this.bodyOf(h), 1, 1); for (let n = 0; n < 12; n++) { const a = Math.random() * Math.PI * 2; this.sparks.push({ x: sx, y: sy - 30, vx: Math.cos(a) * 110, vy: Math.sin(a) * 60, t: 0.3, col: n % 2 ? 0xd8d0f0 : 0xff5a3a }); } if (!h.mirror) { h.hp -= Math.round(h.maxHp * OM_BLOW); if (h.hp <= 0) this.knockDown(h, this.player); } else if (h.srv && h.nid) this.mobOut?.srv?.('sv', { a: 'omhit', i: h.nid }); /* 344차: 내 한 대로 보내면 빠르기 · 상한에 걸려 버려졌다 — 서버가 오르멧의 칼로 셈한다 */ else if (h.nid) this.mobOut?.hit(h.nid, Math.round(h.maxHp * OM_BLOW), false, 'blade', undefined, false, undefined, undefined); }
   /** 믿음의 사자 둘: 피처럼 붉은 날개 · 눈에 주황빛 · 망치 */
   private kwSummon(f: NonNullable<typeof this.kwF>) {
     const X = Q308T[lang()], p = this.player;
@@ -8098,7 +8234,7 @@ export class WorldScene {
     const X = Q308T[lang()], p = this.player, d = Math.hypot(p.x - w.x, p.y - w.y);
     if (w.q308 === 'evang' && this.qCome?.w !== w) { this.qFace(w); return; } if (w.q308 === 'memy' || w.q308 === 'memme') return; // 337차
     if (w.q308 === 'evhell') { if (d < 3.4) this.qFace(w); else w.dir = 'ne'; if (!w.bubble && d < 9 && Math.random() < dt * 0.09) { const l = X337[lang()].faith.idle; this.bubble(w, l[Math.floor(Math.random() * l.length)]); } return; }
-    if (w.q308 === 'cust' || w.q308 === 'dump' || w.q308 === 'lion' || w.q308 === 'om' || w.q308 === 'kwrun' || w.q308 === 'chase' || w.q308 === 'bbout' || w.q308 === 'bcob' || w.q308 === 'bjefe' || w.q308 === 'bcarp' || this.qCome?.w === w || this.kwF?.w === w) return;
+    if (w.q308 === 'cust' || w.q308 === 'dump' || w.q308 === 'lion' || w.q308 === 'om' || w.q308 === 'omv' || w.q308 === 'kwrun' || w.q308 === 'chase' || w.q308 === 'bbout' || w.q308 === 'bcob' || w.q308 === 'bjefe' || w.q308 === 'bcarp' || this.qCome?.w === w || this.kwF?.w === w) return;
     if (w.q308 === 'pet') {
       if (w.flee > 0) { w.flee -= dt; if (w.flee <= 0) w.speed = 1.05; return; }
       w.qSit = d < 2.6; if (w.qSit) { w.path = []; this.qFace(w); w.wait = 1.5; return; } // 눈이 마주치면 앉는다
@@ -10098,6 +10234,7 @@ export class WorldScene {
     if (this.srvFrom(host) && ev.e === 'rise') { this.riseFx16(m, Number(ev.x) || 0, Number(ev.y) || 0); if (!m) { const rid = id; setTimeout(() => { const q = this.mirrors.get(rid); if (q && q.down <= 0) this.riseFx16(q, q.x, q.y); }, 350); } return; }
     if (this.srvFrom(host) && ev.e === 'lgo') { this.lowerGateSet(Number(ev.u) || 0, true); return; } // 221차: 아래층 층주가 쓰러져 문이 열렸다 — 이 층의 내려가는 길
     if (this.srvFrom(host) && ev.e === 'om') { this.srvOremet(ev); return; } // 307차 오르멧
+    if (this.srvFrom(host) && (ev.e === 'duo' || ev.e === 'duq')) { this.duelIn(m, ev); return; } // 345차 맞대결
     if (this.srvFrom(host) && ev.e === 'sg') { if (ev.to === this.myNetId && this.zone.hell && !this.dead) { const X = X307[lang()], l = ev.k === 'lull' ? X.lull : ev.b ? X.big : X.come; this.hooks.notice(l[Math.floor(Math.random() * l.length)]); if (ev.k !== 'lull') sfx.thud(this.spotOf(this.player)); } return; } // 307차 떼 · 이상한 고요
     if (this.srvFrom(host) && ev.e === 'cg') { if (ev.to === this.myNetId) this.hooks.notice(X228[lang()].raidGone); return; } // 228차: 감찰국 단속반이 모두 쓰러졌다 (보고 없음)
     if (this.srvFrom(host) && ev.e === 'gfw') { if (this.player.target?.gdef) this.player.target = null; this.hooks.gateWin?.(); return; } // 316차 덤빈 문지기 둘이 모두 쓰러졌다
@@ -22163,6 +22300,7 @@ export class WorldScene {
   }
   private moveMirror(w: Walker, dt: number) {
     const m = w.mirror!;
+    if (w.dueling && w.down <= 0) return; // 345차: 맞대결 — 각본이 옮긴다 (duelTick)
     if (w.down > 0) { if (!w.mirDown) { w.mirDown = true; if (this.realm === 'real' && !this.zone.hell && w.firstBy === this.player && this.time - (w.myHitAt ?? -99) < 6 && (w.kind === 'passer' || w.kind === 'muay')) this.hooks.deed('npcKill'); } } else w.mirDown = false; // 275차: 방장이 셈하는 행인 — 내가 먼저 치고 방금까지 친 이가 쓰러졌다
     if (w.pendSay) { if (this.time > w.pendSay.until || w.down > 0) w.pendSay = undefined; else if (w.cs && w.sprite.visible) { const tx = w.pendSay.text; w.pendSay = undefined; this.bubble(w, tx); } } // 166차
     let gx = m.tx, gy = m.ty;
@@ -24275,6 +24413,7 @@ export class WorldScene {
     if (w.isPlayer || w.down > 0 || w.kind === 'remote' || w.invader || w.kind === 'oremet' || w.hguard || w.gunEater || w.newClerk) return false; // 81차: 싸우러 온 치안 천사 · 총을 든 대식자 · 계산대로 가는 중인 새 직원은 말을 걸 수 없다
     if (w.q308 === 'evang' || w.q308 === 'memy' || w.q308 === 'memme') return false; // 337차
     if (w.kind === 'clerk') return true;
+    if (w.dueling) return false; // 345차
     if (w.judge) return (w.mirror && !w.srv ? true : !!w.untilHit) && w.target !== this.player; // 141차 법관: 덤비기 전까지 (2-2b: 서버의 법관은 서버가 알려 준 대로)
     if (w.mdef && w.mdef.key !== 'gurma') return false;
     if (w.mdef?.key === 'gurma') return !!(w.beg || w.asleep) && w.target !== this.player; // 80차: 먹을 것을 조르거나 잠든 구르마는 누르면 먹이 주기
@@ -25690,6 +25829,7 @@ export class WorldScene {
       this.hooks.vendor(hv);
       return;
     }
+    if (w.judge && pd.kind === 'talk' && w.dueling) { this.attack(w); return; } // 345차: 맞대결 중인 하르덴에게는 말 대신 칼
     if (w.judge && pd.kind === 'talk' && this.hooks.hardenFoe?.()) { this.judgeProvoke(); return; } // 183차: 한 번 덤빈 하르덴은 이 층에 있는 동안 말 대신 칼
     if (w.judge && pd.kind === 'talk') { w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); w.path = []; w.wait = 6; this.hooks.judgeTalk?.(); return; } // 141차
     if (w.mdef?.key === 'gurma' && pd.kind === 'talk') {
@@ -28366,7 +28506,7 @@ export class WorldScene {
     }
     if (k === 'cut') {
       if (who === p) this.omAskT = -1;
-      w.act = { anim: 'heavy', t: 0 };
+      w.act = { anim: w.cs?.attack ?? 'swing', t: 0 };
       this.bubble(w, pick(X.cut), true);
       if (!who) return;
       const [sx, sy] = iso(who.x, who.y);
@@ -28519,7 +28659,7 @@ export class WorldScene {
     if (w.omT > 0 || this.dead) return;
     w.omCut = (w.omCut ?? 0) + 1;
     w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir, false);
-    w.act = { anim: 'heavy', t: 0 };
+    w.act = { anim: w.cs?.attack ?? 'swing', t: 0 };
     const [sx, sy] = iso(p.x, p.y);
     const omMax = w.omMax ?? 3; // 342차: 지갑 주인은 일곱 번
     sfx.impact('blade', this.spotOf(p), w.omCut === omMax, this.bodyOf(p), 1, 1);
@@ -29186,6 +29326,7 @@ export class WorldScene {
       else { anim = w.act.anim; i = fi; } // 251차: 양손 내려찍기 둘째 장을 다시 구웠다(허리를 세우고 고개는 앞으로 — 머리가 뒤로 빠지지 않는다) — 247차에 건너뛰던 것을 되돌린다
     }
     if (!w.act && downed) { anim = 'fall'; i = (cs.counts.fall ?? 1) - 1; }
+    else if (!w.act && w.holdF && cs.counts[w.holdF[0]]) { anim = w.holdF[0]; i = Math.min(cs.counts[w.holdF[0]]! - 1, w.holdF[1]); } // 345차 붙든 자세
     else if (!w.act && w.riseT && w.riseT > 0) { anim = 'fall'; i = Math.max(0, Math.min((cs.counts.fall ?? 1) - 1, Math.floor((w.riseT / 0.4) * (cs.counts.fall ?? 1)))); w.riseT -= dt; }
     else if (!w.act && w.bench && cs.counts.bench) { anim = 'bench'; w.dir = 'se'; i = Math.min(cs.counts.bench - 1, this.time % 2.4 < 1.2 ? 0 : 1); } // 261차 벤치 프레스: 1.2초 내리고 1.2초 밀어 올린다
     else if (!w.act && w.sitGo !== undefined && w.still === 'lie' && cs.counts.situp) { // 340차: 누운 자리에서 윗몸만 일으키고 · 눕힌다
@@ -30395,7 +30536,7 @@ export class WorldScene {
           }
         }
       } else if (!(w.isPlayer && this.dead)) { if (w.hn) this.hnTick(w); this.fight(w, dt); }
-      if (w.regen && !w.mirror && w.down <= 0 && w.hp < w.maxHp) w.hp = Math.min(w.maxHp, w.hp + w.regen * dt); // 126차 보스의 회복력 (싸우는 중에도 · 손님 화면의 거울 몹은 방장이 보낸 체력)
+      if (w.regen && !w.dueling && !w.mirror && w.down <= 0 && w.hp < w.maxHp) w.hp = Math.min(w.maxHp, w.hp + w.regen * dt); // 126차 보스의 회복력 (싸우는 중에도 · 손님 화면의 거울 몹은 방장이 보낸 체력)
       if (w.sprite.destroyed) continue;
       if (w.dance && w.isPlayer) this.danceTick(w, dt); // 214차 춤 (남의 춤은 moveRemote에서)
       if (w.taxiLeave !== undefined && this.time >= w.taxiLeave) { // 246차: 내려 준 택시 천사가 1분 뒤 하늘로 (떠오르며 흐려진다)
@@ -30419,7 +30560,7 @@ export class WorldScene {
       }
       // 42차: 주요 인물의 고유 동작 (서 있을 때 가끔 한 번 — 장부에 적기 · 등불 들기 · 안경 고쳐 쓰기 · 랩 한 소절)
       if (!w.isPlayer && !moving && !w.act && w.down <= 0 && w.cs?.counts.gest) { w.gestT = (w.gestT ?? 3 + Math.random() * 5) - dt; if (w.gestT <= 0) { w.act = { anim: 'gest', t: 0 }; w.gestT = 7 + Math.random() * 9; } }
-      if (!w.isPlayer && w.down <= 0 && !w.mirror && !w.rmerc) this.think(w, moving, dt, nf);
+      if (!w.isPlayer && w.down <= 0 && !w.mirror && !w.rmerc && !w.dueling) this.think(w, moving, dt, nf);
       if (w.sprite.destroyed) continue;
       w.anim = moving && !w.drift ? w.anim + (w.mirror || w.rmerc ? Math.min(((w.mirror ? w.mirror.vel : w.rmerc!.vel) ?? 0) * dt, (w.rmerc ? RMERC_RUN : 4.5) * dt) : dt * (w.flee > 0 ? 1.9 : w.speed)) * 8.5 * (w.isPlayer ? Math.max(0.35, this.load.speed) * (this.runningNow() ? RUN_MUL : 1) : 1) : 0; // 174차: 거울(서버 · 방장의 몹 · 경비병 · NPC)은 실제로 옮긴 거리만큼 발을 옮긴다 — 서 있는 경비병(빠르기 0)을 서버가 움직이면 발이 멈춘 채 미끄러졌다 // 55차: 떠 다니는 이는 걷지 않는다 // 48차: 무거우면 발걸음도 느리다 (미끄러지지 않게)
       this.pose(w, moving && !w.drift, dt);
@@ -30428,6 +30569,7 @@ export class WorldScene {
         w.sprite.rotation = lean + (moving ? Math.sin(w.anim * 1.6) * 0.04 : 0);
         w.sprite.scale.y *= 0.86;
       }
+      if (w.sqY && w.down <= 0) w.sprite.scale.y *= w.sqY; // 345차 무릎을 꿇었다
       const [sx, sy] = iso(w.x, w.y);
       // 취객은 걸을 때 비틀거린다
       const sway = (w.weak === 'drunk' || (w.isPlayer && this.tipsyT > 0)) && moving ? Math.sin(this.time * 3.1 + w.home[0]) * 2.2 : 0; // 139차: 천국의 술에 취하면 나도
@@ -30450,7 +30592,8 @@ export class WorldScene {
           if (w.fly.mine) { this.shakeT = Math.max(this.shakeT, 0.12); this.shakeA = Math.max(this.shakeA, 3); } // 45차 후속: 내가 쓰러뜨린 몸이 떨어질 때만
           w.fly = undefined;
         }
-      } else if (w.lie && w.down <= 0 && !w.act && !w.cs?.counts.sleep) w.sprite.rotation = w.lie; // 179차 권속이 드러누워 잔다 (181차: 누운 그림이 있으면 그 그림으로 — 눕히지 않는다)
+      } else if (w.airZ && w.down <= 0) { fy = w.airZ; w.sprite.rotation = w.nodRot ?? 0; } // 345차 떠 있는 몸 (날개도 함께)
+      else if (w.lie && w.down <= 0 && !w.act && !w.cs?.counts.sleep) w.sprite.rotation = w.lie; // 179차 권속이 드러누워 잔다 (181차: 누운 그림이 있으면 그 그림으로 — 눕히지 않는다)
       else if (w.nodRot && w.down <= 0 && !w.act) w.sprite.rotation = w.nodRot; // 163차 서서 꾸벅 (기울기)
       else if (w.sprite.rotation && w.down <= 0 && w.ascendT === undefined && !(w.isPlayer && this.load.crawl && !w.act && !this.dead)) w.sprite.rotation = 0; // 130차: 뛰어내리는 왕자는 앞으로 기울어진 채
       if (w.bmo) { const [mx, my] = this.motionOffset(w, dt); lx += mx; ly += my; } // 201차 보스의 몸짓 (젖히고 · 휘두르고 · 돌고 · 내리찍는다)
@@ -30532,7 +30675,7 @@ export class WorldScene {
         const ox = sway + lx, oy = ly - fy; // 177차: 때리며 반 걸음 나가는 몸 · 날아가는 몸을 날개도 따라간다
         w.wings.visible = w.down <= 0 && w.sprite.visible && !this.lyingUp(w); // 177차: 쓰러졌다 일어서는 동안(누운 몸)은 숨긴다 — 선 자리에 날개만 떠 있던 것
         w.wings.alpha = w.sprite.alpha;
-        w.wings.zIndex = w.x + w.y + (up ? 0.002 : -0.002);
+        w.wings.zIndex = w.x + w.y + (up ? 0.002 : -0.002) + (w.zb ?? 0);
         if (w.wingFold) {
           // 177차 권속의 접힌 날개: 어깨에 붙어 작게. 치는 순간 반쯤 펼쳐 퍼덕이고(몸과 함께) · 맞으면 움찔 · 걸을 땐 살짝 들썩
           const an = w.act?.anim, atk = !!an && an !== 'hit' && an !== 'fall' && an !== 'gest' && an !== 'doze';
@@ -30554,7 +30697,8 @@ export class WorldScene {
             if (q >= 1) { gh.s.destroy(); w.wingGhost = undefined; }
           }
         } else {
-          w.wings.position.set(sx + ox, sy + oy - hov - (27 - seat) * bk(w) - (w.wingK ? (w.wingK - 1) * 6 * BODY_K : 0)); // 55차: 떠 있는 만큼
+          w.wings.position.set(sx + ox, sy + oy - hov - (27 - seat) * bk(w) - (w.wingK ? (w.wingK - 1) * 6 * BODY_K : 0) + (w.sqY ? (1 - w.sqY) * 30 * bk(w) : 0)); // 55차: 떠 있는 만큼
+          if (w.dueling) { const r = w.act ? 0 : w.sprite.rotation; w.wings.rotation = r; if (r) { w.wings.x += Math.sin(r) * 30 * bk(w); w.wings.y += (1 - Math.cos(r)) * 30 * bk(w); } } // 345차
           const wk = 0.5 * BODY_K * (w.wingK ?? 1) * (seat ? 0.86 : 1);
           let open = 1;
           if (w.tail?.kind === 'accubus') { // 54차 아큐버스 날개: 사이에 따라 편다 — 연인은 활짝 · 친구는 반쯤 · 가족은 감싸듯 접고 · 홀로는 늘어뜨린다
@@ -30717,7 +30861,7 @@ export class WorldScene {
       const show = w.isPlayer ? !this.dead && (this.combatT < 6 || isDanger(w.hp, w.maxHp)) : (w.barT > 0 || (w.kind === 'remote' && !!w.rpos?.af && !!(w.rpos as { hz?: number }).hz && w.hp < 0.995) || /* 250차: 자리를 비운 채 서버가 싸우는 몸 — 남의 화면에도 체력 */ w === tgtNow || (!!w.merc && (!!w.target || famSel)) || (w === hov && (this.isFoe(w) || w.hp < w.maxHp || !!w.merc || w.kind === 'rmerc'))) && w.down <= 0 && w.sprite.visible;
       if (!show) continue;
       const [sx, sy] = iso(w.x, w.y);
-      const r = Math.max(0, Math.min(1, w.hp / (w.maxHp || 1))), hy = Math.round(sy - 49 * bk(w)); // 185차: 1을 넘으면(서버 체력이 그림의 최대보다 클 때 — 필드보스) 막대가 테를 뚫고 나가던 것
+      const r = Math.max(0, Math.min(1, w.hp / (w.maxHp || 1))), hy = Math.round(sy - (w.dueling ? 66 : 49) * bk(w) - (w.dueling ? w.airZ ?? 0 : 0)); // 185차: 1을 넘으면(서버 체력이 그림의 최대보다 클 때 — 필드보스) 막대가 테를 뚫고 나가던 것
       this.bars.rect(sx - 11, hy, 22, 4).fill({ color: 0x140e0a, alpha: 0.85 }); this.barsDrawn = true;
       this.bars.rect(sx - 10, hy + 1, 20 * r, 2).fill(r > 0.25 ? (w.isPlayer || w.merc ? 0x6fd06a : 0xd9534f) : 0xff3b30);
     }
@@ -30822,7 +30966,7 @@ export class WorldScene {
     if (zw !== this.zoom) { this.zoom = zw; this.camera.scale.set(zw); this.lights.scale.set(zw); this.talkLayer.scale.set(zw); this.cullT = 0; if (this.peekZ === null) { this.crispT = 0; if (this.zone.buildings.some((q) => q.cat === 'staffdoor')) this.clearBuildings(); } } // 96차: 팻말 해상도를 새 배율에 맞춘다
     const z = this.zoom;
     if (this.mem?.who && this.mem.y && vw < 700) { const a = this.mem.who, c = this.mem.y, [mx, my] = iso((a.x + c.x) / 2, (a.y + c.y) / 2); cpx = mx; cpy = my + 6; } // 337차: 좁은 화면에서도 두 사람이 한가운데에
-    { const rs = this.app.renderer.resolution || 1; this.camera.position.set(Math.round((vw / 2 - cpx * z + shx) * rs) / rs, Math.round((vh / 2 - cpy * z + 20 + shy + lift) * rs) / rs); } // 101차: 기기 화소에 맞춘다 (배율 2.625 같은 휴대폰에서 글자가 번지던 것)
+    { const rs = this.app.renderer.resolution || 1, [du, dv] = this.duelLook(dt, vw / z, vh / z); this.camera.position.set(Math.round((vw / 2 - (cpx + du) * z + shx) * rs) / rs, Math.round((vh / 2 - (cpy + dv) * z + 20 + shy + lift) * rs) / rs); } // 101차: 기기 화소에 맞춘다 (배율 2.625 같은 휴대폰에서 글자가 번지던 것)
     this.lights.position.copyFrom(this.camera.position);
     this.talkLayer.position.copyFrom(this.camera.position);
     this.declutterBubbles(); // 91차: 가까이 선 둘이 함께 말하면 글이 겹쳐 흐리게 읽히던 것 — 위로 비켜 쌓는다
