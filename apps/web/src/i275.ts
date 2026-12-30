@@ -5,7 +5,6 @@
 import type { Lang } from './i18n.ts';
 
 export interface Tx275 {
-  tabMemo: string;
   /** 장부회 표적이 범죄자일 때의 '덮친다' (악업 없음) */
   markForceCrim: string;
   /** 전화 탭 연락처 아래: 부재중 전화 */
@@ -27,7 +26,6 @@ export interface Tx275 {
 
 export const X275: Record<Lang, Tx275> = {
   ko: {
-    tabMemo: '메모',
     markForceCrim: '덮친다 (같은 바닥 사람이다 — 악업 없음)',
     missedCall: '부재중 전화 {n}통 · {t}',
     hereNow: '바로 여기다.',
@@ -72,7 +70,7 @@ export const X275: Record<Lang, Tx275> = {
       yunae: '내 집에 있던 사람. 누구인지는 아무도 말해 주지 않는다.',
       bulda: '경계의 해변에 사는 어부. 랩을 한다. 다시 태어나고 싶으면 그를 찾으면 된다.',
       parlo: '지옥 1층의 밀수업자. 지옥 물건 하나를 다음 생으로 넘겨 준다.',
-      ferum: '4층의 대장장이. 팔이 넷이고, 다 된 템브라는 하루에 하나만 판다.',
+      kaldrek: '지옥 재정국 과장. 4층 용암층 채굴장을 맡아 에틸라 원석을 판다. 원석을 사면 수리공들이 장비를 공짜로 고쳐 준다.',
       harden: '12층의 법관. 말을 걸 때마다 한 마디씩 — 넷째 말 뒤에는 덤빈다.',
       regal: '12층 회관의 노인. 황제였다고 한다. 결속을 맺어 준다.',
       starcounter: '13층 심연의 끝에서 별을 세는 작은 노인.',
@@ -83,7 +81,6 @@ export const X275: Record<Lang, Tx275> = {
     },
   },
   th: {
-    tabMemo: 'โน้ต',
     markForceCrim: 'จู่โจม (คนวงการเดียวกัน — ไม่เป็นความชั่ว)',
     missedCall: 'สายที่ไม่ได้รับ {n} สาย · {t}',
     hereNow: 'อยู่ตรงนี้เลย',
@@ -128,7 +125,7 @@ export const X275: Record<Lang, Tx275> = {
       yunae: 'คนที่อยู่ในบ้านของฉัน ไม่มีใครยอมบอกว่าเธอเป็นใคร',
       bulda: 'ชาวประมงแห่งชายหาดเขตแดน ชอบแร็ป ถ้าอยากเกิดใหม่ให้ไปหาเขา',
       parlo: 'นักลักลอบขนของชั้น 1 ของนรก ส่งของจากนรกหนึ่งชิ้นไปยังชาติหน้าได้',
-      ferum: 'ช่างตีเหล็กชั้น 4 มีสี่แขน ขายเทมบราที่เสร็จแล้ววันละชิ้นเท่านั้น',
+      kaldrek: 'หัวหน้าแผนก สำนักการคลังนรก ดูแลเหมืองชั้นลาวาชั้น 4 และขายแร่เอทิลา ซื้อแร่แล้วช่างจะซ่อมของให้ฟรี',
       harden: 'ผู้พิพากษาชั้น 12 พูดทีละคำทุกครั้งที่คุยด้วย — หลังคำที่สี่จะบุกใส่',
       regal: 'ชายชราแห่งหอชั้น 12 อ้างว่าเคยเป็นจักรพรรดิ ผูกพันธะให้ได้',
       starcounter: 'ชายชราตัวเล็กที่นั่งนับดาวอยู่ที่ขอบเหวชั้น 13',
@@ -139,7 +136,6 @@ export const X275: Record<Lang, Tx275> = {
     },
   },
   en: {
-    tabMemo: 'Notes',
     markForceCrim: 'Jump them (one of our own kind — no evil)',
     missedCall: '{n} missed · {t}',
     hereNow: 'It’s right here.',
@@ -184,7 +180,7 @@ export const X275: Record<Lang, Tx275> = {
       yunae: 'Someone who was in my house. Nobody will say who she is.',
       bulda: 'A fisherman on the border beach who raps. Find him if you want to be reborn.',
       parlo: 'Smuggler on Hell floor 1. Carries one hellish item into your next life.',
-      ferum: 'Four-armed smith of floor 4. Sells only one finished Tembra a day.',
+      kaldrek: "Section chief at Hell's Treasury. Runs the lava-bed quarry on floor 4 and sells Ethyla ore. Buy ore and the menders fix your gear for free.",
       harden: 'Judge of floor 12. One line per visit — after the fourth, he attacks.',
       regal: 'An old man in the floor 12 hall who says he was an emperor. Binds souls together.',
       starcounter: 'A small old man counting stars at the edge of the abyss, floor 13.',

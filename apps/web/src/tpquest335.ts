@@ -14,6 +14,8 @@ import { X319Q } from './i319q.ts';
 import { X332 } from './i332.ts';
 import { X335 } from './i335.ts';
 import { X337 } from './i337.ts';
+import { X342G } from './i342g.ts';
+import { onsaFloor } from './onsa332.ts';
 import type { Building } from './zone.ts';
 
 export type QWhere = { w: 'real'; zone: string } | { w: 'hell'; floor: number } | { w: 'heaven' } | { w: 'isle' };
@@ -25,7 +27,7 @@ export interface QSpot {
   /** 언제 · 어떤 때 나오나 (늘 있는 이는 비운다) */ when?: string;
   /** 337차: 찾아가는 길이 따로 있는 곳 (거리에서 다가오는 전도사 · 가까운 종교시설 · 집의 회상 · 16층 계단) */ go?: 'street' | 'faith' | 'school' | 'stair';
 }
-type B2 = Building & { yunae?: boolean; lmk?: string };
+type B2 = Building & { yunae?: boolean; lmk?: string; att?: string };
 
 /** 할 일마다의 사람과 곳 (fut = 미래에서 온 남자가 지금 있는 구역 · owner = 신발 주인을 찾는 구역) */
 export function questSpots(l: Lang, fut: string, owner: string | null): QSpot[] {
@@ -60,6 +62,9 @@ export function questSpots(l: Lang, fut: string, owner: string | null): QSpot[] 
     { q: 'letter', name: L.tempoName, who: L.tempoName, at: { w: 'hell', floor: 9 } },
     { q: 'letter', name: X.tpOffice, at: { w: 'heaven' }, inn: tower },
     { q: 'letter', name: X332[l].mora, who: X332[l].mora, at: { w: 'hell', floor: 16 } },
+    { q: 'garlic', name: X332[l].onsa, who: X332[l].onsa, at: { w: 'hell', floor: onsaFloor() } }, // 342차 · 온사는 12분마다 층을 옮긴다
+    { q: 'garlic', name: X342G[l].shop.name, at: { w: 'heaven' }, inn: (b) => (b as B2).att === 'hgrocer' },
+    { q: 'garlic', name: L.hellGateTag, who: '#gate', at: { w: 'heaven' } },
     { q: 'faith', name: A.street, at: { w: 'real', zone: 'seoul-gangnam' }, go: 'street' },
     { q: 'faith', name: A.faithDoor, at: { w: 'real', zone: 'seoul-gangnam' }, go: 'faith' },
     { q: 'faith', name: A.school, at: { w: 'real', zone: 'seoul-gangnam' }, go: 'school' },

@@ -93,7 +93,7 @@ export interface Building {
   movedFrom?: [number, number];
 }
 /** 지옥: 초가집 · 감옥 · 뼈집 · 대형 짐승 시체 · 뼈 무더기 · 내장 더미 */
-export type HellBuildKind = 'h16house' | 'h16wall' | 'h16crack' /* 334차 돌벽 문 */ | 'h16pole' | 'h16tap' | 'h16room' /* 331차 16층 지워진 문패길 */ | 'bunkerout' /* 328차 숨은 벙커 출구 */ | 'upwell' | 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bonepile' | 'guts' | 'butcher' | 'stall' | 'burnt' | 'idol' | 'smithy' | 'maskhouse' | 'puppetshop' | 'mineshaft' | 'puppetidol' | 'mirrorhall' | 'cellblock' | 'chaingiant' | 'hunthut' | 'clockhouse' | 'kennel' | 'oldpost' | 'junkyard' | 'library' | 'flaghall' | 'demontemple' | 'judgeseat' | 'dragonbones' | 'edgeseat' | 'rothall' | 'bookstack' | 'palaceruin' | 'abyssshard' | 'sealstair' | 'navewall' | 'navepillar' | 'pew' | 'hymnorgan' | 'navedoor' | 'bakehouse' | 'ration' | 'ovenrow' | 'naveladder' | 'well14' | 'capsule' | 'bigwell' | 'drywell' | 'cistern' | 'watertax'; // 206차 15층: 네 우물 터의 큰 우물 · 들판의 마른 우물 · 깨진 물탱크 · 재정국 물세 출장소 // 145차 찬송의 대회당 안쪽 (무너진 벽 · 기둥 · 신도석 · 확성기 오르간 · 나가는 문) · // 34차 smithy = 4층 칼드렉의 대장간 · 43차 5층: 안과 밖이 다른 집 · 인형술사 마리의 공방
+export type HellBuildKind = 'minepart' /* 342차 용암층 채굴장 */ | 'h16house' | 'h16wall' | 'h16crack' /* 334차 돌벽 문 */ | 'h16pole' | 'h16tap' | 'h16room' /* 331차 16층 지워진 문패길 */ | 'bunkerout' /* 328차 숨은 벙커 출구 */ | 'upwell' | 'thatch' | 'prison' | 'bonehouse' | 'carcass' | 'bonepile' | 'guts' | 'butcher' | 'stall' | 'burnt' | 'idol' | 'smithy' | 'maskhouse' | 'puppetshop' | 'mineshaft' | 'puppetidol' | 'mirrorhall' | 'cellblock' | 'chaingiant' | 'hunthut' | 'clockhouse' | 'kennel' | 'oldpost' | 'junkyard' | 'library' | 'flaghall' | 'demontemple' | 'judgeseat' | 'dragonbones' | 'edgeseat' | 'rothall' | 'bookstack' | 'palaceruin' | 'abyssshard' | 'sealstair' | 'navewall' | 'navepillar' | 'pew' | 'hymnorgan' | 'navedoor' | 'bakehouse' | 'ration' | 'ovenrow' | 'naveladder' | 'well14' | 'capsule' | 'bigwell' | 'drywell' | 'cistern' | 'watertax'; // 206차 15층: 네 우물 터의 큰 우물 · 들판의 마른 우물 · 깨진 물탱크 · 재정국 물세 출장소 // 145차 찬송의 대회당 안쪽 (무너진 벽 · 기둥 · 신도석 · 확성기 오르간 · 나가는 문) · // 34차 smithy = 4층 칼드렉의 대장간 · 43차 5층: 안과 밖이 다른 집 · 인형술사 마리의 공방
 /** fence o: 0 = i 방향, 1 = j 방향, 2 = 모서리 기둥 */
 export interface Prop { i: number; j: number; kind: 'tree' | 'lamp' | 'pillar' | 'cart' | 'fence' | 'pole' | 'spirit' | 'moto' | 'plant' | 'bin' | 'stools' | 'pushcart' | HellDecorKind | 'sunbed' | 'parasol' | 'giraffe' | 'elephant' | 'lion' | 'zebra' | 'flamingo' | 'panda' | 'fountain' | 'balloons' | 'icecream' | 'zoobar' | 'zoogate' | 'hcafe' | 'hcart' | 'swimmer' | 'ktree' | 'klamp' | 'kbusstop' | 'kmetro' | 'kplanter' | 'kbench' | 'kbollard' | 'dwall' | 'xbarrier' | 'xhedge' | 'xhedgek' | 'treefr' | 'lampfr' | 'morris' | 'kiosk' | 'cafetable' | 'carburnt' | 'scootpile' | 'barricade' | 'lampce' | 'benchfr' | 'vauban' | 'policevan' | 'carflip' | 'dumpfire' | 'rubble' | 'sandbag'; o?: number; /** 167차 불붙은 바리케이드 */ fire?: number }
 /** 지옥 소품: 경계 바위·성벽, 뼈, 해골 더미, 꼬챙이, 가마솥, 철창, 마을 불빛, 고문 장면(움직임) */
@@ -237,6 +237,8 @@ export interface HellInfo {
   villages?: { i: number; j: number; r: number }[];
   /** 44차 보호구역: 층계 대기소(위층 길 앞 · 아래층 계단 머리) · 광산 작업장 — 괴물이 못 들어오고 영혼끼리 싸울 수 없다 */
   safes?: { i: number; j: number; r: number; kind: 'stairUp' | 'stairDown' | 'mine' | 'mirror' | 'stoop' | 'crack' }[]; // 332차 stoop = 16층 모라의 문간
+  /** 342차 4층 용암층 채굴장: 돌판을 깐 칸 · 아직 캐지 않은 굳은 용암(4×4칸 · 뒤집나) · 지키는 이와 재정국 서기의 자리 */
+  mine?: { m: Uint8Array; crust: [number, number, number][]; guards: [number, number, string][]; clerks: [number, number, string][]; hands: [number, number][] };
   /** 50차 위험한 길 (칸마다): 0 없음 · 1 화염길 · 2 용암길(식은 껍질) · 3 가시밭길 — 걸을 수 있지만 걸을수록 다친다 */
   hazard?: Uint8Array;
   /** 50차 물(용암 강 · 늪 · 핏물 · 쇳물 바다)에 들어갈 수 있다: 뭍에서 몇 칸째인지 (1 물가 · 2 이상 깊은 곳 = 죽음). 0 = 들어갈 수 없음 */
@@ -260,7 +262,7 @@ export interface HellInfo {
 }
 
 /** 22차: 지옥 마을 장사꾼 — 고깃간 · 물장수 · 넝마 · 약장수 · 장사꾼 · 무기상 · 지옥호텔 지배인 · 서큐버스 (층마다 한 명씩) */
-export type HellVendor = 'tailor' | 'capriest' | 'dumi' | 'parlo' | 'imado' | 'butcher' | 'water' | 'junk' | 'medic' | 'trader' | 'arms' | 'hotel' | 'succubus' | 'smith' | 'puppeteer' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'scribe'; // 60차: 8층 루카 · 9층 템포 · 떠도는 반딧불이 · 59차: 7층 열쇠 노인 클라비스 · 6층 거울 속 인간 // 30차: 대장장이 · 43차: 5층 인형술사 마리
+export type HellVendor = 'ferum' /* 342차 재정국 과장 칼드렉 */ | 'tailor' | 'capriest' | 'dumi' | 'parlo' | 'imado' | 'butcher' | 'water' | 'junk' | 'medic' | 'trader' | 'arms' | 'hotel' | 'succubus' | 'smith' | 'puppeteer' | 'clavis' | 'reflection' | 'luka' | 'tempo' | 'firefly' | 'mollo' | 'nameless' | 'regal' | 'starcounter' | 'scribe'; // 60차: 8층 루카 · 9층 템포 · 떠도는 반딧불이 · 59차: 7층 열쇠 노인 클라비스 · 6층 거울 속 인간 // 30차: 대장장이 · 43차: 5층 인형술사 마리
 
 export function tileAt(z: Zone, i: number, j: number): TileType {
   if (i < 0 || j < 0 || i >= z.W || j >= z.H) return 'void';

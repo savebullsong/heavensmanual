@@ -48,13 +48,14 @@ export function drawHellGround(z: Zone, theme: Theme, i0: number, j0: number): {
 export function hellGroundIn(z: Zone, theme: Theme, i0: number, j0: number): GroundIn {
   const i1 = z.beyond ? i0 + CHUNK : Math.min(z.W, i0 + CHUNK), j1 = z.beyond ? j0 + CHUNK : Math.min(z.H, j0 + CHUNK); // 32차: 지도 밖까지
   const tiles = z.tiles, ZW = z.W, ZH = z.H, bm = z.beyond?.m, hz = z.hell?.hazard, fm = flatMask(z); // 50차 위험한 길: 7 화염길 · 8 용암길 · 9 가시밭길
+  const mm = z.hell?.mine?.m; // 342차 4층 용암층 채굴장의 돌판
   const rgn = theme === 'well' ? z.hell?.region : undefined; // 206차: 15층 우물 밑바닥(2)은 젖은 진흙
   const GW = i1 - i0 + 4, GH = j1 - j0 + 4, cls = new Uint8Array(GW * GH), wet = rgn ? new Uint8Array(GW * GH) : undefined;
   for (let b = 0; b < GH; b++) for (let a = 0; a < GW; a++) {
     const i = i0 - 2 + a, j = j0 - 2 + b, ci = i < 0 ? 0 : i >= ZW ? ZW - 1 : i, cj = j < 0 ? 0 : j >= ZH ? ZH - 1 : j;
     const [ii, jj] = bm !== undefined ? beyondSrc(z, i, j) : [ci, cj]; // 212차: 비추지 않은 건물 바닥은 곁의 땅으로
     const q = jj * ZW + ii, hk = hz ? hz[q] : 0;
-    cls[b * GW + a] = hk ? 6 + hk : fm[q] ? 0 : z.hell?.town && z.hell.region?.[q] === 2 && TYPE_IDX[tiles[q]] === 'block' ? 5 : CLASS_OF[TYPE_IDX[tiles[q]] ?? 'lot']; // 331차 16층 집주인의 방: 가구 밑도 마루
+    cls[b * GW + a] = mm && mm[q] && TYPE_IDX[tiles[q]] !== 'walk' ? 10 : hk ? 6 + hk : fm[q] ? 0 : z.hell?.town && z.hell.region?.[q] === 2 && TYPE_IDX[tiles[q]] === 'block' ? 5 : CLASS_OF[TYPE_IDX[tiles[q]] ?? 'lot']; // 331차 16층 집주인의 방: 가구 밑도 마루
     if (wet && rgn![cj * ZW + ci] === 2) wet[b * GW + a] = 1;
   }
   return { theme, i0, j0, i1, j1, cls, ...(wet ? { wet } : {}) };

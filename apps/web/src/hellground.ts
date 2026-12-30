@@ -41,7 +41,7 @@ export function groundRows(q: GroundIn, D: Uint8ClampedArray): (py: number) => v
   const NZ = noiseTex();
   const nz = (x: number, y: number) => NZ[((y & 255) << 8) | (x & 255)];
   const cls = (i: number, j: number) => G[(j - j0 + 2) * GW + i - i0 + 2];
-  const sc = new Float32Array(10);
+  const sc = new Float32Array(11);
   let r = 0, gg = 0, b = 0;
   const set = (h: string) => { const v = hexc(h); r = v[0]; gg = v[1]; b = v[2]; };
   const lerp = (h1: string, h2: string, t: number) => { const a = hexc(h1), bb = hexc(h2); t = t < 0 ? 0 : t > 1 ? 1 : t; r = a[0] + (bb[0] - a[0]) * t; gg = a[1] + (bb[1] - a[1]) * t; b = a[2] + (bb[2] - a[2]) * t; };
@@ -127,7 +127,7 @@ export function groundRows(q: GroundIn, D: Uint8ClampedArray): (py: number) => v
       if (k1 !== k0 || k2 !== k0 || k3 !== k0) { // 323차: 사방이 같은 땅이면 섞을 것이 없다 (들판의 대부분)
         sc.fill(0); best = 0; bv = -9;
         sc[k0] += (1 - ax) * (1 - ay); sc[k1] += ax * (1 - ay); sc[k2] += (1 - ax) * ay; sc[k3] += ax * ay;
-        for (let k = 0; k < 10; k++) {
+        for (let k = 0; k < 11; k++) {
           if (sc[k] <= 0) continue;
           const v = sc[k] + (nz(X + k * 41, Yp + k * 67) - 0.5) * 0.62;
           if (v > bv) { sv = bv; second = best; bv = v; best = k; } else if (v > sv) { sv = v; second = k; }
@@ -138,7 +138,24 @@ export function groundRows(q: GroundIn, D: Uint8ClampedArray): (py: number) => v
       const grain = hash(X, Y, 3);
       // ③ 높낮이 그림자: 왼쪽 위가 높으면 어둡고, 낮으면 밝다
       const relief = (nz(X - 2, Yp - 3) - n1) * 2.6;
-      if (best === 7) {
+      if (best === 10) {
+        // 342차 용암층 채굴장: 굳은 용암을 깎아 깐 불규칙한 돌판 — 판마다 조금씩 다른 빛 · 돌가루 · 드문 원석 부스러기 · 쇳물 가는 달아오른다
+        const px = fi * 1.18 + (n2 - 0.5) * 0.1, py = fj * 1.18 + (n3 - 0.5) * 0.1, gx = Math.floor(px), gy = Math.floor(py);
+        let d1 = 9, d2 = 9, id = 0;
+        for (let b2 = -1; b2 <= 1; b2++) for (let a2 = -1; a2 <= 1; a2++) {
+          const hx = hash(gx + a2, gy + b2, 342), hy = hash(gx + a2, gy + b2, 343), dx = Math.abs(gx + a2 + 0.12 + hx * 0.76 - px), dy = Math.abs(gy + b2 + 0.12 + hy * 0.76 - py);
+          const d = Math.max(dx, dy) * 0.55 + Math.sqrt(dx * dx + dy * dy) * 0.45;
+          if (d < d1) { d2 = d1; d1 = d; id = hx * 0.6 + hy * 0.4; } else if (d < d2) d2 = d;
+        }
+        const gp = d2 - d1;
+        lerp('#2c2830', '#3b363e', id * 0.75 + n1 * 0.35);
+        const g2 = hash(X >> 1, Y >> 1, 17);
+        if (gp < 0.045) set('#1b181d'); else if (gp < 0.09) shade(1.14); else if (g2 < 0.03) shade(0.8); else if (g2 > 0.975) shade(1.2);
+        if (n2 > 0.66) { const k = Math.min(1, (n2 - 0.66) * 5); r += (70 - r) * k * 0.3; gg += (62 - gg) * k * 0.3; b += (60 - b) * k * 0.3; } // 쌓인 돌가루
+        if (n3 > 0.7 && grain < 0.012) set(hash(X, Y, 12) < 0.5 ? '#c88a22' : '#8a5c18');
+        if (second === 2 && edge < 0.3) { const k = 1 - edge / 0.3; r = r * (1 - k * 0.3) + 120 * k * k; gg = gg * (1 - k * 0.4) + 34 * k * k; b *= 1 - k * 0.5; if (edge < 0.07 && grain < 0.35) set('#ffb02a'); }
+        else if (edge < 0.12) shade(0.82 + edge * 1.5);
+      } else if (best === 7) {
         // 50차 화염길: 숯처럼 탄 땅 · 달아오른 불씨 더미 · 군데군데 솟은 불꽃 (칸을 넘어 이어지게 화면 점 기준)
         lerp('#1a100c', '#2c1a12', n1);
         if (n3 > 0.62) { const k = (n3 - 0.62) * 6; if (k < 1) lerp('#5a160a', '#ff6a1a', k); else lerp('#ff8a2a', '#ffe08a', Math.min(1, (k - 1) * 1.6)); if (grain < 0.08) shade(0.7); }

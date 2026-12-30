@@ -1,6 +1,7 @@
 // 35차 천국 1층: 현실 지도를 덮어 쓰던 천국을 버리고, 구름 위에 따로 지은 넓은 세계.
 // 서쪽 끝 우주새(도착) → 상점가(현실의 모든 가게 · 돈을 마음껏 꺼내는 은행) → 한가운데 거대한 천국 본청 →
 // 북쪽 놀이공원 · 남쪽 동물원 · 동쪽 휴양지(수영장 · 썬베드 · 호텔 · 오락실) → 동쪽 끝 우주선 기지(환생)까지 걸어서 간다.
+import { X342G } from './i342g.ts'; // 342차 식료품점 이름
 import { captureText, textLayer } from './textlayer.ts';
 import { TYPES, finalize, type Zone, type Building, type Prop, type InteriorInfo } from './zone.ts';
 import { TW, TH, iso } from './gfx.ts';
@@ -155,6 +156,9 @@ export function heavenZone(): Zone {
   buildings.push({ ...SKYFORT, h: 210, cat: 'skyfort', sign: 'left', door: ['L', 9], color: '#f6f2ea', pois: [P('barracks', '천궁대', 'กองธนูสวรรค์', 'Sky Archers\' Keep')] } as Building); // 228차 천궁대 (정문은 남쪽 길 끝 — 왼쪽 면 9번째 칸)
   buildings.push({ i0: 9, j0: 64, w: 11, d: 9, h: 130, cat: 'hbath', sign: 'right', color: '#f4ecdc', pois: [P('public_bath', '구름 대중목욕탕', 'โรงอาบน้ำเมฆ', 'Cloud Bathhouse')] });
   buildings.push({ i0: 12, j0: 75, w: 8, d: 6, h: 90, cat: 'hwc', sign: 'right', color: '#f6f4ee', pois: [P('toilets', '구름 공중화장실', 'ห้องน้ำสาธารณะเมฆ', 'Cloud Restrooms')] });
+  // 342차 구름 식료품점: 성소 앞길 남쪽 · 가운데 큰길(지옥문으로 가는 길) 서쪽 — 문은 큰길 쪽
+  buildings.push({ i0: 47, j0: 93, w: 8, d: 7, h: 88, cat: 'shop', sign: 'right', color: '#eef6ea', att: 'hgrocer', pois: [P('supermarket', X342G.ko.shop.name, X342G.th.shop.name, X342G.en.shop.name)] } as unknown as B);
+  rect(55, 95, 56, 98, 'walk');
   const props: Prop[] = [];
   const prop = (i: number, j: number, kind: string, o = 0) => { if (tiles[j * W + i] !== TI.water && tiles[j * W + i] !== TI.void) props.push({ i, j, kind: kind as Prop['kind'], o }); };
   // 수영장 가의 썬베드와 파라솔

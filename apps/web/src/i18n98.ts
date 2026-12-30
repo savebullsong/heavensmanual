@@ -4,7 +4,6 @@ export const more98 = {
     // 99차: 10층부터의 장사꾼은 재정국 관유 매점의 악마 직원 (인간 상인은 위층에서 허가증으로 장사) · 4층 칼드렉은 재정국 에틸라 광산 관리
     mutter99: {
       dvend: ['재정국 관유 매점이다. 값은 장부대로, 흥정은 없다.', '이 층까지 내려와 장사할 인간은 없어. 그래서 총무국이 우리를 보냈지.', '(장부에 금을 긋는다.) 팔린 건 국고로, 남은 건 다시 창고로.', '몰수품이 아니냐고? 몰수품 맞아. 그래서 싸.', '위층 인간 상인들은 허가증을 받고 장사하지. 여기선 재정국이 직접 판다. 허가증 내줄 쪽도 받을 쪽도 우리니까.', '세금? 여기선 내가 세금이야.', '영수증은 없다. 대신 기억은 해 두지. 아주 오래.', '(뿔에 걸어 둔 저울추를 고쳐 단다.) 저울은 정확해. 내 기분만 빼고.', '반품은 받는다. 영혼째로.', '오늘 들어온 물건? 어제 쓰러진 놈 거야. 상태는 좋아.', '근무는 끝이 없고 휴가도 없다. 그래도 값은 안 깎아 줘.', '이 칼은 전 주인이 아끼던 거야. 지금은 아낄 손이 없지만.'],
-      kaldrek: ['요즘 노전이 너무 풀렸다더군. 재정국이 달라는 대로 팔아서 거둬들이라 했다.', '광산 장부에 한 알이라도 비면 감찰국이 내 팔부터 센다. 넷 다.', '(네 팔로 한꺼번에 망치질한다.) 인간 대장장이 넷 몫이지.', '에틸라는 지옥 땅의 숨이다. 함부로 퍼 가면 땅이 마른다.', '불이 약하다. 쇠가 오늘은 말을 안 듣는군.'],
     } as Record<string, string[]>,
     nation: '국적',
     cityShort: { bkk: '방콕', seoul: '서울', hk: '홍콩', paris: '파리', nyc: '뉴욕', dubai: '두바이', baba: '바바오요' } as Record<string, string>,
@@ -30,7 +29,6 @@ export const more98 = {
   th: {
     mutter99: {
       dvend: ['ร้านของหลวงสังกัดสำนักการคลัง ราคาตามบัญชี ไม่มีต่อรอง', 'ไม่มีมนุษย์คนไหนลงมาค้าขายถึงชั้นนี้ สำนักงานกลางเลยส่งพวกข้ามา', '(ขีดเส้นในบัญชี) ที่ขายได้เข้าคลัง ที่เหลือกลับเข้าโกดัง', 'ของยึดมาเหรอ ใช่ ของยึด เลยถูก', 'พ่อค้ามนุษย์ชั้นบนต้องมีใบอนุญาตถึงจะค้าขายได้ ที่นี่สำนักการคลังขายเอง คนออกใบอนุญาตกับคนรับก็คือพวกข้า', 'ภาษีเหรอ ที่นี่ข้านี่แหละคือภาษี', 'ไม่มีใบเสร็จ แต่ข้าจำไว้ จำไปอีกนานเลย', '(จัดลูกตุ้มตาชั่งที่แขวนไว้บนเขาให้เข้าที่) ตาชั่งเที่ยงตรง ยกเว้นอารมณ์ข้า', 'คืนของได้ คืนมาทั้งวิญญาณเลย', 'ของเข้าใหม่วันนี้เหรอ ของเจ้าที่ล้มไปเมื่อวาน สภาพยังดีอยู่', 'งานไม่มีวันจบ วันหยุดก็ไม่มี แต่ราคาก็ไม่ลดให้หรอก', 'ดาบเล่มนี้เจ้าของเก่ารักมาก ตอนนี้ไม่มีมือจะรักแล้วก็เถอะ'],
-      kaldrek: ['เขาว่าช่วงนี้โอบอลหมุนเวียนอยู่มากเกินไป สำนักการคลังสั่งให้ขายตามที่ขอ แล้วเก็บโอบอลกลับมา', 'ถ้าบัญชีเหมืองขาดไปแม้แต่เม็ดเดียว สำนักตรวจการจะนับแขนข้าก่อน ทั้งสี่แขน', '(ตีค้อนพร้อมกันทั้งสี่แขน) เท่ากับช่างตีเหล็กมนุษย์สี่คน', 'เอทิลาคือลมหายใจของแผ่นดินนรก ขุดไปมั่ว ๆ แผ่นดินจะแห้ง', 'ไฟอ่อน วันนี้เหล็กไม่ยอมฟังเลย'],
     } as Record<string, string[]>,
     nation: 'สัญชาติ',
     cityShort: { bkk: 'กรุงเทพฯ', seoul: 'โซล', hk: 'ฮ่องกง', paris: 'ปารีส', nyc: 'นิวยอร์ก', dubai: 'ดูไบ', baba: 'บาบาโฮโย' } as Record<string, string>,
@@ -56,7 +54,6 @@ export const more98 = {
   en: {
     mutter99: {
       dvend: ["Treasury stall. Prices by the ledger. No haggling.", "No human trades this deep. So General Affairs sent us.", "(Draws a line in the ledger.) Proceeds go to the treasury. Unsold goods go back to the warehouse.", "Confiscated goods? Yes. That's why they're cheap.", "Human merchants upstairs trade on licenses. Down here the Treasury sells direct. We'd be issuing the licence to ourselves anyway.", "Tax? Down here, I am the tax.", "No receipts. But I remember. For a very long time.", "(Straightens the scale weight hanging from one horn.) The scale is exact. My mood isn't.", "Returns accepted. Soul included.", "New stock today? Belonged to someone who went down yesterday. Good condition.", "The shift never ends and there's no leave. Still not giving you a discount.", "The last owner loved this blade. He's got no hands to love it with now."],
-      kaldrek: ["Too many obols going round these days, they say. The Treasury told me to sell all they ask for and pull the obols back in.", "If the mine ledger is short a single grain, the Inspectorate counts my arms first. All four.", "(Hammers with all four arms at once.) Four human smiths' worth.", "Ethyla is the breath of Hell's ground. Dig it carelessly and the ground dries out.", "The fire's weak. The iron won't listen today."],
     } as Record<string, string[]>,
     nation: 'Nationality',
     cityShort: { bkk: 'Bangkok', seoul: 'Seoul', hk: 'Hong Kong', paris: 'Paris', nyc: 'New York', dubai: 'Dubai', baba: 'Babahoyo' } as Record<string, string>,

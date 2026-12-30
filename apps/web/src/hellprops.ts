@@ -839,6 +839,21 @@ export function hellDecor(kind: string, theme: Theme, v: number, o = 0): HPic {
     for (let q = 0; q < 3; q++) p.R(a[0] + (b[0] - a[0]) * (0.2 + q * 0.3), a[1] + (b[1] - a[1]) * (0.2 + q * 0.3) - 14 - r(q) * 40, 2, 6 + r(q + 5) * 10, '#6a3a20'); // 녹물
     p.finish([8, 8, 10]);
     out = { canvas: p.c, ax: 0.5, ay: cy / 160 };
+  } else if (kind === 'pgateopen') {
+    // 342차: 결계가 걷혀 열린 감옥문 — 두 짝이 다리를 따라 젖혀지고, 끊긴 사슬과 자물통이 바닥에 떨어져 있다
+    const p = pen(70, 80);
+    const cx = 70, cy = 160 - 44, H = 96;
+    const P = (u: number, w: number, z: number): [number, number] => [cx + (u - w) * 64, cy - 32 + (u + w) * 32 - z];
+    const leaf = (a: [number, number], b: [number, number]) => {
+      for (let q = 0; q <= 4; q++) { const t = q / 4, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; p.L(x, y, x, y - H, q === 0 ? 6 : 3, q === 0 ? '#2a2c30' : '#44484e'); p.L(x - 1, y - 2, x - 1, y - H + 4, 1, '#6a6e74'); }
+      for (const z of [10, H * 0.5, H - 6]) p.L(a[0], a[1] - z, b[0], b[1] - z, 4, '#34373c');
+    };
+    if (o === 1) { leaf(P(0.5, 0, 0), P(0.04, 0.02, 0)); leaf(P(0.5, 1, 0), P(0.04, 0.98, 0)); } else { leaf(P(0, 0.5, 0), P(0.02, 0.04, 0)); leaf(P(1, 0.5, 0), P(0.98, 0.04, 0)); }
+    const [lx, ly] = P(0.62, 0.6, 0);
+    p.R(lx - 7, ly - 4, 14, 10, '#7a6a3a'); p.R(lx - 7, ly - 4, 14, 2, '#a8904a'); p.L(lx + 4, ly - 4, lx + 9, ly - 11, 2, '#3a3c40'); // 벌어진 자물통
+    for (let q = 0; q < 6; q++) p.E(lx - 14 - q * 5, ly + 3 - Math.sin(q) * 3, 3, 2, q % 2 ? '#5a5e64' : '#3a3e44');
+    p.finish([8, 8, 10]);
+    out = { canvas: p.c, ax: 0.5, ay: cy / 160 };
   } else {
     // wallfence: 마을 울타리 한 칸 (o = 0: i 방향, 1: j 방향, 2: 모서리 기둥)
     out = villageFence(theme, v, o, r);

@@ -5,6 +5,7 @@
 import type { Lang } from './i18n.ts';
 import { X311 } from './i311.ts'; // 311차 바바오요
 import { ecInherit, ecYear } from './ec315.ts'; // 315차
+import { nycInterest, nyExempt, usExempt } from './year342.ts'; // 342차 해마다 바뀌는 값
 import { EUR_RATE, USD_RATE } from './items.ts';
 /** 190차: 은행이 있는 도시 (파리 · 뉴욕 추가) */
 type BC = 'seoul' | 'bkk' | 'hk' | 'paris' | 'nyc' | 'dubai' | 'baba'; // 230차 두바이
@@ -336,10 +337,11 @@ export const X156b: Record<Lang, T156b> = { ko, th, en };
  *  홍콩: 2006년 2월 11일 유산세 폐지 — 0%
  *  190차 프랑스: 남남(non-parents) 상속 — 공제 €1,594 뒤 60% 단일 세율 (CGI 777조 · 788조)
  *  190차 미국(뉴욕): 뉴욕주 상속세 — 면제 $7,350,000 · 105%($7,717,500)를 넘으면 면제가 통째로 사라지는 '절벽' · 누진 3.06~16%
- *                    (100~105% 사이는 면제가 줄어드는 만큼만 근사) → 연방 상속세 — 면제 $15,000,000 넘는 부분 40% (주 상속세는 빼고 셈) */
+ *                    (100~105% 사이는 면제가 줄어드는 만큼만 근사) → 연방 상속세 — 면제(2026년 $15,000,000 · 2027년 $15,480,000)를 넘는 부분 40% (주 상속세는 빼고 셈) */
 const NY_EST: [number, number, number][] = [[500_000, 0, 0.0306], [1_000_000, 15_300, 0.05], [1_500_000, 40_300, 0.055], [2_100_000, 67_800, 0.065], [2_600_000, 106_800, 0.08], [3_100_000, 146_800, 0.088], [3_600_000, 190_800, 0.096], [4_100_000, 238_800, 0.104], [5_100_000, 290_800, 0.112], [6_100_000, 402_800, 0.12], [7_100_000, 522_800, 0.128], [8_100_000, 650_800, 0.136], [9_100_000, 786_800, 0.144], [10_100_000, 930_800, 0.152], [Infinity, 1_082_800, 0.16]];
-const NY_BEA = 7_350_000, US_BEA = 15_000_000, FR_ABATT = 1_594;
+const FR_ABATT = 1_594;
 function nyEstate(usd: number) {
+  const NY_BEA = nyExempt();
   if (usd <= NY_BEA) return 0;
   let lo = 0, full = 0;
   for (const [hi, base, r] of NY_EST) { if (usd <= hi) { full = base + (usd - lo) * r; break; } lo = hi; }
@@ -351,7 +353,7 @@ export function nationalTax(city: BC, baht: number, wonRate: number): number {
   if (city === 'hk' || city === 'dubai') return 0; // 230차 아랍에미리트도 상속세가 없다
   if (city === 'bkk') return Math.max(0, baht - 100_000_000) * 0.1;
   if (city === 'paris') return (Math.max(0, baht * EUR_RATE - FR_ABATT) * 0.6) / EUR_RATE;
-  if (city === 'nyc') { const usd = baht * USD_RATE, ny = nyEstate(usd), fed = Math.max(0, usd - ny - US_BEA) * 0.4; return (ny + fed) / USD_RATE; }
+  if (city === 'nyc') { const usd = baht * USD_RATE, ny = nyEstate(usd), fed = Math.max(0, usd - ny - usExempt()) * 0.4; return (ny + fed) / USD_RATE; }
   const krw = baht * wonRate;
   const br: [number, number][] = [[100_000_000, 0.1], [500_000_000, 0.2], [1_000_000_000, 0.3], [3_000_000_000, 0.4], [Infinity, 0.5]];
   let tax = 0, lo = 0;
@@ -364,7 +366,7 @@ export const REBIRTH_LEVY = { heaven: 0.05, hell: 0.1 } as const;
  *  이자 세금은 실제 세율: 한국 15.4%(소득세 14% + 지방소득세) · 태국 개인 15% 원천징수 · 홍콩 개인 이자 비과세
  *  · 190차 프랑스 단일세(PFU) 31.4%(2026년부터 — 소득세 12.8% + 사회보장세 18.6%)
  *  · 315차 에콰도르 이자 원천징수 3% (2026년 3월 1일부터 2%에서 오름 · 180일 넘게 묶어 둔 예금만 면제)
- *  · 190차 미국은 원천징수 없이 종합과세 — 연방 22% 구간 + 뉴욕주 5.4%(2026년 0.1%p 인하) + 뉴욕시 3.876% ≈ 31%
+ *  · 190차 미국은 원천징수 없이 종합과세 — 연방 22% 구간 + 뉴욕주(2026년 5.4% · 2027년 5.3%) + 뉴욕시 3.876% = 31.3% → 31.2% (year342.ts)
  *  잔고에 붙는 매달 세금은 게임 값 — 실제 조세 부담(OECD 2025 세수/GDP: 프랑스 44.2% > 한국 > 미국 26.2% > 태국 > 홍콩)에 비례한다. 면제 한도 아래는 0 */
 export type TaxKey = 'int' | 'inc' | 'hlt' | 'pen' | 'ss' | 'mpf';
 export const TAX: Record<BC, { int: number; exemptLocal: number; life: [TaxKey, number][] }> = {
@@ -372,6 +374,6 @@ export const TAX: Record<BC, { int: number; exemptLocal: number; life: [TaxKey, 
   bkk: { int: 0.15, exemptLocal: 20_000, life: [['inc', 0.002], ['ss', 0.001]] },
   hk: { int: 0, exemptLocal: 5_000, life: [['inc', 0.0012], ['mpf', 0.0008]] },
   paris: { int: 0.314, exemptLocal: 550, life: [['inc', 0.0024], ['ss', 0.004], ['pen', 0.0015]] },
-  nyc: { int: 0.31, exemptLocal: 650, life: [['inc', 0.003], ['ss', 0.0012], ['hlt', 0.0005]] },
+  nyc: { get int() { return nycInterest(); }, exemptLocal: 650, life: [['inc', 0.003], ['ss', 0.0012], ['hlt', 0.0005]] },
   dubai: { int: 0, exemptLocal: 10_000, life: [['hlt', 0.0004]] }, baba: { int: 0.03, get exemptLocal() { return ecYear().sbu; }, life: [['inc', 0.0009], ['ss', 0.0025]] }, // 230차 아랍에미리트: 개인소득세 · 이자 세금 · 상속세 모두 없다 (연방 세수/GDP 1% 남짓 — 부가세 · 법인세뿐) — 건강보험료만 아주 조금 (AED 10,000 아래는 0)
 };

@@ -71,11 +71,12 @@ const CROSS: L3 = {
   en: 'It looks like it would stay with you whichever world you cross into. No other power shows.',
 };
 /** 123차 종합 점검: 숨은 기능이 있는데 '그 이상은 없는 것 같다'로 나오던 물건들 — 기능마다 한 마디 (숫자는 적지 않는다) */
-const FX: Record<'haste' | 'steal' | 'carry' | 'slow' | 'burn' | 'dr' | 'enhW' | 'reach' | 'range' | 'one' | 'smug' | 'costume', L3> = {
+const FX: Record<'haste' | 'steal' | 'carry' | 'slow' | 'burn' | 'zap' | 'dr' | 'enhW' | 'reach' | 'range' | 'one' | 'smug' | 'costume', L3> = {
   haste: { ko: '차고 있으면 손이 조금 빨리 나갈 것 같다.', th: 'สวมไว้แล้วมือน่าจะออกเร็วขึ้นนิดหน่อย', en: 'Wear it and your hands might strike a little quicker.' },
   steal: { ko: '끼고 있으면 손끝이 대담해질 것 같다. 남의 물건에 손대기 좋은 날이 늘 듯하다.', th: 'สวมไว้แล้วปลายนิ้วน่าจะกล้าขึ้น วันที่เหมาะจะหยิบของคนอื่นน่าจะมีมากขึ้น', en: 'Wear it and your fingertips grow bolder. Good days for taking what is not yours may come more often.' },
   carry: { ko: '짐을 훨씬 많이 질 수 있을 것 같다.', th: 'น่าจะแบกของได้มากขึ้นอีกเยอะ', en: 'You could probably carry a good deal more.' },
   slow: { ko: '대신 끌고 다니면 걸음이 조금 무거워질 듯하다.', th: 'แต่ถ้าลากไปด้วย ก้าวเดินน่าจะหนักขึ้นหน่อย', en: 'Hauling it around might weigh your steps down a little.' },
+  zap: { ko: '끝에서 푸른 불꽃이 튄다. 맞은 것은 잠깐 굳어 굼떠질 것 같다.', th: 'ปลายแส้มีประกายไฟสีฟ้าแลบออกมา ตัวที่โดนน่าจะชาแล้วขยับช้าลงไปครู่หนึ่ง', en: 'Blue sparks jump from the tip. Whatever it hits might seize up and move slowly for a moment.' },
   burn: { ko: '날에 불이 붙어 있다. 맞은 것은 한동안 탈 것 같다.', th: 'คมมีไฟลุกอยู่ สิ่งที่โดนน่าจะไหม้ไปสักพัก', en: 'Flame clings to it. Whatever it hits might burn for a while.' },
   dr: { ko: '맞아도 덜 아플 것 같다. 충격을 받아 내게 생겼다.', th: 'โดนแล้วน่าจะเจ็บน้อยลง ทำมาให้รับแรงกระแทก', en: 'Blows might hurt less. It is built to soak up the impact.' },
   enhW: { ko: '깃털처럼 가볍다. 다지면 다질수록 짐이 오히려 가벼워질 것 같다.', th: 'เบาเหมือนขนนก ยิ่งตีให้แกร่ง สัมภาระน่าจะยิ่งเบาลง', en: 'Light as a feather. The more it is hardened, the lighter your load might get.' },
@@ -128,6 +129,7 @@ export function itemHint(it: ItemDef, l: Lang): string {
   if (it.use && USE[it.use]) parts.push(USE[it.use][l]);
   if (it.costume) parts.push(FX.costume[l]);
   if (it.burn) parts.push(FX.burn[l]);
+  if (it.zap) parts.push(FX.zap[l]);
   if (it.reach) parts.push(FX.reach[l]);
   if (it.range && it.range > 6) parts.push(FX.range[l]);
   if (it.haste) parts.push(FX.haste[l]);

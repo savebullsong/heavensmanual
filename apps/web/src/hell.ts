@@ -682,6 +682,8 @@ export function gateWaveSpots(z: Zone, n: number, rnd: () => number = Math.rando
 export const BOSS_DROP = { item1: 0.3, item2: 0.08, tembra: 0.015 };
 /** 209차 14층 빼돌린 반쪽빵: 들판 악마마다 따로 15% (배급 창에 30개를 돌려주면 문이 열린다) — 예전엔 일반 물건표에 섞여 한 마리당 0.14%뿐이라 30개에 2만 마리가 넘었다 */
 export const HALFLOAF_DROP = 0.15;
+/** 342차: 16층 층주 막인이 계량기를 떨굴 확률 (셋이면 재단사가 전기 채찍을 짓는다) */
+export const METER_DROP = 0.4;
 export const GURMA_NAP_MS = 30_000; // 146차: 3분 → 30초 (깨는 소리를 듣고 건너던 사람이 뛰어야 한다)
 /** 146차: 먹고 깬 구르마의 '더부룩' — 깰 때마다 한 겹(최대 3겹), 마지막으로 깬 뒤 10분 동안. 겹마다 한 대 +30% · 걸음 +12% */
 /**
@@ -1293,7 +1295,6 @@ export function hellZone(floor: number, site?: number): Zone {
   // 44차: 마을 밖 건물 — 4층 광산 작업장(칼드렉의 대장간 · 갱도 입구) · 5층 숨은 인형 공방 · 5층 마을 바깥 인형 조형물
   if (MINE) {
     buildings.push({ i0: MC.i - 1, j0: MC.j - 1, w: 2, d: 2, h: 54, cat: 'generic', color: '#3a2a2a', hk: 'smithy' });
-    buildings.push({ i0: MC.i - 6, j0: MC.j - 6, w: 4, d: 3, h: 70, cat: 'generic', color: '#3a2a2a', hk: 'mineshaft' });
   }
   if (PS) buildings.push({ i0: PS.i, j0: PS.j, w: 2, d: 2, h: 50, cat: 'generic', color: '#3a2a2a', hk: 'puppetshop' });
   if (T === 'mask') buildings.push({ i0: C.i - VR - 7, j0: C.j + 3, w: 3, d: 3, h: 150, cat: 'generic', color: '#3a2a2a', hk: 'puppetidol' });
@@ -1339,7 +1340,7 @@ export function hellZone(floor: number, site?: number): Zone {
   if (SC) { disc(SC.i + 1, SC.j, 3, 'soi'); buildings.push({ i0: SC.i - 2, j0: SC.j - 2, w: 2, d: 2, h: 34, cat: 'generic', color: '#0e0c14', hk: 'edgeseat' }); }
   if (DB) buildings.push({ i0: DB.i - 6, j0: DB.j - 2, w: 12, d: 5, h: 170, cat: 'generic', color: '#0e0c14', hk: 'dragonbones' });
   // (145차: 13층 봉인된 계단 건물 → 계단 위를 덮는 찬송의 대회당 — 낭떠러지 지형을 정한 뒤에 세운다)
-  if (MINE) { disc(MC.i, MC.j + 2, 4, 'soi'); disc(MC.i - 4, MC.j - 2, 2, 'soi'); }
+  if (MINE) disc(MC.i, MC.j + 2, 4, 'soi');
   if (PS) disc(PS.i + 1, PS.j + 3, 2, 'soi');
   if (OP) for (let j = OP.j - OR - 2; j <= OP.j + OR + 2; j++) for (let i = OP.i - OR - 2; i <= OP.i + OR + 2; i++) if (inOP(i, j) || ((Math.abs(i - OP.i) <= 1 || Math.abs(j - OP.j) <= 1) && Math.max(Math.abs(i - OP.i), Math.abs(j - OP.j)) <= OR + 1)) set(i, j, Math.abs(i - OP.i) <= 1 || Math.abs(j - OP.j) <= 1 ? 'walk' : 'lot'); // 95차: 마을 모양대로 (문길은 울타리 밖 한 칸까지)
   for (const b of buildings) for (let j = b.j0; j < b.j0 + b.d; j++) for (let i = b.i0; i < b.i0 + b.w; i++) set(i, j, 'block');
@@ -2212,10 +2213,50 @@ export function hellZone(floor: number, site?: number): Zone {
       }
     }
   }
+  // 342차 4층 용암층 채굴장: 쇳물 바다 쪽으로 넓게 파고든 노천 갱 — 북쪽 · 서쪽은 층층이 깎인 벽, 안쪽에 착암기 · 파쇄기 · 선별기, 앞마당이 '수리 상업지구'
+  let mine: NonNullable<NonNullable<Zone['hell']>['mine']> | undefined;
+  const mineOpen: number[] = [];
+  if (MINE) {
+    const X0 = MC.i - 24, Y0 = MC.j - 21, m = new Uint8Array(W * H); // 갱의 안쪽 모서리 (북서)
+    const inY = (i: number, j: number) => i >= X0 - 4 + (j >= Y0 + 24 ? 2 + Math.round(Math.sin(j * 0.9) * 1.3) : 0) && j >= Y0 - 4 && (j < MC.j - 10 ? i <= MC.i + 1 + Math.round(Math.sin(j * 0.7) * 0.8) : i <= MC.i + 7 + Math.round(Math.sin(j * 0.5) * 1.2)) && j <= MC.j + 7 + Math.round(Math.sin(i * 0.45) * 1.6 + (i < X0 + 8 ? 1 : 0));
+    const PART_H = [120, 118, 176, 118, 112];
+    const parts: [number, number, number][] = [[X0 - 4, Y0 - 4, 0]]; // [i0, j0, 종류(0 지층 · 1 원석 바위 · 2 착암기 · 3 파쇄기 · 4 선별기) + 10이면 좌우를 뒤집는다]
+    [0, 1, 0, 0, 1, 0].forEach((k, n) => { parts.push([X0 + n * 4, Y0 - 4, k]); parts.push([X0 - 4, Y0 + n * 4, 10 + (n % 3 === 1 ? 1 : 0)]); });
+    parts.push([X0 + 2, Y0 + 1, 2], [X0 + 2, Y0 + 8, 2], [X0 + 10, Y0 + 1, 3], [X0 + 17, Y0 + 1, 4]);
+    for (let j = Y0 - 4; j <= MC.j + 11; j++) for (let i = X0 - 4; i <= MC.i + 9; i++) {
+      if (i < 1 || j < 1 || i >= W - 1 || j >= H - 1 || !inY(i, j)) continue;
+      const k = j * W + i;
+      if (buildings.some((b) => i >= b.i0 && i < b.i0 + b.w && j >= b.j0 && j < b.j0 + b.d)) { m[k] = 1; continue; }
+      if (tiles[k] !== TI.walk) tiles[k] = TI.soi;
+      m[k] = 1; hazard[k] = 0; ridge.delete(k); region[k] = 3;
+    }
+    for (let k = props.length - 1; k >= 0; k--) { const q = props[k]; if (m[Math.floor(q.j) * W + Math.floor(q.i)] && q.kind !== 'anvil') props.splice(k, 1); else if (Math.hypot(q.i - MC.i - 5, q.j - MC.j + 3) < 3) props.splice(k, 1); }
+    for (let k = spawns.length - 1; k >= 0; k--) if (Math.hypot(spawns[k][0] - (MC.i - 8), spawns[k][1] - (MC.j - 6)) < 22) spawns.splice(k, 1);
+    for (const [a, b, n] of parts) {
+      buildings.push({ i0: a, j0: b, w: 4, d: 4, h: PART_H[n % 10], cat: 'generic', color: '#2c2a30', hk: 'minepart', n });
+      // 그림의 앞쪽 반은 바닥이다 — 막지 않는다 (파쇄기는 다리가 앞까지 나와 모서리만)
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (x + y >= (n % 10 === 3 ? 6 : 5)) mineOpen.push((b + y) * W + a + x);
+    }
+    // 수리 상업지구: 칼드렉은 갱 안 선별기 앞 · 옛 대장간 자리에 대장장이 악마 · 마을에 있던 사수와 새 재단사도 이 앞마당으로
+    vendors.push({ i: X0 + 17, j: Y0 + 9, kind: 'ferum' });
+    const ar = vendors.find((v) => v.kind === 'arms');
+    buildings.push({ i0: MC.i + 4, j0: MC.j - 2, w: 2, d: 1, h: 26, cat: 'generic', color: '#3a2a2a', hk: 'stall', vend: 'arms' });
+    if (ar) { for (const b of buildings) if (b.vend === 'arms' && Math.hypot(b.i0 - ar.i, b.j0 - ar.j) < 4) b.vend = undefined; ar.i = MC.i + 5; ar.j = MC.j - 3; } else vendors.push({ i: MC.i + 5, j: MC.j - 3, kind: 'arms' });
+    vendors.push({ i: MC.i - 5, j: MC.j + 2, kind: 'tailor' }); props.push({ i: MC.i - 6, j: MC.j + 1, kind: 'tailorpost' });
+    for (const [a, b, k] of [[3, 4, 'bonfire'], [-9, 4, 'bonfire'], [7, -6, 'rock'], [-20, 6, 'rock']] as [number, number, Prop['kind']][]) props.push({ i: MC.i + a, j: MC.j + b, kind: k });
+    const sf = safes.find((s) => s.kind === 'mine')!; sf.i = MC.i - 8; sf.j = MC.j - 6; sf.r = 19;
+    mine = {
+      m, crust: [[X0 + 7, Y0 + 6, 0], [X0 + 7, Y0 + 10, 0], [X0 + 3, Y0 + 14, 1], [X0 + 11, Y0 + 12, 1]],
+      guards: [[X0 + 13, Y0 + 11, 'se'], [X0 + 21, Y0 + 11, 'sw'], [MC.i + 6, MC.j + 1, 'se'], [MC.i - 2, MC.j + 6, 'sw']],
+      clerks: [[X0 + 14, Y0 + 8, 'se'], [X0 + 20, Y0 + 8, 'sw'], [X0 + 6, Y0 + 5, 'nw']],
+      hands: [[X0 + 7, Y0 + 3], [X0 + 15, Y0 + 5], [X0 + 5, Y0 + 13], [X0 + 10, Y0 + 9], [X0 + 22, Y0 + 5], [X0 + 12, Y0 + 15]],
+    };
+  }
   const z = finalize({
     id: `hell-${floor}`, W, H, tiles, buildings, props, lanes: [], door, spawn: door, ...(T === 'bakery' || WELL ? { shop: false } : {}), // 206차 15층도 유황새가 없다 // 150차: 14층엔 유황새가 없다 — 마을 문(빵집 문)이 유황새 가게로 열리던 것
-    hell: { floor, ...(capsules.length ? { capsules } : {}), rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, ...(staff ? { staff } : {}), ...(staffOut ? { staffOut } : {}), shape, souls, vendors, posts, region, villages, safes, hazard, ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}), vista: { up: vistaUp, down: vistaDown }, ...(wellInfo ? { well: wellInfo } : {}) },
+    hell: { floor, ...(capsules.length ? { capsules } : {}), rest: NOV ? { i: SU.i, j: SU.j, r: 4 } : { i: C.i, j: C.j, r: VR }, up: U, down: D, boss: B, talus: TL ?? undefined, spawns, exit, ...(staff ? { staff } : {}), ...(staffOut ? { staffOut } : {}), shape, souls, vendors, posts, region, villages, safes, hazard, ...(mine ? { mine } : {}), ...(pgates.length ? { gates: pgates } : {}), ...(giant ? { giant } : {}), ...(dark ? { dark } : {}), vista: { up: vistaUp, down: vistaDown }, ...(wellInfo ? { well: wellInfo } : {}) },
   });
+  for (const k of mineOpen) { z.blocked[k] = 0; } // 342차
   // 50차 물에 들어가기: 뭍에서 몇 칸째인지 (물가 1칸은 다치며 건너고, 그 너머는 죽음 — 지옥인들이 가까운 마을로 가려고 일부러 뛰어든다)
   z.hell!.deep = deepOf(z, T === 'prison');
   if (T === 'bakery') { const fz = flipNS(z); cache.set(floor, fz); return fz; } // 148차 14층: 남북을 뒤집는다 — 사다리(13층)는 남쪽, 우물(15층)은 북쪽 (모든 층이 같은 구조면 지루하다)

@@ -4,9 +4,9 @@
  */
 import { hutFixed, furnByKey, furnRects, HUT_W, HUT_H, SHOP_W, SHOP_H, type HomeLayout, type Place } from './home.ts';
 
-export type PhoneView = 'home' | 'call' | 'text' | 'memo' | 'cam' | 'bld' | 'guild' | 'bond';
-export type PhoneApp = 'memo' | 'cam' | 'bld' | 'guild' | 'bond';
-export const PHONE_APPS: PhoneApp[] = ['memo', 'cam', 'bld', 'guild', 'bond'];
+export type PhoneView = 'home' | 'call' | 'text' | 'memo' | 'people' | 'cam' | 'bld' | 'guild' | 'bond';
+export type PhoneApp = 'memo' | 'people' | 'cam' | 'bld' | 'guild' | 'bond';
+export const PHONE_APPS: PhoneApp[] = ['memo', 'people', 'cam', 'bld', 'guild', 'bond'];
 
 /** 334차 방전된 휴대전화: 까맣게 꺼진 화면에 붉은 빈 배터리 */
 export const PHONE_OFF_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.2" y="2.6" width="11.6" height="18.8" rx="2.6" fill="#080706" stroke="#857a6e" stroke-width="1.7"/><path d="M9.5 4.9l3.4 5.2M8.3 7.4l2.2 3.2" stroke="#fff" stroke-width=".7" opacity=".16"/><rect x="8.7" y="10.4" width="5.6" height="3.7" rx=".8" fill="none" stroke="#ff5a3c" stroke-width="1.15"/><path d="M15.4 11.5v1.5" stroke="#ff5a3c" stroke-width="1.3" stroke-linecap="round"/><path d="M10.1 11.6v1.3" stroke="#ff5a3c" stroke-width="1.1"/><circle cx="12" cy="18.7" r=".9" fill="#4a423a"/></svg>';
@@ -25,6 +25,7 @@ export function centraumLogo(): HTMLElement {
 }
 
 const ICONS: Record<PhoneApp, string> = {
+  people: '<svg viewBox="0 0 60 60"><rect width="60" height="60" fill="#e9dcc0"/><path d="M0 14h60M0 24h60M0 34h60M0 44h60M0 54h60" stroke="#a9c0d4" stroke-width="1"/><path d="M10 0v60" stroke="#d88a86" stroke-width="1.2"/><g transform="rotate(-6 33 30)"><rect x="18" y="10" width="30" height="37" fill="#fffdf6" stroke="#b9a988" stroke-width=".8"/><rect x="21" y="13" width="24" height="24" fill="#5d6b78"/><circle cx="33" cy="22.500" r="5.200" fill="#e8c9a8"/><path d="M23.500 37c.8-6 4.600-8.600 9.500-8.600s8.700 2.600 9.500 8.600z" fill="#2d3a46"/><path d="M24 42.500c3-1.800 5 1.200 8-.2s5-1.400 9 .2" fill="none" stroke="#3a4a8a" stroke-width="1.300" stroke-linecap="round"/></g><rect x="27" y="5" width="14" height="7" transform="rotate(-9 34 8)" fill="#f0dc9a" opacity=".85"/></svg>',
   memo: '<svg viewBox="0 0 60 60"><defs><linearGradient id="pa-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf3da"/><stop offset="1" stop-color="#eadfb8"/></linearGradient></defs><rect width="60" height="60" fill="url(#pa-m)"/><rect width="60" height="15" fill="#d59a2c"/><path d="M0 15h60" stroke="#a8741a" stroke-width="1.2"/><g fill="#fbf3da"><circle cx="12" cy="8" r="1.8"/><circle cx="24" cy="8" r="1.8"/><circle cx="36" cy="8" r="1.8"/><circle cx="48" cy="8" r="1.8"/></g><g stroke="#b9ab84" stroke-width="2" stroke-linecap="round"><path d="M12 25h36M12 34h29M12 43h20"/></g><path d="M36 48.5 47 37.500l4 4L40 52.500l-5.2 1.300z" fill="#3a3a44"/><path d="m47 37.5 4 4" stroke="#e8b84a" stroke-width="2.4"/></svg>',
   cam: '<svg viewBox="0 0 60 60"><defs><linearGradient id="pa-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6068"/><stop offset="1" stop-color="#23262b"/></linearGradient><radialGradient id="pa-l" cx=".38" cy=".34" r=".75"><stop offset="0" stop-color="#9fd0ff"/><stop offset=".4" stop-color="#2e5f98"/><stop offset="1" stop-color="#0a1220"/></radialGradient></defs><rect width="60" height="60" fill="url(#pa-c)"/><path d="M9 21a4 4 0 0 1 4-4h7l3.5-5h13l3.5 5h7a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4z" fill="#e9ebee"/><circle cx="30" cy="31.5" r="11.5" fill="#2a2e35"/><circle cx="30" cy="31.5" r="8.6" fill="url(#pa-l)"/><circle cx="27" cy="28.4" r="2" fill="#fff" opacity=".85"/><circle cx="45" cy="22.5" r="1.9" fill="#e0452a"/></svg>',
   bld: '<svg viewBox="0 0 60 60"><defs><linearGradient id="pa-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26335c"/><stop offset="1" stop-color="#101830"/></linearGradient></defs><rect width="60" height="60" fill="url(#pa-b)"/><g fill="none" stroke="#e8d08a" stroke-width="3"><circle cx="30" cy="30" r="17"/><path d="M30 13v8M30 39v8M13 30h8M39 30h8" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="30" cy="30" r="5.6" fill="#e8d08a"/></svg>',

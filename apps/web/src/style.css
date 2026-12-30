@@ -1001,20 +1001,6 @@ body:has(.bag-panel) .load-chip, body:has(.chat-bar) .load-chip { display: none;
 .bank-extra .b-ask { width: 100%; padding: 8px; font-size: 13px; border-style: dashed; }
 
 /* 50차 지옥의 사도 오르멧: 공간이 세로로 찢어지고, 검은 날개의 실루엣이 걸어 나와 한 번 벤다 */
-.oremet { position: fixed; inset: 0; z-index: 400; background: radial-gradient(ellipse at 50% 45%, rgba(40, 10, 50, 0.55), rgba(0, 0, 0, 0.92) 70%); opacity: 0; transition: opacity 0.5s; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.oremet.open { opacity: 1; }
-.oremet .om-rift { position: absolute; left: 50%; top: 6%; width: 120px; height: 72%; margin-left: -60px; transform: scaleX(0); transform-origin: 50% 50%; filter: drop-shadow(0 0 24px #b89aff) drop-shadow(0 0 60px #6a3aff); transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) 0.2s; }
-.oremet .om-rift svg { width: 100%; height: 100%; }
-.oremet.open .om-rift { transform: scaleX(1.6); }
-.oremet .om-fig { position: absolute; left: 50%; top: 8%; width: min(78vw, 520px); height: 70%; transform: translateX(-50%) scale(0.7); opacity: 0; filter: drop-shadow(0 0 2px #b89aff) drop-shadow(0 0 14px rgba(120, 60, 255, 0.55)); transition: opacity 0.9s 0.9s, transform 1.3s 0.9s; }
-.oremet.open .om-fig { opacity: 1; transform: translateX(-50%) scale(1); }
-.oremet .om-talk { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); width: min(92vw, 560px); padding: 12px 16px; background: rgba(10, 6, 14, 0.88); border: 1px solid #5a4078; border-radius: 8px; color: #e8e0f4; opacity: 0; transition: opacity 0.5s 1.4s; }
-.oremet.open .om-talk { opacity: 1; }
-.oremet .om-talk b { color: #c8a8ff; display: block; margin-bottom: 4px; letter-spacing: 0.08em; }
-.oremet .om-talk p { margin: 0; min-height: 1.4em; line-height: 1.5; }
-.oremet .om-slash { position: absolute; left: -20%; top: 50%; width: 140%; height: 6px; background: linear-gradient(90deg, transparent, #fff 30%, #fff 70%, transparent); transform: rotate(-24deg) scaleX(0); opacity: 0; box-shadow: 0 0 30px 10px rgba(255, 255, 255, 0.8); }
-.oremet.cut .om-slash { animation: om-slash 0.35s ease-out forwards; }
-.oremet.cut { animation: om-red 0.9s ease-in forwards; }
 @keyframes om-slash { 0% { opacity: 1; transform: rotate(-24deg) scaleX(0); } 60% { opacity: 1; transform: rotate(-24deg) scaleX(1); } 100% { opacity: 0; transform: rotate(-24deg) scaleX(1); } }
 @keyframes om-red { 0%, 30% { background-color: transparent; } 100% { background-color: rgba(120, 0, 0, 0.85); } }
 .bank-panel .bank-quick button { white-space: nowrap; font-size: 12px; padding: 7px 2px; min-width: 0; letter-spacing: -0.02em; }
@@ -3649,3 +3635,73 @@ body.mem337 #hud, body.mem337 .stance, body.mem337 .chat-key, body.mem337 .nav-c
 .tp-panel .tp-adm button.nx { border-color: #4a6a7a; background: #1a2a34; color: #bfe2f2; }
 .tp-panel .tp-adm button:hover { filter: brightness(1.2); }
 .tp-panel .tp-tip { margin: 6px 0 0; font-size: 11.5px; line-height: 1.5; color: #b8a684; word-break: keep-all; overflow-wrap: anywhere; }
+
+/* ───────────── 342차 휴대전화 생김새 (세계마다 다른 것을 받는다) ───────────── */
+.phone-panel .sp-phone { background: linear-gradient(145deg, color-mix(in srgb, var(--frame, #2c2e34) 84%, #fff), color-mix(in srgb, var(--frame, #2c2e34) 70%, #000)); }
+.phone-panel .sp-phone[class*='pb-']:not(.pb-isle) .sp-status { height: 30px; background: #101116; padding: 0 16px; }
+.phone-panel.low .sp-phone[class*='pb-']:not(.pb-isle) .sp-status { height: 24px; }
+.phone-panel .pb-isle { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 0 0 3px #0c0d10, 0 10px 34px rgba(0, 0, 0, 0.55); }
+/* 가운데 둥근 구멍 · 모서리가 각지고 테가 얇다 */
+.phone-panel .pb-hole, .phone-panel .pb-holel, .phone-panel .pb-crack { border-radius: 21px; padding: 6px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), inset 0 0 0 2.5px color-mix(in srgb, var(--frame) 55%, #000), inset 0 0 0 7px #07080a, 0 10px 34px rgba(0, 0, 0, 0.55); }
+.phone-panel .pb-hole .sp-status, .phone-panel .pb-holel .sp-status, .phone-panel .pb-crack .sp-status { border-radius: 15px 15px 0 0; }
+.phone-panel .pb-hole .sp-tabs, .phone-panel .pb-holel .sp-tabs, .phone-panel .pb-crack .sp-tabs { border-radius: 0 0 15px 15px; }
+.phone-panel .pb-hole .sp-notch, .phone-panel .pb-holel .sp-notch, .phone-panel .pb-crack .sp-notch, .phone-panel .pb-drop .sp-notch { width: 13px; height: 13px; top: 8px; border-radius: 50%; background: radial-gradient(circle at 42% 38%, #3b4a78 0 12%, #11131c 34%, #000 70%); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
+.phone-panel .pb-holel .sp-notch { left: 21px; }
+.phone-panel .pb-holel .sp-status b { margin-left: 22px; }
+.phone-panel.low .pb-hole .sp-notch, .phone-panel.low .pb-holel .sp-notch, .phone-panel.low .pb-crack .sp-notch { top: 6px; width: 12px; height: 12px; }
+/* 물방울 */
+.phone-panel .pb-drop { border-radius: 26px; padding: 7px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), inset 0 0 0 7px #07080a, 0 10px 34px rgba(0, 0, 0, 0.55); }
+.phone-panel .pb-drop .sp-status { border-radius: 19px 19px 0 0; } .phone-panel .pb-drop .sp-tabs { border-radius: 0 0 19px 19px; }
+.phone-panel .pb-drop .sp-notch { top: 3px; width: 12px; height: 12px; }
+.phone-panel .pb-drop .sp-notch::before { content: ''; position: absolute; left: 50%; top: -4px; width: 40px; height: 21px; transform: translateX(-50%); background: #07080a; border-radius: 0 0 20px 20px / 0 0 21px 21px; clip-path: path('M0 0H40C31 1 30 4 28.500 10C27 17.500 23.500 20.500 20 20.500S13 17.500 11.500 10C10 4 9 1 0 0Z'); z-index: -1; }
+.phone-panel .pb-drop .sp-status { z-index: 0; }
+/* 이마가 넓은 옛것: 위에 스피커와 카메라 */
+.phone-panel .pb-brow { border-radius: 18px; padding: 34px 7px 16px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28), inset 0 0 0 3px #0a0b0d, 0 10px 34px rgba(0, 0, 0, 0.55); background: linear-gradient(180deg, #17181c, #0b0c0e); outline: 2px solid var(--frame); outline-offset: -2px; }
+.phone-panel .pb-brow .sp-status { border-radius: 3px 3px 0 0; height: 24px !important; } .phone-panel .pb-brow .sp-tabs { border-radius: 0 0 3px 3px; }
+.phone-panel .pb-brow .sp-notch { top: -21px; width: 52px; height: 5px; border-radius: 3px; background: #000; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.12), 0 0 0 1px #2a2c31; }
+.phone-panel .pb-brow .sp-notch::after { content: ''; position: absolute; left: -26px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 40% 36%, #40507e 0 14%, #12141c 40%, #000 72%); box-shadow: 0 0 0 1px #2a2c31; }
+.phone-panel.low .pb-brow { padding: 20px 6px 8px; } .phone-panel.low .pb-brow .sp-notch { top: -14px; }
+/* 금 간 화면 (지옥) */
+.sp-crack { position: absolute; inset: 6px; z-index: 6; pointer-events: none; border-radius: 15px; overflow: hidden; } .sp-crack svg { display: block; width: 100%; height: 100%; }
+
+/* ───────────── 342차 '할 일' 앱: 줄글 메모장 ───────────── */
+.phone-panel .sp-screen.v-memo { background: #fbf8ec; color: #2a2723; scrollbar-color: rgba(0, 0, 0, 0.2) transparent; }
+.phone-panel .sp-screen.v-memo .sp-thead { background: rgba(251, 248, 236, 0.95); border-bottom: 1px solid #e4dcc2; color: #2a2723; }
+.phone-panel .sp-screen.v-memo .sp-back { color: #a8741a; }
+.tn { padding: 0 4px 14px; font-size: 13.5px; line-height: 1.62; word-break: keep-all; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.tn h3 { margin: 16px 0 4px; padding: 0 0 3px; font-size: 15.5px; font-weight: 800; letter-spacing: 0; color: #2a2723; border-bottom: 1px solid #d8cfb2; } .tn h3:first-child { margin-top: 2px; }
+.tn-i { margin: 0; padding: 7px 0 8px 13px; position: relative; border-bottom: 1px dotted #e0d8bf; } .tn-i:last-child { border-bottom: 0; }
+.tn-i::before { content: '–'; position: absolute; left: 1px; top: 7px; color: #9a8f74; }
+.tn-i b { font-weight: 750; } .tn-i b small { font-weight: 500; font-size: 11.5px; color: #8f856c; margin-left: 2px; }
+.tn-i p { margin: 2px 0 0; white-space: pre-line; } .tn-i p.dim { font-size: 12px; color: #8f856c; }
+.tn-i.none { color: #8f856c; } .tn-i.none p { margin: 0; }
+.tn-i.far b, .tn-i.far > p:not(.tn-a) { color: #7c7462; }
+.tn-i.fin b { color: #7c7462; } .tn-i.fin p { color: #9a917c; text-decoration: line-through; text-decoration-color: rgba(154, 145, 124, 0.7); }
+.tn-i.fresh b::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: #d8743a; vertical-align: middle; }
+.tn-a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: 4px !important; }
+.tn-a button { padding: 4px 0; border: 0; background: none; color: #1f5fb8; font: inherit; font-weight: 650; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+.tn-a button small { font-size: 11px; font-weight: 500; color: #8f856c; }
+.tn-a button.warn { color: #ab4326; } .tn-a button.on { color: #2a7a45; } .tn-a button:active { opacity: 0.55; }
+.tn-a.who > i { flex: 1 0 100%; font-style: normal; font-size: 11.5px; font-weight: 700; color: #8f856c; margin-bottom: -4px; }
+.tn-q { margin-top: 6px; padding: 6px 10px 5px; border-left: 3px solid #d0906c; background: rgba(208, 144, 108, 0.12); }
+/* ───────────── 342차 '기억나는 사람' 앱: 공책에 손으로 ───────────── */
+.phone-panel .sp-screen.v-people { background: #f3ead4 linear-gradient(90deg, transparent 27px, rgba(206, 106, 98, 0.5) 27px, rgba(206, 106, 98, 0.5) 28px, transparent 28px); color: #26365f; scrollbar-color: rgba(0, 0, 0, 0.2) transparent; }
+.phone-panel .sp-screen.v-people .sp-thead { background: rgba(243, 234, 212, 0.96); border-bottom: 1px solid #d9ccab; color: #3a3226; } .phone-panel .sp-screen.v-people .sp-back { color: #8a5a2a; }
+.hw { margin: -8px -10px 0; padding: 8px 12px 30px 36px; min-height: 100%; background: repeating-linear-gradient(180deg, transparent 0 25px, rgba(110, 146, 186, 0.36) 25px 26px); line-height: 26px; }
+.hw-ko { font-family: 'HM Hand KO', 'Nanum Pen Script', cursive, sans-serif; font-size: 20px; } .hw-th { font-family: 'HM Hand TH', cursive, sans-serif; font-size: 14.5px; } .hw-en { font-family: 'HM Hand EN', cursive, sans-serif; font-size: 19px; }
+.hw-p { position: relative; min-height: 78px; padding: 0 0 26px; } .hw-p > div { padding-left: var(--x, 0); }
+.hw-ph { float: right; width: 62px; margin: 5px 2px 2px 10px; padding: 4px 4px 13px; background: #fffdf5; box-shadow: 0 1px 4px rgba(60, 40, 10, 0.35); transform: rotate(var(--r, 0deg)); font-style: normal; position: relative; }
+.hw-ph::before { content: ''; position: absolute; left: 50%; top: -7px; width: 30px; height: 12px; transform: translateX(-50%) rotate(-4deg); background: rgba(238, 214, 140, 0.8); }
+.hw-ph > i { display: grid; place-items: center; width: 54px; height: 54px; color: #fff; font: 700 20px/1 system-ui, sans-serif; filter: sepia(0.25) saturate(0.85); }
+.hw-p b { display: block; font-weight: 400; font-size: 1.32em; color: #1d2c5c; } .hw-p b::after { content: ''; display: block; width: min(7em, 60%); height: 5px; margin: -6px 0 1px; border-bottom: 1.5px solid rgba(188, 72, 58, 0.65); border-radius: 0 0 60% 40%; transform: rotate(-0.8deg); }
+.hw-p p { margin: 0; color: #2f3a55; word-break: keep-all; overflow-wrap: anywhere; } .hw-p small { font-size: 0.86em; color: #7a6d58; }
+.hw-p.fresh b { color: #b03a2c; }
+.hw-none { margin: 0; padding-top: 0; color: #7a6d58; }
+.phone-panel.low .hw { line-height: 22px; background: repeating-linear-gradient(180deg, transparent 0 21px, rgba(110, 146, 186, 0.36) 21px 22px); } .phone-panel.low .hw-ko { font-size: 17px; } .phone-panel.low .hw-p { min-height: 66px; padding-bottom: 22px; } .phone-panel.low .tn { font-size: 12.5px; }
+/* 342차 구름 식료품점: 물건마다 한 줄 이야기 · 부탁받은 것은 테두리 */
+.grocer .gro-note { display: block; font-size: 11.5px; line-height: 1.45; color: #b9ad98; white-space: normal; word-break: keep-all; } .grocer .want { box-shadow: inset 0 0 0 1px rgba(232, 196, 110, 0.75); }
+/* 342차 영혼 창: 도움말로 가는 작은 물음표 · 저항 조각 (일곱이 다 차도 이름과 숫자가 한 덩이로 줄을 바꾼다) */
+.help-q { display: inline-grid; place-items: center; width: 14px; height: 14px; margin-left: 5px; border-radius: 50%; border: 1px solid rgba(200, 178, 138, 0.45); color: #c8b28a; font: 600 9.5px/1 system-ui, sans-serif; text-decoration: none; vertical-align: 1px; position: relative; }
+.help-q::after { content: ''; position: absolute; inset: -9px; } .help-q:hover { color: #ffe2a0; border-color: #ffe2a0; }
+.stat-row.res-row { align-items: flex-start; } .stat-row.res-row > b { flex: none; white-space: nowrap; } .stat-row.res-row em { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 1px 9px; min-width: 0; flex: 1; }
+.res-row em span { white-space: nowrap; } .res-row em i { font-style: normal; margin-left: 3px; } .res-row em .full i { color: #ffd98a; }

@@ -82,8 +82,8 @@ export const MASKGIRL_LOOK: Look = { sex: 'f', build: 0, skin: 0, hair: 2, hairC
 /** 48차 층을 거니는 염소대왕: 검붉은 관복 · 금테 감긴 뿔 · 붉은 눈 · 흰 수염 · 구슬 */
 export const GOAT_KING_WALK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'goatkingw', cols: { 1: '#d8ccb4', 2: '#f2ede2', 3: '#6a1418', 4: '#3a0c0e', 5: '#2a1a12', 9: '#2a0a0c', 10: '#c8a060', 12: '#ff2a1a', 13: '#8a7458', 14: '#d8b040', 15: '#140c0a' } };
 export const YELLOW_WING_LOOK: Look = { sex: 'f', build: 1, skin: 0, hair: 3, hairColor: 0, top: 0, bottom: 0, outfit: 'yellowwing', cols: { 2: '#e8c870', 3: '#f8f4ea', 4: '#f6f1e6', 5: '#d8c49a', 12: '#f2c42a', 14: '#e0b844' } };
-/** 43차: 4층 대장장이 칼드렉 (팔 넷 · 그을린 거구 · 가죽 앞치마 · 망치와 집게) */
-export const KALDREK_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'kaldrek', cols: { 1: '#2a2624', 2: '#141010', 4: '#2a2220', 7: '#4a3424', 12: '#ff7a2a', 13: '#3a2a22', 14: '#6a6460' } };
+/** 342차: 지옥 재정국 과장 칼드렉 (팔 넷 · 검은 양복 · 금발에 땋은 수염 · 돌 같은 뿔 — 사용자 그림) · 굽는 법은 tools/sprite3d/bodies342.py */
+export const KALDREK_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'kaldrek', cols: { 1: '#4a3530', 2: '#e6d8c6', 3: '#1e1d22', 4: '#1a191d', 5: '#121216', 9: '#2c2a31', 10: '#eceae6', 12: '#ff3a1a', 13: '#7a6660', 14: '#d8a23a', 15: '#0c0b0d' } };
 /** 43차: 환전상 오볼로 (붉은 살 · 검은 로브 금 테두리 · 외알 안경 · 접힌 박쥐 날개 · 가는 꼬리) */
 export const OBOLO_LOOK: Look = { sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: 'obolo', cols: { 1: '#b8382a', 3: '#1e1416', 4: '#1a1012', 5: '#140a08', 7: '#5a3a1e', 9: '#5a1a1a', 13: '#2a1a14', 14: '#e0b437' } };
 /** 43차: 천국의 신앙 감시자 노을 — 유내와 똑같은 얼굴 · 흰 튜닉 · 은 갑 · 노을빛 띠 · 긴 장검 */

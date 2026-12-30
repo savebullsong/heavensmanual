@@ -1,4 +1,5 @@
 // 337차 글 — 할 일 20 '천국을 믿을 건가요?' · 21 '두 개의 나무 젓가락 끝 맞추기' (사용자가 직접 쓴 대사 · 순서 그대로) · 관리자의 '조건 충족'
+import { X342G } from './i342g.ts';
 import type { Lang } from './i18n.ts';
 import type { QId } from './quest308.ts';
 
@@ -116,6 +117,7 @@ const KO: T337 = {
       sacks: ['수상가옥의 목수에게 말을 건다.', '자루 셋을 건졌다. 곁의 물결을 살핀다.', '곧 자루를 어떻게 할지 묻는다.', '곧 두 사람이 온다. 맞서 싸운다.'],
       shoe: ['신발장 지기에게 말을 건다. (기도 시간으로 친다)', '짝짝이 신발의 사람 곁이다. 말을 건다.', '신발장 지기에게 신발을 돌려준다.', '이레가 지난 것으로 쳤다. 곧 신발장 지기에게서 문자가 온다.'],
       pearl: ['진주잡이의 아들에게 말을 건다.', '늙은 아버지에게 말을 건다.', '수상택시 선장에게 「길쭉한 섬」을 묻는다.', '섬에 닿았다. 빛나는 곳을 판다.', '아들이나 아버지에게 유리병을 건넨다.'],
+      garlic: X342G.ko.tip,
       letter: ['템포에게 말을 건다.', '노을에게 편지 이야기를 하면 바로 전화가 온다. (하루가 지난 것으로 친다)', '템포에게 소식을 전한다.', '모라에게 편지를 전한다.'],
       faith: ['가만히 서 있으면 전도사가 걸어온다.', '이곳의 종교지도자에게 「천국은 존재하나요?」를 묻는다.', '문을 나서면 전도사가 기다린다.'],
       chop: ['손님 의자 밑의 가위를 줍는다. (영격 50으로 친다)', '노을에게 말을 걸어 가위를 선물한다.', '다시 태어난 것으로 쳤다. 문을 열면 회상이 시작된다.'],
@@ -217,6 +219,7 @@ const TH: T337 = {
       sacks: ['คุยกับช่างไม้บ้านลอยน้ำ', 'งมกระสอบได้สามใบแล้ว ตรวจดูระลอกน้ำข้าง ๆ', 'อีกครู่จะถามว่าจะทำอย่างไรกับกระสอบ', 'อีกครู่สองคนจะมา สู้กับพวกเขา'],
       shoe: ['คุยกับคนเฝ้าชั้นรองเท้า (นับเป็นเวลาละหมาด)', 'อยู่ข้างคนใส่รองเท้าคนละข้าง คุยกับเขา', 'คืนรองเท้าให้คนเฝ้าชั้นรองเท้า', 'นับว่าผ่านไปเจ็ดวันแล้ว อีกครู่คนเฝ้าชั้นรองเท้าจะส่งข้อความมา'],
       pearl: ['คุยกับลูกชายคนงมไข่มุก', 'คุยกับพ่อผู้ชรา', 'ถามกัปตันเรือเรื่องเกาะรูปหยดน้ำ', 'ถึงเกาะแล้ว ขุดตรงที่มีแสง', 'ส่งขวดแก้วให้ลูกชายหรือพ่อ'],
+      garlic: X342G.th.tip,
       letter: ['คุยกับเทมโป', 'พอเล่าเรื่องจดหมายให้โนอึลฟัง โทรศัพท์จะดังทันที (นับว่าผ่านไปหนึ่งวัน)', 'บอกข่าวกับเทมโป', 'ส่งจดหมายให้โมรา'],
       faith: ['ยืนนิ่ง ๆ แล้วเธอจะเดินเข้ามา', 'ถามผู้นำศาสนาที่นี่ว่า "สวรรค์มีจริงไหม"', 'พอออกจากประตู เธอจะรออยู่'],
       chop: ['เก็บกรรไกรใต้เก้าอี้ลูกค้า (นับว่าระดับวิญญาณ 50)', 'คุยกับโนอึลแล้วให้กรรไกรเป็นของขวัญ', 'นับว่าเกิดใหม่แล้ว พอเปิดประตูความทรงจำจะเริ่ม'],
@@ -318,6 +321,7 @@ const EN: T337 = {
       sacks: ['Talk to the carpenter of the river houses.', 'Three sacks are up. Check the ripple beside you.', 'You’ll be asked what to do with the sacks shortly.', 'Two men are coming. Fight them.'],
       shoe: ['Talk to the shoe keeper (counted as prayer time).', 'You’re beside the man in odd shoes. Talk to him.', 'Give the shoes back to the keeper.', 'Counted as seven days later. The keeper’s text is coming.'],
       pearl: ['Talk to the pearl diver’s son.', 'Talk to the old father.', 'Ask the water taxi captain about the drop-shaped island.', 'You’re on the island. Dig where it glows.', 'Hand the jar to the son or the father.'],
+      garlic: X342G.en.tip,
       letter: ['Talk to Tempo.', 'Tell Noeul about the letter and the phone rings right away (counted as a day later).', 'Bring Tempo the news.', 'Give the letter to Mora.'],
       faith: ['Stand still and she’ll walk up to you.', 'Ask the leader here, "Is there a heaven?"', 'She’ll be waiting when you step outside.'],
       chop: ['Pick up the scissors under the customer’s chair (counted as soul rank 50).', 'Talk to Noeul and give her the scissors.', 'Counted as born again. The memory starts when you open the door.'],

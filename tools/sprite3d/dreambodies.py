@@ -902,3 +902,5 @@ from bodies311 import NEW311   # 311차: 바바오요 — 카차리의 여인 ·
 NEW.update(NEW311)
 from bodies331 import NEW331   # 331차: 16층 지워진 문패길 — 악마 넷 · 문짝게 · 집주인 막인 · 계약집행악마 · 야경꾼 · 모라 · 온사
 NEW.update(NEW331)
+from bodies342 import NEW342   # 342차: 칼드렉 (재정국 과장 · 네 팔의 정장)
+NEW.update(NEW342)

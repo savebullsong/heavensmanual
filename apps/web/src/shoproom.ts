@@ -852,6 +852,18 @@ export class ShopRoom {
     };
     requestAnimationFrame(tick);
   }
+  /** 342차 할 일 22: 황혼이 담배 연기를 길게 내뿜는다 — 둥지 쪽으로 흘러와 내려앉는다 */
+  watching = false;
+  smoke342() {
+    const [hx, hy] = iso(this.kx, this.ky), [nx, ny] = iso(this.px, this.py);
+    { const e = new Graphics().circle(0, 0, 1.4).fill(0xffd08a).circle(0, 0, 4).fill({ color: 0xff5a1a, alpha: 0.4 }); e.position.set(hx + 6, hy - 40); e.zIndex = 1e6 - 3; e.blendMode = 'add'; e.eventMode = 'none'; this.objects.addChild(e); setTimeout(() => { if (!e.destroyed) e.destroy(); }, 900); }
+    for (let k = 0; k < 26; k++) {
+      const g = new Graphics(), r = 5 + Math.random() * 8; for (let q = 3; q > 0; q--) g.circle(0, 0, (r * q) / 3).fill({ color: 0xf0e8e4, alpha: 0.2 }); g.zIndex = 1e6 - 4; g.eventMode = 'none'; g.alpha = 0; this.objects.addChild(g);
+      const t0 = performance.now() + k * 70, x0 = hx + 7, y0 = hy - 41, x1 = nx + (Math.random() - 0.5) * 58, y1 = ny - 14 - Math.random() * 26, sw = Math.random() * 6;
+      const tick = () => { if (g.destroyed) return; const u = (performance.now() - t0) / 2300; if (u >= 1) { g.destroy(); return; } if (u >= 0) { const e = 1 - (1 - u) * (1 - u); g.position.set(x0 + (x1 - x0) * e + Math.sin(u * 6 + sw) * 5, y0 + (y1 - y0) * e - Math.sin(u * 3.1) * 16); g.scale.set(0.35 + e * 1.7); g.alpha = u < 0.2 ? u * 5 : 1 - (u - 0.2) / 0.8; } requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }
+  }
   hearts() {
     for (let k = 0; k < 5; k++) {
       const h = this.crispNew(new Text({ text: '♥', style: { fontFamily: 'system-ui, sans-serif', fontSize: 14 + Math.random() * 6, fill: k % 2 ? '#ff6f9c' : '#ffb3cc', fontWeight: '800', stroke: { color: '#5a1830', width: 2 } } }));
@@ -1038,6 +1050,7 @@ export class ShopRoom {
   private updateKeeper(dt: number) {
     const atDesk = Math.hypot(this.px - (TALK_TILE[0] + 0.5), this.py - (TALK_TILE[1] + 0.5)) < 1.6;
     const home = this.locked || this.pending === 'hwang' || atDesk;
+    if (this.watching) { this.kTo = null; this.kx = NEST.x - 1.55; this.ky = NEST.y + 0.1; this.kDir = dirFromTile(this.px - this.kx, this.py - this.ky, this.kDir); } else // 342차 둥지 곁에서 지켜본다
     if (home) this.kTo = Math.hypot(this.kx - HWANG.x, this.ky - HWANG.y) > 0.04 ? [HWANG.x, HWANG.y] : null;
     else if (!this.kTo && (this.kWait -= dt) <= 0) {
       this.kWait = 2 + Math.random() * 3.5;
@@ -1052,7 +1065,7 @@ export class ShopRoom {
       if (d <= sp) { this.kx = tx; this.ky = ty; this.kTo = null; this.kWait = Math.max(this.kWait, 1.5); }
       else { this.kx += (dx / d) * sp; this.ky += (dy / d) * sp; this.kDir = dirFromTile(dx, dy, this.kDir); moving = true; }
     }
-    if (home && !moving) this.kDir = 'sw'; // 제자리에서는 앞(손님 쪽)을 본다
+    if (home && !moving && !this.watching) this.kDir = 'sw'; // 제자리에서는 앞(손님 쪽)을 본다
     this.kAnim = moving ? this.kAnim + dt * (home ? 11 : 6) : 0;
     const cs = this.keeperCS, art = this.keeperArt;
     if (!moving && art && this.kDir === 'sw') { this.hwang.texture = art.tx; this.hwang.scale.set(art.sx); this.hwang.anchor.set(art.ax, art.ay); }

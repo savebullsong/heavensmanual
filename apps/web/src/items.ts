@@ -1,4 +1,5 @@
 // 우주새 상품: 소비품 · 무기 · 방어구 (브랜드 실명 없음, 가격은 바트)
+import { food342 } from './foodicon342.ts'; // 342차
 import { X334 } from './i334.ts'; // 334차 딤섬 게임의 이름
 import { isAcc, accLine } from './acc322.ts'; // 322차 장신구
 import { enhDef } from '../../../packages/shared/src/rules.ts';
@@ -39,7 +40,7 @@ export interface ItemDef {
    *  279차: 가방은 여럿 지녀도 가장 큰 하나만 · 수레(cart)는 가방과 따로 하나 */
   carry?: number; slow?: number; cart?: boolean;
   name: Record<Lang, string>;
-  store?: 'jewel' | 'nation' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'htailor' | 'drop' | 'hwater' | 'chansaem' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler' | 'gift' | 'smuggler' | 'dxgold' | 'dxperfume' | 'pgbag' | 'mafbag'; // 279차 pgbag: 경호 회사 테메나크의 전투 가방 · mafbag: 마피아 사무실의 가방 // 214차 gift: 어디서도 팔지 않고 사건으로만 받는다 (서큐버스의 레오타드) // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
+  store?: 'hvgrocer' /* 342차 천국의 식료품점 */ | 'jewel' | 'nation' | 'dumi' | 'clothes' | 'puppet' | 'antique' | 'maskgirl' | 'mart' | 'pharmacy' | 'food' | 'cafe' | 'talus' | 'hmeat' | 'tools' | 'dept' | 'hjunk' | 'htailor' | 'drop' | 'hwater' | 'chansaem' | 'hmed' | 'harms' | 'heaven' | 'yw' | 'craft' | 'grete' | 'clavis' | 'luka' | 'firefly' | 'star' | 'peddler' | 'gift' | 'smuggler' | 'dxgold' | 'dxperfume' | 'pgbag' | 'mafbag'; // 279차 pgbag: 경호 회사 테메나크의 전투 가방 · mafbag: 마피아 사무실의 가방 // 214차 gift: 어디서도 팔지 않고 사건으로만 받는다 (서큐버스의 레오타드) // 88차 peddler: 3층 잡상인만 (마늘 · 양파) // 59차: 그레테(염소대왕의 사냥총) · 클라비스(감옥문 열쇠) // 22차: 지옥 물장수 · 약장수 · 무기상 // drop = 어디서도 팔지 않는다 (괴물이 떨어뜨릴 뿐) // 우주새가 아니라 거리 가게(철물점·백화점) · 지옥 탈루스·고깃간·넝마장수에서 파는 것
   now?: boolean; // 가게에서 바로 먹는다 (가방에 넣지 않음)
   hell?: boolean; // 지옥의 우주새(황혼)에서만, 노전으로 판다
   /** 45차 천국의 물건: 천국(과 노을과의 지옥 정벌)에서만 쓴다 · 현실·지옥에서 팔리지 않는다 · 환생하면 사라진다 */
@@ -66,6 +67,8 @@ export interface ItemDef {
   use?: 'cloud' | 'tear' | 'diary' | 'marionette' | 'wear' | 'tame' | 'letter' | 'ethyla' | 'birdfeed' | 'throw' | 'scent' | 'hpharm' | 'dimsum'; // 332차 dimsum: 모라의 딤섬 (무엇이 들었는지 몰라 자동 회복 · 권속이 쓰지 않는다) // 246차 hpharm: 천국 은하 약국의 장난 약 // 230차 scent: 두바이 향 (쓰면 피로가 조금 풀린다) // 127차 birdfeed: 앵무새 먹이 (174차: 사람이 먹으면 값만큼 체력이 차고 머리 위로 하트) // 88차 ethyla: 순수한 에틸라 파우더 — 장비를 골라 뿌린다
   /** 88차: 근접 무기에 불이 붙어 있다 — 맞은 상대가 3초 동안 탄다 (노을의 냄비) */
   burn?: boolean;
+  /** 342차: 전기가 흐르는 근접 무기 — 맞은 상대가 이 확률로 감전되어 2.5초 느려진다 */
+  zap?: number;
   /** 88차: 세는 단위 (g = 그램 — 미정제 에틸라 파우더) */
   unit?: 'g'; // 79차 letter: 심연으로 보내는 편지 (체력 전부 · 하루 한 번) // 60차 tame: 길들이기 주문서 // 43차: 마리오네트 — 줄을 당기면 3분 동안 곁에서 함께 싸운다 (한 번에 하나)
   /** 100차 밀수품: 어느 세계에서 왔나 ('sm:키' — 현실 · 지옥 어디서든 쓴다, 천국에선 못 쓴다) */
@@ -490,6 +493,9 @@ export const ITEMS: ItemDef[] = [
   { key: 'plateshield', cat: 'armor', price: 1_050_000, def: 4, hell: true, floor: 16, store: 'drop', sprite: 'shield', icon: 'shield', tint: '#8a6a44', metal: '#c8b890', res: { burn: 0.15 }, name: { ko: '문패 방패', th: 'โล่ป้ายชื่อ', en: 'Nameplate shield' } },
   { key: 'rubberglove', cat: 'armor', price: 1_000_000, def: 2, hell: true, floor: 16, store: 'drop', sprite: 'gloves', icon: 'gloves', tint: '#d8a02a', haste: 0.04, name: { ko: '전기기사의 고무장갑', th: 'ถุงมือยางช่างไฟ', en: 'Lineman’s rubber gloves' } },
   { key: 'wirelash', cat: 'weapon', price: 2_900_000, atk: 15, reach: 2.8, kg: 2.4, hell: true, floor: 16, store: 'drop', sprite: 'whip', icon: 'whip', wtint: '#2a262c#d8a02a', name: { ko: '전선 채찍', th: 'แส้สายไฟ', en: 'Wire whip' } },
+  // 342차: 16층 층주 막인이 떨구는 계량기 셋과 전선 채찍으로 재단사가 짓는다 — 맞은 상대가 감전되어 2.5초 굼떠진다 (다섯에 하나꼴)
+  { key: 'makinmeter', cat: 'goods', price: 9000, hell: true, store: 'drop', kg: 0.8, name: { ko: '막인의 계량기', th: 'มิเตอร์ไฟของมักอิน', en: "Makin's meter" } },
+  { key: 'voltlash', cat: 'weapon', price: 6_400_000, atk: 17, reach: 2.9, kg: 2.6, hell: true, store: 'drop', zap: 0.2, sprite: 'whip', icon: 'whip', wtint: '#1c2a38#7ad8ff', name: { ko: '전기 채찍', th: 'แส้ไฟฟ้า', en: 'Volt whip' } },
   { key: 'saltcrust', cat: 'goods', price: 150, heal: 1800, hell: true, floor: 15, store: 'drop', icon: 'cake', name: { ko: '소금 앉은 마른 떡', th: 'ขนมแห้งเกาะเกลือ', en: 'Salt-crusted dry cake' } },
   { key: 'sawpail', cat: 'weapon', price: 2_700_000, atk: 20, two: true, hell: true, floor: 15, store: 'drop', sprite: 'maul', icon: 'maul', wtint: '#4a3a2a#c8d8e0', name: { ko: '톱니 두레', th: 'ถังตักฟันเลื่อย', en: 'Saw-toothed pail' } },
   { key: 'dripring', cat: 'armor', price: 900_000, wear: 'ring', hell: true, floor: 15, store: 'drop', icon: 'ring', tint: '#9ad8e8', name: { ko: '마르지 않는 이슬 반지', th: 'แหวนน้ำค้างไม่เหือด', en: 'Ring of the never-drying dew' } },
@@ -528,6 +534,24 @@ export const ITEMS: ItemDef[] = [
   { key: 'qcandy', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qcandy', name: { ko: '사탕봉지', th: 'ถุงลูกอม', en: 'Bag of candy' } },
   { key: 'qhalf', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qhalf', name: { ko: '반쪽 빵', th: 'ขนมปังครึ่งก้อน', en: 'Half a loaf' } },
   { key: 'qsack', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qsack', name: { ko: '노전 100억 자루', th: 'ถุงหนึ่งหมื่นล้านโอบอล', en: 'Sack of ten billion obols' } },
+  // 342차 천국의 구름 식료품점 (모두 공짜 · 한 가지에 셋까지) · 할 일 22 온사의 마늘밥
+  { key: 'hvokmi', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '옥미', th: 'ข้าวหยก', en: 'Jade rice' } },
+  { key: 'hvgarlic', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '은마늘', th: 'กระเทียมเงิน', en: 'Silver garlic' } },
+  { key: 'hvcabbage', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '구름 배추', th: 'ผักกาดเมฆ', en: 'Cloud cabbage' } },
+  { key: 'hvtofu', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '새벽 두부', th: 'เต้าหู้รุ่งสาง', en: 'Daybreak tofu' } },
+  { key: 'hvsalt', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '별소금', th: 'เกลือดาว', en: 'Star salt' } },
+  { key: 'hvfloategg', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '뜨는 달걀', th: 'ไข่ลอย', en: 'Floating egg' } },
+  { key: 'hvtomato', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '저녁놀 토마토', th: 'มะเขือเทศยามเย็น', en: 'Sundown tomato' } },
+  { key: 'hvpea', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '종소리 완두', th: 'ถั่วเสียงระฆัง', en: 'Chime peas' } },
+  { key: 'hvscallion', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '깃털 파', th: 'ต้นหอมขนนก', en: 'Feather scallion' } },
+  { key: 'hvtrout', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '무지개 송어', th: 'ปลาเทราต์สายรุ้ง', en: 'Rainbow trout' } },
+  { key: 'hvlemon', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '후광 레몬', th: 'เลมอนรัศมี', en: 'Halo lemon' } },
+  { key: 'hvshroom', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '인사하는 버섯', th: 'เห็ดทักทาย', en: 'Greeting mushroom' } },
+  { key: 'hvchili', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '천둥 고추', th: 'พริกฟ้าร้อง', en: 'Thunder chilli' } },
+  { key: 'hvapple', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '첫 사과', th: 'แอปเปิลลูกแรก', en: 'First apple' } },
+  { key: 'hvflour', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '아침 밀가루', th: 'แป้งยามเช้า', en: 'Morning flour' } },
+  { key: 'hvpumpkin', cat: 'goods', price: 0, kg: 0.3, heal: 60, heaven: true, store: 'hvgrocer', name: { ko: '등불 호박', th: 'ฟักทองตะเกียง', en: 'Lantern pumpkin' } },
+  { key: 'qgrice', cat: 'goods', price: 0, kg: 0.4, cross: true, keep: true, quest: true, store: 'drop', name: { ko: '온사의 마늘밥', th: 'ข้าวกระเทียมของออนซา', en: 'Onsa\'s garlic rice' } },
   { key: 'qegg', cat: 'goods', price: 0, kg: 0.1, cross: true, keep: true, quest: true, store: 'drop', icon: 'qegg', name: { ko: '모이의 계란', th: 'ไข่ของโมอี', en: 'Moi’s egg' } },
   { key: 'qpill', cat: 'goods', price: 0, kg: 0, cross: true, keep: true, quest: true, store: 'drop', icon: 'qpill', name: { ko: '하얀 알약', th: 'ยาเม็ดสีขาว', en: 'White pill' } },
   { key: 'qwater', cat: 'goods', price: 0, kg: 18.9, cross: true, keep: true, quest: true, store: 'drop', icon: 'qwater', name: { ko: '18.9kg 생수통', th: 'ถังน้ำดื่ม 18.9 กก.', en: '18.9 kg water jug' } },
@@ -1663,7 +1687,7 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
     g.fill();
   };
 
-  switch (key) {
+  if (food342(key, { R, E, Ln, P })) { /* 342차 천국의 식재료 */ } else switch (key) {
     // ── 308차 할 일의 물건 ──
     case 'dimsum4': { // 334차 나눔 딤섬: 찜통 하나에 만두 하나
       const E = (x: number, y: number, rx: number, ry: number, c: string) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
@@ -1721,6 +1745,13 @@ export function itemIcon(key: string, tint?: string): HTMLCanvasElement {
     case 'qlift1': // 1층 이동권: 검붉은 표 · 절취선 · 굵은 1
       P([[3, 9], [29, 6], [30, 22], [4, 25]], '#7a1a18'); P([[4, 10], [29, 7], [29, 9], [4, 12]], '#b83a2a'); P([[5, 13], [21, 11], [22, 21], [6, 23]], '#e6cfa0');
       R(12, 13, 3, 8, '#5a1210'); R(11, 14, 1, 2, '#5a1210'); R(10, 20, 7, 2, '#5a1210'); for (let y = 9; y < 23; y += 3) R(24, y, 1, 2, '#e6cfa0'); R(26, 13, 2, 1, '#e6cfa0'); R(26, 16, 2, 1, '#e6cfa0');
+      break;
+    case 'makinmeter': // 342차 전기 계량기: 회색 쇠 상자 · 둥근 유리 · 붉은 바늘 · 끊긴 전선 두 가닥
+      Ln(9, 27, 6, 31, 2, '#1c1c20'); Ln(22, 27, 26, 31, 2, '#1c1c20'); R(5, 30, 2, 2, '#d8a02a'); R(26, 30, 2, 2, '#d8a02a');
+      R(6, 4, 20, 24, '#3a3e44'); R(7, 5, 18, 22, '#7a8088'); R(7, 5, 18, 2, '#a4aab2'); R(7, 25, 18, 2, '#565c64');
+      E(16, 13.5, 7.4, 7.4, '#24282c'); E(16, 13.5, 6.4, 6.4, '#e8e2cc'); for (const [x, y] of [[11, 11], [13, 9], [16, 8], [19, 9], [21, 11]]) R(x, y, 1, 1, '#3a3630');
+      Ln(16, 14, 20, 10, 1, '#c8281c'); E(16, 14.4, 1.3, 1.3, '#3a3630'); R(11, 17, 10, 2, '#1c1e22'); R(12, 17, 1, 2, '#e8e2cc'); R(15, 17, 1, 2, '#e8e2cc'); R(18, 17, 1, 2, '#c8281c'); E(13.5, 10.5, 1.6, 1, 'rgba(255,255,255,.6)');
+      R(9, 22, 3, 3, '#c9a23e'); R(20, 22, 3, 3, '#c9a23e'); R(13, 23, 6, 1, '#3a3e44');
       break;
     case 'qkey': // 맞지 않는 열쇠: 푸르게 녹슨 긴 열쇠 · 이가 엉뚱하다
       E(9, 9, 6.4, 6.4, '#4c6a5e'); E(9, 9, 5, 5, '#7a9a84'); g.globalCompositeOperation = 'destination-out'; E(9, 9, 2.6, 2.6, '#000'); g.globalCompositeOperation = 'source-over';

@@ -6,7 +6,7 @@ import type { Lang } from './i18n.ts';
 
 export interface T308 {
   /** 공속: 이름 · 초당 {n}번 · 설명 · 무기 {n} · 레벨 · 강화 · 장비 · 위조 · 다음 문턱 · 한계 */
-  spdRow: string; spdPer: string; spdTip: string; spdBase: string; spdLv: string; spdEnh: string; spdAcc: string; spdForge: string; spdNext: string; spdMax: string;
+  spdRow: string; spdPer: string;
   /** 새 문자 표시 (소지품 오른쪽 작은 봉투) */
   smsBadge: string;
   /** 마지막 수리: {t} 전 · {f}층 · {n}개 · {p} */
@@ -32,9 +32,6 @@ export interface T308 {
 export const X308: Record<Lang, T308> = {
   ko: {
     spdRow: '공격속도', spdPer: ' 초당 {n}번',
-    spdTip: '한손 단검을 맨몸으로 휘두를 때가 1.00입니다. 숫자가 클수록 빨리 칩니다.',
-    spdBase: '무기 {n}', spdLv: '레벨 {p}', spdEnh: '강화 {p}', spdAcc: '장비 {p}', spdForge: '위조 {p}',
-    spdNext: '무기를 +{n}까지 올리면 강화 몫이 {p}로 뛴다', spdMax: '아무리 빨라도 {n}까지',
     smsBadge: '새 문자',
     lastFix: '마지막 수리 — {t} 전, 지옥 {f}층에서 {n}개 ({p})', lastFixReal: '마지막 수리 — {t} 전, {n}개 ({p})',
     needTrait: '{role}: 「{t}」 특성이 있어야 지원할 수 있다.', roleGiven: '맡을 일은 {role}입니다.', roleAny: '직원',
@@ -49,9 +46,6 @@ export const X308: Record<Lang, T308> = {
   },
   th: {
     spdRow: 'ความเร็วโจมตี', spdPer: ' {n} ครั้ง/วิ',
-    spdTip: 'เหวี่ยงมีดมือเดียวแบบไม่มีอะไรเสริมคือ 1.00 ตัวเลขยิ่งมากยิ่งตีเร็ว',
-    spdBase: 'อาวุธ {n}', spdLv: 'เลเวล {p}', spdEnh: 'ตีบวก {p}', spdAcc: 'อุปกรณ์ {p}', spdForge: 'ปลอมแปลง {p}',
-    spdNext: 'ตีอาวุธถึง +{n} แล้วส่วนตีบวกจะกระโดดเป็น {p}', spdMax: 'เร็วแค่ไหนก็ไม่เกิน {n}',
     smsBadge: 'ข้อความใหม่',
     lastFix: 'ซ่อมล่าสุด — {t}ที่แล้ว นรกชั้น {f} จำนวน {n} ชิ้น ({p})', lastFixReal: 'ซ่อมล่าสุด — {t}ที่แล้ว จำนวน {n} ชิ้น ({p})',
     needTrait: '{role}: ต้องมีคุณลักษณะ “{t}” จึงสมัครได้', roleGiven: 'ตำแหน่งของคุณคือ {role}', roleAny: 'พนักงาน',
@@ -66,9 +60,6 @@ export const X308: Record<Lang, T308> = {
   },
   en: {
     spdRow: 'Attack speed', spdPer: ' {n}/s',
-    spdTip: 'Swinging a plain one-handed dagger is 1.00. The higher the number, the faster you strike.',
-    spdBase: 'Weapon {n}', spdLv: 'Level {p}', spdEnh: 'Dusting {p}', spdAcc: 'Gear {p}', spdForge: 'Forgery {p}',
-    spdNext: 'Raise the weapon to +{n} and the dusting share jumps to {p}', spdMax: 'Never faster than {n}',
     smsBadge: 'New message',
     lastFix: 'Last repair — {t} ago, {n} pieces on hell floor {f} ({p})', lastFixReal: 'Last repair — {t} ago, {n} pieces ({p})',
     needTrait: '{role}: you need the “{t}” trait to apply.', roleGiven: 'Your position: {role}.', roleAny: 'staff',

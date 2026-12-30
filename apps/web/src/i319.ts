@@ -4,7 +4,7 @@ import type { Lang } from './i18n.ts';
 export interface T319 {
   phone: {
     btn: string; home: string; close: string; back: string;
-    app: { memo: string; cam: string; bld: string; guild: string; bond: string };
+    app: { memo: string; people: string; cam: string; bld: string; guild: string; bond: string };
     guildOff: [string, string]; guildLogin: string; bondReal: [string, string]; bondNone: [string, string];
     keyPhone: string; keyVid: string;
   };
@@ -29,7 +29,7 @@ export const X319: Record<Lang, T319> = {
   ko: {
     phone: {
       btn: '휴대전화', home: '홈', close: '닫기', back: '뒤로',
-      app: { memo: '메모', cam: '카메라', bld: '건물관리', guild: '해방결사', bond: '결속' },
+      app: { memo: '할 일', people: '기억나는 사람', cam: '카메라', bld: '건물관리', guild: '해방결사', bond: '결속' },
       guildOff: ['지옥에서만 열립니다', '해방결사는 지옥에서 모인 영혼들의 이름입니다. 지옥에 내려가면 이 화면에서 대화하고 사람을 모을 수 있습니다.'],
       guildLogin: '가입하고 로그인하면 해방결사에 들 수 있습니다.',
       bondReal: ['현실에는 닿지 않습니다', '결속은 영혼끼리 맺는 약속입니다. 천국이나 지옥에 있을 때 이 화면에서 이야기를 나눌 수 있습니다.'],
@@ -64,7 +64,7 @@ export const X319: Record<Lang, T319> = {
   th: {
     phone: {
       btn: 'มือถือ', home: 'หน้าหลัก', close: 'ปิด', back: 'กลับ',
-      app: { memo: 'บันทึก', cam: 'กล้อง', bld: 'อาคาร', guild: 'สมาคมปลดแอก', bond: 'พันธะ' },
+      app: { memo: 'สิ่งที่ต้องทำ', people: 'คนที่จำได้', cam: 'กล้อง', bld: 'อาคาร', guild: 'สมาคมปลดแอก', bond: 'พันธะ' },
       guildOff: ['เปิดได้ในนรกเท่านั้น', 'สมาคมปลดแอกคือชื่อของวิญญาณที่รวมตัวกันในนรก ลงไปนรกเมื่อไร จะคุยและชวนคนได้จากหน้านี้'],
       guildLogin: 'สมัครและเข้าสู่ระบบแล้วจะเข้าสมาคมปลดแอกได้',
       bondReal: ['ส่งไปไม่ถึงโลกจริง', 'พันธะเป็นสัญญาระหว่างวิญญาณ อยู่สวรรค์หรือนรกเมื่อไร ก็คุยกันได้จากหน้านี้'],
@@ -99,7 +99,7 @@ export const X319: Record<Lang, T319> = {
   en: {
     phone: {
       btn: 'Phone', home: 'Home', close: 'Close', back: 'Back',
-      app: { memo: 'Notes', cam: 'Camera', bld: 'Buildings', guild: 'Liberation', bond: 'Bond' },
+      app: { memo: 'To-do', people: 'People I remember', cam: 'Camera', bld: 'Buildings', guild: 'Liberation', bond: 'Bond' },
       guildOff: ['Opens only in Hell', 'The Liberation Society is a name souls took together in Hell. Go down there and you can talk and gather people from this screen.'],
       guildLogin: 'Sign up and log in to join the Liberation Society.',
       bondReal: ["It doesn't reach the living world", 'A bond is a promise between souls. In Heaven or Hell you can talk to them on this screen.'],

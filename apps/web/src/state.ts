@@ -79,7 +79,7 @@ export interface Save {
   w291?: number;
   /** 322차 새 전투 공식 · 장신구: 옮긴 저장본 · 알림(0 아직 · 1 했다) */
   /** 329차: 물방울 섬에 한 번 다녀왔다 (다시 갈 수 있다) */ isleSeen?: 1;
-  acc322?: 1; w322?: number;
+  acc322?: 1; w322?: number; /** 342차 바뀐 것 알림 (0 = 아직 · 1 = 했다) */ w342?: number;
   /** 324차 자동 회복 [켬 1 · 끔 0, 선 %] — 예전엔 기기에만 남아, 다른 기기로 들어오면 꺼진 채였다. 한 번도 고르지 않았으면 없다 */
   heal?: [0 | 1, number];
   /** 325차 내부 기록 — 왜 쓰러졌는지 (bbox325.ts) */
@@ -262,7 +262,7 @@ export interface Save {
   /** 52차 먹이 주기: 그날 준 횟수 (선업은 하루 세 번까지) */
   feedDay?: string; feedN?: number;
   /** 52차 휴대전화: 오늘 전화를 받아 준 사람 · 인물들이 보낸 문자 · 다음 문자가 올 때 · 유내를 만났나 */
-  phone?: { /** 334차 배터리 0~1 (없으면 가득) · 방전되어 꺼졌다 · 꺼진 동안 온 문자 수 */ bat?: number; batOff?: boolean; batMiss?: number; day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean; /** 170차 후속: 내가 보낸 문자 (휴가 알리기) */ out?: boolean; /** 236차 검은 장부회 일감 목록(목록 id) · 회비 요구(요구한 때) — 문자 안의 단추 */ blo?: string; bld?: number; /** 293차 테메나크 임무 목록(목록 id) */ tmo?: string }[]; nextText?: number; yunae?: boolean; /** 156차(3): 다시 태어나 잊은 번호 — 염소대왕(지옥에 가면) · 노을 · 황색날개(천국에 가면) 다시 생긴다 */ forgot?: { gk?: boolean; hv?: boolean }; /** 61차 후속: 그레테를 만나면 전화번호가 생긴다 */ grete?: boolean; /** 308차: 한 권사가 준 번호 */ kwonsa?: boolean;
+  phone?: { /** 342차 사람마다 오늘 건 전화 (마지막 때 · 십 분 안에 이어 건 수 · 못 받은 뒤 문자를 보냈나) · 지금 세계에서 받은 휴대전화의 생김새 */ calls?: Record<string, { at: number; k: number; sms?: number }>; body?: { r: string; k: string; c: string }; /** 334차 배터리 0~1 (없으면 가득) · 방전되어 꺼졌다 · 꺼진 동안 온 문자 수 */ bat?: number; batOff?: boolean; batMiss?: number; day?: string; answered?: Record<string, number>; texts?: { from: string; body: string; at: number; seen?: boolean; /** 170차 후속: 내가 보낸 문자 (휴가 알리기) */ out?: boolean; /** 236차 검은 장부회 일감 목록(목록 id) · 회비 요구(요구한 때) — 문자 안의 단추 */ blo?: string; bld?: number; /** 293차 테메나크 임무 목록(목록 id) */ tmo?: string }[]; nextText?: number; yunae?: boolean; /** 156차(3): 다시 태어나 잊은 번호 — 염소대왕(지옥에 가면) · 노을 · 황색날개(천국에 가면) 다시 생긴다 */ forgot?: { gk?: boolean; hv?: boolean }; /** 61차 후속: 그레테를 만나면 전화번호가 생긴다 */ grete?: boolean; /** 308차: 한 권사가 준 번호 */ kwonsa?: boolean;
     /** 275차 메모 탭: 아는 사람(초상 칸 → 이름 · 처음 만난 곳 · 때 · 본 적) · 적어 둔 것(이야기가 남기는 쪽지). 다시 태어나면 지워진다 */
     memo?: { people?: Record<string, { n: string; p: string; at: number; seen?: boolean }>; notes?: { id: string; title: string; body: string; at: number; seen?: boolean }[] };
     /** 275차 부재중 전화 (거절한 전화 · 연락처 이름 · 때 · 본 적) — 전화 탭에 붉게 · 소지품 단추에 점 */
@@ -290,6 +290,10 @@ export interface Save {
   ferumDay?: number;
   ferumN?: number; // 91차: 그날 칼드렉에게 산 원석 수 (하루 열 개) — 341차부터 쓰지 않는다 (개수 제한이 없어졌다)
   ferumMet?: boolean;
+  /** 342차 은행에서 주운 지갑 (문 앞에서 주인이 기다린다) · 몇 번 당했나 */
+  omw?: { n: number; look: Look }; omwN?: number;
+  /** 342차 뇌물로 층주를 부른 횟수 (한 시간 안에 또 부르면 두 배) */
+  bossCall?: { n: number; until: number };
   /** 34차 보관 우리: 늘린 칸 수 (기본 칸 + 늘린 칸) */
   cageExtra?: Partial<Record<'real' | 'hell', number>>;
   /** 262차 한 우리의 칸 수 (현실 · 지옥 함께 · 처음 20칸 · 한 칸씩 늘린다) — 없으면 예전 두 우리의 칸을 합쳐 옮긴다 */
@@ -314,7 +318,7 @@ export interface Save {
     /** 지옥 은행에 맡긴 노전 (쓰러져도 남는다) */
     bank?: number;
     /** 50차: 보관료를 마지막으로 뗀 때(ms) · 지난번 들른 뒤로 빠진 보관료 · 오르멧에게 베여 빠진 몫 (다음에 은행에 가면 보인다) */
-    bankAt?: number; feeSeen?: number; oremetCut?: number; feeFree?: number; // 52차 보관료 면제 증서가 덮는 때까지
+    bankAt?: number; /** 342차 날마다 떼는 보관 수수료를 센 때 */ bankD?: number; feeSeen?: number; oremetCut?: number; feeFree?: number; // 52차 보관료 면제 증서가 덮는 때까지
     /** 123차 지옥 로비 입구 반납 창구에 맡긴 것 (장비 찾기로 그대로 돌려받는다 · 환생하면 우리로) */
     booth?: { bag: Record<string, number>; equip: Partial<Record<Slot, string>>; ammo?: number; arrows?: number; rifle?: number; quiver?: Record<string, number> };
     /** 속죄의 회당에 층마다 바친 노전 (다 차면 위층으로) */
@@ -434,7 +438,7 @@ export interface Save {
   known308?: Record<string, 1>;
   /** 308차 마지막으로 일한 곳 (사후세계의 휴대전화에 '전생직업'으로 · 다시 태어나면 지워진다) */
   lastJob?: { name: string; kind: string; role?: string; city: string; at: number };
-  job?: { z: string; i0: number; j0: number; k: number; name: string; kind: string; /** 308차 맡은 자리 (roles308) */ role?: string; wage: number; drain: number; fat: number; owed: number; sec: number; last: number; ot?: boolean; city: string;
+  job?: { z: string; i0: number; j0: number; k: number; name: string; kind: string; /** 342차 이 시급을 정할 때의 최저임금 배수 */ mw?: number; /** 308차 맡은 자리 (roles308) */ role?: string; wage: number; drain: number; fat: number; owed: number; sec: number; last: number; ot?: boolean; city: string;
     /** 170차 후속: 마지막 출근(last)부터 이만큼(ms · 현실 3~7일) 안 나오면 해고될 수 있다 · 휴가를 알린 때와 사장의 답(좋게/나쁘게) · 급여가 들어갈 통장(나라) */
     grace?: number; leave?: { at: number; ok: boolean }; bk?: BankCity;
     /** 238차: 해고 규칙이 윤회력 12일 · 10% 주사위로 바뀐 뒤의 값인가 */

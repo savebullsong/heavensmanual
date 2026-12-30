@@ -43,18 +43,23 @@ export const F_PRICE: FState['price'] = { exo: 20, lift: 20, liftN: 10, gate: 50
 /** 권속의 몫: 내 공격 · 방어의 7할 (177차: 체력은 따로 — mercHpOf) · 181차: 계약마다 7~8할 (FMerc.pw) — 이것은 모를 때의 값 */
 export const MERC_SHARE = 0.75;
 export const MERC_PW: [number, number] = [0.7, 0.8];
-/** 217차: 권속의 공격 · 방어는 주인과 같게 — 계약의 숨은 몫(7~8할)에 이만큼 더해 0.95~1.05 (서버 power.ts MERC_SHARE 1.1 안) · 체력은 주인의 1.6배 아래로 내려가지 않는다 */
-export const FAM_BOOST = 0.25, FAM_HP_OWNER = 1.6;
+/** 217차: 권속의 공격 · 방어는 주인과 같게 — 계약의 숨은 몫(7~8할)에 이만큼 더해 0.95~1.05 (서버 power.ts MERC_SHARE 1.1 안) · 체력은 342차부터 따로 (mercHpOf) */
+export const FAM_BOOST = 0.25;
 export const famPw = (pw: number) => pw + FAM_BOOST;
 /**
  * 177차 권속의 체력: 계약 때 굴린 몫(MERC_VIG 안 · 계약마다 다르다) × (영격 기준 + 내 공격력 · 방어력이 더하는 몫)
  * 영격이 하나 오를 때마다 MERC_HP_RANK · 공격(한 대의 셈 per = 무기 공격×3 + 힘)마다 MERC_HP_ATK · 방어마다 MERC_HP_DEF
  */
-export const MERC_HP0 = 560, MERC_HP_RANK = 14, MERC_HP_ATK = 3, MERC_HP_DEF = 5;
-export const MERC_VIG: [number, number] = [0.6, 1.4]; // 181차: 기준 체력의 ±40% (계약마다 서버가 굴린다)
-export function mercHpOf(vig: number, rank: number, per: number, def: number): number {
-  return Math.max(60, Math.round(vig * (MERC_HP0 + Math.max(0, rank - 1) * MERC_HP_RANK + Math.max(0, per) * MERC_HP_ATK + Math.max(0, def) * MERC_HP_DEF)));
-}
+export const MERC_VIG: [number, number] = [0.6, 1.4]; // 181차: 계약마다 서버가 굴리는 몫 (장부의 hp)
+/**
+ * 342차 권속의 체력 — 사람처럼 태어난다: 계약할 때 1레벨 체력이 900 ~ 1,500 사이에서 정해지고(장부의 몫 0.6 ~ 1.4),
+ *   영격마다 사람과 똑같이 +8, 주인의 생명력은 절반만 물려받는다. 보통의 권속 = 주인과 비슷 · 못 타고나면 주인보다 약하다.
+ *   (예전: 주인의 1.6배 아래로 내려가지 않아 권속이 늘 주인보다 셌다 — 영격 50이면 2,360 ~ 3,600 → 1,570 ~ 2,170)
+ */
+export const FAM_BORN: [number, number] = [900, 1500];
+export const famBorn = (hpv: number) => Math.round(FAM_BORN[0] + Math.max(0, Math.min(1, (hpv - MERC_VIG[0]) / (MERC_VIG[1] - MERC_VIG[0]))) * (FAM_BORN[1] - FAM_BORN[0]));
+export const FAM_VIT = 0.5;
+export function mercHpOf(vig: number, rank: number, vit: number): number { return Math.round(famBorn(vig) + Math.max(0, rank - 1) * 8 + Math.max(0, vit) * 20 * FAM_VIT); }
 /** 계약마다 정해지는 몫 — 이 기기에서 산 계약은 굴려 적어 두고, 모르는 계약(다른 기기)은 이름에서 늘 같은 값으로 */
 export function vigOfName(kind: string, name: string): number {
   let h = 2166136261;

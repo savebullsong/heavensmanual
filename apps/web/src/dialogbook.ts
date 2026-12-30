@@ -14,7 +14,7 @@ const GROUPS: [string, RegExp][] = [
   ['다음 생 상담', /^nl/],
   ['염소대왕', /^gk/],
   ['환전상 오볼로', /^xch/],
-  ['칼드렉 (4층 대장장이)', /^(ferum|kald)/],
+  ['칼드렉 (4층 용암층 채굴장)', /^(ferum|kald|kd$|mine$)/],
   ['대장간 · 수리 · 강화', /^(smith|repair|dura|enh|renh|tembra|asm|wreck)/],
   ['베스크 (3층 대부업자)', /^(besk|loan|debt)/],
   ['탈루스 (2층 노름꾼)', /^talus/],

@@ -25,11 +25,12 @@
 import type { Lang } from './i18n.ts';
 import { X311 } from './i311.ts'; // 311차 바바오요의 할 일
 import { X312 } from './i312.ts'; // 312차 버스차장 · 수상가옥 목수
+import { X342G } from './i342g.ts'; // 342차 천국의 마늘밥
 import { X332 } from './i332.ts'; // 332차 템포의 편지
 import { X337 } from './i337.ts'; // 337차 여성전도사 · 피 묻은 가위
 import { X319Q } from './i319q.ts'; // 319차 두바이의 신발 · 진주
 
-export const QIDS = ['book', 'paper', 'collar', 'key', 'noname', 'kwonsa', 'bread', 'debt', 'report', 'egg', 'pill', 'zero', 'dica', 'busenv', 'sacks', 'shoe', 'pearl', 'letter', 'faith', 'chop'] as const; // 311차 성실한 어부
+export const QIDS = ['book', 'paper', 'collar', 'key', 'noname', 'kwonsa', 'bread', 'debt', 'report', 'egg', 'pill', 'zero', 'dica', 'busenv', 'sacks', 'shoe', 'pearl', 'letter', 'faith', 'chop', 'garlic'] as const; // 311차 성실한 어부
 export type QId = typeof QIDS[number];
 export type QWorld = 'real' | 'hell' | 'heaven';
 /** 진행 중인 할 일 하나 — s 단계 · d 그 일만의 값 */
@@ -43,10 +44,10 @@ export interface Q308 {
   /** 332차: 다시 태어나도 남는 표시 (모라가 쓰러진 때 · 템포에게 어떻게 말했나 …) */ k?: Record<string, number>;
 }
 /** 다시 태어나도 남는 일 · 평생 한 번뿐인 일 */
-export const Q_KEEP = new Set<QId>(['noname', 'letter', 'chop']); // 332차 다음 생에: 천국과 지옥을 오가야 한다
-export const Q_ONCE = new Set<QId>(['book', 'collar', 'noname', 'report', 'zero', 'letter', 'faith', 'chop']);
+export const Q_KEEP = new Set<QId>(['noname', 'letter', 'chop', 'garlic']); // 332차 다음 생에: 천국과 지옥을 오가야 한다
+export const Q_ONCE = new Set<QId>(['book', 'collar', 'noname', 'report', 'zero', 'letter', 'faith', 'chop', 'garlic']);
 /** 레벨에 견준 경험치 (다음 레벨까지 필요한 양의 몫) */
-export const Q_EXP = { book: 0.1, collar: 0, noname: 0.3, lion: 0.15, bread: 0.09, debt: 0.1, reportYes: 0.2, reportNo: 0.1, egg: 0.1, pill: 0.12, zero: 0.15, dicaDrop: 0.1, dicaTell: 0.01, busenv: 0.01, sackTell: 0.03, sackOpen: 0.05, shoe: 0.05, pearl: 0.2, letter: 0.25, faith: 0.5, chop: 0.25 } as const;
+export const Q_EXP = { garlic: 0.33 /* 342차 */, key: 0.05 /* 342차 */, book: 0.1, collar: 0, noname: 0.3, lion: 0.15, bread: 0.09, debt: 0.1, reportYes: 0.2, reportNo: 0.1, egg: 0.1, pill: 0.12, zero: 0.15, dicaDrop: 0.1, dicaTell: 0.01, busenv: 0.01, sackTell: 0.03, sackOpen: 0.05, shoe: 0.05, pearl: 0.2, letter: 0.25, faith: 0.5, chop: 0.25 } as const;
 
 /** 미래에서 온 남자: 현실 시간 두 시간(윤회력 하루)마다 한 도시의 한 구역에서만 — 모두에게 같다 */
 export const FUT_SLOT = 2 * 3600e3;
@@ -90,8 +91,8 @@ export interface QText {
 }
 
 const ko: QText = {
-  title: { faith: X337.ko.faith.title, chop: X337.ko.chop.title, letter: X332.ko.title, shoe: X319Q.ko.title.shoe, pearl: X319Q.ko.title.pearl, busenv: X312.ko.env.title, sacks: X312.ko.sack.title, dica: X311.ko.dica.title, book: '잃어버린 예약장부', paper: '내일 신문', collar: '애완동물 목걸이', key: '맞지 않는 열쇠', noname: '이름을 찾자', kwonsa: '한 권사의 성공 가도', bread: '훔친 빵', debt: '빚을 받아라', report: '감시 보고서', egg: '계란을 얻자', pill: '버릴 수 없는 것', zero: '번호표 0번' },
-  step: { faith: X337.ko.faith.step, chop: X337.ko.chop.step, letter: X332.ko.step, shoe: X319Q.ko.step.shoe, pearl: X319Q.ko.step.pearl, busenv: X312.ko.env.step, sacks: X312.ko.sack.step, dica: X311.ko.dica.step,
+  title: { garlic: X342G.ko.title, faith: X337.ko.faith.title, chop: X337.ko.chop.title, letter: X332.ko.title, shoe: X319Q.ko.title.shoe, pearl: X319Q.ko.title.pearl, busenv: X312.ko.env.title, sacks: X312.ko.sack.title, dica: X311.ko.dica.title, book: '잃어버린 예약장부', paper: '내일 신문', collar: '애완동물 목걸이', key: '맞지 않는 열쇠', noname: '이름을 찾자', kwonsa: '한 권사의 성공 가도', bread: '훔친 빵', debt: '빚을 받아라', report: '감시 보고서', egg: '계란을 얻자', pill: '버릴 수 없는 것', zero: '번호표 0번' },
+  step: { garlic: X342G.ko.step, faith: X337.ko.faith.step, chop: X337.ko.chop.step, letter: X332.ko.step, shoe: X319Q.ko.step.shoe, pearl: X319Q.ko.step.pearl, busenv: X312.ko.env.step, sacks: X312.ko.sack.step, dica: X311.ko.dica.step,
     book: ['미용사가 예약장부를 찾고 있다. 오래전에 내 이름을 적었던 것 같다. 장부는 이 세상에 없는지도 모른다.', '찢어진 예약장부를 얻었다. 소지품에서 읽어 볼 수 있다.'],
     paper: ['미래에서 온 남자의 신문봉투를 「{name}」에 전한다. 내일이 가기 전까지. 열어 보지는 말 것. ({zone})'],
     collar: ['루카가 짐승을 찾는다. 날개가 달렸고 꼬리가 길다. 지옥 1층 들판에서 본 사람이 있다고 한다.', '짐승을 찾았다. 8층의 루카에게 데려다준다.'],
@@ -150,8 +151,8 @@ const ko: QText = {
   zName: '슬픈 민원인', zSigh: '하아…', z: [[1, '500년째 찾아오고 있어요. 그런데 아직 민원 천사와 대화를 못 했어요.'], [0, '왜 항의하지 않으세요?'], [1, '모두가 차례를 기다리라고 말해요.'], [0, '번호표를 보여 주세요.'], [1, '0번이에요.'], [0, '번호표를 어디서 얻으셨어요?'], [1, '예전에 노을 님이 주셨어요. 특별한 번호라고 하셨어요.']], zPick: '번호표 기계가 저기 있다. 새로 뽑아 주자.', zOffer: '제 번호표를 드릴게요.', zGive: '번호표를 준다', zThanks: '…숫자가 있네요. 0이 아닌 숫자요. 감사합니다. 감사합니다.', zTurn: [[0, '저는 여기서 1000년을 있었어요. 2층으로 날아갈 거예요.'], [1, '통행국으로 가세요.'], [0, '감사합니다.']], zClerk: '민원 천사', zNoTicket: '아직 0번이에요. 괜찮아요. 익숙해요.',
 };
 const th: QText = {
-  title: { faith: X337.th.faith.title, chop: X337.th.chop.title, letter: X332.th.title, shoe: X319Q.th.title.shoe, pearl: X319Q.th.title.pearl, busenv: X312.th.env.title, sacks: X312.th.sack.title, dica: X311.th.dica.title, book: 'สมุดจองที่หายไป', paper: 'หนังสือพิมพ์พรุ่งนี้', collar: 'ปลอกคอสัตว์เลี้ยง', key: 'กุญแจที่ไม่เข้ากับอะไร', noname: 'ตามหาชื่อ', kwonsa: 'เส้นทางรุ่งโรจน์ของผู้อาวุโสฮัน', bread: 'ขนมปังที่ถูกขโมย', debt: 'ไปทวงหนี้', report: 'รายงานการสอดส่อง', egg: 'หาไข่', pill: 'ของที่ทิ้งไม่ได้', zero: 'บัตรคิวเลข 0' },
-  step: { faith: X337.th.faith.step, chop: X337.th.chop.step, letter: X332.th.step, shoe: X319Q.th.step.shoe, pearl: X319Q.th.step.pearl, busenv: X312.th.env.step, sacks: X312.th.sack.step, dica: X311.th.dica.step,
+  title: { garlic: X342G.th.title, faith: X337.th.faith.title, chop: X337.th.chop.title, letter: X332.th.title, shoe: X319Q.th.title.shoe, pearl: X319Q.th.title.pearl, busenv: X312.th.env.title, sacks: X312.th.sack.title, dica: X311.th.dica.title, book: 'สมุดจองที่หายไป', paper: 'หนังสือพิมพ์พรุ่งนี้', collar: 'ปลอกคอสัตว์เลี้ยง', key: 'กุญแจที่ไม่เข้ากับอะไร', noname: 'ตามหาชื่อ', kwonsa: 'เส้นทางรุ่งโรจน์ของผู้อาวุโสฮัน', bread: 'ขนมปังที่ถูกขโมย', debt: 'ไปทวงหนี้', report: 'รายงานการสอดส่อง', egg: 'หาไข่', pill: 'ของที่ทิ้งไม่ได้', zero: 'บัตรคิวเลข 0' },
+  step: { garlic: X342G.th.step, faith: X337.th.faith.step, chop: X337.th.chop.step, letter: X332.th.step, shoe: X319Q.th.step.shoe, pearl: X319Q.th.step.pearl, busenv: X312.th.env.step, sacks: X312.th.sack.step, dica: X311.th.dica.step,
     book: ['ช่างทำผมกำลังหาสมุดจอง เหมือนนานมาแล้วฉันเคยลงชื่อไว้ สมุดเล่มนั้นอาจไม่ได้อยู่ในโลกนี้', 'ได้สมุดจองที่ขาดมาแล้ว เปิดอ่านได้จากสัมภาระ'],
     paper: ['เอาซองหนังสือพิมพ์ของชายที่มาจากอนาคตไปให้ “{name}” ก่อนพรุ่งนี้จะผ่านไป ห้ามเปิดดู ({zone})'],
     collar: ['ลูก้าตามหาสัตว์ตัวหนึ่ง มีปีกและหางยาว มีคนเห็นที่ทุ่งนรกชั้น 1', 'เจอสัตว์แล้ว พากลับไปหาลูก้าที่ชั้น 8'],
@@ -210,8 +211,8 @@ const th: QText = {
   zName: 'ผู้มาติดต่อที่เศร้า', zSigh: 'เฮ้อ…', z: [[1, 'ฉันมาที่นี่ห้าร้อยปีแล้ว แต่ยังไม่เคยได้คุยกับนางฟ้ารับเรื่องเลย'], [0, 'ทำไมไม่ร้องเรียนล่ะ'], [1, 'ทุกคนบอกให้รอคิว'], [0, 'ขอดูบัตรคิวหน่อย'], [1, 'เลข 0 ค่ะ'], [0, 'ได้บัตรนี้มาจากไหน'], [1, 'เมื่อก่อนท่านโนอึลให้มา บอกว่าเป็นเลขพิเศษ']], zPick: 'เครื่องกดบัตรคิวอยู่ตรงนั้น ไปกดใบใหม่ให้เขากัน', zOffer: 'ฉันจะให้บัตรคิวของฉัน', zGive: 'ให้บัตรคิว', zThanks: '…มีตัวเลขด้วย ตัวเลขที่ไม่ใช่ 0 ขอบคุณค่ะ ขอบคุณ', zTurn: [[0, 'ฉันอยู่ที่นี่มาพันปีแล้ว จะบินไปชั้น 2'], [1, 'ไปที่กรมการผ่านทางนะคะ'], [0, 'ขอบคุณค่ะ']], zClerk: 'นางฟ้ารับเรื่อง', zNoTicket: 'ยังเป็นเลข 0 อยู่เลย ไม่เป็นไร ชินแล้ว',
 };
 const en: QText = {
-  title: { faith: X337.en.faith.title, chop: X337.en.chop.title, letter: X332.en.title, shoe: X319Q.en.title.shoe, pearl: X319Q.en.title.pearl, busenv: X312.en.env.title, sacks: X312.en.sack.title, dica: X311.en.dica.title, book: 'The lost appointment book', paper: 'Tomorrow’s paper', collar: 'The pet collar', key: 'The key that fits nothing', noname: 'Find a name', kwonsa: 'Deaconess Han’s road to glory', bread: 'Stolen bread', debt: 'Collect the debt', report: 'Surveillance report', egg: 'Get some eggs', pill: 'What can’t be thrown away', zero: 'Ticket number 0' },
-  step: { faith: X337.en.faith.step, chop: X337.en.chop.step, letter: X332.en.step, shoe: X319Q.en.step.shoe, pearl: X319Q.en.step.pearl, busenv: X312.en.env.step, sacks: X312.en.sack.step, dica: X311.en.dica.step,
+  title: { garlic: X342G.en.title, faith: X337.en.faith.title, chop: X337.en.chop.title, letter: X332.en.title, shoe: X319Q.en.title.shoe, pearl: X319Q.en.title.pearl, busenv: X312.en.env.title, sacks: X312.en.sack.title, dica: X311.en.dica.title, book: 'The lost appointment book', paper: 'Tomorrow’s paper', collar: 'The pet collar', key: 'The key that fits nothing', noname: 'Find a name', kwonsa: 'Deaconess Han’s road to glory', bread: 'Stolen bread', debt: 'Collect the debt', report: 'Surveillance report', egg: 'Get some eggs', pill: 'What can’t be thrown away', zero: 'Ticket number 0' },
+  step: { garlic: X342G.en.step, faith: X337.en.faith.step, chop: X337.en.chop.step, letter: X332.en.step, shoe: X319Q.en.step.shoe, pearl: X319Q.en.step.pearl, busenv: X312.en.env.step, sacks: X312.en.sack.step, dica: X311.en.dica.step,
     book: ['The hairdresser is looking for her appointment book. I think I wrote my name in it, long ago. It may not be in this world anymore.', 'I have the torn appointment book. I can read it from my belongings.'],
     paper: ['Deliver the envelope from the man from the future to “{name}” before tomorrow is over. Don’t open it. ({zone})'],
     collar: ['Luka is looking for an animal. It has wings and a long tail. Someone saw it on the fields of hell’s first floor.', 'Found it. Take it back to Luka on floor 8.'],

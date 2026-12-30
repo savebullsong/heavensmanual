@@ -77,9 +77,7 @@ const RES_SHORT: Record<Lang, Record<ResK, string>> = {
   th: { burn: 'แสง/ไฟ', elec: 'ไฟฟ้า', heat: 'ร้อน', cold: 'หนาว', sick: 'โรค', inj: 'บาดเจ็บ', poison: 'พิษ' },
   en: { burn: 'Radiant', elec: 'Shock', heat: 'Heat', cold: 'Cold', sick: 'Disease', inj: 'Injury', poison: 'Poison' },
 };
-export const RES_TX: Record<Lang, { row: string; none: string; tip: string }> = {
-  ko: { row: '저항', none: '없음', tip: '광열은 불 · 빛 · 용암의 피해를, 전기는 전기 도구의 피해를 덜어 줍니다. 전기에는 방어력이 절반만 듣고, 금속이 아닌 방어구 하나마다 전기 저항이 2%씩 붙습니다. 더위 · 추위는 체온이 변하는 것을 늦추고, 질병 · 독은 앓는 동안 잃는 체력을, 부상은 상처의 깊이를 줄입니다.' },
-  th: { row: 'ความต้านทาน', none: 'ไม่มี', tip: 'แสง/ไฟ ลดความเสียหายจากไฟ แสง และลาวา ส่วนไฟฟ้า ลดความเสียหายจากเครื่องมือไฟฟ้า พลังป้องกันกันไฟฟ้าได้แค่ครึ่งเดียว แต่ชุดป้องกันที่ไม่ใช่โลหะให้ต้านไฟฟ้าชิ้นละ 2% ร้อนและหนาว ช่วยชะลอการเปลี่ยนอุณหภูมิร่างกาย โรคและพิษ ลดพลังชีวิตที่เสียระหว่างป่วย บาดเจ็บ ทำให้แผลตื้นลง' },
-  en: { row: 'Resistance', none: 'None', tip: 'Radiant cuts damage from fire, light and lava; shock cuts damage from electrical tools. Defence only half-works against electricity, but every non-metal piece you wear adds 2% shock resistance. Heat and cold slow changes in body temperature, disease and poison reduce the health you lose while ill, and injury makes wounds shallower.' },
+export const RES_TX: Record<Lang, { row: string; none: string }> = { // 342차: 무엇을 덜어 주는지는 도움말 페이지(#resist)로
+  ko: { row: '저항', none: '없음' }, th: { row: 'ความต้านทาน', none: 'ไม่มี' }, en: { row: 'Resistance', none: 'None' },
 };
-export const resRow = (r: ResSum, l: Lang): string => RES_KEYS.filter((k) => (r[k] ?? 0) > 0.0005).map((k) => `${RES_SHORT[l][k]} ${pct(r[k]!)}%`).join(' · ');
+export const resChips = (r: ResSum, l: Lang): { n: string; p: string; full: boolean }[] => RES_KEYS.filter((k) => (r[k] ?? 0) > 0.0005).map((k) => ({ n: RES_SHORT[l][k], p: pct(r[k]!), full: r[k]! >= RES_CAP[k] - 1e-6 }));
