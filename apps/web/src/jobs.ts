@@ -12,8 +12,8 @@ export const SHIFT_SEC = 8 * JOB_HOUR_SEC;
 export const OFF_MS = 16 * JOB_HOUR_SEC * 1000;
 /** 그만둔 가게는 현실 24시간 동안 다시 받아 주지 않는다 */
 export const BAN_MS = 24 * 3600e3;
-/** 지원하면 셋에 하나 붙는다 (주사위) */
-export const PASS_P = 1 / 3;
+/** 지원하면 아홉에 하나 붙는다 (주사위) — 347차: 예전 셋에 하나의 3분의 1 */
+export const PASS_P = 1 / 9;
 /** 하루 일을 다 마치지 않고 손을 놓은 지 현실 두 시간이 지나면 새 날로 친다 (쌓인 몫은 그때 준다) */
 export const DAY_GAP_MS = 2 * 3600e3;
 /**

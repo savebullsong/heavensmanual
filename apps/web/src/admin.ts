@@ -1056,7 +1056,7 @@ function adminNet() {
     const stDraw = () => {
       const on = CITY.filter((_, k) => stBoxes[k].checked).map(([, n]) => n);
       stSum.textContent = on.length
-        ? `${on.length === CITY.length ? '모든 도시' : on.join(' · ')}에서 켜져 있습니다 — 그 도시의 불량배 · 취객 · 강도 · 마피아 · 행동대장 · 소매치기 · 수금원 · 화난 택시 기사 · 행인 싸움, 필드 보스, 아속의 무에타이 고수(현실 경비병)를 서버가 움직입니다. 방장 기기가 나가도 끊기지 않고 모두에게 같은 자리 · 같은 체력으로 보입니다.`
+        ? `${on.length === CITY.length ? '모든 도시' : on.join(' · ')}에서 켜져 있습니다 — 그 도시의 불량배 · 이유 없는 폭행범 · 강도 · 마피아 · 행동대장 · 소매치기 · 수금원 · 화난 택시 기사 · 행인 싸움, 필드 보스, 아속의 무에타이 고수(현실 경비병)를 서버가 움직입니다. 방장 기기가 나가도 끊기지 않고 모두에게 같은 자리 · 같은 체력으로 보입니다.`
         : '꺼져 있습니다 — 거리의 적은 지금처럼 각 방의 방장 기기가 움직입니다.';
     };
     for (const i of stBoxes) i.onchange = stDraw;

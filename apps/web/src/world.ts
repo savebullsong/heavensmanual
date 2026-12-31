@@ -606,7 +606,7 @@ interface Walker {
   kb?: { dx: number; dy: number; t: number }; // 밀려나기
   voice?: number; // 사람마다 다른 목소리·타격음 높낮이
   stalk?: number; // 불량배: 시비 걸며 다가오는 중 (초)
-  weak?: 'drunk' | 'shade'; // 잡기 쉬운 적: 현실의 취객 · 천국의 그림자
+  weak?: 'drunk' | 'shade'; // 잡기 쉬운 적: 현실의 이유 없는 폭행범('drunk' — 347차 전에는 취객, 열쇠는 그대로) · 천국의 그림자
   gang?: 'robber' | 'mafia' | 'pickpocket' | 'boxer' | 'enforcer' | 'collector' | 'singsi' | 'wuxia' | 'apache' | 'agitator' | 'zealot' | 'vigil' | 'crew' | 'psycho' | DxGang | BbGang; // 311차 바바오요의 넷 · 230차 두바이의 여섯 (재벌 2세 · 사설 경호원 · 투자사기꾼 · 요트 클럽 깡패 · 귀금속 절도범 · 파산한 부자) // 187차 뉴욕의 거리의 적 다섯 // 174차 파리의 아파치 (먼저 덤빈다) // 151차 무협소설 중독자 (홍콩 부두 — 무에타이 파이터 자리) // 128차 괴이한 싱시 (홍콩 부두의 사자탈) // 48차 사채 수금원 // 17차: 불량배보다 센 적 (강도 · 마피아) · 35차 소매치기 · 무에타이 파이터(방콕) · 행동대장(서울)
   /** 35차 소매치기: 훔친 돈과 달아나는 남은 시간 */
   pick?: { stolen: number; flee: number; /** 172차: 손을 못 대고 물러난다 (뛰지 않고 걸어서) */ calm?: 1 };
@@ -1529,7 +1529,7 @@ const PARIS_APACHES = 4, PARIS_CALM_R = 14;
 // 17차: 불량배보다 센 거리의 적 — 강도(복면·후드·더플백) · 마피아(정장·선글라스·권총). 남녀 모두
 const ROBBER_COUNT = 3;
 const MAFIA_COUNT = 2;
-const DRUNK_COUNT = 5; // 현실: 비틀거리며 시비 거는 취객 (약한 적)
+const DRUNK_COUNT = 5; // 현실: 이유 없는 폭행범 (가장 약한 적)
 const ANGEL_COUNT = 5;
 const MAX_CARS = 20; // 22차: 70 → 30 (차가 너무 많고 겹쳤다) · 88차: 30 → 20 (지금의 3분의 2)
 export const PLAYER_MAX_HP = 1000;
@@ -3980,8 +3980,8 @@ export class WorldScene {
   private npcLookNew(kind: NpcKind, weak?: Walker['weak'], gang?: Walker['gang']): Look {
     const r = (n: number) => Math.floor(Math.random() * n);
     const pick = <T,>(a: T[]) => a[r(a.length)];
-    // 취객: 풀어헤친 차림, 술기운에 붉은 얼굴
-    if (weak === 'drunk') return { sex: Math.random() < 0.8 ? 'm' : 'f', build: r(3), skin: r(3), hair: pick([0, 1, 5]), hairColor: r(2), top: r(4), bottom: r(3), cols: { 1: pick(['#d69a80', '#c48266', '#a8684e']) } };
+    // 347차 이유 없는 폭행범: 멀끔한 출근 차림 — 술기운도 화난 얼굴도 없다 (예전 취객)
+    if (weak === 'drunk') return { sex: Math.random() < 0.75 ? 'm' : 'f', build: 1, skin: r(3), hair: pick([0, 1, 2]), hairColor: 0, top: r(4), bottom: r(3), cols: { 3: pick(['#e8e6e0', '#8a9098', '#2a3446', '#c8ccd2']), 4: pick(['#2a2c32', '#3a3e48', '#4a4438']), 5: '#1a1816' } };
     // 그림자: 사람 모양의 짙은 미련 (눈만 희게 빛난다)
     if (weak === 'shade') return { sex: Math.random() < 0.5 ? 'm' : 'f', build: r(3), skin: 0, hair: r(6), hairColor: 0, top: 0, bottom: 0, cols: { 1: '#2a2836', 2: '#16141e', 3: '#1e1c28', 4: '#18161f', 5: '#0e0c14', 6: '#f0f4ff', 9: '#1e1c28', 10: '#2a2836' } };
     if (this.realm === 'heaven') {
@@ -4502,16 +4502,16 @@ export class WorldScene {
     if (on) { const p = this.player; p.target = null; p.pend = null; this.lock = null; this.kite = false; } // 114차: 싸우던 중에 투명해지면 내 손도 멈춘다 (계속 치면 맞은 몹이 다시 나를 노렸다)
   }
 
-  /** 잡기 쉬운 적: 체력·속도·피해를 낮춘다 (취객은 비틀, 그림자는 반투명) */
+  /** 잡기 쉬운 적: 체력·속도·피해를 낮춘다 (그림자는 반투명) */
   private makeWeak(w: Walker, weak: Walker['weak']) {
     w.weak = weak;
     if (!weak) { w.sprite.alpha = 1; if (w.kind === 'thug') w.speed = 0.9; return; }
     w.maxHp = w.hp = weak === 'drunk' ? 70 : 50;
-    w.speed = weak === 'drunk' ? 0.55 : 0.7;
+    w.speed = weak === 'drunk' ? 0.85 : 0.7; // 347차: 비틀거리지 않는다
     w.sprite.alpha = weak === 'shade' ? 0.78 : 1;
   }
 
-  /** 강도·마피아: 불량배보다 질기고 빠르다. 불량배는 취객 다음으로 약한 적 (체력 150) */
+  /** 강도·마피아: 불량배보다 질기고 빠르다. 불량배는 이유 없는 폭행범 다음으로 약한 적 (체력 150) */
   private makeGang(w: Walker, gang: Walker['gang']) {
     w.gang = gang; w.pow = undefined; // 291차: 다시 쓰는 몸(행인 ↔ 패거리)의 배수를 먼저 걷는다
     w.nyGun = gang === 'crew' && w.weapon === 'pistol' && this.zone.city === 'nyc'; // 210차 뉴욕 무장 갱단원: 권총을 든 갱 (이름 · 살펴보기 · 말이 따로)
@@ -4523,7 +4523,7 @@ export class WorldScene {
     { const gm = gangMul(gang); if (gm.hp !== 1) { w.maxHp = w.hp = Math.round(w.maxHp * gm.hp); w.pow = gm.dmg; } } // 291차 등급: 중간 패거리(싱시 포함) 1.3 · 1.25배 · 마피아 · 조직 행동대장 2 · 1.7배 (서버 StreetSim과 같은 표)
   }
   /**
-   * 21차 거리의 위험도: 우주새가 있는 아속(시작)은 취객·불량배뿐 — 우주새 문에서 멀어질수록 강도가 가끔 섞인다.
+   * 21차 거리의 위험도: 우주새가 있는 아속(시작)은 이유 없는 폭행범·불량배뿐 — 우주새 문에서 멀어질수록 강도가 가끔 섞인다.
    * 소이 8–17·소이 20–33은 강도 구역, 나나·프롬퐁은 마피아 구역. 먼 곳일수록 서로 섞인다
    */
   /** 338차 이 도시 거리의 말 (현실에서만) */
@@ -4701,7 +4701,7 @@ export class WorldScene {
     if (r0 >= 0.05 && r0 < (this.gangZone() ? 0.3 : 0.2)) return { gang: seoul ? 'enforcer' : 'boxer' }; // 169차: 예전 소매치기 몫(5%)은 여느 적으로 (무에타이 · 행동대장 비율은 그대로)
     // 23차: 끝 구역(나나 · 프롬퐁)은 마피아만 — 무리 지어 덤빈다
     if (this.gangZone()) return { gang: 'mafia' };
-    if (this.zone.shop === false && !hk) { // 113차 홍콩 한 구역은 아속 · 강남처럼 '가운데 구역' (취객 · 불량배 위주)
+    if (this.zone.shop === false && !hk) { // 113차 홍콩 한 구역은 아속 · 강남처럼 '가운데 구역' (이유 없는 폭행범 · 불량배 위주)
       // 사이 구역(소이 8–17 · 소이 20–33): 우주새 쪽 가장자리는 불량배·강도, 끝 구역 쪽으로 갈수록 강도와 마피아
       const m = Math.max(0, Math.min(1, (d - 90) / 200));
       if (r < 0.08 * (1 - m)) return { weak: 'drunk' };
@@ -4709,9 +4709,9 @@ export class WorldScene {
       if (r < 0.95 - m * 0.4) return { gang: 'robber' };
       return { gang: 'mafia' };
     }
-    // 우주새 구역: 취객·불량배 위주, 멀어질수록 강도가 조금
+    // 우주새 구역: 이유 없는 폭행범·불량배 위주, 멀어질수록 강도가 조금
     const mix = Math.max(0, Math.min(1, (d - 60) / 400));
-    if (r < 0.25 - mix * 0.1) return { weak: 'drunk' }; // 42차: 취객이 너무 많았다
+    if (r < 0.25 - mix * 0.1) return { weak: 'drunk' }; // 42차: 너무 많았다
     if (r < 1 - mix * 0.22) return {};
     return { gang: 'robber' };
   }
@@ -4730,7 +4730,7 @@ export class WorldScene {
     return 0.3 * Math.max(0, Math.min(1, (d - 60) / 400));
   }
   /**
-   * 29차: 가끔 적대 행인(취객 말고 불량배·강도·마피아)이 지나가는 사람에게 시비를 건다.
+   * 29차: 가끔 적대 행인(이유 없는 폭행범 말고 불량배·강도·마피아)이 지나가는 사람에게 시비를 건다.
    * 맞서는 행인은 싸우고 아닌 사람은 도와 달라며 달아난다. 플레이어가 그 적을 거들어 쓰러뜨리면 선업
    */
   private brawlT = 20 + Math.random() * 30;
@@ -7367,6 +7367,7 @@ export class WorldScene {
   }
   // ───────── 345차 하르덴과 오르멧의 맞대결 — 각본은 duel345.ts · 서버가 이끌고('duo') 모두의 화면이 같은 길을 그린다 (서버가 굴리지 않는 하르덴이면 내 기기가 이끈다) ─────────
   private duel: { h: Walker; om: Walker; mine: boolean; run?: Duel; q: { b: DuelBeat; at: number }[]; b: DuelBeat | null; t0: number; ci: number; off: [number, number, number, number]; at: number; tries: number; c: [number, number]; glow: Graphics[]; talkT: number; away?: boolean; gh: [boolean, boolean]; gt: number; rev: boolean; fin?: number; chains: unknown[] } | null = null;
+  /** 347차 하르덴과 오르멧이 맞붙는 중 ('할 일이 끝났다'는 끝난 뒤에) */ get duelBusy() { return !!this.duel; }
   private duelGh: { s: Sprite; t: number }[] = [];
   private duelDim: Graphics | null = null; private duelDark = 0; private duelFlash = 0; private duelOff = 0;
   private duelBye: { w: Walker; t: number } | null = null;
@@ -11062,7 +11063,7 @@ export class WorldScene {
     const crook = w.kind === 'thug';
     const g = w.weak === 'drunk' ? 'drunk' : w.gang ?? (crook ? 'thug' : 'civ');
     const byGang = (L[hitter ? 'barkHitG' : 'barkHurtG'] as Record<string, string[]>)[g];
-    const pool = byGang && Math.random() < 0.6 ? byGang : (L[crook ? (hitter ? 'crookHit' : 'crookHurt') : hitter ? 'civHit' : 'civHurt'] as string[]);
+    const pool = byGang && (g === 'drunk' /* 347차: 이유 없는 폭행범은 제 말만 — 패거리를 부르지도 화내지도 않는다 */ || Math.random() < 0.6) ? byGang : (L[crook ? (hitter ? 'crookHit' : 'crookHurt') : hitter ? 'civHit' : 'civHurt'] as string[]);
     if (pool?.length) this.bubble(w, pool[Math.floor(Math.random() * pool.length)]);
   }
   /** 맞선다: 숨긴 무기가 있으면 꺼낸다 */
@@ -15886,7 +15887,7 @@ export class WorldScene {
     }
     if (w.hp < w.maxHp) w.hp = Math.min(w.maxHp, w.hp + w.maxHp * 0.03 * dt); // 290차: 싸움이 없으면 숨을 돌린다
     // 290차: 거리의 범죄자(불량배 · 강도 · 마피아 …)가 여덟 칸 안에 들면 먼저 막아선다 — 사람을 노리는 자부터 (무에타이 고수 · 여기사처럼).
-    //   맡은 일이 있는 이(경호원 · 장부회 식구 · 지령의 표적 …) · 취객 · 서버가 움직이는 거울 · 필드 보스 · 화난 택시 기사는 건드리지 않는다
+    //   맡은 일이 있는 이(경호원 · 장부회 식구 · 지령의 표적 …) · 이유 없는 폭행범 · 서버가 움직이는 거울 · 필드 보스 · 화난 택시 기사는 건드리지 않는다
     if ((w.jusHuntCd ?? 0) <= this.time && Math.random() < dt * 2.5) {
       let best: Walker | null = null, bs = -1;
       for (const o of this.walkers) {
@@ -27838,8 +27839,8 @@ export class WorldScene {
     if (w.weak === 'shade') { w.down = 2.5; return; } // 그림자는 흩어질 뿐 남기는 게 없다
     if (remoteKill) return; // 41차: 손님이 쓰러뜨린 사람의 돈은 손님 기기에 떨어진다
     if (w.mirror && w.srv) return; // 166차 4-5c: 서버의 거리의 적 — 돈은 서버가 나눠 떨궜다 (lp)
-    // 22차: 적대 NPC가 떨어뜨리는 돈은 폭을 넓혀 무작위로 — 취객 1~4 · 불량배 2~6 · 강도 3~9 · 마피아 4~12
-    // 26차 경제: 싸움 한 번에 드는 끼니값보다 조금 더 (취객 2~6 · 불량배 5~12 · 강도 12~28 · 마피아 25~60)
+    // 22차: 적대 NPC가 떨어뜨리는 돈은 폭을 넓혀 무작위로 — 이유 없는 폭행범 1~4 · 불량배 2~6 · 강도 3~9 · 마피아 4~12
+    // 26차 경제: 싸움 한 번에 드는 끼니값보다 조금 더 (이유 없는 폭행범 2~6 · 불량배 5~12 · 강도 12~28 · 마피아 25~60)
     // 42차: 현실의 돈은 일해서 번다 — 거리의 적이 떨어뜨리는 돈을 대략 절반으로
     // 53차: 지옥에서 쓰러진 사람(싸우는 영혼 · 망자)은 바트가 아니라 노전을 떨군다 (5층에서 싸우는 영혼이 바트를 떨궜다) · 천국에서는 아무것도 떨구지 않는다
     if (w.instId && (w.ciKey || w.pitKey) && w.instId.startsWith('R')) return; // 296차 불려 나온 것은 돈도 없다 · 346차 링 위의 상대도 (대전료가 따로 있다)
@@ -30507,8 +30508,8 @@ export class WorldScene {
     if (w.isPlayer) speed *= 1 + this.fv('stride') + this.perkSpd; // 254차 위조 '발 빠른 사환' · 257차 환생 쇼핑 '가벼운 걸음'
     if (w.isPlayer && this.invisible) speed *= 2; // 90차: 관리자 투명 상태는 두 배로 빨리 (둘러보기)
     if (w.kind === 'thug' && w.pick && w.pick.flee > 0 && !w.target) speed = w.pick.calm ? 1.0 : 2.0; // 35차 → 42차: 너무 빨라 잡을 수 없었다 — 나(2.3)보다 조금 느리게 · 172차 손을 못 댄 이벤트 도둑은 걸어서 물러난다
-    else if (w.kind === 'thug' && w.target) speed = w.weak ? 1.05 : w.gang && BB_GANGS_SET.has(w.gang) ? BABA_FOES[w.gang].speed : w.gang === 'singsi' ? 1.85 : w.gang === 'robber' ? 1.95 : w.gang === 'mafia' ? 1.75 : w.gang === 'boxer' || w.gang === 'wuxia' || w.gang === 'apache' || w.gang === 'crew' || w.gang === 'yachtthug' ? 1.9 : w.gang === 'psycho' || w.gang === 'goldthief' ? 2.15 : w.gang === 'guard' ? 1.85 : w.gang === 'heir' || w.gang === 'scammer' ? 1.7 : w.gang === 'broke' ? 1.5 : w.gang === 'agitator' || w.gang === 'vigil' ? 1.8 : w.gang === 'zealot' ? 1.6 : w.gang === 'enforcer' ? 1.7 : w.gang === 'pickpocket' ? 2.1 : w.gang === 'collector' ? 1.85 : 1.6;
-    else if (w.kind === 'thug' && w.stalk) speed = w.weak ? 0.85 : w.pev ? 1.75 : 1.3; // 172차 이벤트의 도둑은 사람 사이를 빠르게 비집고 온다 (나보다는 느리게 — 걸어가면 피한다)
+    else if (w.kind === 'thug' && w.target) speed = w.weak ? (w.weak === 'drunk' ? 1.35 : 1.05) : w.gang && BB_GANGS_SET.has(w.gang) ? BABA_FOES[w.gang].speed : w.gang === 'singsi' ? 1.85 : w.gang === 'robber' ? 1.95 : w.gang === 'mafia' ? 1.75 : w.gang === 'boxer' || w.gang === 'wuxia' || w.gang === 'apache' || w.gang === 'crew' || w.gang === 'yachtthug' ? 1.9 : w.gang === 'psycho' || w.gang === 'goldthief' ? 2.15 : w.gang === 'guard' ? 1.85 : w.gang === 'heir' || w.gang === 'scammer' ? 1.7 : w.gang === 'broke' ? 1.5 : w.gang === 'agitator' || w.gang === 'vigil' ? 1.8 : w.gang === 'zealot' ? 1.6 : w.gang === 'enforcer' ? 1.7 : w.gang === 'pickpocket' ? 2.1 : w.gang === 'collector' ? 1.85 : 1.6;
+    else if (w.kind === 'thug' && w.stalk) speed = w.weak ? (w.weak === 'drunk' ? 1 : 0.85) : w.pev ? 1.75 : 1.3; // 172차 이벤트의 도둑은 사람 사이를 빠르게 비집고 온다 (나보다는 느리게 — 걸어가면 피한다)
     if (w.mdef && w.target) speed = w.mdef.speed * (w.spdK ?? 1) * 1.35 * gurmaRageSpd(this.rageOf(w));
     if (w.gdef && w.target) speed = w.gdef.speed * 2.4;
     if (w.kind === 'goat') speed = w.henChase ? (this.henRageT > 0 ? 2.5 : this.play?.kind === 0 ? 2.45 : 1.3) : w.flee > 0 ? 5.2 : w.target ? 2.1 : 0.85; // 103차 암탉을 쫓는 염소는 암탉(놀라면 2.6)보다 느리게 · 200차 쫓길 때(계란 · 놀이)는 빠르게
@@ -30824,8 +30825,8 @@ export class WorldScene {
       }
       if (w.sqY && w.down <= 0) w.sprite.scale.y *= w.sqY; // 345차 무릎을 꿇었다
       const [sx, sy] = iso(w.x, w.y);
-      // 취객은 걸을 때 비틀거린다
-      const sway = (w.weak === 'drunk' || (w.isPlayer && this.tipsyT > 0)) && moving ? Math.sin(this.time * 3.1 + w.home[0]) * 2.2 : 0; // 139차: 천국의 술에 취하면 나도
+      // 139차: 천국의 술에 취하면 비틀거린다 (347차: 취객이 사라져 이제 나만)
+      const sway = w.isPlayer && this.tipsyT > 0 && moving ? Math.sin(this.time * 3.1 + w.home[0]) * 2.2 : 0;
       let lx = 0, ly = 0;
       if (w.lungeT && w.lungeT > 0 && w.target) { // 24차: 때리는 순간 반 걸음 앞으로
         const [tx2, ty2] = iso(w.target.x, w.target.y), q = Math.sin((w.lungeT / 0.1) * Math.PI) * 4, L = Math.hypot(tx2 - sx, ty2 - sy) || 1;

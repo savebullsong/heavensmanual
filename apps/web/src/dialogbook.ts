@@ -30,7 +30,7 @@ const GROUPS: [string, RegExp][] = [
   ['지옥 은행 · 현실 은행', /^(hbank|bank)/],
   ['지옥 장사꾼 · 호텔', /^(vendor|butcher|junk|hotel)/],
   ['천국 사람들 (천사 · 요리사 · 설교자 · 택시 · 침대)', /^(heaven|angel|chef|preach|ceremony|taxi|admire|admirer|terrace|cloud|ship|card|sleeper|arcade|idol)/],
-  ['거리의 적 (불량배 · 취객 · 강도 · 마피아 · 소매치기 · 권투꾼 · 수금원)', /^(thug|drunk|robber|mafia|pickpocket|boxer|enforcer|brawl|shade|agent)/],
+  ['거리의 적 (불량배 · 이유 없는 폭행범 · 강도 · 마피아 · 소매치기 · 권투꾼 · 수금원)', /^(thug|drunk|robber|mafia|pickpocket|boxer|enforcer|brawl|shade|agent)/],
   ['행인 · 관광객', /^(passer|tourist|help|thanks|street|massage|bar|elder|soul|monk|stiff|other)/],
   ['대식자', /^(suturer|eater)/],
   ['현실의 검은 염소', /^goat/],

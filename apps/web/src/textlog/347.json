@@ -1,0 +1,1262 @@
+{
+ "game": "Heaven's Manual",
+ "round": 347,
+ "made": "2026-12-31T00:26:59.457Z",
+ "counts": {
+  "added": 25,
+  "changed": 60,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i18n.ts:textSources.extra.drunk",
+   "kind": "changed",
+   "ko": "이유 없는 폭행범",
+   "th": "คนทำร้ายไม่มีเหตุผล",
+   "en": "Attacker without a reason",
+   "old": {
+    "ko": "취객",
+    "th": "คนเมา",
+    "en": "Drunk"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n.ts:textSources.extra.drunkSub",
+   "kind": "changed",
+   "ko": "이유를 물어도 대답이 없다",
+   "th": "ถามเหตุผลไปก็ไม่ตอบ",
+   "en": "Ask why and you get no answer",
+   "old": {
+    "ko": "비틀거리는 술꾼",
+    "th": "ขี้เมาเดินโซเซ",
+    "en": "A staggering drinker"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n.ts:textSources.extra.drunkLook",
+   "kind": "changed",
+   "ko": "멀끔한 차림이다. 술 냄새도, 화난 얼굴도 없다. 눈이 마주치면 그때부터 걸어온다. 주먹은 세지 않다.",
+   "th": "แต่งตัวเรียบร้อย ไม่มีกลิ่นเหล้า หน้าก็ไม่ได้โกรธ แต่พอสบตาก็เริ่มเดินเข้ามา หมัดไม่หนักเท่าไร",
+   "en": "Neatly dressed. No smell of drink, no anger in the face. Meet their eyes and they start walking toward you. The punches aren’t strong.",
+   "old": {
+    "ko": "술에 절은 사람이다. 시비는 걸어도 주먹은 약하다.",
+    "th": "คนเมาเละ หาเรื่องเก่งแต่หมัดเบา",
+    "en": "Blind drunk. Picks fights but throws weak punches."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n.ts:textSources.extra.drunkTaunt[0]",
+   "kind": "changed",
+   "ko": "…",
+   "th": "…",
+   "en": "…",
+   "old": {
+    "ko": "어이… 친구…",
+    "th": "เฮ้… เพื่อน…",
+    "en": "Hey… buddy…"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n.ts:textSources.extra.drunkTaunt[1]",
+   "kind": "changed",
+   "ko": "이유? 없는데.",
+   "th": "เหตุผลเหรอ ไม่มีนะ",
+   "en": "A reason? There isn’t one.",
+   "old": {
+    "ko": "너 나 알지? 응?",
+    "th": "รู้จักฉันใช่ไหม? ห๊ะ?",
+    "en": "You know me, right? Huh?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n.ts:textSources.extra.drunkTaunt[2]",
+   "kind": "changed",
+   "ko": "그냥. 오늘은 너야.",
+   "th": "เปล่าหรอก วันนี้เป็นคุณ",
+   "en": "No, nothing. Today it’s you.",
+   "old": {
+    "ko": "한 잔… 한 잔만 사…",
+    "th": "เลี้ยง… เลี้ยงสักแก้ว…",
+    "en": "Buy me… just one drink…"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n.ts:textSources.extra.drunkDemand[0]",
+   "kind": "changed",
+   "ko": "그냥.",
+   "th": "ก็แค่นั้น",
+   "en": "Just because.",
+   "old": {
+    "ko": "돈… 돈 좀 줘봐…",
+    "th": "ตังค์… ขอตังค์หน่อย…",
+    "en": "Money… gimme some money…"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n.ts:textSources.extra.drunkDemand[1]",
+   "kind": "changed",
+   "ko": "가만히 있어. 금방 끝나.",
+   "th": "อยู่นิ่ง ๆ แป๊บเดียวก็จบ",
+   "en": "Hold still. It won’t take long.",
+   "old": {
+    "ko": "이리 와 봐, 이리…",
+    "th": "มานี่ มานี่…",
+    "en": "C'mere, c'mere…"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n.ts:textSources.extra.drunkDemand[2]",
+   "kind": "added",
+   "ko": "지갑은 넣어 둬. 그런 거 아니야.",
+   "th": "เก็บกระเป๋าเงินไว้เถอะ ไม่ใช่เรื่องนั้น",
+   "en": "Keep your wallet. It isn’t about that.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n.ts:textSources.extra.drunkGiveUp[0]",
+   "kind": "changed",
+   "ko": "…됐어.",
+   "th": "…พอแล้ว",
+   "en": "…That’s enough.",
+   "old": {
+    "ko": "어… 어디 갔지…",
+    "th": "เอ๊ะ… ไปไหนแล้ว…",
+    "en": "Huh… where'd he go…"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n.ts:textSources.extra.drunkGiveUp[1]",
+   "kind": "changed",
+   "ko": "(아무 일도 없던 사람처럼 걸어간다)",
+   "th": "(เดินจากไปเหมือนไม่มีอะไรเกิดขึ้น)",
+   "en": "(walks off as if nothing happened)",
+   "old": {
+    "ko": "(딸꾹)",
+    "th": "(สะอึก)",
+    "en": "(hic)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n.ts:textSources.extra.drunkGiveUp[2]",
+   "kind": "changed",
+   "ko": "다음 사람.",
+   "th": "คนต่อไป",
+   "en": "Next person.",
+   "old": {
+    "ko": "내가 이긴 걸로…",
+    "th": "ถือว่าฉันชนะ…",
+    "en": "I win, then…"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n116.ts:more116.jobDescOf.bar",
+   "kind": "changed",
+   "ko": "서빙, 얼음 깨기, 취한 손님 달래기. 밤이 길다.",
+   "th": "เสิร์ฟ ทุบน้ำแข็ง ปลอบคนเมา คืนยาว",
+   "en": "Serving, breaking ice, calming drunks. Long nights.",
+   "old": {
+    "ko": "서빙, 얼음 깨기, 취객 달래기. 밤이 길다.",
+    "th": "เสิร์ฟ ทุบน้ำแข็ง ปลอบคนเมา คืนยาว",
+    "en": "Serving, breaking ice, calming drunks. Long nights."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.barkHitG.drunk[0]",
+   "kind": "changed",
+   "ko": "별일 아니야.",
+   "th": "ไม่มีอะไรหรอก",
+   "en": "It’s nothing.",
+   "old": {
+    "ko": "으하하, 맞았냐?",
+    "th": "ฮ่าๆ โดนแล้วสิ",
+    "en": "Hah, got you!"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.barkHitG.drunk[1]",
+   "kind": "changed",
+   "ko": "미안하진 않아.",
+   "th": "ไม่ได้รู้สึกผิดนะ",
+   "en": "I’m not sorry, no.",
+   "old": {
+    "ko": "나 원래 이런 사람 아니야…",
+    "th": "ปกติฉันไม่ใช่คนแบบนี้นะ…",
+    "en": "I'm not usually like this…"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.barkHitG.drunk[2]",
+   "kind": "changed",
+   "ko": "응. 이런 소리구나.",
+   "th": "อืม เสียงมันเป็นแบบนี้เอง",
+   "en": "Ah. So that’s how it sounds.",
+   "old": {
+    "ko": "한 잔 더 하고 붙자.",
+    "th": "ไปกินอีกแก้วแล้วค่อยต่อย",
+    "en": "One more drink, then round two."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.barkHitG.drunk[3]",
+   "kind": "added",
+   "ko": "힘은 안 줬어.",
+   "th": "ยังไม่ได้ออกแรงเลย",
+   "en": "I didn’t put anything into that.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.barkHitG.drunk[4]",
+   "kind": "added",
+   "ko": "표정이 바뀌네.",
+   "th": "สีหน้าเปลี่ยนแล้วนะ",
+   "en": "Your face changed.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.barkHurtG.drunk[0]",
+   "kind": "changed",
+   "ko": "너는 왜 때려?",
+   "th": "คุณตีผมทำไม",
+   "en": "Why are you hitting me?",
+   "old": {
+    "ko": "아이고, 술 깬다.",
+    "th": "โอ๊ย สร่างเลย",
+    "en": "Ugh, that sobered me up."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.barkHurtG.drunk[1]",
+   "kind": "changed",
+   "ko": "나한테는 이유를 물었잖아. 너는?",
+   "th": "คุณถามหาเหตุผลจากผม แล้วของคุณล่ะ",
+   "en": "You asked me for a reason. What’s yours?",
+   "old": {
+    "ko": "왜 그래요, 형님…",
+    "th": "ทำไมทำงี้พี่…",
+    "en": "Why you doin' this, man…"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.barkHurtG.drunk[2]",
+   "kind": "changed",
+   "ko": "…이런 느낌이구나.",
+   "th": "…รู้สึกแบบนี้นี่เอง",
+   "en": "…So this is what it feels like.",
+   "old": {
+    "ko": "세상이 돈다…",
+    "th": "โลกหมุน…",
+    "en": "The world is spinning…"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.barkHurtG.drunk[3]",
+   "kind": "added",
+   "ko": "공평하네.",
+   "th": "ยุติธรรมดี",
+   "en": "That’s fair.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.barkHurtG.drunk[4]",
+   "kind": "added",
+   "ko": "셔츠 다렸는데.",
+   "th": "เสื้อเพิ่งรีดมาแท้ ๆ",
+   "en": "I’d just ironed this shirt.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.drunkTaunt45[0]",
+   "kind": "changed",
+   "ko": "왜 하필 너냐고? 나도 몰라.",
+   "th": "ทำไมต้องเป็นคุณเหรอ ผมก็ไม่รู้",
+   "en": "Why you? I don’t know either.",
+   "old": {
+    "ko": "야… 너 나 알지?",
+    "th": "เฮ้ย… แกรู้จักฉันใช่ไหม",
+    "en": "Hey… you know me, right?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.drunkTaunt45[1]",
+   "kind": "changed",
+   "ko": "화난 거 아니야.",
+   "th": "ไม่ได้โกรธนะ",
+   "en": "I’m not angry.",
+   "old": {
+    "ko": "한 잔 사 줘.",
+    "th": "เลี้ยงเหล้าสักแก้ว",
+    "en": "Buy me a drink."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.drunkTaunt45[2]",
+   "kind": "changed",
+   "ko": "지나가던 길이었어. 둘 다.",
+   "th": "แค่เดินผ่านมา เหมือนกันทั้งคู่",
+   "en": "I was just passing by. So were you.",
+   "old": {
+    "ko": "왜 째려봐, 응?",
+    "th": "จ้องอะไรวะ ห๊ะ",
+    "en": "What're you glaring at, huh?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.inspBld.bar",
+   "kind": "changed",
+   "ko": "바. 낮엔 잠들어 있고 밤에 숨을 쉰다. 노래는 밤이면 골목으로 흘러나온다.",
+   "th": "บาร์ หลับตอนกลางวัน หายใจตอนกลางคืน คนเมาไหลออกมาที่ซอยตอนกลางคืน",
+   "en": "A bar. It sleeps by day and breathes by night. After dark, the drunks spill out into the soi.",
+   "old": {
+    "ko": "바. 낮엔 잠들어 있고 밤에 숨을 쉰다. 취객은 밤이면 골목으로 흘러나온다.",
+    "th": "บาร์ หลับตอนกลางวัน หายใจตอนกลางคืน คนเมาไหลออกมาที่ซอยตอนกลางคืน",
+    "en": "A bar. It sleeps by day and breathes by night. After dark, the drunks spill out into the soi."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i238.ts:X238.tpRule",
+   "kind": "changed",
+   "ko": "현실 은행으로 가는 현금 편지는 한 주에 한 통만 받아요. 월요일이면 가방을 새로 비워요. 한 통에 100달러까지예요.",
+   "th": "จดหมายเงินสดไปธนาคารโลกจริงรับได้สัปดาห์ละฉบับเดียว พอถึงวันจันทร์ผมจะล้างกระเป๋าใหม่ ฉบับละไม่เกิน 100 ดอลลาร์",
+   "en": "I take one cash letter a week to a bank in the living world. I empty the bag every Monday. Up to 100 dollars in each.",
+   "old": {
+    "ko": "윤회력 12일에 한 번만 현실 은행으로 현금 편지를 보내 드려요. 한 번에 보낼 수 있는 돈은 100달러예요.",
+    "th": "ส่งจดหมายเงินสดไปธนาคารโลกจริงได้ครั้งเดียวทุก 12 วันปฏิทินเวียนเกิด ครั้งละ 100 ดอลลาร์",
+    "en": "Once every 12 Samsara days I can send a cash letter to a real bank. Each letter carries 100 dollars."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i238.ts:X238.tpWait",
+   "kind": "changed",
+   "ko": "이번 주 편지는 벌써 제 가방에 있어요. 다음 편지는 월요일에 받을게요. {d}일 남았어요.",
+   "th": "ฉบับของสัปดาห์นี้อยู่ในกระเป๋าผมแล้ว ฉบับต่อไปผมรับวันจันทร์ เหลืออีก {d} วัน",
+   "en": "This week’s letter is already in my bag. I’ll take the next one on Monday. That’s {d} days from now.",
+   "old": {
+    "ko": "이번 편지는 벌써 제 가방에 있어요. 다음 편지는 윤회력 {d}일 뒤에 부칠 수 있어요.",
+    "th": "ฉบับนี้อยู่ในกระเป๋าผมแล้ว ฉบับต่อไปส่งได้อีก {d} วันปฏิทินเวียนเกิด",
+    "en": "This letter is already in my bag. The next one can go in {d} Samsara days."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i238.ts:X238.rsCap",
+   "kind": "changed",
+   "ko": "이번 주 한도 (월요일마다 새로)",
+   "th": "วงเงินสัปดาห์นี้ (เริ่มใหม่ทุกวันจันทร์)",
+   "en": "This week’s limit (resets on Monday)",
+   "old": {
+    "ko": "윤회력 12일 한도",
+    "th": "วงเงิน 12 วันปฏิทินเวียนเกิด",
+    "en": "12 Samsara-day limit"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[time].b[2]",
+   "kind": "changed",
+   "ko": "하루에 한 번, 한 주에 한 번처럼 기다림이 붙은 일은 모두 윤회력을 따릅니다. 윤회력의 하루는 어느 도시에서나 같습니다.",
+   "th": "สิ่งที่ต้องรอ เช่น วันละครั้ง หรือสัปดาห์ละครั้ง ล้วนนับตามปฏิทินเวียนเกิด และหนึ่งวันของปฏิทินนี้เท่ากันในทุกเมือง",
+   "en": "Anything with a wait — once a day, once a week — follows the Samsara calendar. A Samsara day is the same in every city.",
+   "old": {
+    "ko": "하루에 한 번, 열이틀에 한 번처럼 기다림이 붙은 일은 모두 윤회력을 따릅니다. 윤회력의 하루는 어느 도시에서나 같습니다.",
+    "th": "สิ่งที่ต้องรอ เช่น วันละครั้ง หรือทุกสิบสองวัน ล้วนนับตามปฏิทินเวียนเกิด และหนึ่งวันของปฏิทินนี้เท่ากันในทุกเมือง",
+    "en": "Anything with a wait — once a day, once every twelve days — follows the Samsara calendar. A Samsara day is the same in every city."
+   },
+   "issues": [
+    "하루 단위 확인(현실 하루 = 윤회력 12일)"
+   ],
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[time].b[3]",
+   "kind": "added",
+   "ko": "템포의 현금 편지와 성소의 지옥송금은 월요일마다 새로 셉니다. 마피아의 장부 밖 송금은 금요일에만 됩니다. 일자리는 두 주일을 내리 빠지면 잘릴 수 있습니다.",
+   "th": "จดหมายเงินสดของเทมโปกับการส่งเงินไปนรกที่ศาสนสถานเริ่มนับใหม่ทุกวันจันทร์ การโอนนอกบัญชีของมาเฟียทำได้เฉพาะวันศุกร์ ส่วนงานประจำ ถ้าขาดติดกันสองสัปดาห์อาจถูกให้ออก",
+   "en": "Tempo’s cash letters and the sanctuary’s remittance to Hell start over every Monday. The mafia moves money off the books only on Fridays. Miss work for two straight weeks and you may be let go.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyBan",
+   "kind": "changed",
+   "ko": "다음 편으로 출발하신 공항으로 돌려보냅니다. 앞으로 이레 동안 {city} 입국이 금지됩니다.",
+   "th": "จะส่งคุณกลับสนามบินต้นทางด้วยเที่ยวบินถัดไป และห้ามเข้า{city}เป็นเวลาเจ็ดวันตามปฏิทินเวียนเกิด",
+   "en": "You’ll be sent back to your departure airport on the next flight. Entry to {city} is barred for seven Samsara days.",
+   "old": {
+    "ko": "다음 편으로 출발하신 공항으로 돌려보냅니다. 앞으로 윤회력 12일 동안 {city} 입국이 금지됩니다.",
+    "th": "จะส่งคุณกลับสนามบินต้นทางด้วยเที่ยวบินถัดไป และห้ามเข้า{city}เป็นเวลา 12 วันตามปฏิทินเวียนเกิด",
+    "en": "You’ll be sent back to your departure airport on the next flight. Entry to {city} is barred for 12 Samsara days."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i246c.ts:X246C.denyToast",
+   "kind": "changed",
+   "ko": "{city} 입국 거부 — 이레 동안 입국 금지",
+   "th": "ถูกปฏิเสธเข้า{city} — ห้ามเข้าเจ็ดวันตามปฏิทินเวียนเกิด",
+   "en": "Refused entry to {city} — barred for seven Samsara days",
+   "old": {
+    "ko": "{city} 입국 거부 — 윤회력 12일 입국 금지",
+    "th": "ถูกปฏิเสธเข้า{city} — ห้ามเข้า 12 วันตามปฏิทินเวียนเกิด",
+    "en": "Refused entry to {city} — barred for 12 Samsara days"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.remitIntro[0]",
+   "kind": "changed",
+   "ko": "은행 모르게, 다른 나라 네 통장으로. 금요일마다 한 번, 미화 만 달러어치까지.",
+   "th": "โอนเข้าบัญชีของแกเองในอีกประเทศโดยธนาคารไม่รู้ ทำได้สัปดาห์ละครั้งทุกวันศุกร์ ไม่เกินมูลค่าหนึ่งหมื่นดอลลาร์สหรัฐ",
+   "en": "Off the books, to your own account in another country. Once a week, on Fridays, up to ten thousand dollars’ worth.",
+   "old": {
+    "ko": "은행 모르게, 다른 나라 네 통장으로. 열이틀에 한 번, 미화 만 달러어치까지.",
+    "th": "โอนเข้าบัญชีของแกเองในอีกประเทศโดยธนาคารไม่รู้ ทำได้ทุกสิบสองวัน ไม่เกินมูลค่าหนึ่งหมื่นดอลลาร์สหรัฐ",
+    "en": "Off the books, to your own account in another country. Once every twelve days, up to ten thousand dollars’ worth."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.remitWait",
+   "kind": "changed",
+   "ko": "우리 수금은 금요일이야. {n}일 뒤에 와. 다른 날엔 금고 여는 사람이 없어.",
+   "th": "พวกเราเก็บเงินวันศุกร์ อีก {n} วันค่อยมา วันอื่นไม่มีใครเปิดเซฟ",
+   "en": "We move money on Fridays. Come back in {n} days. Nobody opens the safe on any other day.",
+   "old": {
+    "ko": "열이틀은 지나야 해. 다음은 {t} 뒤.",
+    "th": "ต้องรอให้ครบสิบสองวัน อีก {t}",
+    "en": "Twelve days have to pass. Next one in {t}."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i247c.ts:X247C.remitDoneWk",
+   "kind": "added",
+   "ko": "이번 주 가방은 벌써 떠났어. 다음 금요일에 와.",
+   "th": "กระเป๋าของสัปดาห์นี้ออกไปแล้ว มาใหม่วันศุกร์หน้า",
+   "en": "This week’s bag has already left. Come next Friday.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "traits.ts:TRAITS[surplus].desc",
+   "kind": "changed",
+   "ko": "취업 확률 1/30, 급여 −50%, 타고난 체력 920 이하.",
+   "th": "โอกาสได้งาน 1 ใน 30 ค่าแรง −50% พลังชีวิตแต่กำเนิดไม่เกิน 920",
+   "en": "Chance of getting hired: 1 in 30. Wages −50%, starting HP capped at 920.",
+   "old": {
+    "ko": "취업 확률 1/10, 급여 −50%, 타고난 체력 920 이하.",
+    "th": "โอกาสได้งาน 1 ใน 10 ค่าแรง −50% พลังชีวิตแต่กำเนิดไม่เกิน 920",
+    "en": "Chance of getting hired: 1 in 10. Wages −50%, starting HP capped at 920."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i328.ts:X328.tpSlip",
+   "kind": "changed",
+   "ko": "부친 영수증 — {city} 은행 앞 {a} · 낸 돈 {p}닢 · 환생하면 통장으로 들어온다 · 다음 편지는 월요일부터",
+   "th": "ใบรับฝากส่ง — ถึงธนาคาร{city} {a} · จ่าย {p} โอบอล · เกิดใหม่แล้วเข้าบัญชี · ฉบับต่อไปรับวันจันทร์",
+   "en": "Receipt — {a} to the bank in {city} · paid {p} obols · lands in your account when you are reborn · next letter from Monday",
+   "old": {
+    "ko": "부친 영수증 — {city} 은행 앞 {a} · 낸 돈 {p}닢 · 환생하면 통장으로 들어온다 · 다음 편지는 윤회력 {d}일 뒤",
+    "th": "ใบรับฝากส่ง — ถึงธนาคาร{city} {a} · จ่าย {p} โอบอล · เกิดใหม่แล้วเข้าบัญชี · ฉบับต่อไปอีก {d} วันปฏิทินวัฏสงสาร",
+    "en": "Receipt — {a} to the bank in {city} · paid {p} obols · lands in your account when you are reborn · next letter in {d} days of the wheel"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.seoul.drunk[0]",
+   "kind": "changed",
+   "ko": "퇴근길이야. 너도?",
+   "th": "กำลังกลับบ้านจากที่ทำงาน คุณก็ด้วยเหรอ",
+   "en": "On my way home from work. You too?",
+   "old": {
+    "ko": "김 대리… 너 김 대리 맞지?",
+    "th": "คุณคิม… ใช่คุณคิมแผนกบัญชีไหม",
+    "en": "Assistant Kim… you’re Assistant Kim, right?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.seoul.drunk[1]",
+   "kind": "changed",
+   "ko": "교통카드 찍고 나오는데 네가 있었어.",
+   "th": "แตะบัตรออกมาก็เจอคุณพอดี",
+   "en": "I tapped my card, came out, and there you were.",
+   "old": {
+    "ko": "3차 가자, 3차. 내가 쏜다니까.",
+    "th": "ไปต่อรอบสาม รอบสาม ข้าเลี้ยงเอง",
+    "en": "Round three, let’s go. I said it’s on me."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.seoul.drunk[2]",
+   "kind": "changed",
+   "ko": "원래는 편의점에 가려고 했어.",
+   "th": "จริง ๆ จะไปร้านสะดวกซื้อ",
+   "en": "I was actually going to the convenience store.",
+   "old": {
+    "ko": "대리 불렀는데 왜 네가 와.",
+    "th": "เรียกคนขับแทนแล้วทำไมแกมา",
+    "en": "I called a driver. Why did you show up?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.seoul.drunk[3]",
+   "kind": "changed",
+   "ko": "엘리베이터에서는 참았어. 여기서는 안 참아.",
+   "th": "ในลิฟต์ผมทนไว้ ตรงนี้ไม่ทนแล้ว",
+   "en": "I held back in the elevator. I’m not holding back here.",
+   "old": {
+    "ko": "내가 왕년에 말이야, 어?",
+    "th": "สมัยข้านะ รู้ไหม หา",
+    "en": "Back in my day, you know, huh?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.bkk.drunk[0]",
+   "kind": "changed",
+   "ko": "신호가 빨간불이라서. 기다리는 동안.",
+   "th": "ไฟแดงอยู่ ระหว่างรอก็เลย",
+   "en": "The light’s red. While I wait.",
+   "old": {
+    "ko": "얼음 남았냐? 술은 나한테 있다.",
+    "th": "มีน้ำแข็งเหลือไหม เหล้าข้ามีแล้ว",
+    "en": "Any ice left? I’ve got the drink."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.bkk.drunk[1]",
+   "kind": "changed",
+   "ko": "망고 사러 나왔다가.",
+   "th": "ออกมาซื้อมะม่วงแท้ ๆ",
+   "en": "I only came out for a mango.",
+   "old": {
+    "ko": "노래방 끝났다고? 그럼 여기서 부르지 뭐.",
+    "th": "คาราโอเกะปิดแล้วเหรอ งั้นร้องตรงนี้ก็ได้",
+    "en": "Karaoke’s closed? Then we sing here."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.bkk.drunk[2]",
+   "kind": "changed",
+   "ko": "오토바이에서 내렸는데 네가 제일 가까웠어.",
+   "th": "ลงจากมอเตอร์ไซค์มา คุณอยู่ใกล้สุด",
+   "en": "I got off the motorbike and you were the closest.",
+   "old": {
+    "ko": "친구! 우리 어제 의형제 맺었잖아!",
+    "th": "เพื่อน! เมื่อวานเราเป็นพี่น้องสาบานกันแล้วไง",
+    "en": "Friend! We became sworn brothers yesterday!"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.bkk.drunk[3]",
+   "kind": "changed",
+   "ko": "더워서 그런 거 아니야. 그런 이유도 아니야.",
+   "th": "ไม่ใช่เพราะร้อนหรอก เหตุผลนั้นก็ไม่ใช่",
+   "en": "It isn’t the heat. It isn’t that reason either.",
+   "old": {
+    "ko": "택시가 나보고 안 간대. 너도 안 간대?",
+    "th": "แท็กซี่บอกไม่ไป แกก็ไม่ไปเหรอ",
+    "en": "The taxi says it won’t go with me. You won’t go either?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.hk.drunk[0]",
+   "kind": "changed",
+   "ko": "트램이 안 와서.",
+   "th": "รถรางยังไม่มา",
+   "en": "The tram isn’t coming.",
+   "old": {
+    "ko": "경마가 날 버렸어! 너도 버릴 거야?",
+    "th": "ม้าทอดทิ้งข้า! แกก็จะทิ้งเหรอ",
+    "en": "The horses betrayed me! Will you betray me too?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.hk.drunk[1]",
+   "kind": "changed",
+   "ko": "점심시간이 이십 분 남았어.",
+   "th": "พักเที่ยงเหลืออีกยี่สิบนาที",
+   "en": "Twenty minutes left on my lunch break.",
+   "old": {
+    "ko": "마작 한 자리 비었다. 앉아, 앉아!",
+    "th": "ไพ่นกกระจอกขาดคนนึง นั่งๆ!",
+    "en": "There’s a mahjong seat open. Sit, sit!"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.hk.drunk[2]",
+   "kind": "changed",
+   "ko": "계단이 많잖아. 누군가는 마주치지.",
+   "th": "บันไดมันเยอะ ยังไงก็ต้องสวนกับใครสักคน",
+   "en": "So many stairs. You’re bound to meet somebody.",
+   "old": {
+    "ko": "내가 이 빌딩 반을… 아니, 반의반을…",
+    "th": "ข้าเคยมีตึกนี้ครึ่งนึง… ไม่สิ ครึ่งของครึ่ง…",
+    "en": "I own half this building… no, half of half…"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.hk.drunk[3]",
+   "kind": "changed",
+   "ko": "우산은 접어 둘게. 망가지면 안 되니까.",
+   "th": "ขอหุบร่มก่อนนะ เดี๋ยวพัง",
+   "en": "Let me close my umbrella first. I don’t want it broken.",
+   "old": {
+    "ko": "트램이 나를 따라온다니까!",
+    "th": "รถรางมันตามข้ามา บอกแล้ว!",
+    "en": "I’m telling you, the tram is following me!"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.paris.drunk[0]",
+   "kind": "changed",
+   "ko": "커피가 식는 동안.",
+   "th": "ระหว่างรอกาแฟเย็น",
+   "en": "While my coffee cools.",
+   "old": {
+    "ko": "내 시를 들어. 앉아. 길어.",
+    "th": "ฟังบทกวีข้า นั่งก่อน ยาวนะ",
+    "en": "Listen to my poem. Sit down. It’s long."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.paris.drunk[1]",
+   "kind": "changed",
+   "ko": "계산은 하고 나왔어. 이제 너야.",
+   "th": "จ่ายเงินค่ากาแฟแล้ว ทีนี้ก็คุณ",
+   "en": "I’ve paid the bill. Now you.",
+   "old": {
+    "ko": "그 여자는 리옹으로 갔어. 리옹!",
+    "th": "ผู้หญิงคนนั้นไปลียงแล้ว ลียง!",
+    "en": "She went to Lyon. Lyon!"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.paris.drunk[2]",
+   "kind": "changed",
+   "ko": "철학 같은 건 없어. 정말로.",
+   "th": "ไม่มีปรัชญาอะไรทั้งนั้น จริง ๆ",
+   "en": "There’s no philosophy in it. Honestly.",
+   "old": {
+    "ko": "공화국을 위하여! 넌 왜 잔이 없어?",
+    "th": "เพื่อสาธารณรัฐ! แล้วแกไม่มีแก้วได้ไง",
+    "en": "For the Republic! Why don’t you have a glass?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.paris.drunk[3]",
+   "kind": "changed",
+   "ko": "다리를 건너는 사람을 치기로 했어. 건넜네.",
+   "th": "ตั้งใจไว้ว่าจะต่อยคนที่ข้ามสะพาน แล้วคุณก็ข้ามมา",
+   "en": "I’d decided to hit whoever crossed the bridge. You crossed.",
+   "old": {
+    "ko": "가로등이 나한테 먼저 시비 걸었어.",
+    "th": "เสาไฟหาเรื่องข้าก่อน",
+    "en": "The streetlamp started it."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.nyc.drunk[0]",
+   "kind": "changed",
+   "ko": "전철이 연착이래.",
+   "th": "เขาว่ารถไฟมาช้า",
+   "en": "They say the train’s delayed.",
+   "old": {
+    "ko": "내가 이 도시를 지었어! …벽돌 하나는!",
+    "th": "ข้าสร้างเมืองนี้มา! …อย่างน้อยก็อิฐก้อนนึง!",
+    "en": "I built this city! …one brick of it!"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.nyc.drunk[1]",
+   "kind": "changed",
+   "ko": "베이글 줄이 길어서.",
+   "th": "แถวเบเกิลมันยาว",
+   "en": "The bagel line was long.",
+   "old": {
+    "ko": "택시! 택시! …너 택시 아니야?",
+    "th": "แท็กซี่! แท็กซี่! …แกไม่ใช่แท็กซี่เหรอ",
+    "en": "Taxi! Taxi! …you’re not a taxi?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.nyc.drunk[2]",
+   "kind": "changed",
+   "ko": "우리 둘 다 이 블록에 있었어. 그게 다야.",
+   "th": "เราอยู่บล็อกเดียวกัน แค่นั้นเอง",
+   "en": "We were both on this block. That’s all it is.",
+   "old": {
+    "ko": "우리 팀이 졌다고. 네가 입은 그 색한테!",
+    "th": "ทีมข้าแพ้ เพราะสีที่แกใส่นั่นแหละ!",
+    "en": "My team lost to the color you’re wearing!"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.nyc.drunk[3]",
+   "kind": "changed",
+   "ko": "약속은 한 시야. 아직 십 분 남았어.",
+   "th": "นัดไว้บ่ายโมง ยังเหลืออีกสิบนาที",
+   "en": "I’m meeting someone at one. I still have ten minutes.",
+   "old": {
+    "ko": "나 사실 배우야. 이건 연습이고.",
+    "th": "จริงๆ ข้าเป็นนักแสดง นี่ซ้อมอยู่",
+    "en": "I’m actually an actor. This is rehearsal."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.dubai.drunk[0]",
+   "kind": "changed",
+   "ko": "에어컨이 너무 셌어. 몸이 굳어서.",
+   "th": "แอร์แรงไป ตัวเลยแข็ง",
+   "en": "The air-con was too strong. I’ve gone stiff.",
+   "old": {
+    "ko": "쉿. 나 안 마셨어. 기침약이야.",
+    "th": "ชู่ ข้าไม่ได้เมา ยาแก้ไอต่างหาก",
+    "en": "Shh. I didn’t drink. It’s cough syrup."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.dubai.drunk[1]",
+   "kind": "changed",
+   "ko": "주차권 시간이 남았어.",
+   "th": "บัตรจอดรถยังไม่หมดเวลา",
+   "en": "There’s still time on my parking ticket.",
+   "old": {
+    "ko": "호텔이 어느 쪽이더라. 다 반짝거려.",
+    "th": "โรงแรมไปทางไหนนะ มันวิบวับไปหมด",
+    "en": "Which way was the hotel? They all sparkle."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.dubai.drunk[2]",
+   "kind": "changed",
+   "ko": "분수 쇼는 삼십 분 뒤야. 그동안.",
+   "th": "โชว์น้ำพุอีกสามสิบนาที ระหว่างนี้ก็เลย",
+   "en": "The fountain show’s in thirty minutes. Until then.",
+   "old": {
+    "ko": "내 낙타… 아니, 내 차 어디 갔어?",
+    "th": "อูฐข้า... ไม่สิ รถข้าหายไปไหน",
+    "en": "My camel… no, my car. Where’s my car?"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.dubai.drunk[3]",
+   "kind": "changed",
+   "ko": "모래가 신발에 들어갔어. 너랑은 상관없는 일이고.",
+   "th": "ทรายเข้ารองเท้า ไม่เกี่ยวกับคุณหรอก",
+   "en": "I’ve got sand in my shoe. That has nothing to do with you.",
+   "old": {
+    "ko": "건배! …물이야, 물. 진짜야.",
+    "th": "ชนแก้ว! ...น้ำเปล่า น้ำจริงๆ",
+    "en": "Cheers! …It’s water. Water. Really."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.baba.drunk[0]",
+   "kind": "changed",
+   "ko": "강을 보고 있었는데 네가 지나갔어.",
+   "th": "ดูแม่น้ำอยู่ดี ๆ คุณก็เดินผ่าน",
+   "en": "I was watching the river and you walked past.",
+   "old": {
+    "ko": "사탕수수 술 한 모금! 눈은 책임 못 져!",
+    "th": "เหล้าอ้อยสักอึก! ตาเป็นไงไม่รับผิดชอบ!",
+    "en": "One sip of cane liquor! I’m not responsible for your eyes!"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.baba.drunk[1]",
+   "kind": "changed",
+   "ko": "버스가 방금 떠났어. 다음 건 멀었고.",
+   "th": "รถเมล์เพิ่งออกไป คันต่อไปอีกนาน",
+   "en": "The bus just left. The next one’s a long way off.",
+   "old": {
+    "ko": "강물이 나한테 말을 걸었어. 네 얘기였어.",
+    "th": "แม่น้ำคุยกับข้า เรื่องแกนั่นแหละ",
+    "en": "The river talked to me. It was about you."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.baba.drunk[2]",
+   "kind": "changed",
+   "ko": "바나나 상자를 다 내렸거든. 손이 비었어.",
+   "th": "ขนลังกล้วยลงหมดแล้ว มือเลยว่าง",
+   "en": "I’ve unloaded all the banana crates. My hands are free.",
+   "old": {
+    "ko": "우리 형이 시장이야. …채소 시장.",
+    "th": "พี่ข้าเป็นนายก... ตลาดผักน่ะ",
+    "en": "My brother’s the mayor. …Of the vegetable market."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i338.ts:X338.baba.drunk[3]",
+   "kind": "changed",
+   "ko": "비 오기 전에 끝내자.",
+   "th": "ให้จบก่อนฝนตกแล้วกัน",
+   "en": "Let’s finish before the rain.",
+   "old": {
+    "ko": "노래 신청받아! 슬픈 걸로만!",
+    "th": "รับเพลงตามคำขอ! ขอแต่เพลงเศร้านะ!",
+    "en": "Taking song requests! Sad ones only!"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.done",
+   "kind": "added",
+   "ko": "할 일이 끝났다.",
+   "th": "สิ่งที่ต้องทำเสร็จสิ้นแล้ว",
+   "en": "The task is done.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.expBoth",
+   "kind": "added",
+   "ko": "육격 · 영격 경험치 +{p}%",
+   "th": "ค่าประสบการณ์ร่างกายและวิญญาณ +{p}%",
+   "en": "Body and soul experience +{p}%",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.expSoul",
+   "kind": "added",
+   "ko": "영격 경험치 +{p}%",
+   "th": "ค่าประสบการณ์วิญญาณ +{p}%",
+   "en": "Soul experience +{p}%",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.err[0]",
+   "kind": "added",
+   "ko": "장부 오류",
+   "th": "สมุดบัญชีขัดข้อง",
+   "en": "LEDGER ERROR",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.err[1]",
+   "kind": "added",
+   "ko": "자릿수 초과",
+   "th": "เลขเกินหลัก",
+   "en": "TOO MANY DIGITS",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.err[2]",
+   "kind": "added",
+   "ko": "칸이 모자람",
+   "th": "ช่องไม่พอ",
+   "en": "OUT OF COLUMNS",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.err[3]",
+   "kind": "added",
+   "ko": "셀 수 없음",
+   "th": "นับไม่ได้",
+   "en": "UNCOUNTABLE",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.luen[0]",
+   "kind": "added",
+   "ko": "어머, 장부가 또 숫자를 쏟았네요. 놀라지 마세요. 영혼님 것은 제가 따로 적어 두었어요.",
+   "th": "ตายจริง สมุดบัญชีทำตัวเลขหกอีกแล้วค่ะ ไม่ต้องตกใจนะคะ ของคุณดิฉันจดแยกไว้แล้ว",
+   "en": "Oh dear, the ledger has spilled its numbers again. Please don’t worry. I keep yours written down separately.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.luen[1]",
+   "kind": "added",
+   "ko": "방금 그 숫자는 안 보셔도 돼요. 지난달에는 0이 복도까지 굴러 나갔거든요.",
+   "th": "ตัวเลขเมื่อกี้ไม่ต้องสนใจก็ได้ค่ะ เดือนก่อนเลขศูนย์กลิ้งออกไปถึงทางเดินเลย",
+   "en": "You needn’t mind that number. Last month the zeros rolled all the way out into the corridor.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.luen[2]",
+   "kind": "added",
+   "ko": "모든 여정을 한 줄에 더하려니 칸이 모자란가 봐요. 지금은 괜찮아요.",
+   "th": "คงเพราะต้องรวมทุกการเดินทางไว้ในบรรทัดเดียว ช่องเลยไม่พอ ตอนนี้เรียบร้อยแล้วค่ะ",
+   "en": "It has to add every journey on a single line, so it must have run out of columns. It’s all right now.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.luen[3]",
+   "kind": "added",
+   "ko": "종이가 놀란 거예요. 숨 한 번 쉬고 나면 제자리로 돌아와요.",
+   "th": "กระดาษมันตกใจน่ะค่ะ หายใจสักครั้งเดี๋ยวก็กลับเข้าที่",
+   "en": "The paper was only startled. Take a breath and everything goes back to its place.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.pashar[0]",
+   "kind": "added",
+   "ko": "보지 마십시오. 장부의 문제이지 당신의 문제가 아닙니다.",
+   "th": "อย่ามองครับ เป็นปัญหาของสมุดบัญชี ไม่ใช่ของคุณ",
+   "en": "Do not look. The fault is the ledger’s, not yours.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.pashar[1]",
+   "kind": "added",
+   "ko": "자릿수 초과입니다. 기록국에 보고했습니다. 이번이 사천 번째입니다.",
+   "th": "เลขเกินหลัก ผมรายงานสำนักทะเบียนแล้ว ครั้งนี้เป็นครั้งที่สี่พัน",
+   "en": "Too many digits. I have reported it to the Records Office. This makes four thousand times.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.pashar[2]",
+   "kind": "added",
+   "ko": "숫자는 돌아왔습니다. 당신이 지은 것도 그대로입니다.",
+   "th": "ตัวเลขกลับมาแล้ว สิ่งที่คุณเคยทำไว้ก็ยังอยู่เท่าเดิม",
+   "en": "The numbers are back. So is everything you have done.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.pashar[3]",
+   "kind": "added",
+   "ko": "다른 사람의 업이 섞여 들어왔습니다. 방금 본 것은 잊으십시오.",
+   "th": "กรรมของคนอื่นปนเข้ามา สิ่งที่เพิ่งเห็นขอให้ลืมเสีย",
+   "en": "Someone else’s karma got mixed in. Forget what you just saw.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.grandpa[0]",
+   "kind": "added",
+   "ko": "그거? 놔두면 돌아와.",
+   "th": "อันนั้นน่ะเหรอ ปล่อยไว้เดี๋ยวก็กลับมาเอง",
+   "en": "That? Leave it. It comes back.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.grandpa[1]",
+   "kind": "added",
+   "ko": "나도 한때는 세어 봤지. 관뒀어.",
+   "th": "เมื่อก่อนข้าก็เคยนั่งนับ เลิกแล้ว",
+   "en": "I used to count them once. I gave it up.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i347.ts:X347.grandpa[2]",
+   "kind": "added",
+   "ko": "숫자가 길면 뭐 하나. 나가는 문은 하나인데.",
+   "th": "เลขยาวแล้วไง ประตูทางออกมีบานเดียว",
+   "en": "What good is a long number? There’s only the one door out.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

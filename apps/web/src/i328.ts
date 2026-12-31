@@ -43,7 +43,7 @@ export const X328: Record<Lang, T328> = {
     tpUp: '층계 대기소 · 위층 길', tpDown: '층계 대기소 · 아래층 길',
     tpDo: ['(템포가 봉투에 돈을 넣고 귀퉁이를 두 번 접는다. 시계들 가운데 하나가 멈추고, 그 시각이 우표 자리에 찍힌다.)', '(템포가 밀랍을 녹여 봉투를 붙인다. 벽의 우편함이 저 혼자 열렸다 닫힌다. 안쪽은 비어 있다.)', '(템포가 봉투를 발끝 높이의 홈에 밀어 넣는다. 아주 한참 뒤에, 아주 먼 데서 떨어지는 소리가 난다.)'],
     tpSaid: ['떠났어요. {city} 은행 앞으로 {a}. 받는 사람 칸에는 다음 생의 당신이라고 적었어요.', '접수됐어요. 다음 생에 {city} 은행에 들르시면 {a}가 먼저 와 있을 거예요.', '{city} 가는 자루에 넣었어요. {a}, 한 푼도 안 빠지게 두 번 셌어요.'],
-    tpSlip: '부친 영수증 — {city} 은행 앞 {a} · 낸 돈 {p}닢 · 환생하면 통장으로 들어온다 · 다음 편지는 윤회력 {d}일 뒤',
+    tpSlip: '부친 영수증 — {city} 은행 앞 {a} · 낸 돈 {p}닢 · 환생하면 통장으로 들어온다 · 다음 편지는 월요일부터',
   },
   th: {
     wait: 'ยังเป็นส่วนของคนอื่น · {s} วิ',
@@ -74,7 +74,7 @@ export const X328: Record<Lang, T328> = {
     tpUp: 'จุดพักบันได · ทางขึ้น', tpDown: 'จุดพักบันได · ทางลง',
     tpDo: ['(เท็มโปใส่เงินลงซองแล้วพับมุมสองครั้ง นาฬิกาเรือนหนึ่งหยุด แล้วเวลานั้นก็ถูกประทับตรงที่ติดแสตมป์)', '(เท็มโปละลายครั่งปิดซอง ตู้ไปรษณีย์บนผนังเปิดแล้วปิดเอง ข้างในว่างเปล่า)', '(เท็มโปสอดซองลงร่องระดับปลายเท้า นานมากกว่าจะได้ยินเสียงตกจากที่ไกลมาก)'],
     tpSaid: ['ออกไปแล้วครับ ถึงธนาคาร{city} {a} ช่องผู้รับผมเขียนว่าคุณในชาติหน้า', 'รับเรื่องแล้วครับ ชาติหน้าแวะธนาคาร{city} {a} จะไปรออยู่ก่อน', 'ใส่ถุงที่ไป{city}แล้วครับ {a} นับสองรอบไม่ให้ขาดสักสตางค์'],
-    tpSlip: 'ใบรับฝากส่ง — ถึงธนาคาร{city} {a} · จ่าย {p} โอบอล · เกิดใหม่แล้วเข้าบัญชี · ฉบับต่อไปอีก {d} วันปฏิทินวัฏสงสาร',
+    tpSlip: 'ใบรับฝากส่ง — ถึงธนาคาร{city} {a} · จ่าย {p} โอบอล · เกิดใหม่แล้วเข้าบัญชี · ฉบับต่อไปรับวันจันทร์',
   },
   en: {
     wait: 'Still theirs · {s}s',
@@ -105,7 +105,7 @@ export const X328: Record<Lang, T328> = {
     tpUp: 'Stair landing · way up', tpDown: 'Stair landing · way down',
     tpDo: ['(Tempo slips the money into an envelope and folds the corner twice. One of the clocks stops, and its hour is stamped where the postage goes.)', '(Tempo seals the envelope with melted wax. The mailbox on the wall opens and shuts by itself. There is nothing inside.)', '(Tempo slides the envelope into a slot at floor height. After a long while, from very far away, you hear it land.)'],
     tpSaid: ['It’s gone. {a}, care of the bank in {city}. Under recipient I wrote: you, next time.', 'Accepted. Stop by the bank in {city} in your next life and {a} will be there before you.', 'It’s in the {city} sack. {a}. I counted twice so not a coin is missing.'],
-    tpSlip: 'Receipt — {a} to the bank in {city} · paid {p} obols · lands in your account when you are reborn · next letter in {d} days of the wheel',
+    tpSlip: 'Receipt — {a} to the bank in {city} · paid {p} obols · lands in your account when you are reborn · next letter from Monday',
   },
 };
 /** 지갑의 돈을 몇 줄로 — 세 자리 묶음 둘씩 (12,345,678 → '12,' · '345,678') · 앞의 화폐 표시는 첫 줄에 */

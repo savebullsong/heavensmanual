@@ -24,7 +24,8 @@ export const HELP: Record<PageLang, HelpDoc> = {
       { id: 'time', t: '윤회력 — 이 세계의 시간', b: [
         '이 세계의 날짜는 윤회력으로 셉니다. 당신의 두 시간이 윤회력 하루이고, 당신의 5분이 윤회력 한 시간입니다.',
         '당신의 하루는 윤회력 12일입니다. 한 주는 이레이고, 일요일은 예배일입니다. 일요일은 당신의 열네 시간마다 두 시간씩 찾아옵니다.',
-        '하루에 한 번, 열이틀에 한 번처럼 기다림이 붙은 일은 모두 윤회력을 따릅니다. 윤회력의 하루는 어느 도시에서나 같습니다.',
+        '하루에 한 번, 한 주에 한 번처럼 기다림이 붙은 일은 모두 윤회력을 따릅니다. 윤회력의 하루는 어느 도시에서나 같습니다.',
+        '템포의 현금 편지와 성소의 지옥송금은 월요일마다 새로 셉니다. 마피아의 장부 밖 송금은 금요일에만 됩니다. 일자리는 두 주일을 내리 빠지면 잘릴 수 있습니다.',
       ] },
       { id: 'body', t: '몸과 영혼', b: [
         '현실에서는 몸으로 삽니다. 힘 · 민첩 · 생명력은 그 몸이 타고난 것입니다. 몸이 단련되어 육격이 오를 때마다 스탯을 하나씩 찍을 수 있고, 육격은 12까지는 며칠이면 오르고, 그 뒤로는 훨씬 더디게 오릅니다. 새 몸으로 태어나면 육격은 1로 돌아갑니다.',
@@ -147,7 +148,8 @@ export const HELP: Record<PageLang, HelpDoc> = {
       { id: 'time', t: 'ปฏิทินเวียนเกิด — เวลาของโลกนี้', b: [
         'วันในโลกนี้นับตามปฏิทินเวียนเกิด สองชั่วโมงของท่านเท่ากับหนึ่งวันตามปฏิทินนี้ และห้านาทีของท่านเท่ากับหนึ่งชั่วโมงในเกม',
         'หนึ่งวันของท่านเท่ากับ 12 วันในปฏิทินเวียนเกิด หนึ่งสัปดาห์มีเจ็ดวัน และวันอาทิตย์คือวันประกอบพิธี วันอาทิตย์จะเวียนมาทุก 14 ชั่วโมงของท่าน ครั้งละสองชั่วโมง',
-        'สิ่งที่ต้องรอ เช่น วันละครั้ง หรือทุกสิบสองวัน ล้วนนับตามปฏิทินเวียนเกิด และหนึ่งวันของปฏิทินนี้เท่ากันในทุกเมือง',
+        'สิ่งที่ต้องรอ เช่น วันละครั้ง หรือสัปดาห์ละครั้ง ล้วนนับตามปฏิทินเวียนเกิด และหนึ่งวันของปฏิทินนี้เท่ากันในทุกเมือง',
+        'จดหมายเงินสดของเทมโปกับการส่งเงินไปนรกที่ศาสนสถานเริ่มนับใหม่ทุกวันจันทร์ การโอนนอกบัญชีของมาเฟียทำได้เฉพาะวันศุกร์ ส่วนงานประจำ ถ้าขาดติดกันสองสัปดาห์อาจถูกให้ออก',
       ] },
       { id: 'body', t: 'ร่างกายและวิญญาณ', b: [
         'ในโลกจริง ท่านใช้ชีวิตด้วยร่างกาย พลัง ความคล่องแคล่ว และความอึด คือสิ่งที่ร่างนั้นติดตัวมาแต่กำเนิด ทุกครั้งที่ร่างกายแกร่งขึ้นจนระดับร่างกายเพิ่ม ท่านจะเพิ่มค่าสถานะได้หนึ่งแต้ม ระดับร่างกายถึง 12 ได้ในไม่กี่วัน หลังจากนั้นจะขึ้นช้าลงมาก และกลับไปเป็น 1 เมื่อเกิดใหม่ในร่างใหม่',
@@ -270,7 +272,8 @@ export const HELP: Record<PageLang, HelpDoc> = {
       { id: 'time', t: 'The Samsara calendar — time in this world', b: [
         'Days here are counted on the Samsara calendar. Two of your hours make one Samsara day, and five of your minutes make one Samsara hour.',
         'One of your days is 12 Samsara days. A week is seven days, and Sunday is the day of worship. Sunday comes around every fourteen of your hours and lasts two.',
-        'Anything with a wait — once a day, once every twelve days — follows the Samsara calendar. A Samsara day is the same in every city.',
+        'Anything with a wait — once a day, once a week — follows the Samsara calendar. A Samsara day is the same in every city.',
+        'Tempo’s cash letters and the sanctuary’s remittance to Hell start over every Monday. The mafia moves money off the books only on Fridays. Miss work for two straight weeks and you may be let go.',
       ] },
       { id: 'body', t: 'Body and soul', b: [
         'In the living world you live in a body. Strength, agility and vitality are what that body was born with. Each time it hardens and its body level rises, you place one stat point. Body level reaches 12 within a few days, then climbs far more slowly, and returns to 1 when you are born into a new body.',

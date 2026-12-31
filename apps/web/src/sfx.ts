@@ -499,6 +499,22 @@ export function snip(vol = 1) {
   for (const [dt, f] of [[0, 3200], [0.11, 4600]] as const) { noise(o, t + dt, 0.07, 'bandpass', jit(f, 0.12), f * 1.5, 3.2, 0.3, 0.004); noise(o, t + dt + 0.05, 0.02, 'highpass', 6400, 5200, 1, 0.24, 0.001); }
   tone(o, t + 0.16, 0.12, 'sine', jit(5400, 0.05), 5100, 0.035);
 }
+/** 347차 할 일이 끝났다: 하프처럼 굴러 오르는 여섯 음 → 맑은 종과 짧은 합창이 받친다 (4초) */
+export function taskDone() {
+  if (!ready()) return;
+  const t = ctx!.currentTime + 0.05, o = out({ pan: 0, vol: 0.85 }, 1);
+  [392, 494, 587, 784, 988, 1175].forEach((f, k) => { tone(o, t + k * 0.085, 1.5, 'triangle', f, f, 0.13); tone(o, t + k * 0.085, 1.1, 'sine', f * 2, f * 2, 0.05); });
+  noise(o, t + 0.2, 2.4, 'highpass', 5600, 8600, 0.6, 0.04, 0.5);
+  const h = holyOut(1.3); churchBell(h, t + 0.56, 392, 0.13, 0.85);
+  for (const [f, k] of [[196, 0.045], [293.7, 0.04], [392, 0.035], [493.9, 0.024]] as const) choirVoice(h, t + 0.6, 3, f, k, 0.7);
+}
+/** 347차 고장 난 장부: 자릿수가 쏟아지는 마른 기계음 (sec초) */
+export function ledgerGlitch(sec = 4.2) {
+  if (!ready()) return;
+  const t = ctx!.currentTime, o = out({ pan: 0, vol: 0.5 }, 1);
+  for (let x = 0; x < sec; x += 0.045 + Math.random() * (0.09 - Math.min(0.06, x * 0.02))) { const f = jit(900 + Math.random() * 2600, 0.2); noise(o, t + x, 0.018, 'bandpass', f, f * 0.8, 6, 0.2, 0.001); if (Math.random() < 0.12) tone(o, t + x, 0.05 + Math.random() * 0.07, 'square', 60 + Math.random() * 180, 50, 0.035); }
+  noise(o, t + sec, 0.35, 'bandpass', 2400, 200, 1.4, 0.18, 0.002);
+}
 /** 88차 에틸라 가루를 뿌릴 때: 내려앉는 작은 빛 알갱이 소리 (높고 맑게 흩어진다) · 붙으면(ok) 아래에서 위로 맑게 차오른다 */
 export function sparkle(ok?: boolean) {
   if (!ready()) return;

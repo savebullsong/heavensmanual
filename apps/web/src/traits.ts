@@ -35,7 +35,7 @@ export const TRAITS: TraitDef[] = [
     desc: { ko: '모든 급여 +50%. 대신 방어 −2, 타고난 체력 930 이하.', th: 'ค่าแรงทุกงาน +50% แต่ป้องกัน −2 และพลังชีวิตแต่กำเนิดไม่เกิน 930', en: 'All wages +50%, but defense −2 and starting HP capped at 930.' } },
   { key: 'surplus', tone: 'bad', group: 'work', hp: [901, 920],
     name: { ko: '잉여 인간', th: 'มนุษย์ส่วนเกิน', en: 'Surplus Human' },
-    desc: { ko: '취업 확률 1/10, 급여 −50%, 타고난 체력 920 이하.', th: 'โอกาสได้งาน 1 ใน 10 ค่าแรง −50% พลังชีวิตแต่กำเนิดไม่เกิน 920', en: 'Chance of getting hired: 1 in 10. Wages −50%, starting HP capped at 920.' } },
+    desc: { ko: '취업 확률 1/30, 급여 −50%, 타고난 체력 920 이하.', th: 'โอกาสได้งาน 1 ใน 30 ค่าแรง −50% พลังชีวิตแต่กำเนิดไม่เกิน 920', en: 'Chance of getting hired: 1 in 30. Wages −50%, starting HP capped at 920.' } },
   { key: 'investor', tone: 'mix', group: 'work',
     name: { ko: '전업 투자자', th: 'นักลงทุนเต็มเวลา', en: 'Full-Time Investor' },
     desc: { ko: '하루(당신의 날짜)마다 은행 잔고가 −10%~+10% 출렁인다. 은행 투자 상품의 수익 · 손실도 1.5배.', th: 'ทุกวัน (ตามวันที่ของคุณ) ยอดเงินในธนาคารแกว่ง −10% ถึง +10% และกำไร · ขาดทุนจากการลงทุนในธนาคารคูณ 1.5', en: 'Each day (by your local date), your bank balance fluctuates between −10% and +10%. Gains and losses on bank investments ×1.5.' } },
@@ -156,7 +156,7 @@ export function wageMul(k: string | undefined, kind: string) {
   return 1;
 }
 /** 합격 확률 (주사위) */
-export function hireP(k: string | undefined, base: number, kind?: string) { return k === 'surplus' ? 0.1 : k === 'devil' ? 0 : k === 'doctor' && kind === 'clinic' ? 1 : base; } // 124차 의사: 병원 · 치과 · 약국은 바로
+export function hireP(k: string | undefined, base: number, kind?: string) { return k === 'surplus' ? 1 / 30 /* 347차: 예전 열에 하나 */ : k === 'devil' ? 0 : k === 'doctor' && kind === 'clinic' ? 1 : base; } // 124차 의사: 병원 · 치과 · 약국은 바로
 
 // ───────── 싸움
 /** 무기 묶음 번호(items.ts itemGroup) · 그림 키 · 총인가 · 맨손인가 → 공격력 덤 */

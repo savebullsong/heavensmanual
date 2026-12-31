@@ -107,7 +107,7 @@ export const DEED_TABLE = {
   // 천국으로 가는 길: 아무도 먼저 치지 않고(반격은 괜찮다) 병원·학교·종교시설에 기부하고 기도하는 것, 그리고 적대 행인에게 맞서는 사람을 돕는 것
   counterWin: { kind: 'none', points: 0, exp: 20, note: '선제공격 없이 반격만 해서 싸움을 끝냄 (29차: 경험치만)' },
   thugDown: { kind: 'none', points: 0, exp: 30, note: '불량배·건달 처치 (29차: 경험치만)' },
-  drunkDown: { kind: 'none', points: 0, exp: 10, note: '시비 거는 취객 제압 (29차: 경험치만)' },
+  drunkDown: { kind: 'none', points: 0, exp: 10, note: '이유 없는 폭행범 제압 (29차: 경험치만)' },
   shadeDown: { kind: 'none', points: 0, exp: 8, note: '천국의 그림자(미련)를 흩음 (29차: 경험치만)' },
   robberDown: { kind: 'none', points: 0, exp: 45, note: '강도 처치 (29차: 경험치만)' },
   gangDown: { kind: 'none', points: 0, exp: 60, note: '범죄조직원(마피아) 처치 (29차: 경험치만)' },

@@ -3702,3 +3702,53 @@ body.mem337 #hud, body.mem337 .stance, body.mem337 .chat-key, body.mem337 .nav-c
 .help-q::after { content: ''; position: absolute; inset: -9px; } .help-q:hover { color: #ffe2a0; border-color: #ffe2a0; }
 .stat-row.res-row { align-items: flex-start; } .stat-row.res-row > b { flex: none; white-space: nowrap; } .stat-row.res-row em { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 1px 9px; min-width: 0; flex: 1; }
 .res-row em span { white-space: nowrap; } .res-row em i { font-style: normal; margin-left: 3px; } .res-row em .full i { color: #ffd98a; }
+
+/* ───────────────────────── 347차 할 일이 끝났다 ───────────────────────── */
+.todo-fx { position: fixed; inset: 0; z-index: 56; pointer-events: none; overflow: hidden; animation: tf-in 0.6s ease-out both; }
+.todo-fx.out { opacity: 0; transition: opacity 1.25s ease; }
+@keyframes tf-in { from { opacity: 0; } }
+.tf-veil { position: absolute; inset: 0; background: radial-gradient(ellipse 78% 46% at 50% 104%, rgba(8, 6, 4, 0.9), rgba(8, 6, 4, 0.62) 48%, rgba(8, 6, 4, 0) 100%); box-shadow: inset 0 0 110px rgba(255, 214, 130, 0.2); }
+.tf-fall { position: absolute; inset: 0; }
+.tf-f { position: absolute; top: -14vh; width: 40px; height: 120px; margin-left: -20px; opacity: 0; animation: tf-drop var(--d) linear var(--dl) both; will-change: transform; }
+.tf-f.short { animation-name: tf-drop-s; }
+.tf-f span { display: block; transform: scale(var(--s)); animation: tf-sway var(--sd) ease-in-out infinite alternate; filter: drop-shadow(0 0 7px rgba(255, 226, 160, 0.5)); }
+.tf-f svg { display: block; width: 40px; height: 120px; overflow: visible; }
+@keyframes tf-drop { 0% { transform: translateY(0) rotate(var(--r0)); opacity: 0; } 10% { opacity: 1; } 86% { opacity: 1; } 100% { transform: translateY(116vh) rotate(var(--r1)); opacity: 0; } }
+@keyframes tf-drop-s { 0% { transform: translateY(0) rotate(var(--r0)); opacity: 0; } 16% { opacity: 0.95; } 60% { opacity: 0.8; } 100% { transform: translateY(44vh) rotate(var(--r1)); opacity: 0; } }
+@keyframes tf-sway { from { margin-left: 0; } to { margin-left: var(--sw); } }
+.tf-box { position: absolute; left: 50%; bottom: max(34px, calc(4.5vh + env(safe-area-inset-bottom, 0px))); width: min(94vw, 620px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; text-align: center; animation: tf-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes tf-rise { from { transform: translate(-50%, 26px); } }
+.tf-halo { width: 118px; height: auto; overflow: visible; filter: drop-shadow(0 0 7px rgba(255, 226, 160, 0.95)); animation: tf-glow 1.7s ease-in-out infinite alternate; }
+.tf-logo { font-family: 'HM Logo', 'Cormorant Garamond', 'Palatino Linotype', Georgia, serif; font-weight: 600; font-size: 25px; line-height: 1.1; letter-spacing: 0.02em; color: #fdebb8; text-shadow: 0 0 10px rgba(255, 216, 130, 0.95), 0 0 26px rgba(255, 196, 90, 0.65), 0 1px 0 #3a2208; animation: tf-glow 1.7s ease-in-out infinite alternate; }
+@keyframes tf-glow { from { opacity: 0.82; } to { opacity: 1; } }
+.tf-done { margin-top: 10px; font-size: clamp(27px, 3.5vw, 38px); font-weight: 900; line-height: 1.25; color: #fff4d2; text-shadow: 0 2px 0 #2a1604, 0 0 18px rgba(255, 206, 110, 0.75), 0 0 2px #1a0e04; animation: tf-pop 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) 0.45s both; }
+.tf-title { margin-top: 4px; font-size: clamp(15px, 1.6vw, 18px); font-weight: 700; color: #f0d08a; text-shadow: 0 1px 2px #000; animation: tf-pop 0.6s ease-out 0.75s both; }
+@keyframes tf-pop { from { opacity: 0; transform: translateY(10px) scale(0.94); } }
+.tf-rew { margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px 8px; }
+.tf-rew[hidden] { display: none; }
+.tf-r { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; min-height: 34px; box-sizing: border-box; border-radius: 6px; border: 1px solid #c89a48; background: rgba(28, 18, 8, 0.94); color: #ffe9b4; font-size: 16px; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums; text-align: left; box-shadow: 0 0 16px rgba(255, 200, 100, 0.28); animation: tf-pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) calc(1.05s + var(--k) * 0.16s) both; }
+.tf-r.k-exp { border-color: #7fb8ea; color: #d6ecff; box-shadow: 0 0 16px rgba(110, 180, 255, 0.28); }
+.tf-r.k-good { border-color: #7cc46c; color: #d2f6c4; box-shadow: 0 0 16px rgba(120, 220, 110, 0.24); }
+.tf-r.k-text { font-size: 14.5px; font-weight: 700; }
+.tf-ic { width: 26px; height: 26px; margin: -2px 0 -2px -4px; image-rendering: auto; }
+body.todo-on .toasts { bottom: calc(var(--tf-h, 220px) + 9vh); }
+@media (max-width: 720px) {
+  .tf-box { bottom: max(20px, calc(3vh + env(safe-area-inset-bottom, 0px))); }
+  .tf-veil { background: linear-gradient(to top, rgba(8, 6, 4, 0.95), rgba(8, 6, 4, 0.8) 26%, rgba(8, 6, 4, 0) 52%); }
+  .tf-r { font-size: 15px; padding: 5px 11px; }
+  body.todo-on .stance, body.todo-on .quick-slot, body.todo-on .lock-chip, body.todo-on .move-pad { opacity: 0.12 !important; transition: opacity 0.4s; }
+}
+@media (prefers-reduced-motion: reduce) { .tf-f, .tf-halo, .tf-logo { animation-duration: 0.01s; } .tf-f { display: none; } }
+
+/* ───────────────────────── 347차 환생 로비의 고장 난 장부 ───────────────────────── */
+.kg-fx { position: fixed; inset: 0; z-index: 54; pointer-events: none; overflow: hidden; }
+.kg-n { position: absolute; font-size: var(--fs, 17px); line-height: 1.24; font-weight: 800; text-align: right; word-break: break-all; font-variant-numeric: tabular-nums; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; background: linear-gradient(90deg, rgba(6, 4, 3, 0.2), rgba(6, 4, 3, 0.62) 60%); }
+.kg-g { color: #fff0b8; text-shadow: 2px 0 0 rgba(0, 220, 255, 0.55), -2px 0 0 rgba(255, 40, 120, 0.5), 0 0 12px rgba(255, 210, 110, 0.8), 0 1px 3px #000; }
+.kg-e { color: #ff8a7a; text-shadow: -2px 0 0 rgba(0, 220, 255, 0.5), 2px 0 0 rgba(255, 220, 0, 0.35), 0 0 12px rgba(255, 60, 40, 0.8), 0 1px 3px #000; }
+.kg-err { position: absolute; opacity: 0; padding: 2px 9px; background: #d8281c; color: #fff; font-size: 13px; font-weight: 900; letter-spacing: 0.06em; white-space: nowrap; box-shadow: 3px 0 0 rgba(0, 220, 255, 0.6), -3px 0 0 rgba(255, 230, 0, 0.45); }
+.kg-err.two { background: #0c0a08; color: #ff6a5a; border: 1px solid #ff6a5a; }
+.karma-all.kg-hide > * { visibility: hidden; }
+.soul-panel.kg-shake { animation: kg-shake 0.23s steps(2) infinite; }
+@keyframes kg-shake { 0% { translate: 0 0; } 25% { translate: -3px 1px; } 50% { translate: 2px -2px; } 75% { translate: -1px 2px; } 100% { translate: 3px 0; } }
+#hud .medal.kg-odd { animation: kg-odd 3.4s steps(1) infinite; }
+@keyframes kg-odd { 0%, 82%, 100% { translate: 0 0; filter: none; } 84% { translate: -2px 1px; filter: hue-rotate(140deg) saturate(2.4); } 87% { translate: 3px -1px; filter: none; } 90% { translate: -1px -2px; filter: hue-rotate(-90deg) saturate(3); } 93% { translate: 2px 2px; filter: contrast(1.8); } }

@@ -19,7 +19,7 @@ export interface T247c {
   remitIntro: string[];
   remitWhere: string;
   /** {p} */ remitAmt: string;
-  /** {t} */ remitWait: string;
+  /** 347차 금요일이 아니다 · {n} 며칠 뒤 / 이번 금요일 몫은 끝났다 */ remitWait: string; remitDoneWk: string;
   remitNoCash: string;
   /** {city} {p} */ remitDone: string;
 }
@@ -47,10 +47,10 @@ const ko: T247c = {
   quitToast: '{tag}이 일당을 받지 못해 떠났다.',
   hireOpt: '애들 좀 빌려 줘',
   remitOpt: '돈 좀 옮겨 줘',
-  remitIntro: ['은행 모르게, 다른 나라 네 통장으로. 열이틀에 한 번, 미화 만 달러어치까지.', '수수료는 삼천 달러어치. 깎을 생각 하지 마. 세금도, 서류도 없는 값이야.'],
+  remitIntro: ['은행 모르게, 다른 나라 네 통장으로. 금요일마다 한 번, 미화 만 달러어치까지.', '수수료는 삼천 달러어치. 깎을 생각 하지 마. 세금도, 서류도 없는 값이야.'],
   remitWhere: '어느 나라 통장으로?',
   remitAmt: '{p} 보내기',
-  remitWait: '열이틀은 지나야 해. 다음은 {t} 뒤.',
+  remitWait: '우리 수금은 금요일이야. {n}일 뒤에 와. 다른 날엔 금고 여는 사람이 없어.', remitDoneWk: '이번 주 가방은 벌써 떠났어. 다음 금요일에 와.',
   remitNoCash: '지갑에 수수료도 없잖아. 현금으로만 받는다.',
   remitDone: '됐다. {city} 통장에 {p} 들어갔을 거야. 우리는 오늘 만난 적 없는 거다.',
 };
@@ -78,10 +78,10 @@ const en: T247c = {
   quitToast: 'The {tag} left — the daily rate couldn’t be paid.',
   hireOpt: 'Lend me some of your guys',
   remitOpt: 'Move some money for me',
-  remitIntro: ['Off the books, to your own account in another country. Once every twelve days, up to ten thousand dollars’ worth.', 'The fee is three thousand dollars’ worth. Don’t haggle. That’s the price of no tax and no paperwork.'],
+  remitIntro: ['Off the books, to your own account in another country. Once a week, on Fridays, up to ten thousand dollars’ worth.', 'The fee is three thousand dollars’ worth. Don’t haggle. That’s the price of no tax and no paperwork.'],
   remitWhere: 'Which country’s account?',
   remitAmt: 'Send {p}',
-  remitWait: 'Twelve days have to pass. Next one in {t}.',
+  remitWait: 'We move money on Fridays. Come back in {n} days. Nobody opens the safe on any other day.', remitDoneWk: 'This week’s bag has already left. Come next Friday.',
   remitNoCash: 'You can’t even cover the fee. Cash only.',
   remitDone: 'Done. {p} should be in your {city} account. We never met today.',
 };
@@ -109,10 +109,10 @@ const th: T247c = {
   quitToast: '{tag}จากไปเพราะไม่ได้รับค่าจ้างรายวัน',
   hireOpt: 'ขอยืมลูกน้องหน่อย',
   remitOpt: 'ช่วยย้ายเงินหน่อย',
-  remitIntro: ['โอนเข้าบัญชีของแกเองในอีกประเทศโดยธนาคารไม่รู้ ทำได้ทุกสิบสองวัน ไม่เกินมูลค่าหนึ่งหมื่นดอลลาร์สหรัฐ', 'ค่าธรรมเนียมสามพันดอลลาร์ อย่าต่อรอง นี่คือราคาของการไม่มีภาษีไม่มีเอกสาร'],
+  remitIntro: ['โอนเข้าบัญชีของแกเองในอีกประเทศโดยธนาคารไม่รู้ ทำได้สัปดาห์ละครั้งทุกวันศุกร์ ไม่เกินมูลค่าหนึ่งหมื่นดอลลาร์สหรัฐ', 'ค่าธรรมเนียมสามพันดอลลาร์ อย่าต่อรอง นี่คือราคาของการไม่มีภาษีไม่มีเอกสาร'],
   remitWhere: 'บัญชีประเทศไหน',
   remitAmt: 'ส่ง {p}',
-  remitWait: 'ต้องรอให้ครบสิบสองวัน อีก {t}',
+  remitWait: 'พวกเราเก็บเงินวันศุกร์ อีก {n} วันค่อยมา วันอื่นไม่มีใครเปิดเซฟ', remitDoneWk: 'กระเป๋าของสัปดาห์นี้ออกไปแล้ว มาใหม่วันศุกร์หน้า',
   remitNoCash: 'ค่าธรรมเนียมยังไม่มีเลย รับแต่เงินสด',
   remitDone: 'เรียบร้อย {p} น่าจะเข้าบัญชี{city}แล้ว วันนี้เราไม่เคยเจอกัน',
 };

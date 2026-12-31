@@ -51,6 +51,10 @@ export const WD_LONG = { ko: ['일요일', '월요일', '화요일', '수요일'
 export const worshipDay = () => gameClock().wd === 0;
 /** 일요일까지 며칠 (일요일이면 0) */
 export const daysToSunday = (at?: number) => (7 - gameClock(at).wd) % 7;
+/** 347차 이번 주(월요일 0시)가 시작된 현실 시각 — 한 주에 한 번 · 한 주 한도는 '이때부터' 센다 */
+export const weekStartMs = (at?: number) => EPOCH + (gameClock(at).week * 7 * 864e5) / GAME_SPEED;
+/** 다음 그 요일까지 며칠 (1~7 · 오늘이 그 요일이면 7) */
+export const daysToNext = (wd: number, at?: number) => ((wd - gameClock(at).wd + 6) % 7) + 1;
 /** 날 이름 ('7일' · 'วันที่ 7' · 'Day 7') */
 export function dayName(day: number, lang: 'ko' | 'th' | 'en') { return lang === 'ko' ? `${day}일` : lang === 'th' ? `วันที่ ${day}` : `Day ${day}`; }
 /** 예전 이름들 — 이제는 모두 같은 게임 시각 (도시마다 시차 없음) */

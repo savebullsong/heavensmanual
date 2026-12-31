@@ -1,7 +1,7 @@
 /**
  * 308차 구인 광고의 자리(직무) — 같은 가게라도 시간마다 찾는 사람이 다르다.
  * 병원은 의사 · 간호사 · 원무 · 청소, 식당은 서빙 · 계산 · 주방보조 · 요리사 … 자리마다 시급 · 몸이 닳는 정도 · 쌓이는 피로가 다르다.
- * need: 그 특성이 있어야만 지원할 수 있다 (면허가 있는 자리) · like: 그 특성이면 붙기 쉽다 (둘에 하나)
+ * need: 그 특성이 있어야만 지원할 수 있다 (면허가 있는 자리) · like: 그 특성이면 붙기 쉽다 (여섯에 하나)
  * at: 이 갈래의 가게에서만 (없으면 그 업종 어디서나) · not: 이 갈래에서는 뺀다
  */
 import type { Lang } from './i18n.ts';
@@ -137,5 +137,7 @@ export function roleFor(kind: JobKind, poi: string, h: number): Role {
 }
 export const roleOf = (kind: string, id?: string): Role | null => (ROLES as Record<string, Role[]>)[kind]?.find((r) => r.id === id) ?? null;
 export const roleOk = (r: Role, tk?: string) => !r.need || (!!tk && r.need.includes(tk));
-/** 붙을 확률: 면허가 있는 자리는 그 면허면 바로 · 잘 맞는 특성은 둘에 하나 · 그 밖은 원래 주사위 */
-export const roleP = (r: Role | null, tk: string | undefined, base: number) => (!r || base <= 0 ? base : r.need && roleOk(r, tk) ? 1 : r.like && tk && r.like.includes(tk) ? Math.max(base, 0.5) : base);
+/** 347차: 잘 맞는 특성이면 여섯에 하나 (예전 둘에 하나의 3분의 1) */
+const LIKE_P = 1 / 6;
+/** 붙을 확률: 면허가 있는 자리는 그 면허면 바로 (특성의 약속) · 잘 맞는 특성은 LIKE_P · 그 밖은 원래 주사위 */
+export const roleP = (r: Role | null, tk: string | undefined, base: number) => (!r || base <= 0 ? base : r.need && roleOk(r, tk) ? 1 : r.like && tk && r.like.includes(tk) ? Math.max(base, LIKE_P) : base);
