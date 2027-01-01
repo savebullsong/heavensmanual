@@ -1515,7 +1515,7 @@ async function boot() {
     world?.idleReturn(); // 349차
     const wasSoft = huntHidden; // 251차: 서버가 맡았으면 보고는 장부('aq')가 띄운다
     if (wasSoft || hidPump) { ammoSyncUntil = Date.now() + (wasSoft ? 8000 : 120_000); renderAmmo(); } // 257차: 비운 사이의 화살 셈이 들어오기 전엔 옛 숫자를 보이지 않는다
-    if (huntHidden) { huntHidden = false; net.huntHide(false); } // 250차: 돌아왔다 — 서버가 맡았던 동안의 장부('aq')를 받는다
+    if (huntHidden) { huntHidden = false; awayDueUntil = Date.now() + 3000; net.huntHide(false); } // 250차: 돌아왔다 — 서버가 맡았던 동안의 장부('aq')를 받는다
     // 134차: 돌아왔다 — '들어온 때'를 지금으로 고쳐 싣고(넘긴 방장 자리를 되찾지 않게), 그것이 퍼질 1.2초 뒤에 자리 비움을 푼다
     net.renewSince();
     setTimeout(() => { if (document.visibilityState === 'visible') net.setAway(false); }, 1200);
@@ -1530,7 +1530,7 @@ async function boot() {
   window.addEventListener('pagehide', haltHidden);
   // 213차: 망이 끊긴 동안 공격 필드에 남은 몸이 서버의 적에게 맞은 것 · 털린 것 — 다시 이어지면 한꺼번에 (로고가 걷힌 뒤에 셈한다)
   net.onAwayQueue(awayArrive);
-  net.onNod((zi, zs, hold) => world?.nodSync(zi, zs, hold)); // 349차: 비운 몸이 서버에서 졸던 만큼 · 싸우던 만큼 (남들이 보던 자세 그대로 이어 간다)
+  net.onNod((zi, zs, hold) => { if (!hold && document.visibilityState === 'visible') awayDueUntil = 0; /* 350차: 장부('aq')는 이 소식보다 먼저 온다 */ world?.nodSync(zi, zs, hold); }); // 349차: 비운 몸이 서버에서 졸던 만큼 · 싸우던 만큼 (남들이 보던 자세 그대로 이어 간다)
   net.onReplaced(() => (net.account() ? net.pushSaveR(state, true) : Promise.resolve('none' as const))); // 304차: 다른 기기가 들어왔다 — 자리를 내주었으면 쉰다
   // 88차: 확인 창구(__hm)는 개발 서버에서만 — 배포판에서 ?debug로 물건을 만들어 넣을 수 있던 것을 막는다 ('아이템을 만들거나 복제하는 기능은 없다'는 소개 글과 맞게)
   if (import.meta.env.DEV) (window as unknown as { __hm: unknown }).__hm = { k260: { // 260차 순찰 봇 (개발 서버에서만 — 배포판엔 없다)
@@ -3409,7 +3409,8 @@ const hooks: WorldHooks = {
     updateHud();
   },
   // 69차: 땅에서 주운 돈 — 같은 구역에 파티원이 있으면 똑같이 나눈다 (나눌 사람이 없으면 다 내 것)
-  shielded: () => logoShield || loadingOpen() || fadeHold > 0 || Date.now() < todoShield /* 347차: '할 일이 끝났다'가 떠 있는 동안 */, // 71차: 로고가 떠 있는 동안 무적 · 253차: 로딩 덮개 아래에서도 (덮개가 길어졌다)
+  beforeDie: () => { if (pendingAway && world && world.zone.id === pendingAway.zone) applyAwayQ(true); }, // 350차: 정산이 먼저, 죽음은 그다음
+  shielded: () => awayDue() /* 350차 */ || logoShield || loadingOpen() || fadeHold > 0 || Date.now() < todoShield /* 347차: '할 일이 끝났다'가 떠 있는 동안 */, // 71차: 로고가 떠 있는 동안 무적 · 253차: 로딩 덮개 아래에서도 (덮개가 길어졌다)
   bossAwayNote() { // 213차: 층주가 돌아오는 정각 (본 적이 없으면 다음 정각 — 문이 닫힌 뒤 다음 정각에 온다)
     const h = hellState(), now = Date.now(), b = h.bossBack?.[h.floor] ?? 0, at = b > now ? b : Math.ceil(now / 3600e3) * 3600e3;
     const d = new Date(at), tm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -8021,6 +8022,9 @@ function catchCover(on: boolean) {
 /** 213차: 서버가 건넨 끊긴 동안의 장부 — 같은 구역에 있을 때만 · 로고(무적) · 로딩 · 대화가 끝난 뒤에 · 1분이 지나도 못 셈했으면 버린다 */
 type AwayIn = net.AwayQ & { zone: string; at: number; p0?: [number, number]; posDone?: boolean };
 let pendingAway: AwayIn | null = null;
+/** 350차: 화면을 켠 순간부터 장부가 닿을 때까지(길어야 3초), 그리고 받은 장부를 셈할 때까지(길어야 30초)는 아무것도 나를 해치지 못한다 — 지난 일을 셈하기 전에 지금 쓰러져 정산이 죽음 뒤로 밀리지 않게 */
+let awayDueUntil = 0;
+const awayDue = () => Date.now() < awayDueUntil || (!!pendingAway && !pendingAway.dn && world?.zone.id === pendingAway.zone && Date.now() - pendingAway.at < 30_000);
 /** 304차: 셈할 차례를 기다리는 장부들 (답하지 못해 다시 받은 것 + 새것) */
 let awayLine: AwayIn[] = [];
 /** 304차: 계정의 자리 잡기(다른 기기의 더 새 진행을 불러와 다시 열지)가 끝나지 않았다 — 휴대폰은 답이 늦어 옛 진행으로 먼저 열리는데, 그때 장부를 셈하면 다시 열리며 보고도 몫도 사라졌다 */
@@ -8060,13 +8064,16 @@ function applyAwayPos(q: NonNullable<typeof pendingAway>, tries = 0) {
   if (fxy) { w.awayFamAt(Number(fxy[0]), Number(fxy[1])); moved = true; } // 권속은 서버가 맡던 자리에서 이어 간다 (252차의 곁으로 순간이동은 걷었다)
   if (moved) net.sendPosNow();
 }
-function applyAwayQ() {
+/** now = 지금 쓰러지려는 참이다 — 창이 열려 있어도 셈부터 (350차) */
+function applyAwayQ(now = false) {
   const q = pendingAway;
   if (!q) return;
   if (tabAsleep) { pendingAway = null; awayLine = []; return; } // 304차: 다른 기기가 자리를 가져갔다 — 답하지 않으면 서버가 그 기기에 다시 건넨다
   // 304차: 1분이 지나면 말없이 버리던 것 → 10분 (휴대폰은 로딩 · 로고 · 대화로 1분을 쉽게 넘긴다) · 구역이 달라졌으면 답하지 않는다 (그 구역에 다시 들어가면 서버가 다시 건넨다)
   if (!world || world.zone.id !== q.zone || (!q.dn && Date.now() - q.at > 600_000)) { awayNext(); return; } // 249차: 쓰러진 장부는 버리지 않는다 (대화 · 로딩이 끝나기를 기다린다)
-  if (logoShield || scene !== 'world' || busy || dlg.isOpen || claimBusy > Date.now()) { setTimeout(applyAwayQ, 500); return; }
+  if (!now && (logoShield || scene !== 'world' || busy || dlg.isOpen || claimBusy > Date.now())) { setTimeout(applyAwayQ, 500); return; }
+  if (world.isDead && !q.dn) { setTimeout(applyAwayQ, 500); return; } // 350차: 이미 쓰러져 있으면 삼키지 않는다 (셈하지 못하면서 '받았다'고 답해 그 몫이 사라질 수 있었다) — 이 구역을 떠나면 답하지 않은 채 남고, 다시 들어오면 받는다
+  awayDueUntil = 0;
   if (!q.posDone) { q.posDone = false; applyAwayPos(q, 99); } // 자리는 보통 이미 맞췄다 (아직이면 지금 한 번)
   const hp0 = Math.round(world.hpNow()), pot0 = (state.bag?.[state.quick ?? ''] ?? 0); // 325차
   const s0 = awaySnapNow(); // 251차: 돌아와서 한 장으로 (얻은 것은 셈 앞뒤를 견준다)
@@ -26618,13 +26625,17 @@ function rateOf(city: BankCity) {
 /** 156차(4): 면제 한도 (바트로) */
 const taxFreeBaht = (city: BankCity) => TAX[city].exemptLocal / (city === 'seoul' ? WON_RATE : city === 'hk' ? HKD_RATE : city === 'paris' ? EUR_RATE : city === 'nyc' || city === 'baba' ? USD_RATE : city === 'dubai' ? AED_RATE : 1); // 190차 파리 € · 뉴욕 $ · 230차 두바이 AED
 /** 156차(4) 한 달 치 세금: 이번 달 이자에 이자 세금 + 면제 한도를 넘는 잔고에 그 나라 세금들 → 항목 · 합계 (잔고를 넘지 않는다) */
-function taxFor(city: BankCity, bal: number, gain: number): { items: [TaxKey, number][]; total: number } {
+function taxFor(city: BankCity, bal: number, gain: number): { items: [TaxKey, number][]; total: number; /** 350차 상한에 걸렸을 때: 세율대로면 잔고에 붙었을 세금 */ raw?: number } {
   const tx = TAX[city], items: [TaxKey, number][] = [];
-  if (gain > 0 && tx.int > 0) { const v = Math.floor(gain * tx.int); if (v > 0) items.push(['int', v]); }
-  const base = Math.max(0, bal - taxFreeBaht(city));
-  for (const [k, r] of tx.life) { const v = Math.floor(base * r); if (v > 0) items.push([k, v]); }
-  return { items, total: Math.min(Math.floor(bal), items.reduce((a, [, v]) => a + v, 0)) };
+  const own = gain > 0 && tx.int > 0 ? Math.floor(gain * tx.int) : 0;
+  if (own > 0) items.push(['int', own]);
+  const base = Math.max(0, bal - taxFreeBaht(city)), life = tx.life.map(([k, r]) => [k, Math.floor(base * r)] as [TaxKey, number]).filter(([, v]) => v > 0), raw = life.reduce((a, [, v]) => a + v, 0);
+  // 350차: 잔고에 붙는 세금은 그 달 세후 이자의 절반까지만 — 넣어 둔 돈은 줄지 않는다 (은행의 달이 윤회력으로 바뀌며, 날마다 들어오는 사람의 예금이 현실 한 해에 서울 3분의 1 · 파리 3분의 2씩 녹게 되었다)
+  const room = Math.floor(Math.max(0, gain - own) * LIFE_TAX_CAP), cut = raw > room;
+  for (const [k, v] of life) { const n = cut ? Math.floor((v * room) / raw) : v; if (n > 0) items.push([k, n]); }
+  return { items, total: items.reduce((a, [, v]) => a + v, 0), ...(cut ? { raw } : {}) };
 }
+const LIFE_TAX_CAP = 0.5;
 const taxPct = (v: number) => `${(v * 100).toFixed(v * 100 < 1 ? 2 : 1).replace(/\.?0+$/, '')}%`;
 /** 348차: 현실 달력으로 적혀 있던 세금 내역 · 문자를 윤회력의 달로 고친다 (한 번) */
 function bankCalFix() {
@@ -26657,12 +26668,13 @@ function bankMonthTick(): { m: number; gain: number; rate: number } {
     let bal = b0 ?? 0;
     if (!(bal >= 1)) continue;
     const r = rateOf(city), sum = new Map<TaxKey, number>();
-    let paid = 0, got = 0;
+    let paid = 0, got = 0, raw = 0;
     for (let k = 0; k < m; k++) {
       const gain = Math.floor((bal * r) / 1200);
       bal += gain; got += gain; if (city === here) gainHere += gain;
       if (gain > 0) ecoLog('earn', 'interest', gain);
       const tx = taxFor(city, bal, gain);
+      raw += tx.raw ?? 0; // 350차 상한에 걸린 달
       if (tx.total <= 0) continue;
       bal -= tx.total; paid += tx.total; ecoLog('spend', 'tax', tx.total);
       (state.taxLog ??= []).push({ gm: first + k, city, total: tx.total, items: tx.items });
@@ -26672,8 +26684,8 @@ function bankMonthTick(): { m: number; gain: number; rate: number } {
     if (paid > 0) { // 나라마다 문자 하나: 이자가 얼마 붙고 · 어느 세금이 몇 %로 얼마 나갔는지 (348차: 셈을 맞춰 볼 수 있게 세율 · 이자 · 남은 잔고까지)
       const head = X.taxSmsHead.replace('{ym}', span).replace('{bank}', X.bankName[city]).replace('{total}', cashText(paid, city)), T = TAX[city];
       const rate = (k: TaxKey) => taxPct(k === 'int' ? T.int : T.life.find(([x]) => x === k)?.[1] ?? 0);
-      const body = [head, ...(got > 0 ? [`· ${X.taxSmsInt.replace('{r}', String(r)).replace('{n}', cashText(got, city))}`] : []), ...[...sum].map(([kk, v]) => `· ${X.taxName[kk][city]} ${rate(kk)} −\u2060${cashText(v, city)}`),
-        `· ${X.taxSmsBal.replace('{b}', cashText(bal, city))}`, ...([...sum.keys()].some((k) => k !== 'int') ? [X.taxSmsFree.replace('{x}', cashText(taxFreeBaht(city), city))] : [])].join('\n');
+      const body = [head, ...(got > 0 ? [`· ${X.taxSmsInt.replace('{r}', String(r)).replace('{n}', cashText(got, city))}`] : []), ...[...sum].map(([kk, v]) => `· ${X.taxName[kk][city]}${raw > 0 && kk !== 'int' ? '' : ` ${rate(kk)}`} −\u2060${cashText(v, city)}`),
+        `· ${X.taxSmsBal.replace('{b}', cashText(bal, city))}`, ...(raw > 0 ? [X.taxSmsCap.replace('{x}', cashText(raw, city))] : [...sum.keys()].some((k) => k !== 'int') ? [X.taxSmsFree.replace('{x}', cashText(taxFreeBaht(city), city))] : [])].join('\n');
       smsIn(X.taxSender[city], body, Date.now(), false, { toast: head }); taxSmsTrim(city);
     }
   }
@@ -26695,7 +26707,7 @@ function taxView(box: HTMLElement) {
     const g = Math.floor((bal * rateOf(city)) / 1200), tx = taxFor(city, bal + g, g);
     if (tx.total <= 0) continue;
     any = true;
-    h += `<div class="tx-acct">${escHtml(X.bankName[city])}</div>` + tx.items.map(([k, v]) => row(X.taxName[k][city], cashText(v, city))).join('') + row(X.taxTotal, cashText(tx.total, city), 'sum');
+    h += `<div class="tx-acct">${escHtml(X.bankName[city])}</div>` + tx.items.map(([k, v]) => row(X.taxName[k][city], cashText(v, city))).join('') + row(X.taxTotal, cashText(tx.total, city), 'sum') + (tx.raw ? `<p class="tx-none">${escHtml(X.taxSmsCap.replace('{x}', cashText(tx.raw, city)))}</p>` : '');
   }
   if (!any) h += `<p class="tx-none">${escHtml(X.taxNextNone.replace('{x}', cashText(taxFreeBaht(here), here)))}</p>`;
   h += `<h4>${escHtml(X.taxHist)}</h4>`;

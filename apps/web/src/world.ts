@@ -1441,6 +1441,8 @@ export interface WorldHooks {
   pickCash?(amount: number, notes: boolean, src?: string, cb?: string[]): void;
   /** 71차: 지금 다치지 않는 때인가 (다시 들어올 때 로고가 떠 있는 동안) */
   shielded?(): boolean;
+  /** 350차: 쓰러지기 바로 앞 — 자리를 비운 사이의 장부가 남아 있으면 그 셈부터 */
+  beforeDie?(): void;
   pickLoot?(key: string, n: number, src?: string): void;
   /** 79차 나눔 검증: 로그인했고 서버가 받는가 · 더미를 서버에 적기 · 서버에 적힌 더미 받기 */
   shareOn?(): boolean;
@@ -28756,6 +28758,7 @@ export class WorldScene {
   /** 317차: 싸우다(10초 안에 치거나 맞았다) 쓰러졌다 — 지옥의 가시밭 · 불길 · 물가에서 죽어도 스스로 목숨을 끊은 것이 아니라 싸우다 죽은 것 (씻김 · 기록에 든다) */
   fellFighting = false;
   private die(cause: 'car' | 'beaten' | 'suicide' | 'oremet' | 'starve' | 'drown' | 'burn' | 'thorn' | 'heat' | 'cold' | 'ill' | 'fall') {
+    if (!this.dead) { this.hooks.beforeDie?.(); if (this.dead) return; } // 350차: 지난 일의 셈이 먼저 (그 셈에서 이미 쓰러졌으면 그것으로 끝)
     if (this.zone.hell) { vcrimeClear(this.zone.id); this.vcOn = false; } // 273차: 쓰러지면 마을 사람을 친 일은 끝났다
     if (this.pbed) this.bedDrop(); if (this.camp) this.campStop(); // 78차: 모포를 덮은 채 쓰러지면 모포부터 걷는다 (몸이 안 보이는 채 남지 않게)
     // 55차 선한 현실인: 사람에게 쓰러질 때 부활 (24시간에 한 번, 신앙이 높을수록)

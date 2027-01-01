@@ -3,7 +3,7 @@
 import { MONSTERS } from './hell.ts';
 
 export interface BBox {
-  v: 1; n: string; t0: number; how: string; key: string; ch?: number; at?: [number, number];
+  v: 1; n: string; t0: number; /** 350차 맡았던 서버 과정 */ sv?: string; how: string; key: string; ch?: number; at?: [number, number];
   in: { hp: number; mhp: number; ev?: number; dp?: number; dr?: number; cr?: number; ah?: number[]; rg?: number[]; hit?: number; wp?: string; /** 남은 화살 · 탄 (쏘는 무기일 때) */ am?: number; fam?: { hp: number; ev?: number; dp?: number; st?: number } };
   miss?: string[]; by?: Record<string, [number, number, number, number]>; s?: number[][]; hit?: [number, string, number, number][]; ev?: [number, string, (number | string)?][];
   end?: { t: number; why: string; hp: number; dmg: number; used: number; fam: number; rg: number; kills: number; by?: string };
@@ -26,7 +26,7 @@ const clock = (t: number) => (t >= 3600 ? `${Math.floor(t / 3600)}시간 ${Math.
 /** 사람이 읽는 글로 */
 export function bboxText(b: BBox): string {
   const L: string[] = [], I = b.in, st = ['순한', '방어', '공격', '미친'];
-  L.push(`[${new Date(b.t0).toLocaleString('ko-KR')}] ${b.key} · ${HOW[b.how] ?? b.how}${b.at ? ` · 자리 ${b.at.join(', ')}` : ''}`);
+  L.push(`[${new Date(b.t0).toLocaleString('ko-KR')}] ${b.key} · ${HOW[b.how] ?? b.how}${b.at ? ` · 자리 ${b.at.join(', ')}` : ''}${b.sv ? ` · 서버 ${b.sv}` : ''}`);
   L.push(`알던 것: 체력 ${I.hp}/${I.mhp} · 회피 ${I.ev ?? '모름'} · 피해 감소 ${I.dp !== undefined ? `${Math.round(I.dp * 1000) / 10}%` : '모름'} · 자동 회복 ${I.ah ? `${I.ah[0]}% · 한 번에 ${I.ah[1]} · ${I.ah[2]}개` : '모름 · 꺼짐'} · 자연 회복 ${I.rg ? `1초 ${I.rg[0]}` : '모름'}${I.wp ? ` · ${I.wp}` : ''}${I.am !== undefined ? ` · 쏠 것 ${I.am}` : ''}`);
   if (I.fam) L.push(`권속: 체력 ${I.fam.hp} · 회피 ${I.fam.ev ?? '모름'} · 성향 ${st[I.fam.st ?? 2] ?? '-'}`); else if (b.how !== 'live') L.push('권속: 없음');
   if (b.miss?.length) L.push(`!! 빠진 값: ${b.miss.join(' · ')}`);
