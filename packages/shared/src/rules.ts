@@ -342,6 +342,17 @@ export function regenPerMinute(max: number, fai: number): number {
 export function restRegenPerMinute(max: number, fai: number): number {
   return max * 0.4 * (1 + fai / 100); // 26차: 휴식처에서도 2분 30초쯤 (예전 50초)
 }
+/**
+ * 349차 졸음: 가만히 있은 초 → 0 깨어 있다 · 1 선 채로 꾸벅 · 2 주저앉아(앉아 있었으면 앉은 채로) 존다.
+ * 기기(world.ts dozeTick)와 서버(ZoneRoom.ts — 자리를 비운 몸)가 이 셈 하나를 함께 쓴다. 한쪽에만 시계가 있어, 비운 몸은 남의 화면에서 끝까지 서 있다가 돌아오는 순간 갑자기 주저앉아 졸던 것.
+ * 한 번 졸다 깬 뒤 10분(SLEEPY_S) 안이면 금방 다시 존다
+ */
+export const SLEEPY_S = 600;
+export const DOZE_AT = { nod: 30, doze: 180, seat: 90, nod2: 12, doze2: 40, seat2: 30 } as const;
+export function dozeStage(idle: number, sleepy: boolean, seated: boolean): 0 | 1 | 2 {
+  if (seated) return idle >= (sleepy ? DOZE_AT.seat2 : DOZE_AT.seat) ? 2 : 0;
+  return idle >= (sleepy ? DOZE_AT.doze2 : DOZE_AT.doze) ? 2 : idle >= (sleepy ? DOZE_AT.nod2 : DOZE_AT.nod) ? 1 : 0;
+}
 /** 싸움에서 벗어났다고 보는 시간(초) */
 export const OUT_OF_COMBAT_S = 6; // 49차: 8 → 6
 

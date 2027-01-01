@@ -1512,6 +1512,7 @@ async function boot() {
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { haltHidden(); return; }
+    world?.idleReturn(); // 349차
     const wasSoft = huntHidden; // 251차: 서버가 맡았으면 보고는 장부('aq')가 띄운다
     if (wasSoft || hidPump) { ammoSyncUntil = Date.now() + (wasSoft ? 8000 : 120_000); renderAmmo(); } // 257차: 비운 사이의 화살 셈이 들어오기 전엔 옛 숫자를 보이지 않는다
     if (huntHidden) { huntHidden = false; net.huntHide(false); } // 250차: 돌아왔다 — 서버가 맡았던 동안의 장부('aq')를 받는다
@@ -1529,6 +1530,7 @@ async function boot() {
   window.addEventListener('pagehide', haltHidden);
   // 213차: 망이 끊긴 동안 공격 필드에 남은 몸이 서버의 적에게 맞은 것 · 털린 것 — 다시 이어지면 한꺼번에 (로고가 걷힌 뒤에 셈한다)
   net.onAwayQueue(awayArrive);
+  net.onNod((zi, zs, hold) => world?.nodSync(zi, zs, hold)); // 349차: 비운 몸이 서버에서 졸던 만큼 · 싸우던 만큼 (남들이 보던 자세 그대로 이어 간다)
   net.onReplaced(() => (net.account() ? net.pushSaveR(state, true) : Promise.resolve('none' as const))); // 304차: 다른 기기가 들어왔다 — 자리를 내주었으면 쉰다
   // 88차: 확인 창구(__hm)는 개발 서버에서만 — 배포판에서 ?debug로 물건을 만들어 넣을 수 있던 것을 막는다 ('아이템을 만들거나 복제하는 기능은 없다'는 소개 글과 맞게)
   if (import.meta.env.DEV) (window as unknown as { __hm: unknown }).__hm = { k260: { // 260차 순찰 봇 (개발 서버에서만 — 배포판엔 없다)

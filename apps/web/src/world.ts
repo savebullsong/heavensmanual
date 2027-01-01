@@ -392,7 +392,7 @@ import { locustOn } from './locust164.ts'; // 164차 사막메뚜기 (하루 한
 import { X164b } from './i164.ts';
 import { X165 } from './i165.ts';
 import { X229 } from './i229.ts';
-import { foeCritChance, healRoll, HEAL_GOOD, HEAL_WEAK, pickEventMin, pickEventSec, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, guardDR, evadeOf, hitP, accOf, accFrom, rollHit, type HitBar, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats, armored, mobArmor, mobXp, floorXph, pelletsAt, GUN_PVP, GUN_PVP_CAP, THROW_DMG, THROW_RAD, MATCH_MISFIRE } from '../../../packages/shared/src/rules.ts';
+import { foeCritChance, healRoll, HEAL_GOOD, HEAL_WEAK, pickEventMin, pickEventSec, carHit, isDanger, DANGER_SPEED, enhDmgMul, critChance, hellShieldChance, CRIT_MULTIPLIER, regenPerMinute, restRegenPerMinute, OUT_OF_COMBAT_S, dozeStage, SLEEPY_S, guardDR, evadeOf, hitP, accOf, accFrom, rollHit, type HitBar, statDamage, maxHp as maxHpFor, newStats, DEED_TABLE, type DeedKey, type Stats, armored, mobArmor, mobXp, floorXph, pelletsAt, GUN_PVP, GUN_PVP_CAP, THROW_DMG, THROW_RAD, MATCH_MISFIRE } from '../../../packages/shared/src/rules.ts';
 import { busRoutes, busAt as busOn, busSched, busSpeed, busPart, busAng, busDir, BUS_LINES, BUS_MORE, BUS_L, type BusRoute } from './bus312.ts'; // 312차 바바오요 시내버스
 import { HZ_RATE, HZ_SHORE, HZ_SHORE_HOT, BABA_FOES, rollBabaGang, babaCalm, BABA_HOSTILES, gangMul, GANG_MUL, INST_BASE, instFloorMul } from '../../../packages/shared/src/rules.ts'; // 291차 거리의 적 등급 · 인스턴스 층 · 의뢰의 값
 
@@ -530,7 +530,7 @@ const SOULRUN = new Map<number, SoulRun>();
 export function soulRunOf(floor: number) { return SOULRUN.get(floor) ?? null; }
 /** 목격자: 계단 대기소에서 이만큼(칸) 안에 들어선 사람 */
 const SOUL_WITNESS = 16;
-export interface NetPos { /** 343차 누워 있지만 잠은 끝났다 (다음 손님이 오면 일어난다) */ ld?: 1; /** 330차 불 · 전기의 배수 % (물리에 견준) */ per?: [number, number]; /** 312차 타고 있는 시내버스의 번호 */ bu?: number; /** 307차 화면은 켜 두었지만 3분 넘게 손대지 않았다 (오르멧이 묻는다) */ zz?: 1; /** 252차 자리를 비운 몸이 서버에서 칠 한 대 (기기와 같은 셈 — atkNet) · 줍기를 켠 권속이 줍는 거리 */ pat?: number[]; /** 254차 지옥 총의 탄 계획 [총 배수, 한 발 · 수 · 성수 …] */ pgr?: number[]; fl?: number; /** 252차 킵: 마귀 권속이 쏠 수 있는 화살 수 (주인의 화살과 같은 화살통) */ fal?: number; /** 248차 일기장 · 가게로 빠져나갔다 (남의 화면에서 몸이 남지 않게) */ tp?: 1; /** 247차 권속 최대 체력 · 막는 몫(248차: 한 대에서 빼는 값) · 248차 권속 AC */ fmh?: number; fdr?: number; fac?: number; /** 250차 곁의 경호원 · 조직원 [종류 0 경호원 · 1 방망이 · 2 총, x, y, 방향, 체력%, 번호, 쓰러짐] (남의 화면에도) */ es?: number[][]; /** 249차 내 몸의 AC · 영격의 피해 감소(비율) · 장비의 막기 · 악마의 치명타 확률(%) — 끊긴 몸을 서버가 같은 셈으로 */ pac?: number; pdp?: number; pdr?: number; pcr?: number; /** 241차 자동 회복 설정 */ /** 324차 싸움이 끊긴 동안 1초에 차는 체력 · 끝 */ rg?: [number, number]; /** 325차 내 명중 · 권속의 명중 */ mac?: number; fma?: number; ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) · 334차 lie: 숙소에 누웠다 */ st?: 'sit' | 'lotus' | 'doze' | 'lie' | /** 340차 누운 자리에서 윗몸을 일으켰다 */ 'up'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
+export interface NetPos { /** 349차 곁의 권속이 쉬는 모습 (1 꾸벅 · 2 · 3 누웠다, 머리 왼쪽 · 오른쪽) */ mrs?: 1 | 2 | 3; /** 349차 꾸벅이는 중 (선 채로 · 앉은 채로 — 주저앉아 조는 것은 st 'doze') */ nd?: 1; /** 349차 화면을 내린 순간: 가만히 있은 초 (-1 졸 수 없는 몸 — 일 · 춤 · 담요 · 창이 열림) · 졸음이 남은 초. 서버의 시계가 여기서 이어 간다 */ zi?: number; zs?: number; /** 343차 누워 있지만 잠은 끝났다 (다음 손님이 오면 일어난다) */ ld?: 1; /** 330차 불 · 전기의 배수 % (물리에 견준) */ per?: [number, number]; /** 312차 타고 있는 시내버스의 번호 */ bu?: number; /** 307차 화면은 켜 두었지만 3분 넘게 손대지 않았다 (오르멧이 묻는다) */ zz?: 1; /** 252차 자리를 비운 몸이 서버에서 칠 한 대 (기기와 같은 셈 — atkNet) · 줍기를 켠 권속이 줍는 거리 */ pat?: number[]; /** 254차 지옥 총의 탄 계획 [총 배수, 한 발 · 수 · 성수 …] */ pgr?: number[]; fl?: number; /** 252차 킵: 마귀 권속이 쏠 수 있는 화살 수 (주인의 화살과 같은 화살통) */ fal?: number; /** 248차 일기장 · 가게로 빠져나갔다 (남의 화면에서 몸이 남지 않게) */ tp?: 1; /** 247차 권속 최대 체력 · 막는 몫(248차: 한 대에서 빼는 값) · 248차 권속 AC */ fmh?: number; fdr?: number; fac?: number; /** 250차 곁의 경호원 · 조직원 [종류 0 경호원 · 1 방망이 · 2 총, x, y, 방향, 체력%, 번호, 쓰러짐] (남의 화면에도) */ es?: number[][]; /** 249차 내 몸의 AC · 영격의 피해 감소(비율) · 장비의 막기 · 악마의 치명타 확률(%) — 끊긴 몸을 서버가 같은 셈으로 */ pac?: number; pdp?: number; pdr?: number; pcr?: number; /** 241차 자동 회복 설정 */ /** 324차 싸움이 끊긴 동안 1초에 차는 체력 · 끝 */ rg?: [number, number]; /** 325차 내 명중 · 권속의 명중 */ mac?: number; fma?: number; ah?: [number, number, number]; /** 242차 후속: 서버가 굴리는 자동 사냥 몸 — 위험한 땅을 피하는 길로 그린다 */ hz?: 1; x: number; y: number; d: Dir; m: 0 | 1; a?: Anim; /** 214차 춤추는 중 (안무의 씨앗) — 남의 화면에서도 같은 춤 */ dn?: number; /** 186차 엘리베이터 이용권: 승강기 자리 [i, j, 단계(0 내려옴 · 1 기다림 · 2 탐 · 3 그냥 감 · 4 내림)] — 남의 화면에도 승강기가 보인다 */ lf?: [number, number, number]; h?: number; c?: 1; k?: 1; t?: [number, number]; v?: number; /** 131차: 안전한 곳(마을 · 건물 안 · 대기소 · 천국)에 있다 — 나가면 몸이 바로 사라진다 */ sf?: 1; /** 213차 공격 필드(건물 밖 · 안전한 곳 밖)에 서 있다 — 망이 끊기면 서버가 몸을 2분 남긴다 */ fz?: 1; /** 131차: 싸우는 중 (10초 안에 치거나 맞음) — 나가면 몸이 30초 남는다 */ cb?: 1; /** 131차: 창을 내려 두었다 (자리 비움) */ af?: 1; /** 133차: 보낸 차례 (보낸 기기 시계 · 늘 커진다) — 이보다 작거나 같은 자리는 묵은 것 */ q?: number; /** 136차: 치거나 쏘는 동안 바라보는 칸 */ ft?: [number, number]; /** 136차: 방금 쏜 것 [차례, 표적 x, 표적 y, 1 화살·총알 | 2 불길] */ sh?: [number, number, number, number]; /** 144차 4-3: 괴물이 늦게 알아채는 비율 (검은 깃 망토 · 늑대 가죽 · 코트) — 서버 몹이 쓴다 */ qt?: number; /** 144차 2-2b: 먹을 것이 있다 (서버의 구르마가 조른다 · 2층만) */ fd?: 1; /** 166차 4-5a: 거리의 적이 먼저 시비 걸지 않는다 (일하는 중 · 마피아 조직원) */ nt?: 1; /** 168차 4-5d: 지갑 · 부적 (1 = 20 넘게 · 2 = 100 넘게 · 4 = 타소인) — 서버의 소매치기 · 수금원이 쓴다 (서버는 남에게 넘기지 않는다) */ mf?: number; /** 155차: 앉거나 쭈그려 존다 — 남의 화면에서도 그 자세로 (멈춰 있을 때만) · 334차 lie: 숙소에 누웠다 */ st?: 'sit' | 'lotus' | 'doze' | 'lie' | /** 340차 누운 자리에서 윗몸을 일으켰다 */ 'up'; /** 174차 곁의 깃털 용병 [종류 0·1·2, x, y(반 칸), 방향, 체력 %, 쓰러짐 1, 휘두른 수 %100] · 이름 */ /** 183차: 서버 괴물이 권속도 노린다 — 이 기기가 권속 맞음('mx' f)을 안다 (옛 기기에 권속 맞음이 주인 맞음으로 가지 않게) */ fa?: 1; mc?: [number, number, number, number, number, number, number, number?, number?, number?]; /* 231차 [7] 쏜 곳 x · [8] y · [9] 1 = 불화살 (활 권속의 화살이 남의 화면에도) */ mn?: string; /** 231차 권속이 화살이 떨어져 주먹으로 싸운다 */ mfs?: 1; /** 221차: 담요 · 망토를 덮고 쉰다 [천 색, 누웠다(현실 노숙) 1, 신문지 1] — 남의 화면에도 그 담요 더미로 */ cp?: [number, number, number] }
 /** 254차 피해의 갈래 */
 // 330차: 갈래와 저항은 resist.ts
 /** 254차: 사람의 불화살이 맞은 사람을 태우는 초당 피해 (그 한 대의 15% · 괴물은 30%) */
@@ -752,7 +752,7 @@ interface Walker {
   /** 163차 구관조: 우주새 앞 깡충 · 도심에 가만히 · 지붕 끝 (그 건물) */
   myna?: 'shop' | 'still' | 'roof'; mynaRoof?: Building;
   /** 128차: 몸 그림을 아래로 (섬 끝에 걸터앉아 다리를 늘어뜨림) · 하늘로 뛰어오르는 중(초) */
-  seatDy?: number; /** 163차 서서 꾸벅: 몸을 앞으로 살짝 기울인다 (라디안) */ nodRot?: number; ascendT?: number; /** 130차 왕자: 땅 밑 층으로 옮겨졌나 · 구름 자국을 냈나 */ leapUnder?: boolean; leapPuff?: boolean; leapGo?: boolean;
+  /** 349차 남의 꾸벅임 · 다음 z z */ nodOn?: true; nodZT?: number; seatDy?: number; /** 163차 서서 꾸벅: 몸을 앞으로 살짝 기울인다 (라디안) */ nodRot?: number; ascendT?: number; /** 130차 왕자: 땅 밑 층으로 옮겨졌나 · 구름 자국을 냈나 */ leapUnder?: boolean; leapPuff?: boolean; leapGo?: boolean;
   /** 251차: 황색날개가 방을 나서는 중 (이때가 지나면 사라진다) */
   ywOut?: number;
   /** 343차 남이 누워 있지만 잠은 끝났다 */ lieDone?: boolean;
@@ -873,7 +873,7 @@ interface Walker {
   jusHuntCd?: number;
   /** 291차 한 대의 배수 (거리의 적 등급 · 인스턴스 층 · 의뢰의 값 · 영웅 · 경호원) — NPC가 칠 때 곱한다 */
   pow?: number; heroCd?: number;
-  rmerc?: { rid: string; kind: MercKind; name: string; tx: number; ty: number; d: Dir; n: number; h: number; dn: boolean; dist?: number; /** 255차 주인의 소식에서 권속이 빠진 때 (잠깐 빠진 것에는 거두지 않는다) */ goneAt?: number; /** 245차 따라 걷는 길 (칸 한가운데들 — 끝은 tx · ty) */ rp?: [number, number][]; /** 175차 걷는 중 · 빠르기 · 걸음 이어 가기 */ mv?: boolean; vel?: number; hold?: number; /** 231차 주먹으로 싸우는 마귀 */ fist?: boolean; /** 257차 자리 비운 주인을 지키는 말 시계 */ gT?: number; gOn?: boolean };
+  rmerc?: { /** 349차 쉬는 모습 */ rs?: number; rid: string; kind: MercKind; name: string; tx: number; ty: number; d: Dir; n: number; h: number; dn: boolean; dist?: number; /** 255차 주인의 소식에서 권속이 빠진 때 (잠깐 빠진 것에는 거두지 않는다) */ goneAt?: number; /** 245차 따라 걷는 길 (칸 한가운데들 — 끝은 tx · ty) */ rp?: [number, number][]; /** 175차 걷는 중 · 빠르기 · 걸음 이어 가기 */ mv?: boolean; vel?: number; hold?: number; /** 231차 주먹으로 싸우는 마귀 */ fist?: boolean; /** 257차 자리 비운 주인을 지키는 말 시계 */ gT?: number; gOn?: boolean };
   /** 173차 부활 뒤 이때(this.time)까지 맞지 않고 치지 않는다 */
   riseWard?: number;
   /** 173차 쓰러진 인형 · 짐승의 몸이 잠깐 남는다 (부활의 기적) */
@@ -5666,7 +5666,8 @@ export class WorldScene {
     const su = !!p.cs?.counts.situp; if (b.ph !== 'lie' && !su && p.cs) p.still = 'sit'; // 그 그림이 없는 차림(인형 옷 등)은 예전처럼 걸터앉는다
     if (b.ph === 'down') {
       if (hit) { this.bedUp(true); return; }
-      if (su ? p.sitGo === undefined : b.t > 1.05) { b.ph = 'lie'; b.t = 0; b.zt = 1.2; p.still = 'lie'; p.lie = 1; const r = b.res; b.res = undefined; r?.(true); }
+      if (su && p.still !== 'lie') { p.still = 'lie'; p.sitGo = 0; p.sitF = 3.4; } // 349차: 눕는 그림이 한발 늦게 오면(느린 통신 · 처음 눕는 차림) 걸터앉은 채 굳어 영영 눕지 못했다
+      if ((su ? p.sitGo === undefined : b.t > 1.05) || b.t > 4) { p.sitGo = undefined; b.ph = 'lie'; b.t = 0; b.zt = 1.2; p.still = 'lie'; p.lie = 1; const r = b.res; b.res = undefined; r?.(true); }
       return;
     }
     if (b.ph === 'lie') {
@@ -14859,7 +14860,7 @@ export class WorldScene {
     if (m.loot && w.down <= 0 && this.famFetch(w, moving, dt)) { if (m.restMode) wake(); return; } // 183차 줍기: 싸움이 없을 때 · 주우면 곁으로 돌아온다
     if (pRest && dp < 3.2 && !w.path.length && w.down <= 0 && !moving && (!m.restMode || (m.restT = (m.restT ?? 60) - dt) <= 0)) {
       const was = m.restMode, r = Math.random();
-      const mode: 'guard' | 'doze' | 'lie' = r < MERC_REST_P[0] ? 'guard' : r < MERC_REST_P[0] + MERC_REST_P[1] ? 'doze' : 'lie';
+      const mode: 'guard' | 'doze' | 'lie' = this.awayNow() /* 349차: 자리를 비운 주인 곁에서는 깨어 지킨다 (남의 화면의 권속과 같게) */ || r < MERC_REST_P[0] ? 'guard' : r < MERC_REST_P[0] + MERC_REST_P[1] ? 'doze' : 'lie';
       m.restT = 40 + Math.random() * 40;
       if (mode !== was) {
         if (was === 'doze' || was === 'lie') { w.still = undefined; w.nodRot = undefined; w.lie = undefined; this.dress(w, MERC_LOOK[m.kind], MERC_WEAPON[m.kind], MERC_WTINT[m.kind]); }
@@ -15016,6 +15017,12 @@ export class WorldScene {
     m.restMode = undefined; m.lieDue = undefined;
     if (w.still === 'doze' || w.lie) { w.still = undefined; w.dozeF = undefined; w.nodRot = undefined; w.lie = undefined; this.dress(w, MERC_LOOK[m.kind], MERC_WEAPON[m.kind], MERC_WTINT[m.kind]); }
   }
+  /** 349차: 주인이 자리를 비운다(비웠다) — 자던 권속은 일어나 지킨다 (서버가 맡은 몸 곁의 권속은 깨어 있다) */
+  private famGuard() {
+    const w = this.mercWalker(), m = w?.merc; if (!w || !m || w.down > 0) return;
+    const rest = !!m.restMode; if (this.famAsleep(w)) this.famWake(w);
+    if (rest) { m.restMode = 'guard'; m.lieDue = undefined; m.restT = 40 + Math.random() * 40; m.lookT = 3; }
+  }
   /** 태도를 바꾼다 (대화에서) — 따라만 다니기면 하던 싸움도 놓는다 */
   mercSetStance(s: MercStance) {
     const w = this.mercWalker(); if (!w?.merc) return;
@@ -15024,10 +15031,10 @@ export class WorldScene {
     if (!w.bubble) this.bubble(w, X174[lang()].stanceLine[w.merc.kind][s]);
   }
   /** 남의 화면에 보일 내 용병 (자리 소식에 싣는다 · 반 칸 단위) */
-  private mercNet(): { mc: NonNullable<NetPos['mc']>; mn: string; fa: 1; fmh: number; fdr: number; fev: number; fdp: number; mfs?: 1; fst: number } | null {
+  private mercNet(): { mc: NonNullable<NetPos['mc']>; mn: string; fa: 1; fmh: number; fdr: number; fev: number; fdp: number; mfs?: 1; mrs?: 1 | 2 | 3; fst: number } | null {
     const w = this.mercWalker();
     if (!w?.merc || w.sprite.destroyed || w.cloak) return null; // 186차: 엘리베이터 안(문이 닫힌 동안)은 남에게도 보이지 않는다 · 179차: 건물 안(파티 · 길드가 함께 쓰는 방)에서도 남에게 보인다
-    return { mc: [MERC_KINDS.indexOf(w.merc.kind), Math.round(w.x * 2) / 2, Math.round(w.y * 2) / 2, Math.max(0, DIRS8.indexOf(w.dir)), w.down > 0 ? 0 : Math.max(1, Math.round((w.hp / Math.max(1, w.maxHp)) * 100)), w.down > 0 ? 1 : 0, w.merc.atkN % 100, ...(w.merc.shotAt ? [Math.round(w.merc.shotAt[0] * 2) / 2, Math.round(w.merc.shotAt[1] * 2) / 2, w.merc.arFx === 'fire' ? 1 : 0] : [])] as NonNullable<NetPos['mc']>, mn: w.merc.name, fa: 1, fmh: Math.round(w.maxHp), fdr: Math.max(0, Math.min(500, Math.round(w.merc.dr ?? 0))), fev: Math.round(this.famEvade()), fdp: Math.round(this.famDR() * 1000) / 1000, ...(w.merc.fist ? { mfs: 1 as const } : {}) , fst: (['meek', 'def', 'atk', 'mad'] as const).indexOf(w.merc.stance ?? 'atk') }; // 251차: 성향도 싣는다 — 자리를 비운 몸의 권속을 서버가 성향대로 (미친 성향은 스스로 찾아 싸운다) // 247차 fmh · fdr: 끊긴 몸 자동 사냥에서 서버가 권속의 체력 · 막는 몫을 안다 // 231차 활 권속: 쏜 곳도 (남의 화면에 화살이 날아가게)
+    return { mc: [MERC_KINDS.indexOf(w.merc.kind), Math.round(w.x * 2) / 2, Math.round(w.y * 2) / 2, Math.max(0, DIRS8.indexOf(w.dir)), w.down > 0 ? 0 : Math.max(1, Math.round((w.hp / Math.max(1, w.maxHp)) * 100)), w.down > 0 ? 1 : 0, w.merc.atkN % 100, ...(w.merc.shotAt ? [Math.round(w.merc.shotAt[0] * 2) / 2, Math.round(w.merc.shotAt[1] * 2) / 2, w.merc.arFx === 'fire' ? 1 : 0] : [])] as NonNullable<NetPos['mc']>, mn: w.merc.name, fa: 1, fmh: Math.round(w.maxHp), fdr: Math.max(0, Math.min(500, Math.round(w.merc.dr ?? 0))), fev: Math.round(this.famEvade()), fdp: Math.round(this.famDR() * 1000) / 1000, ...(w.merc.fist ? { mfs: 1 as const } : {}), ...(w.down <= 0 && !w.path.length && !w.target && w.still === 'doze' ? { mrs: (!w.lie ? 1 : w.lie < 0 ? 2 : 3) as 1 | 2 | 3 } : {}), fst: (['meek', 'def', 'atk', 'mad'] as const).indexOf(w.merc.stance ?? 'atk') }; // 251차: 성향도 싣는다 — 자리를 비운 몸의 권속을 서버가 성향대로 (미친 성향은 스스로 찾아 싸운다) // 247차 fmh · fdr: 끊긴 몸 자동 사냥에서 서버가 권속의 체력 · 막는 몫을 안다 // 231차 활 권속: 쏜 곳도 (남의 화면에 화살이 날아가게)
   }
   /** 남의 용병들 (주인 아이디 →) */
   private rmercs = new Map<string, Walker>();
@@ -15111,6 +15118,13 @@ export class WorldScene {
     if (Math.abs(x - r.tx) > 1e-3 || Math.abs(y - r.ty) > 1e-3) r.rp = this.rmercPath(w.x, w.y, x, y); // 245차: 곧게 가면 막힌 칸 · 위험한 칸을 지나면 길을 따라
     r.name = String(pos.mn ?? '').slice(0, 12); r.tx = x; r.ty = y; r.d = DIRS8[Number(mc[3])] ?? r.d;
     if (kind === 'magwi' && !!r.fist !== (pos.mfs === 1)) { r.fist = pos.mfs === 1; this.prioDress = true; this.dress(w, MERC_LOOK.magwi, r.fist ? null : MERC_WEAPON.magwi, r.fist ? [] : MERC_WTINT.magwi); this.prioDress = false; } // 231차: 화살이 떨어진 남의 마귀는 주먹으로
+    { // 349차: 주인이 쉴 때 곁에서 꾸벅이거나 드러누운 모습 — 예전엔 본인 화면에서만 그랬고 남의 화면에서는 늘 서 있었다
+      const rs = mc[5] ? 0 : pos.mrs === 1 || pos.mrs === 2 || pos.mrs === 3 ? pos.mrs : 0;
+      if (rs !== (r.rs ?? 0)) {
+        r.rs = rs; w.dozeF = undefined; w.nodRot = undefined; w.still = rs ? 'doze' : undefined; w.lie = rs > 1 ? (rs === 2 ? -1 : 1) * Math.PI / 2 : undefined;
+        if (rs) this.poseDress(w, MERC_LOOK[kind], [], 'doze'); else { this.prioDress = true; this.dress(w, MERC_LOOK[kind], r.fist ? null : MERC_WEAPON[kind], r.fist ? [] : MERC_WTINT[kind]); this.prioDress = false; }
+      }
+    }
     const h = Math.max(0, Math.min(100, Number(mc[4]) || 0));
     if (h < r.h) w.barT = 5;
     r.h = h; r.dn = !!mc[5];
@@ -15168,6 +15182,10 @@ export class WorldScene {
       w.x += (dx / d) * st; w.y += (dy / d) * st; r.dist = st;
       if (!w.act) w.dir = dirFromTile(dx, dy, w.dir, !!w.cs?.eight);
     } else if (!w.act && !r.mv) w.dir = r.d;
+    if (r.rs && !w.act) { // 349차 쉬는 권속: 꾸벅 · z (본인 화면과 같게)
+      if (!w.lie && !w.cs?.counts.doze && !w.cs?.counts.sdoze) w.nodRot = ((this.time + w.home[0]) % 5.4 < 3.8 ? 0.085 : 0.015) * (/w/.test(w.dir) ? -1 : 1);
+      if (w.sprite.visible && (w.dozeZT = (w.dozeZT ?? 1.2) - dt) <= 0) { w.dozeZT = (w.lie ? 1.6 : 2.4) + Math.random() * 1.2; if (!w.bubble) this.float(w, w.lie ? 'Zz' : 'z', '#cfc8ff'); }
+    }
     r.mv = mirrorWalking(r, r.dist, dt, !!r.dn); // 175차: 소식 사이에 멈칫거려도 걸음은 이어 간다
   }
   /** 남이 내 용병을 쳤다 (그 사람 기기가 보낸 한 대 — 서버가 상한을 깎았다) */
@@ -21508,12 +21526,18 @@ export class WorldScene {
   /** 130차: 앱을 내리면(화면이 가려지면) 가던 길을 그 자리에서 멈춘다 — 기기는 멈췄는데 다른 사람 눈에는 계속 걷다가, 돌아오면 순간이동하던 것 */
   haltForHide() {
     const p = this.player;
+    const no = this.dead || !!this.camp || !!this.pbed || !!this.working?.on || !!this.workIn || this.riding || !!p.dance || !!this.hooks.talkOpen?.();
+    this.idleSet(this.idleT); // 여기서부터 벽시계로
+    this.hidZi = [no ? -1 : Math.min(9999, Math.round(this.idleT)), Math.max(0, Math.round(this.sleepyUntil - this.time))]; // 349차
+    this.famGuard();
     if (this.dead) return;
     p.path = []; this.kite = false; this.edgeWant = null; this.storeWant = null; // 돌아왔을 때 문 앞이라고 가게가 저절로 열리지 않게
     if (p.target && p.target.kind === 'remote') p.target = null;
   }
   /** 248차: 가게(우주새 · 유황새)로 빠져나가는 순간 — 마지막으로 보내는 자리에 tp를 붙인다 */
   tpOutAt = 0;
+  /** 349차 화면을 내린 순간의 졸음 시계 */
+  private hidZi: [number, number] = [0, 0];
   netPos(): NetPos {
     const p = this.player;
     const end = p.path.length ? p.path[p.path.length - 1] : null;
@@ -21535,6 +21559,8 @@ export class WorldScene {
       fz: this.attackField() ? 1 : undefined, // 213차
       cb: this.combatT < 10 ? 1 : undefined,
       af: typeof document !== 'undefined' && document.visibilityState === 'hidden' ? 1 : undefined,
+      ...(typeof document !== 'undefined' && document.visibilityState === 'hidden' ? { zi: this.hidZi[0], ...(this.hidZi[1] ? { zs: this.hidZi[1] } : {}) } : {}), // 349차
+      nd: !p.path.length && !p.act && !p.dance && (this.seatDoze || (!this.dozeSat && this.activity().doze === 1)) ? 1 : undefined, // 349차 꾸벅이는 중 (남의 화면에도)
       zz: this.zone.hell && !this.zone.interior && this.hooks.handsOff?.() ? 1 : undefined, // 307차
       qt: this.gear.quiet ? Math.round(this.gear.quiet * 100) / 100 : undefined, // 144차 4-3
       fd: this.srvMobs && this.zone.hell?.floor === 2 && this.hooks.hasFood() ? 1 : undefined, // 144차 2-2b: 서버의 구르마가 먹을 것이 있는 사람은 조른다
@@ -23744,6 +23770,16 @@ export class WorldScene {
   }
   // ───── 154차 움직임 · 졸기: 피로는 움직이고 싸우고 일할 때만 쌓인다. 가만히 30초면 서서 꾸벅, 3분이면 주저앉아 존다 (느리게 풀린다) ─────
   private idleT = 0;
+  /** 349차 가만히 있기 시작한 때 (벽시계) — 화면을 내린 동안은 앱이 얼어 있어도 이 시계로 센다 (서버가 비운 몸을 세는 것과 같게) */
+  private idleAt = Date.now();
+  /** 349차 화면을 내린 사이 서버가 맡은 몸이 싸우는 중 — 기기만 혼자 졸지 않는다 */
+  private idleHold = false;
+  private idleSet(v: number) { this.idleT = v; this.idleAt = Date.now() - v * 1000; }
+  private idleAdd(dt: number) {
+    if (!this.awayNow()) { this.idleT += dt; return; }
+    if (this.idleHold) { this.idleSet(0); return; }
+    this.idleT = (Date.now() - this.idleAt) / 1000;
+  }
   private dozeNodT = 0;
   private dozeZT = 0;
   private dozeSat = false;
@@ -23754,46 +23790,87 @@ export class WorldScene {
   private seatDoze = false;
   private seatedPrev = false;
   activity(): { active: boolean; working: boolean; idle: number; doze: 0 | 1 | 2; fighting: boolean } {
-    const doze = this.dozeSat || this.seatDoze ? 2 : !this.seat && !this.restSit && this.idleT >= (this.time < this.sleepyUntil ? 12 : 30) ? 1 : 0;
-    return { active: this.idleT < 1.5, working: !!this.working?.on || !!this.workIn, idle: this.idleT, doze, fighting: this.combatT < 3 && !this.dead }; // 259차: 싸우는 중 (피로가 가장 빨리 쌓인다)
+    const doze = this.dozeSat || this.seatDoze ? 2 : !this.seat && !this.restSit && dozeStage(this.idleT, this.time < this.sleepyUntil, false) ? 1 : 0;
+    return { active: this.idleT < 1.5 && !(this.idleHold && this.awayNow()) /* 349차: 서버가 대신 싸우는 동안은 쌓이지도 풀리지도 않는다 (예전엔 몸이 싸우는데 기기 혼자 졸며 피로가 풀렸다) */, working: !!this.working?.on || !!this.workIn, idle: this.idleT, doze, fighting: this.combatT < 3 && !this.dead }; // 259차: 싸우는 중 (피로가 가장 빨리 쌓인다)
+  }
+  /** 163차 서서 꾸벅: 몇 초마다 발끝을 축으로 바라보는 쪽으로 스르르 기울었다 돌아온다 (349차: 남의 화면에서도 같은 몸짓) */
+  private nodLean(t: number, dir: Dir): number | undefined {
+    const q = t % 4.6, lean = q < 0.9 ? Math.sin((q / 0.9) * Math.PI / 2) : q < 1.5 ? 1 : q < 1.9 ? 1 - (q - 1.5) / 0.4 : 0;
+    const side = dir === 'se' || dir === 'ne' || dir === 'e' ? 1 : dir === 'sw' || dir === 'nw' || dir === 'w' ? -1 : 0.7;
+    return lean > 0 ? lean * 0.06 * side : undefined;
+  }
+  /** 161차 앉아서 꾸벅: 고개(몸)가 떨어졌다가 든다 */
+  private nodDip(t: number): number { const q = t % 5.4; return q < 0.5 ? Math.sin((q / 0.5) * Math.PI / 2) * 2.6 : q < 3.9 ? 2.6 : q < 4.4 ? 2.6 * (1 - (q - 3.9) / 0.5) : 0; }
+  /** 349차: 남이 조는 모습 — 선 채로 꾸벅 · 앉은 채로 꾸벅 · 주저앉아 졸 때의 z z (예전엔 주저앉은 뒤의 그림만 보이고, 그 앞의 꾸벅임과 z z는 본인 화면에만 있었다) */
+  private remoteNod(w: Walker, dt: number) {
+    const rp = w.rpos, calm = !!rp && w.down <= 0 && !w.act && !w.dance && !w.dueling && !w.cloak && !rp.m && !w.rpath?.length;
+    const seat = w.still === 'sit' || w.still === 'lotus', nd = calm && !!rp!.nd && (seat || !w.still), sat = calm && w.still === 'doze';
+    if (!nd && !sat) { if (w.nodOn) { w.nodOn = undefined; w.nodRot = undefined; w.seatDy = 0; } return; }
+    if (!w.nodOn) { w.nodOn = true; w.nodZT = 0.8 + Math.random(); }
+    const t = this.time + (w.rid?.length ?? 0) * 0.7;
+    w.nodRot = nd && !seat ? this.nodLean(t, w.dir) : undefined;
+    w.seatDy = nd && seat ? this.nodDip(t) * bk(w) : 0;
+    if ((seat || sat) && (w.nodZT = (w.nodZT ?? 1) - dt) <= 0) { w.nodZT = 3.2 + Math.random() * 1.4; if (!w.bubble && Math.hypot(w.x - this.player.x, w.y - this.player.y) < 24) this.float(w, 'z z', '#cfd8f0'); }
+  }
+  /** 349차: 화면을 다시 켰다 — 얼어 있던 동안도 가만히 있은 것으로 친다 (그 사이 서버가 맡은 몸이 싸우고 있었으면 깨어 있다) */
+  idleReturn() {
+    const p = this.player;
+    if (!p || !this.running) return;
+    if (this.idleHold) { this.idleHold = false; this.idleSet(0); } else if (this.idleT > 0) this.idleT = Math.max(this.idleT, (Date.now() - this.idleAt) / 1000);
+    this.dozeTick(0, p); // 켜지는 첫 장면부터 그 자세로 (한 번 섰다가 주저앉지 않게)
+  }
+  /**
+   * 349차: 서버가 맡았던 몸의 졸음 시계를 받는다 (가만히 있은 초 · 졸음이 남은 초 · hold 지금 싸우는 중).
+   * 남들이 보던 자세 그대로 이어 간다 — 졸고 있었으면 졸던 채로, 싸우고 있었으면 깨어서. 이미 손을 대어 움직였으면 받지 않는다
+   */
+  nodSync(zi: number, zs: number, hold: boolean) {
+    const p = this.player;
+    if (!p || this.dead || this.passage) return;
+    this.idleHold = hold;
+    if (p.path.length || this.keyDir.on || p.target || this.camp || this.pbed || this.working?.on || this.workIn) return;
+    this.idleSet(hold ? 0 : Math.max(0, zi));
+    if ((this.dozeSat || this.seatDoze) && dozeStage(this.idleT, zs > 0, !!this.seat || this.restSit) < 2) this.endDoze(p);
+    this.sleepyUntil = zs > 0 ? this.time + Math.min(SLEEPY_S, zs) : -1;
+    if (dozeStage(this.idleT, zs > 0, false) === 2) { const m = this.mercWalker()?.merc; if (m && !m.restMode) m.restMode = 'guard'; this.famGuard(); } // 권속은 비운 몸 곁에서 깨어 지키고 있었다 — 돌아오자마자 드러눕지 않는다
+    this.dozeTick(0, p);
   }
   private dozeTick(dt: number, p: Walker) {
     const busyBody = p.path.length > 0 || this.keyDir.on || !!p.target || !!p.act || !!p.dance || this.combatT < 3 || !!this.working?.on || !!this.workIn || this.riding || this.leaping || p.down > 0 || this.stun > 0;
     const exempt = this.dead || !!this.camp || !!this.pbed; // 덮고 쉬는 중은 따로 (움직임도 졸기도 아니다)
-    if (busyBody) { this.idleT = 0; this.endDoze(p); return; }
-    if (exempt) { this.idleT = Math.min(this.idleT, 29); this.endDoze(p); return; }
-    if (this.hooks.talkOpen?.()) { this.idleT = Math.min(this.idleT, 11); this.endDoze(p); return; } // 163차: 대화창 · 가게 창이 열려 있으면 졸지 않는다 (몸을 쓰는 것도 아니라 피로는 쌓이지 않는다)
+    if (busyBody) { this.idleSet(0); this.endDoze(p); return; }
+    if (exempt) { this.idleSet(Math.min(this.idleT, 29)); this.endDoze(p); return; }
+    if (this.hooks.talkOpen?.()) { this.idleSet(Math.min(this.idleT, 11)); this.endDoze(p); return; } // 163차: 대화창 · 가게 창이 열려 있으면 졸지 않는다 (몸을 쓰는 것도 아니라 피로는 쌓이지 않는다)
     const sleepy = this.time < this.sleepyUntil;
     const seatedNow = !!this.seat || this.restSit;
-    if (seatedNow !== this.seatedPrev) { this.seatedPrev = seatedNow; this.idleT = 0; if (this.seatDoze) this.endDoze(p); } // 앉거나 일어선 것도 움직임 — 졸음 시계는 처음부터
+    if (seatedNow !== this.seatedPrev) { this.seatedPrev = seatedNow; this.idleSet(0); if (this.seatDoze) this.endDoze(p); } // 앉거나 일어선 것도 움직임 — 졸음 시계는 처음부터
     if (seatedNow) {
       p.nodRot = undefined;
       // 161차: 앉아 있으면 그 자리에서 존다 — 1분 30초(한 번 졸고 깬 뒤엔 30초) 가만히 있으면 앉은 그림 그대로 고개(몸)를 꾸벅 떨구고 z z
       if (this.dozeSat) this.endDoze(p); // 쭈그려 졸다 자리에 앉힌 경우
-      this.idleT += dt;
-      if (!this.seatDoze && this.idleT >= (sleepy ? 30 : 90)) { this.seatDoze = true; this.dozeNodT = 0; this.dozeZT = 0.6; }
+      this.idleAdd(dt);
+      if (this.seatDoze && this.idleT <= 0) { this.endDoze(p); return; } // 349차: 서버가 맡은 몸이 맞아 깼다
+      if (!this.seatDoze && dozeStage(this.idleT, sleepy, true)) { this.seatDoze = true; this.dozeNodT = 0; this.dozeZT = 0.6; }
       if (this.seatDoze) {
         this.dozeNodT += dt;
-        const q = this.dozeNodT % 5.4;
-        p.seatDy = q < 0.5 ? Math.sin((q / 0.5) * Math.PI / 2) * 2.6 * bk(p) : q < 3.9 ? 2.6 * bk(p) : q < 4.4 ? 2.6 * bk(p) * (1 - (q - 3.9) / 0.5) : 0;
+        p.seatDy = this.nodDip(this.dozeNodT) * bk(p);
         if ((this.dozeZT -= dt) <= 0) { this.dozeZT = 3.2 + Math.random() * 1.4; this.float(p, 'z z', '#cfd8f0'); }
       }
       return;
     }
-    this.idleT += dt; // 156차: 한 번 졸고 깬 뒤 10분 안이면 금방 다시 존다 (12초 꾸벅 · 40초 주저앉기 — 예전엔 다시 3분을 기다려 '다시 안 앉는다'처럼 보였다)
-    if (this.idleT >= (sleepy ? 40 : 180) && !this.dozeSat) { this.dozeSat = true; this.dozeDress(p, p.look, this.gear.armor); p.still = 'doze'; p.dozeF = 0; this.dozeNodT = 3.8; p.seatDy = 0; p.nodRot = undefined; this.dozeZT = 0.6; } // 155차 쭈그려 앉는다 — 입은 옷은 그대로, 손에 든 것만 내려놓는다
+    this.idleAdd(dt);
+    const lv = dozeStage(this.idleT, sleepy, false);
+    if (!lv && this.idleT <= 0) { this.endDoze(p); return; } // 349차: 서버가 맡은 몸이 맞아 깼다
+    // 156차: 한 번 졸고 깬 뒤 10분 안이면 금방 다시 존다 (12초 꾸벅 · 40초 주저앉기 — 예전엔 다시 3분을 기다려 '다시 안 앉는다'처럼 보였다)
+    if (lv === 2 && !this.dozeSat) { this.dozeSat = true; this.dozeDress(p, p.look, this.gear.armor); p.still = 'doze'; p.dozeF = 0; this.dozeNodT = 3.8; p.seatDy = 0; p.nodRot = undefined; this.dozeZT = 0.6; } // 155차 쭈그려 앉는다 — 입은 옷은 그대로, 손에 든 것만 내려놓는다
     if (this.dozeSat) { // 쭈그려 앉아 존다: 고개가 꾸벅 떨어졌다가 반쯤 든다 (떨어져 있는 때가 길다) · z z
       this.dozeNodT += dt;
       const q = this.dozeNodT % 5.4;
       p.dozeF = q < 3.8 ? 1 : 0;
       if ((this.dozeZT -= dt) <= 0) { this.dozeZT = 3.2 + Math.random() * 1.4; this.float(p, 'z z', '#cfd8f0'); }
-    } else if (this.idleT >= (sleepy ? 12 : 30)) { // 서서 꾸벅: 몇 초마다 몸이 앞으로 스르르 기울었다 돌아온다
+    } else if (lv) { // 서서 꾸벅: 몇 초마다 몸이 앞으로 스르르 기울었다 돌아온다
       // 163차: 예전엔 몸 전체를 2px 내렸다 올려 제자리에서 폴짝 뛰는 것처럼 보였다 → 발끝을 축으로 바라보는 쪽으로 살짝 기운다
       this.dozeNodT += dt;
-      const q = this.dozeNodT % 4.6;
-      const lean = q < 0.9 ? Math.sin((q / 0.9) * Math.PI / 2) : q < 1.5 ? 1 : q < 1.9 ? 1 - (q - 1.5) / 0.4 : 0;
-      const side = p.dir === 'se' || p.dir === 'ne' || p.dir === 'e' ? 1 : p.dir === 'sw' || p.dir === 'nw' || p.dir === 'w' ? -1 : 0.7;
-      p.nodRot = lean > 0 ? lean * 0.06 * side : undefined;
+      p.nodRot = this.nodLean(this.dozeNodT, p.dir);
       p.seatDy = 0;
     }
   }
@@ -23811,10 +23888,10 @@ export class WorldScene {
   }
   private endDoze(p: Walker) {
     p.nodRot = undefined; // 163차 서서 꾸벅의 기울기도 함께 푼다
-    if (this.seatDoze) { this.seatDoze = false; this.sleepyUntil = this.time + 600; this.dozeNodT = 0; if (!this.hopT && !this.leapS) p.seatDy = 0; return; }
+    if (this.seatDoze) { this.seatDoze = false; this.sleepyUntil = this.time + SLEEPY_S; this.dozeNodT = 0; if (!this.hopT && !this.leapS) p.seatDy = 0; return; }
     if (!this.dozeSat && !this.dozeNodT) return;
     if (this.dozeSat && !this.seat) { if (p.still === 'doze' || p.still === 'lotus') p.still = undefined; p.dozeF = 0; if (!this.dead) this.dress(p, p.look, this.gear.weapon, this.gear.armor); }
-    if (this.dozeSat) this.sleepyUntil = this.time + 600;
+    if (this.dozeSat) this.sleepyUntil = this.time + SLEEPY_S;
     this.dozeSat = false; this.dozeNodT = 0;
     if (!this.hopT && !this.leapS) p.seatDy = 0;
   }
@@ -24130,7 +24207,7 @@ export class WorldScene {
     if (!this.camp && !this.restSit && !this.pbed && !this.activity().doze) return false;
     if (this.camp) this.campStop(); if (this.pbed) this.bedUp(true);
     this.endRestSit();
-    this.idleT = 0; this.endDoze(p);
+    this.idleSet(0); this.endDoze(p);
     this.sleepyUntil = -1;
     const L = X276[lang()].wake[kind];
     this.bubble(p, L[Math.floor(Math.random() * L.length)]);
@@ -27163,7 +27240,7 @@ export class WorldScene {
   restAfterWork() {
     if (this.dead || !this.player) return;
     this.sitAfterWork();
-    this.seatedPrev = true; this.idleT = 90; this.seatDoze = true; this.dozeNodT = 0; this.dozeZT = 1.2;
+    this.seatedPrev = true; this.idleSet(90); this.seatDoze = true; this.dozeNodT = 0; this.dozeZT = 1.2;
   }
   private sitAfterWork() {
     const p = this.player;
@@ -27310,7 +27387,7 @@ export class WorldScene {
     this.endRestSit(); this.endDoze(p);
     p.still = 'lotus'; p.gsit = false;
     this.poseDress(p, p.look, this.gear.armor, 'lotus');
-    this.restSit = true; this.waiSit = true; this.idleT = 0;
+    this.restSit = true; this.waiSit = true; this.idleSet(0);
     return 'ok';
   }
   waiEnd() { this.endRestSit(); }
@@ -30793,6 +30870,7 @@ export class WorldScene {
           continue;
         }
         this.moveRemote(w, dt);
+        this.remoteNod(w, dt);
         if (w.rpos?.af && w.down <= 0) { // 131차: 창을 내려 둔 사람 — 머리 위 '자리 비움' (돌아오면 걷힌다)
           if (!w.afTag) w.afTag = this.afTagMake();
           const [ax, ay] = iso(w.x, w.y); w.afTag.position.set(Math.round(ax), Math.round(ay - 56 * bk(w))); w.afTag.zIndex = 1e6 - 4; w.afTag.alpha = 0.88 + Math.sin(this.time * 2) * 0.1;
