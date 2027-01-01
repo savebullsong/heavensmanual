@@ -211,7 +211,7 @@ import { TWO, DOT3, setCsUpload, setCsRush, charSet, frameOf, type CharSet, type
 import { designateCrimeShops, hasCrimeShops } from './crimeshops.ts'; // 305차
 import { canWork, kindOf as bKindOf, buildingName, buildingSub, hasBank, nameSeoulBanks, bankName, tagLandmarks, designatePost, designateWorship, designateCowboy, designateLaw, designateGuardCo, designateCityTop, deptOf, signName, signNameZh2, mainPoi, thaiBankSign } from './names.ts';
 import { LANDMARKS } from './landmarks.ts';
-import { bangkokClock, cityClock, gameClock, dayName, worshipDay, daysToSunday, daysToNext, weekStartMs, GAME_SPEED, calendar, calShort, WD_SHORT, WD_LONG } from './clock.ts';
+import { bangkokClock, cityClock, gameClock, dayName, worshipDay, daysToSunday, daysToNext, weekStartMs, GAME_SPEED, calendar, calShort, WD_SHORT, WD_LONG, monthNo, monthStartMs, monthName, fortNo, dayStartMs, GAME_YEAR_MS as GAME_YEAR_CLOCK_MS } from './clock.ts';
 import { planLife, ageAt, stageOf, sickNow, ILL_GROUP, type Sick } from './life.ts';
 import { X158, type RoofCity } from './i158.ts';
 import { X160 } from './i160.ts';
@@ -1744,6 +1744,8 @@ async function boot() {
       const z = cd ? (ciFrom = from, ciZone(cd, fl)) : kind === 'ghost' ? (ghostFrom = from, ghostFloorZone(fl, 'ghost', from, {}, false)) : kind === 'pit' ? (pitFrom = from, pitFloorZone(fl, 'pit', from, {}, false)) : kind === 'yacht' ? (yachtFrom = from, yachtFloorZone(fl, 'yacht', from, {})) : kind === 'walled' ? (walledFrom = from, walledFloorZone(fl, 'walled', from, {})) : (miFrom = from, miFloorZone(mi, fl, 'test', 'mi', from, {}, false));
       openRoom(z, null, false); return true; },
     foes: () => ((world as unknown as { walkers: { instId?: string; title?: string; hp: number; maxHp: number; down: number; x: number; y: number; target: { isPlayer?: boolean } | null; home: [number, number]; atkT: number }[] } | null)?.walkers ?? []).filter((w) => w.instId && w.down <= 0).map((w) => ({ id: w.instId, n: w.title, hp: Math.round(w.hp), max: w.maxHp, x: +w.x.toFixed(1), y: +w.y.toFixed(1), t: w.target ? (w.target.isPlayer ? 'me' : 'ally') : '', far: +Math.hypot(w.x - w.home[0], w.y - w.home[1]).toFixed(1) })),
+  }, k348: { // 348차 시험용: 윤회력의 달로 이자 · 세금
+    gm: () => monthNo(), name: (n: number) => monthName(n, lang()), start: (n: number) => monthStartMs(n), tick: (back = 1) => { state.bankGm = monthNo() - back; return bankMonthTick(); }, auto: () => bankMonthTick(), fix: () => bankCalFix(), lv: () => { livretTick(); return state.livret; }, q: () => fortNo(), price: (c: EstateCity) => [marketPrice(c), marketMove(c)], tax: () => { const d = document.createElement('div'); taxView(d); return d.innerText || d.textContent; },
   }, k347: { // 347차 시험용
     glitch: (v = true) => { kgForce = v; kgRoom = ''; }, kg: () => ({ room: kgRoom, on: kgOn, run: !!kgRun }), end: (id: QId, win = true) => { qGive('qchoco'); recordDeed('serve', { quiet: true }); ecoLog('earn', 'work', 500); qExp(0.1); qEnd(id, win); }, shield: () => Math.max(0, todoShield - Date.now()), week: () => ({ start: weekStartMs(), mon: daysToNext(1), fri: daysToNext(5), wd: gameClock().wd, week: gameClock().week }), pass: (role?: string) => PASS_P,
   }, k343: { say: (to: string, a: 'ask' | 're' | 'up') => bedSay(to, a), beds: (n: number) => { const w = world as unknown as { beds: unknown[] } | null; if (w) w.beds.length = Math.min(w.beds.length, n); }, done: () => bedDoneAt, re: () => [...bedRe], id: () => net.myId(), card: (slot: string) => void openCharCard(slot as PortraitSlot, slot, '살펴본 글 한 줄이 여기에 온다. 옆머리에서 휘어진 칼날 같은 뿔이 솟았다.'), // 343차 시험용: 전도의 운 · 권사의 자리 · 호텔에서 다 잔 셈 · 군단병의 셈
@@ -4818,7 +4820,7 @@ function estUnit(c: EstateCity): string {
  */
 async function salesTalk() {
   if (busy || dlg.isOpen || !salesAt) return;
-  const at = salesAt, city = at.city, X = X125[lang()].sales, price = marketPrice(city); // 200차: 이번 달 시세로 (한 달에 한 번 바뀐다)
+  const at = salesAt, city = at.city, X = X125[lang()].sales, price = marketPrice(city); // 200차: 올해 시세로 (348차: 윤회력 한 해에 한 번 바뀐다)
   // 187차 뉴욕 콘도 · 14번가 스튜디오 · 188차 파리 오스만 아파트 · 지붕 밑 방 — 도시마다 따로 둔 상담 말
   const EX = (city === 'nyc' || city === 'nycroom' ? X187[lang()].sales : city === 'paris' || city === 'parisroom' ? X188[lang()].sales : city === 'dubai' || city === 'dubairoom' ? X230[lang()].sales : city === 'baba' ? X311[lang()].sales : null) as { about: Record<string, string[]>; unit: Record<string, string[]>; unitShort: Record<string, string> } | null;
   const about = EX ? EX.about[city] : X.about[city as 'bkk' | 'seoul' | 'hk'], unit = EX ? EX.unit[city] : X.unit[city as 'bkk' | 'seoul' | 'hk'], unitShort = EX ? EX.unitShort[city] : X.unitShort[city as 'bkk' | 'seoul' | 'hk'];
@@ -12275,7 +12277,7 @@ setInterval(() => {
     }
   }
   symptomTick(); // 158차 병의 전조
-  if (++illTickN >= 60) { illTickN = 0; illCheck(); if (state.look && monthsBetween(state.bankMon ?? monthKey(), monthKey()) > 0) bankMonthTick(); } // 156차(3): 1분마다 — 드문 병사 · 156차(4) 달이 바뀌면 이자와 세금 (은행에 가지 않아도)
+  if (++illTickN >= 60) { illTickN = 0; illCheck(); if (state.look && (state.bankGm === undefined || state.bankGm !== monthNo())) bankMonthTick(); } // 156차(3): 1분마다 — 드문 병사 · 156차(4) 달이 바뀌면 이자와 세금 (은행에 가지 않아도)
   // 154차: 막대가 다 잠기면 죽는다 — 이유는 마지막으로 잠근 것 (아사 · 탈수사 · 피로사)
   if (capFrac() <= 0.001 && world && scene === 'world' && !world.isDead && (realm() === 'real' || realm() === 'hell')) {
     // 249차: 이유는 막대를 가장 많이 잠근 것 (예전엔 마지막으로 거른 끼니라 — 다쳐서 막대가 다 잠겨도 '탈수사'로 떴다)
@@ -26481,15 +26483,16 @@ function remitView(box: HTMLElement, redraw: () => void) {
   const pend = box.querySelector('.rm-pend') as HTMLElement, list = state.remits ?? [];
   pend.innerHTML = `<h4>${escHtml(R.pending)}</h4>` + (list.length ? list.map((r) => row(`${X.bankName[r.from]} → ${X.bankName[r.to]} · ${remitEta(r.due)}`, cashText(r.amt, r.to))).join('') : `<p class="tx-none">${escHtml(R.none)}</p>`);
 }
-/** 파리 리브레 A: 보름(1일 · 16일) 번호 — 한 해 24개 */
-const quinz = (d = new Date()) => d.getFullYear() * 24 + d.getMonth() * 2 + (d.getDate() >= 16 ? 1 : 0);
-/** 보름 번호 → 그 보름이 시작하는 때 (1일 · 16일 정오) */
-const quinzStart = (q: number) => new Date(Math.floor(q / 24), Math.floor((q % 24) / 2), q % 2 ? 16 : 1, 12).getTime();
+/** 파리 리브레 A: 보름(1일 · 16일) 번호 — 한 해 24개 (348차: 윤회력의 보름 = 현실 하루와 6시간) */
+const quinz = () => fortNo();
+/** 보름 번호 → 그 보름이 시작하는 현실 시각 (금리는 현실의 고시를 따른다) */
+const quinzStart = (q: number) => dayStartMs(q * 15);
 const LV_CAP_EUR = 22_950, lvCap = () => LV_CAP_EUR / EUR_RATE;
 /** 지난 보름마다 그 보름의 가장 낮은 잔고에 이자를 쌓고, 12월 하반기가 끝나면(12월 31일) 한 번 붙인다 — 비과세 */
 function livretTick() {
   const lv = state.livret; if (!lv) return;
   const now = quinz();
+  if (lv.q > now + 1) { lv.q = now; lv.qmin = lv.bal; } // 348차: 현실 달력으로 적힌 옛 보름 번호 → 지금 보름부터 (쌓인 이자는 그대로)
   let paid = 0;
   if (lv.q < now) {
     for (let q = lv.q, n = 0; q < now && n < 96; q++, n++) {
@@ -26572,7 +26575,7 @@ function openBank(name: string) {
       if (dir === -1 && n > cents2(state.bank ?? 0)) { toast(L.bankShort); return false; }
       state.wallet = (state.wallet ?? 0) - dir * n;
       state.bank = (state.bank ?? 0) + dir * n;
-      state.bankMon ??= monthKey();
+      state.bankGm ??= monthNo();
       toast((dir === 1 ? L.bankDone : L.bankTook).replace('{n}', n.toLocaleString('en-US')), 'good');
       return true;
     },
@@ -26593,9 +26596,10 @@ function bankAbroadNote() {
 /** 156차(3): 모든 나라 은행의 예금 합 (바트) */
 const bankTotal = () => (state.bank ?? 0) + Object.values(state.banks ?? {}).reduce((a, n) => a + (n ?? 0), 0) + (state.livret?.bal ?? 0) + (state.remits ?? []).reduce((a, r) => a + r.amt, 0); // 191차 리브레 A · 보내는 중인 돈도
 // ───────────────────────── 50차 은행: 맡기기 · 찾기 탭 · 현실 금리 이자 · 지옥 보관료 · 한 달 투자 ─────────────────────────
-const MONTH_MS = 30 * 24 * 3600 * 1000;
-const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-const monthsBetween = (a: string, b: string) => { const [y1, m1] = a.split('-').map(Number), [y2, m2] = b.split('-').map(Number); return (y2 - y1) * 12 + (m2 - m1); };
+/** 투자 상품을 묶어 두는 동안 = 윤회력 한 해 (현실 30일) */
+const INVEST_MS = GAME_YEAR_CLOCK_MS;
+/** 348차: 접속하지 않은 동안 밀린 이자 · 세금은 윤회력 한 해 치까지만 (현실 30일) */
+const BANK_BACK_MAX = 12;
 /** 이 영혼이 사는 나라의 금리 (방콕 = 태국 · 서울 = 한국) */
 /** 190차: 그 도시 은행의 금리 나라 — 서울 = 한국 · 파리 = 유로존 · 뉴욕 = 미국 · 홍콩 = 모국(국제 지점 — 113차) · 그 밖 = 태국 */
 type BankCc = 'th' | 'kr' | 'fr' | 'us' | 'ae' | 'ec';
@@ -26619,41 +26623,56 @@ function taxFor(city: BankCity, bal: number, gain: number): { items: [TaxKey, nu
   for (const [k, r] of tx.life) { const v = Math.floor(base * r); if (v > 0) items.push([k, v]); }
   return { items, total: Math.min(Math.floor(bal), items.reduce((a, [, v]) => a + v, 0)) };
 }
-const addMonths = (key: string, n: number) => { const [y, m] = key.split('-').map(Number); return monthKey(new Date(y, m - 1 + n, 1)); };
-/** 156차(4): 달이 바뀌었으면 모든 나라 통장에 — 한 달씩(최대 24달) 이자를 붙이고 그 나라 세금을 한 번에 뗀다 · 나라마다 문자 하나 → 이 나라 통장의 이자 (은행 창 알림) */
+const taxPct = (v: number) => `${(v * 100).toFixed(v * 100 < 1 ? 2 : 1).replace(/\.?0+$/, '')}%`;
+/** 348차: 현실 달력으로 적혀 있던 세금 내역 · 문자를 윤회력의 달로 고친다 (한 번) */
+function bankCalFix() {
+  if (state.bankMon === undefined) return;
+  delete state.bankMon;
+  const L = lang(), when = (ym: string) => { const [y, mo] = ym.split('-').map(Number); return monthNo(new Date(y, mo - 1, 1).getTime()); };
+  for (const r of state.taxLog ?? []) if (r.gm === undefined && r.ym) { r.gm = when(r.ym); delete r.ym; }
+  for (const x of state.phone?.texts ?? []) if (/^\[\d{4}-\d\d(~\d{4}-\d\d)?\]/.test(x.body)) x.body = x.body.replace(/^\[[^\]]*\]/, `[${monthName(monthNo(x.at), L)}]`);
+}
+/** 세금 문자가 다른 문자를 밀어내지 않게 — 그 나라 국세청의 문자는 가장 새것 넷만 (내역은 은행 창의 '세금' 탭에) */
+function taxSmsTrim(city: BankCity) {
+  const who = (['ko', 'th', 'en'] as Lang[]).map((l) => X156b[l].taxSender[city]), ph = state.phone; if (!ph?.texts) return;
+  const mine = ph.texts.filter((x) => who.includes(x.from) && !x.out); if (mine.length <= 4) return;
+  const old = new Set(mine.slice(0, -4)); ph.texts = ph.texts.filter((x) => !old.has(x));
+}
+/** 156차(4): 달이 바뀌었으면 모든 나라 통장에 — 한 달씩 이자를 붙이고 그 나라 세금을 한 번에 뗀다 · 나라마다 문자 하나 → 이 나라 통장의 이자 (은행 창 알림) · 348차: 달은 윤회력 (1일 0시 · 현실 이틀 반마다) */
 function bankMonthTick(): { m: number; gain: number; rate: number } {
-  const now = monthKey();
-  if (!state.bankMon) { state.bankMon = now; return { m: 0, gain: 0, rate: 0 }; }
-  const m = Math.min(24, monthsBetween(state.bankMon, now));
+  const now = monthNo();
+  bankCalFix();
+  if (state.bankGm === undefined || state.bankGm > now) { state.bankGm = now; save(state); return { m: 0, gain: 0, rate: 0 }; }
+  const m = Math.min(BANK_BACK_MAX, now - state.bankGm);
   if (m <= 0) return { m: 0, gain: 0, rate: 0 };
-  const start = state.bankMon;
-  state.bankMon = now;
+  state.bankGm = now;
   syncBank(state);
   const here = state.bankAt ?? bankCityOf(state.region, state.bankAt);
   const accts: [BankCity, number][] = [[here, state.bank ?? 0], ...(Object.entries(state.banks ?? {}) as [BankCity, number][])];
   let gainHere = 0;
-  const X = X156b[lang()];
+  const X = X156b[lang()], first = now - m + 1, span = m > 1 ? `${monthName(first, lang())}~${monthName(now, lang())}` : monthName(now, lang());
   for (const [city, b0] of accts) {
     let bal = b0 ?? 0;
     if (!(bal >= 1)) continue;
     const r = rateOf(city), sum = new Map<TaxKey, number>();
-    let paid = 0;
+    let paid = 0, got = 0;
     for (let k = 0; k < m; k++) {
       const gain = Math.floor((bal * r) / 1200);
-      bal += gain; if (city === here) gainHere += gain;
+      bal += gain; got += gain; if (city === here) gainHere += gain;
       if (gain > 0) ecoLog('earn', 'interest', gain);
       const tx = taxFor(city, bal, gain);
       if (tx.total <= 0) continue;
       bal -= tx.total; paid += tx.total; ecoLog('spend', 'tax', tx.total);
-      (state.taxLog ??= []).push({ ym: addMonths(start, k + 1), city, total: tx.total, items: tx.items });
+      (state.taxLog ??= []).push({ gm: first + k, city, total: tx.total, items: tx.items });
       for (const [kk, v] of tx.items) sum.set(kk, (sum.get(kk) ?? 0) + v);
     }
     if (city === here) state.bank = bal; else state.banks![city] = bal;
-    if (paid > 0) { // 나라마다 문자 하나: 어느 세금이 얼마나 나갔는지
-      const head = X.taxSmsHead.replace('{ym}', m > 1 ? `${addMonths(start, 1)}~${now}` : now).replace('{bank}', X.bankName[city]).replace('{total}', cashText(paid, city));
-      const body = [head, ...[...sum].map(([kk, v]) => `· ${X.taxName[kk][city]} ${cashText(v, city)}`)].join('\n');
-      const ph = (state.phone ??= {}); (ph.texts ??= []).push({ from: X.taxSender[city], body, at: Date.now() });
-      toast(`📱 ${X.taxSender[city]} · ${head}`);
+    if (paid > 0) { // 나라마다 문자 하나: 이자가 얼마 붙고 · 어느 세금이 몇 %로 얼마 나갔는지 (348차: 셈을 맞춰 볼 수 있게 세율 · 이자 · 남은 잔고까지)
+      const head = X.taxSmsHead.replace('{ym}', span).replace('{bank}', X.bankName[city]).replace('{total}', cashText(paid, city)), T = TAX[city];
+      const rate = (k: TaxKey) => taxPct(k === 'int' ? T.int : T.life.find(([x]) => x === k)?.[1] ?? 0);
+      const body = [head, ...(got > 0 ? [`· ${X.taxSmsInt.replace('{r}', String(r)).replace('{n}', cashText(got, city))}`] : []), ...[...sum].map(([kk, v]) => `· ${X.taxName[kk][city]} ${rate(kk)} −\u2060${cashText(v, city)}`),
+        `· ${X.taxSmsBal.replace('{b}', cashText(bal, city))}`, ...([...sum.keys()].some((k) => k !== 'int') ? [X.taxSmsFree.replace('{x}', cashText(taxFreeBaht(city), city))] : [])].join('\n');
+      smsIn(X.taxSender[city], body, Date.now(), false, { toast: head }); taxSmsTrim(city);
     }
   }
   if (state.taxLog && state.taxLog.length > 36) state.taxLog = state.taxLog.slice(-36);
@@ -26663,9 +26682,10 @@ function bankMonthTick(): { m: number; gain: number; rate: number } {
 /** 156차(4) 은행 창 '세금' 탭: 다음 달 예상 세금 · 납부 내역 · 198차: 이 나라의 세율만 */
 function taxView(box: HTMLElement) {
   const X = X156b[lang()], here = bankCityOf(state.region, state.bankAt);
-  const pct = (v: number) => `${(v * 100).toFixed(v * 100 < 1 ? 2 : 1).replace(/\.0$/, '')}%`;
+  bankCalFix();
+  const pct = taxPct, nextDay = calShort(calendar(monthStartMs(monthNo() + 1)), lang());
   const row = (a: string, b: string, cls = '') => `<div class="tx-row ${cls}"><span>${escHtml(a)}</span><b>${escHtml(b)}</b></div>`;
-  let h = `<h4>${escHtml(X.taxNext)}</h4>`;
+  let h = `<h4>${escHtml(X.taxNext)} · ${escHtml(nextDay)}</h4>`;
   const accts: [BankCity, number][] = [[here, state.bank ?? 0], ...(Object.entries(state.banks ?? {}) as [BankCity, number][])];
   let any = false;
   for (const [city, bal] of accts) {
@@ -26678,7 +26698,7 @@ function taxView(box: HTMLElement) {
   if (!any) h += `<p class="tx-none">${escHtml(X.taxNextNone.replace('{x}', cashText(taxFreeBaht(here), here)))}</p>`;
   h += `<h4>${escHtml(X.taxHist)}</h4>`;
   const log = (state.taxLog ?? []).slice(-12).reverse();
-  h += log.length ? log.map((r) => row(`${r.ym} · ${X.bankName[r.city]}${r.inv ? ` · ${X157[lang()].taxHistInv}` : ''}`, cashText(r.total, r.city))).join('') : `<p class="tx-none">${escHtml(X.taxHistNone)}</p>`;
+  h += log.length ? log.map((r) => row(`${r.gm === undefined ? r.ym ?? '' : monthName(r.gm, lang())} · ${X.bankName[r.city]}${r.inv ? ` · ${X157[lang()].taxHistInv}` : ''}`, cashText(r.total, r.city))).join('') : `<p class="tx-none">${escHtml(X.taxHistNone)}</p>`;
   // 198차: 나라별 비교표 대신 이 나라(이 은행)의 세율만
   { const tx = TAX[here];
     h += `<h4>${escHtml(X.taxRate)}</h4>` + row(X.taxName.int[here], tx.int > 0 ? pct(tx.int) : X.taxCmpNone);
@@ -26691,8 +26711,6 @@ function taxView(box: HTMLElement) {
 function settleBank(): string[] {
   const L = t();
   const out: string[] = [];
-  const now = monthKey();
-  if (!state.bankMon) state.bankMon = now;
   // 156차(4): 이자와 매달 세금은 bankMonthTick 이 모든 나라 통장에 (달이 바뀌면 은행에 오지 않아도)
   const mt = bankMonthTick();
   if (mt.gain > 0) out.push(L.bankInterest.replace('{m}', String(mt.m)).replace('{n}', moneyText(mt.gain)).replace('{r}', String(mt.rate)));
@@ -26719,7 +26737,7 @@ function settleBank(): string[] {
       if (levy + nat) ecoLog('spend', 'estate', levy + nat);
       const parts = [...(cg ? [X7.invCg.replace('{n}', cur(cg))] : []), ...(v.est ? [X7.invEst.replace('{p}', String(Math.round(REBIRTH_LEVY[v.est] * 100))).replace('{l}', cur(levy)).replace('{nat}', ecEx((nat > 0 ? X6.natTax : X6.natNone)[rg])).replace('{m}', nat > 0 ? cur(nat) : '')] : [])];
       out.push(X7.invTaxLine.replace('{t}', cur(paid)).replace('{n}', cur(net)).replace('{list}', parts.join(' · ').replace(/\s+$/, '')));
-      (state.taxLog ??= []).push({ ym: monthKey(), city: rg, total: paid, items: [...(cg ? [['cg', cg] as [string, number]] : []), ...(levy + nat ? [['est', levy + nat] as [string, number]] : [])], inv: 1 });
+      (state.taxLog ??= []).push({ gm: monthNo(), city: rg, total: paid, items: [...(cg ? [['cg', cg] as [string, number]] : []), ...(levy + nat ? [['est', levy + nat] as [string, number]] : [])], inv: 1 });
       if (state.taxLog.length > 36) state.taxLog = state.taxLog.slice(-36);
     }
   }
@@ -26970,8 +26988,7 @@ function bankPanel(cfg: BankUi) {
     inv.hidden = tab !== 'inv' || !(state.invest ?? []).length;
     if (tab === 'inv') for (const v of state.invest ?? []) {
       const r = document.createElement('div'); r.className = 'bank-row inv-row';
-      const d = new Date(v.due);
-      const a = document.createElement('span'); a.textContent = `${L.investKinds[v.kind ?? 'mid']} · ` + L.investHeld.replace('{d}', `${d.getMonth() + 1}/${d.getDate()}`);
+      const a = document.createElement('span'); a.textContent = `${L.investKinds[v.kind ?? 'mid']} · ` + L.investHeld.replace('{d}', calShort(calendar(v.due), lang())); // 348차: 윤회력 날짜로
       const b = document.createElement('b'); b.textContent = cfg.fmt(v.amt);
       r.append(a, b); inv.appendChild(r);
     }
@@ -26984,7 +27001,7 @@ function bankPanel(cfg: BankUi) {
       if ((state.invest ?? []).length >= INVEST_MAX_N) { toast(L.investFull.replace('{k}', String(INVEST_MAX_N))); return; }
       if (n > Math.floor(state.bank ?? 0)) { toast(L.investNoBank); return; } // 116차: 투자금은 은행 통장에서 빠진다 (만기에 돌아오는 곳도 통장)
       state.bank = (state.bank ?? 0) - n;
-      (state.invest ??= []).push({ amt: n, at: Date.now(), due: Date.now() + MONTH_MS, kind: ik, rg: bankCityOf(state.region, state.bankAt) }); // 156차(3): 만기 돈은 넣은 나라 통장으로
+      (state.invest ??= []).push({ amt: n, at: Date.now(), due: Date.now() + INVEST_MS, kind: ik, rg: bankCityOf(state.region, state.bankAt) }); // 156차(3): 만기 돈은 넣은 나라 통장으로
       ecoLog('spend', 'investIn', n);
       toast(L.investDone.replace('{n}', moneyText(n)), 'good');
     } else if (!cfg.move(tab === 'in' ? 1 : -1, n)) return;
@@ -29329,9 +29346,9 @@ async function fistTalk(kind: 'muay' | 'box', name: string) {
     await dlg.say(pick(S.hello));
     for (;;) {
       if (dlg.cancelled) return;
-      const c = await dlg.choose([X.buy.replace('{item}', it.name[lang()]).replace('{p}', priceText(p, true)), S.what, S.who, S.bye]);
-      if (c === 3 || c < 0 || dlg.cancelled) { if (!dlg.cancelled) await dlg.say(pick(S.byeSay)); return; }
-      if (c === 1 || c === 2) { for (const l of c === 1 ? S.whatSay : S.whoSay) { await dlg.say(l); if (dlg.cancelled) return; } continue; }
+      const c = await dlg.choose([X.buy.replace('{item}', it.name[lang()]).replace('{p}', priceText(p, true)), S.what, S.who, S.when, S.bye]);
+      if (c === 4 || c < 0 || dlg.cancelled) { if (!dlg.cancelled) await dlg.say(pick(S.byeSay)); return; }
+      if (c >= 1) { for (const l of c === 1 ? S.whatSay : c === 2 ? S.whoSay : S.whenSay) { await dlg.say(l); if (dlg.cancelled) return; } continue; }
       const hs = hellState(); if (hs.notes < p) { await dlg.say(pick(S.poor)); continue; }
       hs.notes -= p; ecoLog('spend', 'shop', p, true); addToBag(it); save(state); renderHud(); bagSoon(); toast(withItem(X.got, it.name[lang()]), 'good');
       await dlg.say(pick(S.bought));

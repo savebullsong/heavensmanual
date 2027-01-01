@@ -4,6 +4,7 @@
 import type { Zone, Building, Furn } from './zone.ts';
 import { walkable, tileAt } from './zone.ts';
 import type { Lang } from './i18n.ts';
+import { yearNo } from './clock.ts';
 
 /** 187차 뉴욕: 콘도(nyc) · 14번가 스튜디오 한 칸(nycroom) — 비싼 동네는 방 한 칸도 사고판다 */
 export type EstateCity = 'bkk' | 'seoul' | 'hk' | 'nyc' | 'nycroom' | 'paris' | 'parisroom' | 'dubai' | 'baba' | 'dubairoom'; // 230차 두바이: 마리나 탑 투베드(dubai) · 마리나 워크 스튜디오 한 칸(dubairoom) // 188차 파리: 오스만 아파트(paris) · 지붕 밑 하녀방 한 칸(parisroom)
@@ -11,17 +12,18 @@ export type EstateCity = 'bkk' | 'seoul' | 'hk' | 'nyc' | 'nycroom' | 'paris' | 
 export const HOME_PRICE: Record<EstateCity, number> = { bkk: 1_200_000, seoul: 87_500_000, hk: 12_800_000 / 0.22, nyc: 3_250_000 * 35, nycroom: 835_000 * 35, paris: 2_350_000 / 0.026, parisroom: 105_000 / 0.026, dubai: 2_500_000 / 0.108, baba: 62_000 * 35, dubairoom: 1_035_000 / 0.108 }; // 230차 두바이 (AED 1 = ฿9.26): 마리나 투베드 AED 2,500,000 · 스튜디오 AED 1,035,000 (2026년 마리나 완공 매물 실거래 중앙값) // 188차 파리 8구 샹젤리제 언저리: 오스만 아파트 130m² 남짓 €2,350,000(㎡당 €18,000 — 8구 평균 €12,000대의 윗자리) · 7층 하녀방 9m² €105,000 (손본 것 · 같은 동네 €86,000~110,000) // 116차 홍콩: 코즈웨이베이 하버 뷰 HK$12,800,000 (HK$1 = ฿1/0.22 · 30평 남짓에 서울 강남의 3분의 2 값)
 // 187차 뉴욕 (USD $1 = ฿35): 유니언스퀘어 공원 쪽 투베드 콘도 $3,250,000 · 14번가 스튜디오 $835,000 (2025년 유니언스퀘어 스튜디오 실거래 $775,000~$869,000)
 /**
- * 200차 집 시세: 한 달(UTC 달력)에 한 번, 도시마다 다르게 정해진 오르내림 — 평균 +1.5%, 한 달에 −2% ~ +5%.
- * 처음 달(2026년 12월)은 분양가 그대로. 같은 달이면 누가 보든 같은 값 (기기 · 서버 없이 셈만으로)
+ * 200차 집 시세: 한 해(윤회력 1월 1일 · 현실 30일 — 348차, 예전엔 현실 달력의 달)에 한 번, 도시마다 다르게 정해진 오르내림 — 평균 +1.5%, 한 번에 −2% ~ +5%.
+ * 처음(2026년 12월)은 분양가 그대로. 같은 해면 누가 보든 같은 값 (기기 · 서버 없이 셈만으로)
  */
 const MKT0 = 2026 * 12 + 11;
-export const monthIdx = (at = Date.now()) => { const d = new Date(at); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+/** 몇 번째 시세인가 — 2027년 1월(윤회력 694년 · 695년의 초입)까지가 첫 오르내림, 그 뒤로 윤회력의 해가 바뀔 때마다 하나씩 */
+export const monthIdx = (at?: number) => MKT0 + Math.max(1, yearNo(at) - 693);
 function mktU(city: string, m: number) { let x = 2166136261; for (const ch of `${city}:${m}`) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } x = Math.imul(x ^ (x >>> 15), 2246822507) >>> 0; return ((x ^ (x >>> 13)) >>> 0) / 4294967296; }
 export const mktStep = (city: string, m: number) => 0.015 + (mktU(city, m) - 0.5) * 0.07;
-export function marketFactor(city: EstateCity, at = Date.now()) { let f = 1; for (let m = MKT0 + 1, m1 = monthIdx(at); m <= m1; m++) f *= 1 + mktStep(city, m); return f; }
-export const marketPrice = (city: EstateCity, at = Date.now()) => Math.round(HOME_PRICE[city] * marketFactor(city, at));
-/** 지난달보다 몇 % (이번 달의 오르내림) — 처음 달은 0 */
-export const marketMove = (city: EstateCity, at = Date.now()) => (monthIdx(at) > MKT0 ? mktStep(city, monthIdx(at)) : 0);
+export function marketFactor(city: EstateCity, at?: number) { let f = 1; for (let m = MKT0 + 1, m1 = monthIdx(at); m <= m1; m++) f *= 1 + mktStep(city, m); return f; }
+export const marketPrice = (city: EstateCity, at?: number) => Math.round(HOME_PRICE[city] * marketFactor(city, at));
+/** 지난해보다 몇 % (올해의 오르내림) */
+export const marketMove = (city: EstateCity, at?: number) => (monthIdx(at) > MKT0 ? mktStep(city, monthIdx(at)) : 0);
 /** 집을 팔 때 중개 수수료 */
 export const SALE_FEE = 0.02;
 

@@ -33,7 +33,7 @@ export interface T156b {
   /** 156차(4) 매달 세금: 탭 · 다음 달 예상 · 납부 내역 · 나라별 비교 · 문자 */
   taxTab: string; taxNext: string; taxNextNone: string; taxHist: string; taxHistNone: string;
   taxRate: string; taxCmp: string; taxCmpInt: string; taxCmpLife: string; taxCmpFree: string; taxCmpNone: string; taxTotal: string;
-  taxSmsHead: string; taxSender: Record<BC, string>;
+  taxSmsHead: string; /** 348차 문자 속의 셈: 붙은 이자 · 남은 잔고 · 면제 한도 */ taxSmsInt: string; taxSmsBal: string; taxSmsFree: string; taxSender: Record<BC, string>;
   taxName: Record<'int' | 'inc' | 'hlt' | 'pen' | 'ss' | 'mpf', Record<BC, string>>;
   taxLineNote: string;
 }
@@ -123,7 +123,7 @@ const ko: T156b = {
   },
   taxTab: '세금', taxNext: '다음 달 예상 세금', taxNextNone: '다음 달에 낼 세금이 없습니다.', taxHist: '세금 납부 내역', taxHistNone: '아직 낸 세금이 없습니다.',
   taxRate: '세율', taxCmp: '나라별 비교', taxCmpInt: '이자·투자 수익 세금', taxCmpLife: '매달 세금 (잔고)', taxCmpFree: '면제 한도', taxCmpNone: '없음', taxTotal: '합계',
-  taxSmsHead: '[{ym}] {bank} 통장에서 세금 {total} 출금', taxSender: { seoul: '국세청', bkk: '태국 국세청', hk: '홍콩 세무국', paris: '프랑스 국세청', nyc: '미국 국세청', dubai: '아랍에미리트 연방 국세청', baba: X311.ko.bank.taxSender },
+  taxSmsHead: '[{ym}] {bank} 통장에서 세금 {total} 출금', taxSmsInt: '이자 (연 {r}% ÷ 12) +{n}', taxSmsBal: '남은 잔고 {b}', taxSmsFree: '이자 세금 말고는 면제 한도({x}) 위의 잔고에만 매깁니다.', taxSender: { seoul: '국세청', bkk: '태국 국세청', hk: '홍콩 세무국', paris: '프랑스 국세청', nyc: '미국 국세청', dubai: '아랍에미리트 연방 국세청', baba: X311.ko.bank.taxSender },
   taxName: {
     int: { seoul: '이자소득세(지방세 포함)', bkk: '이자 원천징수세', hk: '이자 세금', paris: '이자 단일세(PFU · 소득세 + 사회보장세)', nyc: '이자 소득세(연방 · 뉴욕주 · 뉴욕시)', dubai: '이자 세금 없음', baba: X311.ko.bank.int },
     inc: { seoul: '종합소득세 · 지방소득세', bkk: '개인소득세', hk: '급여세', paris: '소득세', nyc: '연방 · 뉴욕주 · 뉴욕시 소득세', dubai: '개인소득세 없음', baba: X311.ko.bank.inc },
@@ -132,7 +132,7 @@ const ko: T156b = {
     ss: { seoul: '사회보험', bkk: '사회보장기금', hk: '사회보험', paris: '사회보장분담금(CSG · CRDS)', nyc: '사회보장세', dubai: '사회보험', baba: X311.ko.bank.ss },
     mpf: { seoul: '퇴직적립금', bkk: '퇴직적립금', hk: '강제퇴직적립금(MPF)', paris: '퇴직적립금', nyc: '퇴직적립금', dubai: '퇴직적립금', baba: X311.ko.bank.mpf },
   },
-  taxLineNote: '매달 1일 통장에서 그 나라 세금이 한 번에 빠집니다 (문자로 알림). 투자금은 찾을 때 수익에 이자와 같은 세율이 붙습니다.',
+  taxLineNote: '윤회력으로 매달 1일(현실로 이틀 반마다) 이자가 붙고 그 나라 세금이 한 번에 빠집니다 (문자로 알림). 오래 접속하지 않아도 밀린 것은 한 해 치까지만 셉니다. 투자금은 찾을 때 수익에 이자와 같은 세율이 붙습니다.',
 };
 
 const th: T156b = {
@@ -220,7 +220,7 @@ const th: T156b = {
   },
   taxTab: 'ภาษี', taxNext: 'ภาษีที่คาดว่าจะถูกหักเดือนหน้า', taxNextNone: 'เดือนหน้าไม่มีภาษีต้องจ่าย', taxHist: 'ประวัติการเสียภาษี', taxHistNone: 'ยังไม่เคยเสียภาษี',
   taxRate: 'อัตราภาษี', taxCmp: 'เทียบแต่ละประเทศ', taxCmpInt: 'ภาษีดอกเบี้ย/กำไรลงทุน', taxCmpLife: 'ภาษีรายเดือน (จากยอดเงิน)', taxCmpFree: 'ยอดยกเว้น', taxCmpNone: 'ไม่มี', taxTotal: 'รวม',
-  taxSmsHead: '[{ym}] หักภาษีจากบัญชี{bank} {total}', taxSender: { seoul: 'กรมสรรพากรเกาหลี', bkk: 'กรมสรรพากร', hk: 'กรมสรรพากรฮ่องกง', paris: 'กรมสรรพากรฝรั่งเศส', nyc: 'กรมสรรพากรสหรัฐฯ', dubai: 'กรมสรรพากรกลางสหรัฐอาหรับเอมิเรตส์', baba: X311.th.bank.taxSender },
+  taxSmsHead: '[{ym}] หักภาษีจากบัญชี{bank} {total}', taxSmsInt: 'ดอกเบี้ย ({r}% ต่อปี ÷ 12) +{n}', taxSmsBal: 'ยอดคงเหลือ {b}', taxSmsFree: 'นอกจากภาษีดอกเบี้ย คิดเฉพาะยอดเงินส่วนที่เกิน {x}', taxSender: { seoul: 'กรมสรรพากรเกาหลี', bkk: 'กรมสรรพากร', hk: 'กรมสรรพากรฮ่องกง', paris: 'กรมสรรพากรฝรั่งเศส', nyc: 'กรมสรรพากรสหรัฐฯ', dubai: 'กรมสรรพากรกลางสหรัฐอาหรับเอมิเรตส์', baba: X311.th.bank.taxSender },
   taxName: {
     int: { seoul: 'ภาษีดอกเบี้ย (รวมภาษีท้องถิ่น)', bkk: 'ภาษีหัก ณ ที่จ่ายดอกเบี้ย', hk: 'ภาษีดอกเบี้ย', paris: 'ภาษีเหมาจ่ายดอกเบี้ย (PFU · ภาษีเงินได้ + เงินสมทบสังคม)', nyc: 'ภาษีเงินได้จากดอกเบี้ย (รัฐบาลกลาง · รัฐนิวยอร์ก · นครนิวยอร์ก)', dubai: 'ไม่มีภาษีดอกเบี้ย', baba: X311.th.bank.int },
     inc: { seoul: 'ภาษีเงินได้รวม · ภาษีเงินได้ท้องถิ่น', bkk: 'ภาษีเงินได้บุคคลธรรมดา', hk: 'ภาษีเงินเดือน', paris: 'ภาษีเงินได้', nyc: 'ภาษีเงินได้ (รัฐบาลกลาง · รัฐนิวยอร์ก · นครนิวยอร์ก)', dubai: 'ไม่มีภาษีเงินได้บุคคลธรรมดา', baba: X311.th.bank.inc },
@@ -229,7 +229,7 @@ const th: T156b = {
     ss: { seoul: 'ประกันสังคม', bkk: 'กองทุนประกันสังคม', hk: 'ประกันสังคม', paris: 'เงินสมทบประกันสังคม (CSG · CRDS)', nyc: 'ภาษีประกันสังคม', dubai: 'ประกันสังคม', baba: X311.th.bank.ss },
     mpf: { seoul: 'กองทุนเกษียณ', bkk: 'กองทุนเกษียณ', hk: 'กองทุนสำรองเลี้ยงชีพภาคบังคับ (MPF)', paris: 'กองทุนเกษียณ', nyc: 'กองทุนเกษียณ', dubai: 'กองทุนเงินออมเกษียณ', baba: X311.th.bank.mpf },
   },
-  taxLineNote: 'ทุกวันที่ 1 ของเดือน ภาษีของประเทศนั้นจะถูกหักจากบัญชีครั้งเดียว (แจ้งทาง SMS) เมื่อถอนเงินลงทุน กำไรจะถูกหักภาษีในอัตราเดียวกับภาษีดอกเบี้ย',
+  taxLineNote: 'ทุกวันที่ 1 ของเดือนตามปฏิทินเวียนเกิด (ทุกสองวันครึ่งในโลกจริง) ดอกเบี้ยจะเข้าบัญชีและภาษีของประเทศนั้นจะถูกหักครั้งเดียว (แจ้งทาง SMS) แม้ไม่ได้เข้าเกมนาน ยอดค้างจะนับไม่เกินหนึ่งปี เมื่อถอนเงินลงทุน กำไรจะถูกหักภาษีในอัตราเดียวกับภาษีดอกเบี้ย',
 };
 
 const en: T156b = {
@@ -317,7 +317,7 @@ const en: T156b = {
   },
   taxTab: 'Taxes', taxNext: 'Estimated tax next month', taxNextNone: 'No tax due next month.', taxHist: 'Tax payment history', taxHistNone: 'No taxes paid yet.',
   taxRate: 'Tax rate', taxCmp: 'By country', taxCmpInt: 'Interest & gains tax', taxCmpLife: 'Monthly tax (balance)', taxCmpFree: 'Exempt up to', taxCmpNone: 'none', taxTotal: 'Total',
-  taxSmsHead: '[{ym}] Tax of {total} debited from your {bank} account', taxSender: { seoul: 'Korea National Tax Service', bkk: 'Thai Revenue Department', hk: 'HK Inland Revenue Department', paris: 'French tax office', nyc: 'US tax office', dubai: 'UAE Federal Tax Authority', baba: X311.en.bank.taxSender },
+  taxSmsHead: '[{ym}] Tax of {total} debited from your {bank} account', taxSmsInt: 'Interest ({r}% a year ÷ 12) +{n}', taxSmsBal: 'Balance left {b}', taxSmsFree: 'Apart from the tax on interest, only the balance above {x} is taxed.', taxSender: { seoul: 'Korea National Tax Service', bkk: 'Thai Revenue Department', hk: 'HK Inland Revenue Department', paris: 'French tax office', nyc: 'US tax office', dubai: 'UAE Federal Tax Authority', baba: X311.en.bank.taxSender },
   taxName: {
     int: { seoul: 'Interest income tax (incl. local)', bkk: 'Interest withholding tax', hk: 'Interest tax', paris: 'Flat tax on interest (PFU · income tax + social levies)', nyc: 'Interest income tax (federal · NY State · NYC)', dubai: 'No tax on interest', baba: X311.en.bank.int },
     inc: { seoul: 'Comprehensive income tax · local income tax', bkk: 'Personal income tax', hk: 'Salaries tax', paris: 'Income tax', nyc: 'Federal · NY State · NYC income tax', dubai: 'No personal income tax', baba: X311.en.bank.inc },
@@ -326,7 +326,7 @@ const en: T156b = {
     ss: { seoul: 'Social insurance', bkk: 'Social Security Fund', hk: 'Social insurance', paris: 'Social levies (CSG · CRDS)', nyc: 'Social Security tax', dubai: 'Social insurance', baba: X311.en.bank.ss },
     mpf: { seoul: 'Retirement fund', bkk: 'Retirement fund', hk: 'Mandatory Provident Fund (MPF)', paris: 'Retirement fund', nyc: 'Retirement fund', dubai: 'End-of-service savings', baba: X311.en.bank.mpf },
   },
-  taxLineNote: 'On the 1st of each month, that country\'s taxes are debited from the account in one go (SMS notice). When you withdraw an investment, your gains are taxed at the same rate as interest income.',
+  taxLineNote: 'On the 1st of each month of the Samsara calendar (every two and a half real days), interest is paid in and that country\'s taxes are debited in one go (SMS notice). However long you stay away, no more than one year is ever settled at once. When you withdraw an investment, your gains are taxed at the same rate as interest income.',
 };
 
 export const X156b: Record<Lang, T156b> = { ko, th, en };

@@ -1,0 +1,939 @@
+{
+ "game": "Heaven's Manual",
+ "round": 348,
+ "made": "2027-01-01T08:43:43.706Z",
+ "counts": {
+  "added": 41,
+  "changed": 29,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i156b.ts:X156b.taxSmsInt",
+   "kind": "added",
+   "ko": "이자 (연 {r}% ÷ 12) +{n}",
+   "th": "ดอกเบี้ย ({r}% ต่อปี ÷ 12) +{n}",
+   "en": "Interest ({r}% a year ÷ 12) +{n}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i156b.ts:X156b.taxSmsBal",
+   "kind": "added",
+   "ko": "남은 잔고 {b}",
+   "th": "ยอดคงเหลือ {b}",
+   "en": "Balance left {b}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i156b.ts:X156b.taxSmsFree",
+   "kind": "added",
+   "ko": "이자 세금 말고는 면제 한도({x}) 위의 잔고에만 매깁니다.",
+   "th": "นอกจากภาษีดอกเบี้ย คิดเฉพาะยอดเงินส่วนที่เกิน {x}",
+   "en": "Apart from the tax on interest, only the balance above {x} is taxed.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i156b.ts:X156b.taxLineNote",
+   "kind": "changed",
+   "ko": "윤회력으로 매달 1일(현실로 이틀 반마다) 이자가 붙고 그 나라 세금이 한 번에 빠집니다 (문자로 알림). 오래 접속하지 않아도 밀린 것은 한 해 치까지만 셉니다. 투자금은 찾을 때 수익에 이자와 같은 세율이 붙습니다.",
+   "th": "ทุกวันที่ 1 ของเดือนตามปฏิทินเวียนเกิด (ทุกสองวันครึ่งในโลกจริง) ดอกเบี้ยจะเข้าบัญชีและภาษีของประเทศนั้นจะถูกหักครั้งเดียว (แจ้งทาง SMS) แม้ไม่ได้เข้าเกมนาน ยอดค้างจะนับไม่เกินหนึ่งปี เมื่อถอนเงินลงทุน กำไรจะถูกหักภาษีในอัตราเดียวกับภาษีดอกเบี้ย",
+   "en": "On the 1st of each month of the Samsara calendar (every two and a half real days), interest is paid in and that country's taxes are debited in one go (SMS notice). However long you stay away, no more than one year is ever settled at once. When you withdraw an investment, your gains are taxed at the same rate as interest income.",
+   "old": {
+    "ko": "매달 1일 통장에서 그 나라 세금이 한 번에 빠집니다 (문자로 알림). 투자금은 찾을 때 수익에 이자와 같은 세율이 붙습니다.",
+    "th": "ทุกวันที่ 1 ของเดือน ภาษีของประเทศนั้นจะถูกหักจากบัญชีครั้งเดียว (แจ้งทาง SMS) เมื่อถอนเงินลงทุน กำไรจะถูกหักภาษีในอัตราเดียวกับภาษีดอกเบี้ย",
+    "en": "On the 1st of each month, that country's taxes are debited from the account in one go (SMS notice). When you withdraw an investment, your gains are taxed at the same rate as interest income."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.bankRateNote",
+   "kind": "changed",
+   "ko": "예금 이자 연 {r}% ({c} 기준금리) · 윤회력으로 달이 바뀌면 통장에 붙는다",
+   "th": "ดอกเบี้ยเงินฝาก {r}% ต่อปี (อัตราดอกเบี้ยนโยบาย{c}) · เข้าบัญชีเมื่อขึ้นเดือนใหม่ตามปฏิทินเวียนเกิด",
+   "en": "Savings interest {r}% a year ({c} policy rate) · paid in when the Samsara month turns",
+   "old": {
+    "ko": "예금 이자 연 {r}% ({c} 기준금리) · 달이 바뀌면 통장에 붙는다",
+    "th": "ดอกเบี้ยเงินฝาก {r}% ต่อปี (อัตราดอกเบี้ยนโยบาย{c}) · เข้าบัญชีทุกเดือนใหม่",
+    "en": "Savings interest {r}% a year ({c} policy rate) · paid in when the month turns"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.investGo",
+   "kind": "changed",
+   "ko": "한 해 맡겨 투자하기",
+   "th": "ลงทุนหนึ่งปี",
+   "en": "Invest for a year",
+   "old": {
+    "ko": "한 달 맡겨 투자하기",
+    "th": "ลงทุนหนึ่งเดือน",
+    "en": "Invest for a month"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.investLine",
+   "kind": "changed",
+   "ko": "윤회력으로 한 해(현실 30일) 묶어 두는 투자 상품입니다. 해가 차면 결과가 통장으로 들어옵니다. 오를 수도, 잃을 수도 있습니다. 원금 보장 없음 · 최소 {m} · 한 번에 {k}건까지.",
+   "th": "ผลิตภัณฑ์ลงทุนแบบล็อกหนึ่งปีตามปฏิทินเวียนเกิด (30 วันในโลกจริง) ครบปีผลจะเข้าบัญชี อาจได้หรืออาจเสีย ไม่รับประกันเงินต้น · ขั้นต่ำ {m} · ถือได้ครั้งละ {k} รายการ",
+   "en": "An investment locked for one Samsara year (30 real days). The result goes into your account when the year is up. It may rise or fall. No principal guarantee · minimum {m} · up to {k} at a time.",
+   "old": {
+    "ko": "한 달 묶어 두는 투자 상품입니다. 한 달 뒤 결과가 통장으로 들어옵니다. 오를 수도, 잃을 수도 있습니다. 원금 보장 없음 · 최소 {m} · 한 번에 {k}건까지.",
+    "th": "ผลิตภัณฑ์ลงทุนแบบล็อกหนึ่งเดือน ครบเดือนผลจะเข้าบัญชี อาจได้หรืออาจเสีย ไม่รับประกันเงินต้น · ขั้นต่ำ {m} · ถือได้ครั้งละ {k} รายการ",
+    "en": "A one-month locked investment. The result goes into your account after a month. It may rise or fall. No principal guarantee · minimum {m} · up to {k} at a time."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.investDone",
+   "kind": "changed",
+   "ko": "{n}을 한 해 투자에 맡겼습니다. 결과는 한 해 뒤에.",
+   "th": "ฝาก {n} ลงทุนหนึ่งปีแล้ว ผลจะรู้ในอีกหนึ่งปี",
+   "en": "Put {n} into a one-year investment. Results in a year.",
+   "old": {
+    "ko": "{n}을 한 달 투자에 맡겼습니다. 결과는 한 달 뒤에.",
+    "th": "ฝาก {n} ลงทุนหนึ่งเดือนแล้ว ผลจะรู้อีกหนึ่งเดือน",
+    "en": "Put {n} into a one-month investment. Results in a month."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.investKindNote.safe",
+   "kind": "changed",
+   "ko": "거의 늘 조금 오른다 (한 해 뒤 +0.5~3%, 드물게 조금 잃음)",
+   "th": "มักขึ้นเล็กน้อย (+0.5~3% หลังหนึ่งปี บางครั้งขาดทุนนิดหน่อย)",
+   "en": "Almost always up a little (+0.5–3% after a year, rarely a small loss)",
+   "old": {
+    "ko": "거의 늘 조금 오른다 (한 달 뒤 +0.5~3%, 드물게 조금 잃음)",
+    "th": "มักขึ้นเล็กน้อย (+0.5~3% หลังหนึ่งเดือน บางครั้งขาดทุนนิดหน่อย)",
+    "en": "Almost always up a little (+0.5–3% after a month, rarely a small loss)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i18n16.ts:more16.bankGuardTips[2]",
+   "kind": "changed",
+   "ko": "투자 상품은 셋이에요. 안정형은 조금씩, 고위험형은 크게 — 윤회력으로 한 해 뒤에 결과가 나와요.",
+   "th": "กองทุนมีสามแบบ แบบมั่นคงขึ้นทีละนิด แบบเสี่ยงสูงขึ้นลงแรง — ผลออกหลังหนึ่งปีตามปฏิทินเวียนเกิด",
+   "en": "There are three investment products. Stable grows a little, high-risk swings hard — results after one Samsara year.",
+   "old": {
+    "ko": "투자 상품은 셋이에요. 안정형은 조금씩, 고위험형은 크게 — 한 달 뒤에 결과가 나와요.",
+    "th": "กองทุนมีสามแบบ แบบมั่นคงขึ้นทีละนิด แบบเสี่ยงสูงขึ้นลงแรง — ผลออกหลังหนึ่งเดือน",
+    "en": "There are three investment products. Stable grows a little, high-risk swings hard — results in a month."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i190.ts:X190.lv.desc",
+   "kind": "changed",
+   "ko": "나라가 금리를 정하는 프랑스의 비과세 저축통장입니다. 연 {r}% · 이자에도 잔고에도 세금이 없습니다. 넣는 돈은 {cap}까지. 이자는 보름(1일 · 16일) 단위로 셈해 윤회력의 해가 끝날 때 한 번 붙습니다 — 넣은 돈은 다음 보름부터 이자가 붙고, 뺀 돈은 그 보름 이자가 없습니다.",
+   "th": "บัญชีออมทรัพย์ปลอดภาษีของฝรั่งเศสที่รัฐเป็นผู้กำหนดดอกเบี้ย ปีละ {r}% · ไม่มีภาษีทั้งดอกเบี้ยและยอดเงิน ฝากได้ไม่เกิน {cap} ดอกเบี้ยคิดทีละครึ่งเดือน (วันที่ 1 · 16) และเข้าบัญชีครั้งเดียวเมื่อสิ้นปีตามปฏิทินเวียนเกิด — เงินที่ฝากเริ่มได้ดอกเบี้ยในครึ่งเดือนถัดไป เงินที่ถอนจะไม่ได้ดอกเบี้ยของครึ่งเดือนนั้น",
+   "en": "France’s tax-free savings account. The state sets the rate at {r}% a year · no tax on interest or the balance. Deposit limit: {cap}. Interest is calculated twice monthly (1st · 16th) and credited once when the Samsara year ends — deposits start earning interest next period, and withdrawals earn none for the period in which they’re made.",
+   "old": {
+    "ko": "나라가 금리를 정하는 프랑스의 비과세 저축통장입니다. 연 {r}% · 이자에도 잔고에도 세금이 없습니다. 넣는 돈은 {cap}까지. 이자는 보름(1일 · 16일) 단위로 셈해 12월 31일에 한 번 붙습니다 — 넣은 돈은 다음 보름부터 이자가 붙고, 뺀 돈은 그 보름 이자가 없습니다.",
+    "th": "บัญชีออมทรัพย์ปลอดภาษีของฝรั่งเศสที่รัฐเป็นผู้กำหนดดอกเบี้ย ปีละ {r}% · ไม่มีภาษีทั้งดอกเบี้ยและยอดเงิน ฝากได้ไม่เกิน {cap} ดอกเบี้ยคิดทีละครึ่งเดือน (วันที่ 1 · 16) และเข้าบัญชีครั้งเดียววันที่ 31 ธันวาคม — เงินที่ฝากเริ่มได้ดอกเบี้ยในครึ่งเดือนถัดไป เงินที่ถอนจะไม่ได้ดอกเบี้ยของครึ่งเดือนนั้น",
+    "en": "France’s tax-free savings account. The state sets the rate at {r}% a year · no tax on interest or the balance. Deposit limit: {cap}. Interest is calculated twice monthly (1st · 16th) and credited once on 31 December — deposits start earning interest next period, and withdrawals earn none for the period in which they’re made."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i190.ts:X190.lv.acc",
+   "kind": "changed",
+   "ko": "올해 쌓인 이자 (해가 끝날 때 붙음)",
+   "th": "ดอกเบี้ยสะสมปีนี้ (เข้าเมื่อสิ้นปี)",
+   "en": "Interest earned this year (paid at year’s end)",
+   "old": {
+    "ko": "올해 쌓인 이자 (12월 31일에 붙음)",
+    "th": "ดอกเบี้ยสะสมปีนี้ (เข้า 31 ธ.ค.)",
+    "en": "Interest earned this year (paid 31 Dec)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i190.ts:X190.lv.sms[0]",
+   "kind": "changed",
+   "ko": "[무에트 은행] 리브레 A 이자 {n} — 한 해 치가 붙었습니다. 세금은 한 푼도 떼지 않았습니다.",
+   "th": "[ธนาคารมูแอ็ต] ดอกเบี้ย Livret A ทั้งปี {n} เข้าบัญชีแล้ว ไม่หักภาษีแม้แต่สตางค์เดียว",
+   "en": "[Banque de la Mouette] A full year of Livret A interest, {n}, has been credited. Not a cent of tax taken.",
+   "old": {
+    "ko": "[무에트 은행] 리브레 A 이자 {n} — 12월 31일자로 붙었습니다. 세금은 한 푼도 떼지 않았습니다. 새해 금리는 2월 1일에 바뀝니다.",
+    "th": "[ธนาคารมูแอ็ต] ดอกเบี้ย Livret A {n} เข้าบัญชีวันที่ 31 ธันวาคม ไม่หักภาษีแม้แต่สตางค์เดียว อัตราใหม่จะเปลี่ยนวันที่ 1 กุมภาพันธ์",
+    "en": "[Banque de la Mouette] Livret A interest of {n} was credited on 31 December. Not a cent of tax taken. The new rate is set on 1 February."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i190.ts:X190.lv.next",
+   "kind": "changed",
+   "ko": "현실 날짜로 {d}부터 연 {r}%로 바뀝니다.",
+   "th": "ตั้งแต่ {d} (วันที่ในโลกจริง) เปลี่ยนเป็นปีละ {r}%",
+   "en": "Changes to {r}% a year from {d} (real-world date).",
+   "old": {
+    "ko": "{d}부터 연 {r}%로 바뀝니다.",
+    "th": "ตั้งแต่ {d} เปลี่ยนเป็นปีละ {r}%",
+    "en": "Changes to {r}% a year from {d}."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i190.ts:X190.lv.nextEst",
+   "kind": "changed",
+   "ko": "현실 날짜로 {d}부터 연 {r}% 안팎이 될 전망입니다. 공식 발표 전이라 달라질 수 있습니다.",
+   "th": "คาดว่าตั้งแต่ {d} (วันที่ในโลกจริง) จะอยู่ราวปีละ {r}% ยังไม่ประกาศอย่างเป็นทางการ อาจเปลี่ยนได้",
+   "en": "Expected to be around {r}% a year from {d} (real-world date) — not officially announced yet, so it may change.",
+   "old": {
+    "ko": "{d}부터 연 {r}% 안팎이 될 전망입니다. 공식 발표 전이라 달라질 수 있습니다.",
+    "th": "คาดว่าตั้งแต่ {d} จะอยู่ราวปีละ {r}% ยังไม่ประกาศอย่างเป็นทางการ อาจเปลี่ยนได้",
+    "en": "Expected to be around {r}% a year from {d} — not officially announced yet, so it may change."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i200r.ts:X200R.homePrice",
+   "kind": "changed",
+   "ko": "올해 시세 {p}",
+   "th": "ราคาตลาดปีนี้ {p}",
+   "en": "This year’s market value: {p}",
+   "old": {
+    "ko": "이번 달 시세 {p}",
+    "th": "ราคาตลาดเดือนนี้ {p}",
+    "en": "This month’s market value: {p}"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i200r.ts:X200R.saleLine",
+   "kind": "changed",
+   "ko": "올해 시세로 팝니다. 중개 수수료 {fee}%를 떼고 이 은행 통장으로 들어옵니다.",
+   "th": "ขายตามราคาตลาดปีนี้ หักค่านายหน้า {fee}% แล้วเข้าบัญชีธนาคารนี้",
+   "en": "Your home will sell at this year’s market price. After a {fee}% brokerage fee, the proceeds will go to your account at this bank.",
+   "old": {
+    "ko": "이번 달 시세로 팝니다. 중개 수수료 {fee}%를 떼고 이 은행 통장으로 들어옵니다.",
+    "th": "ขายตามราคาตลาดเดือนนี้ หักค่านายหน้า {fee}% แล้วเข้าบัญชีธนาคารนี้",
+    "en": "Your home will sell at this month’s market price. After a {fee}% brokerage fee, the proceeds will go to your account at this bank."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i200r.ts:X200R.marketNote",
+   "kind": "changed",
+   "ko": "집값은 윤회력으로 해가 바뀔 때마다 달라집니다.",
+   "th": "ราคาบ้านเปลี่ยนเมื่อขึ้นปีใหม่ตามปฏิทินเวียนเกิด",
+   "en": "Home prices change with each new Samsara year.",
+   "old": {
+    "ko": "집값은 한 달에 한 번 바뀝니다.",
+    "th": "ราคาบ้านเปลี่ยนเดือนละครั้ง",
+    "en": "Home prices change once a month."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i238.ts:X238.xIssueRule",
+   "kind": "changed",
+   "ko": "통장에 {b} — 달러로 치면 {u}. 노전 발행가는 1달러에 1닢이야. 바꿀 때마다 타계자산세를 떼지. 처음엔 10%, 많이 바꿀수록 무거워져서 60%까지. 지난 한 해(현실 30일) 동안 네가 바꾼 몫까지 다 쳐서.",
+   "th": "ในบัญชีมี {b} — คิดเป็น {u} ดอลลาร์ ทุก 1 ดอลลาร์แลกได้ 1 โอบอล ทุกครั้งที่แลก ข้าจะหักภาษีทรัพย์ข้ามภพ เริ่มที่ 10% ยิ่งแลกมากอัตราก็ยิ่งสูง สูงสุด 60% นับรวมยอดที่เจ้าแลกในช่วงหนึ่งปีที่ผ่านมาด้วย (30 วันในโลกจริง)",
+   "en": "You’ve got {b} in the bank — that’s {u} in dollars. You get one obol per dollar. I take the afterlife estate tax out of every exchange. It starts at 10% and rises to 60% as you exchange more. Everything you’ve exchanged over the past year — thirty real days — counts.",
+   "old": {
+    "ko": "통장에 {b} — 달러로 치면 {u}. 노전 발행가는 1달러에 1닢이야. 바꿀 때마다 타계자산세를 떼지. 처음엔 10%, 많이 바꿀수록 무거워져서 60%까지. 지난 한 달 동안 네가 바꾼 몫까지 다 쳐서.",
+    "th": "ในบัญชีมี {b} — คิดเป็น {u} ดอลลาร์ ทุก 1 ดอลลาร์แลกได้ 1 โอบอล ทุกครั้งที่แลก ข้าจะหักภาษีทรัพย์ข้ามภพ เริ่มที่ 10% ยิ่งแลกมากอัตราก็ยิ่งสูง สูงสุด 60% นับรวมยอดที่เจ้าแลกในช่วงหนึ่งเดือนที่ผ่านมาด้วย",
+    "en": "You’ve got {b} in the bank — that’s {u} in dollars. You get one obol per dollar. I take the afterlife estate tax out of every exchange. It starts at 10% and rises to 60% as you exchange more. Everything you’ve exchanged over the past month counts."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[money].b[3]",
+   "kind": "changed",
+   "ko": "세계 사이로 돈이 오갈 때마다 타계자산세가 붙습니다. 10%에서 시작해 많이 옮길수록 무거워지되 60%를 넘지 않고, 지난 한 해(윤회력 · 현실 30일) 동안 옮긴 몫까지 함께 셉니다.",
+   "th": "ทุกครั้งที่เงินข้ามโลก จะถูกหักภาษีทรัพย์ข้ามภพ เริ่มที่ 10% ยิ่งย้ายมากยิ่งหนัก แต่ไม่เกิน 60% และนับรวมยอดที่ย้ายไปในหนึ่งปีที่ผ่านมาด้วย (ปฏิทินเวียนเกิด · 30 วันในโลกจริง)",
+   "en": "Every time money crosses between worlds, the afterlife estate tax applies. It starts at 10% and grows heavier the more you move, never above 60%, and it counts everything you moved in the past Samsara year (30 real days).",
+   "old": {
+    "ko": "세계 사이로 돈이 오갈 때마다 타계자산세가 붙습니다. 10%에서 시작해 많이 옮길수록 무거워지되 60%를 넘지 않고, 지난 한 달 동안 옮긴 몫까지 함께 셉니다.",
+    "th": "ทุกครั้งที่เงินข้ามโลก จะถูกหักภาษีทรัพย์ข้ามภพ เริ่มที่ 10% ยิ่งย้ายมากยิ่งหนัก แต่ไม่เกิน 60% และนับรวมยอดที่ย้ายไปในเดือนที่ผ่านมาด้วย",
+    "en": "Every time money crosses between worlds, the afterlife estate tax applies. It starts at 10% and grows heavier the more you move, never above 60%, and it counts everything you moved in the past month."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i319.ts:X319.bld.price",
+   "kind": "changed",
+   "ko": "올해 시세 {p}",
+   "th": "ราคาปีนี้ {p}",
+   "en": "This year {p}",
+   "old": {
+    "ko": "이번 달 시세 {p}",
+    "th": "ราคาเดือนนี้ {p}",
+    "en": "This month {p}"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i319.ts:X319.bld.sellNote",
+   "kind": "changed",
+   "ko": "집을 팔 때는 어느 도시 은행에서나 할 수 있습니다. 시세는 윤회력으로 해가 바뀔 때마다 달라집니다.",
+   "th": "ขายบ้านได้ที่ธนาคารในทุกเมือง ราคาเปลี่ยนเมื่อขึ้นปีใหม่ตามปฏิทินเวียนเกิด",
+   "en": "You can sell a home at any bank in any city. Prices change with each new Samsara year.",
+   "old": {
+    "ko": "집을 팔 때는 어느 도시 은행에서나 할 수 있습니다. 시세는 한 달에 한 번 바뀝니다.",
+    "th": "ขายบ้านได้ที่ธนาคารในทุกเมือง ราคาเปลี่ยนเดือนละครั้ง",
+    "en": "You can sell a home at any bank in any city. Prices change once a month."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[0][0]",
+   "kind": "changed",
+   "ko": "용암 누적층",
+   "th": "ชั้นลาวาทับถม",
+   "en": "Layered lava",
+   "old": {
+    "ko": "층층이 굳은 벽",
+    "th": "ผนังที่แข็งเป็นชั้นๆ",
+    "en": "Layered wall"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[0][1]",
+   "kind": "changed",
+   "ko": "반복적으로 용암이 쌓여 형성된 지층. 사이사이에 노란 원석이 박혀 있다",
+   "th": "ชั้นหินที่เกิดจากลาวาไหลทับกันซ้ำๆ มีแร่สีเหลืองฝังอยู่ตามรอย",
+   "en": "Strata built up as lava flowed over lava, again and again. Yellow ore is stuck in between",
+   "old": {
+    "ko": "용암이 식을 때마다 한 겹씩 쌓였다. 사이사이에 노란 원석이 박혀 있다",
+    "th": "ลาวาเย็นลงทีก็ทับไปอีกชั้น มีแร่สีเหลืองฝังอยู่ตามรอย",
+    "en": "Every time the lava cooled it left another layer. Yellow ore is stuck in between"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[1][0]",
+   "kind": "changed",
+   "ko": "원석 노출지",
+   "th": "จุดที่แร่โผล่",
+   "en": "Exposed ore",
+   "old": {
+    "ko": "원석 바위",
+    "th": "หินแร่",
+    "en": "Ore boulders"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[1][1]",
+   "kind": "changed",
+   "ko": "암석이 갈라지면서 드러난 원석",
+   "th": "แร่ที่เผยออกมาเมื่อหินแตกร้าว",
+   "en": "Raw ore laid bare where the rock has split",
+   "old": {
+    "ko": "갈라진 틈마다 에틸라가 굳어 있다",
+    "th": "เอทิลาแข็งตัวอยู่ในทุกรอยแตก",
+    "en": "Ethyla has hardened in every crack"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[2][0]",
+   "kind": "changed",
+   "ko": "천공기",
+   "th": "เครื่องเจาะ",
+   "en": "Rock drill",
+   "old": {
+    "ko": "착암기",
+    "th": "เครื่องเจาะหิน",
+    "en": "Rock drill"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[2][1]",
+   "kind": "changed",
+   "ko": "단단한 암석층에 구멍을 뚫는 설비. 가까이 서면 이가 떨린다",
+   "th": "เครื่องเจาะรูในชั้นหินแข็ง ยืนใกล้ๆ ฟันจะสั่น",
+   "en": "Bores holes into the hard rock. Stand close and your teeth rattle",
+   "old": {
+    "ko": "굳은 용암에 구멍을 낸다. 가까이 서면 이가 떨린다",
+    "th": "เจาะลาวาที่แข็งแล้ว ยืนใกล้ๆ ฟันจะสั่น",
+    "en": "It bores into set lava. Stand close and your teeth rattle"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[3][0]",
+   "kind": "changed",
+   "ko": "파쇄기",
+   "th": "เครื่องบด",
+   "en": "Crusher",
+   "old": {
+    "ko": "파쇄기",
+    "th": "เครื่องบดหิน",
+    "en": "Crusher"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[3][1]",
+   "kind": "changed",
+   "ko": "채굴한 암석을 잘게 부수는 설비",
+   "th": "เครื่องบดหินที่ขุดได้ให้เป็นชิ้นเล็ก",
+   "en": "Breaks the dug rock down to gravel",
+   "old": {
+    "ko": "바위를 씹어 자갈로 뱉는다",
+    "th": "เคี้ยวหินแล้วคายออกมาเป็นกรวด",
+    "en": "It chews boulders and spits out gravel"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[4][0]",
+   "kind": "changed",
+   "ko": "선별기 및 광차",
+   "th": "เครื่องคัดแร่และรถราง",
+   "en": "Screen and ore cart",
+   "old": {
+    "ko": "진동 선별기",
+    "th": "ตะแกรงสั่น",
+    "en": "Shaker screen"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[4][1]",
+   "kind": "changed",
+   "ko": "원석을 선별하고 운반하는 설비. 돌은 체 밑으로 빠지고 에틸라만 수레에 떨어진다",
+   "th": "เครื่องคัดแยกและขนแร่ หินร่วงลอดตะแกรง เหลือแต่เอทิลาตกลงรถ",
+   "en": "Sorts the ore and hauls it away. Stone drops through the sieve and only the Ethyla reaches the cart",
+   "old": {
+    "ko": "돌은 흘려보내고 에틸라만 수레에 담는다",
+    "th": "ปล่อยหินไหลไป เก็บแต่เอทิลาใส่รถเข็น",
+    "en": "Stone slides off and only the Ethyla drops into the cart"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[5][0]",
+   "kind": "added",
+   "ko": "용암 응고지",
+   "th": "ลานลาวาแข็งตัว",
+   "en": "Hardened lava",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[5][1]",
+   "kind": "added",
+   "ko": "잔열이 남아 있는 굳은 용암. 틈 사이는 아직 붉다",
+   "th": "ลาวาที่แข็งแล้วแต่ยังมีความร้อนหลงเหลือ ตามรอยแยกยังแดงอยู่",
+   "en": "Lava that has set but still holds its heat. The cracks are red underneath",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[6][0]",
+   "kind": "added",
+   "ko": "컨베이어",
+   "th": "สายพานลำเลียง",
+   "en": "Conveyor",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[6][1]",
+   "kind": "added",
+   "ko": "천공기가 깨 놓은 바위를 파쇄기로 올려 보낸다",
+   "th": "ส่งหินที่เครื่องเจาะกะเทาะไว้ขึ้นไปที่เครื่องบด",
+   "en": "Carries the rock broken by the drills up to the crusher",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[7][0]",
+   "kind": "added",
+   "ko": "컨베이어",
+   "th": "สายพานลำเลียง",
+   "en": "Conveyor",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[7][1]",
+   "kind": "added",
+   "ko": "부순 돌을 선별기로 올려 보낸다",
+   "th": "ส่งหินที่บดแล้วขึ้นไปที่เครื่องคัดแร่",
+   "en": "Carries the crushed stone up to the screen",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[8][0]",
+   "kind": "added",
+   "ko": "원석 야적장",
+   "th": "ลานกองแร่",
+   "en": "Ore yard",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[8][1]",
+   "kind": "added",
+   "ko": "광차가 부려 놓은 원석. 여기서부터는 어깨로 나른다",
+   "th": "แร่ที่รถรางเทไว้ จากตรงนี้ต้องแบกด้วยบ่า",
+   "en": "Ore tipped out by the cart. From here on it goes by shoulder",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[9][0]",
+   "kind": "added",
+   "ko": "원석 덩이",
+   "th": "ก้อนแร่",
+   "en": "Ore lumps",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.parts[9][1]",
+   "kind": "added",
+   "ko": "아직 부수지 않은 에틸라 원석",
+   "th": "แร่เอทิลาที่ยังไม่ได้บด",
+   "en": "Ethyla ore that hasn’t been crushed yet",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.cart348[0]",
+   "kind": "added",
+   "ko": "비켜. 이건 멈추면 다시 못 민다.",
+   "th": "หลบหน่อย หยุดแล้วเข็นต่อไม่ไหวนะ",
+   "en": "Move. Once this stops I can’t get it going again.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.cart348[1]",
+   "kind": "added",
+   "ko": "레일 위에 서 있지 마. 발이 먼저 가루가 돼.",
+   "th": "อย่ายืนบนราง เท้าจะแหลกก่อนใคร",
+   "en": "Don’t stand on the rails. Your feet will be the first thing to go.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.cart348[2]",
+   "kind": "added",
+   "ko": "앞에 누구야? 안 보여. 비켜 줘.",
+   "th": "ใครอยู่ข้างหน้า มองไม่เห็น หลบที",
+   "en": "Who’s there? I can’t see over the load. Step aside.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.cart348[3]",
+   "kind": "added",
+   "ko": "하루에 서른 번을 왕복해. 너 때문에 스물아홉 번이 되겠어.",
+   "th": "วันหนึ่งต้องวิ่งสามสิบเที่ยว เพราะแกจะเหลือยี่สิบเก้า",
+   "en": "Thirty runs a day. Thanks to you it’ll be twenty-nine.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.bark.mcart[0]",
+   "kind": "added",
+   "ko": "하나, 둘, 셋, 넷... 아직 덜 찼네.",
+   "th": "หนึ่ง สอง สาม สี่... ยังไม่เต็ม",
+   "en": "One, two, three, four... not full yet.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.bark.mcart[1]",
+   "kind": "added",
+   "ko": "바퀴에 기름 좀 쳐 달라니까.",
+   "th": "บอกแล้วไงว่าให้หยอดน้ำมันล้อหน่อย",
+   "en": "I keep asking for grease on these wheels.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.bark.mcart[2]",
+   "kind": "added",
+   "ko": "내리막은 내가 끌려가고, 오르막은 내가 끌고.",
+   "th": "ขาลงมันลากข้า ขาขึ้นข้าลากมัน",
+   "en": "Downhill it drags me. Uphill I drag it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.bark.mcart[3]",
+   "kind": "added",
+   "ko": "가득 차면 간다. 안 차면 못 가.",
+   "th": "เต็มเมื่อไรถึงจะไป ไม่เต็มก็ไปไม่ได้",
+   "en": "I go when it’s full. Not before.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.bark.mcart[4]",
+   "kind": "added",
+   "ko": "살았을 때도 수레를 끌었지. 그땐 내 거였고.",
+   "th": "ตอนมีชีวิตก็ลากรถเข็น ตอนนั้นยังเป็นของตัวเอง",
+   "en": "I pulled a cart when I was alive too. That one was mine.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.bark.mcarry[0]",
+   "kind": "added",
+   "ko": "어깨가 한쪽만 내려앉았어.",
+   "th": "ไหล่ทรุดไปข้างเดียวแล้ว",
+   "en": "One shoulder’s lower than the other now.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.bark.mcarry[1]",
+   "kind": "added",
+   "ko": "이거 하나가 열두 근이래. 누가 쟀는지.",
+   "th": "เขาว่าก้อนเดียวหนักเจ็ดกิโล ไม่รู้ใครชั่ง",
+   "en": "Sixteen pounds a lump, they say. Who weighed it?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.bark.mcarry[2]",
+   "kind": "added",
+   "ko": "떨어뜨리면 형기가 이틀 는대.",
+   "th": "ทำตกเพิ่มโทษสองวัน",
+   "en": "Drop one and it’s two more days on your sentence.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.bark.mcarry[3]",
+   "kind": "added",
+   "ko": "저울이 늘 모자라게 나와. 이상하지.",
+   "th": "ชั่งทีไรก็ขาดทุกที แปลกดีนะ",
+   "en": "The scale always comes up short. Funny, that.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i342.ts:X342.mine.bark.mcarry[4]",
+   "kind": "added",
+   "ko": "벨트를 여기까지 놔 주면 좀 좋아.",
+   "th": "ถ้าต่อสายพานมาถึงตรงนี้ก็คงดี",
+   "en": "They could have run the belt all the way here.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i346.ts:X346.muay.when",
+   "kind": "added",
+   "ko": "언제 마을에 있나요?",
+   "th": "อยู่ในหมู่บ้านตอนไหน?",
+   "en": "When are you in the village?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i346.ts:X346.muay.whenSay[0]",
+   "kind": "added",
+   "ko": "아침 여섯 시부터 열 시, 저녁 여섯 시부터 열 시에는 마을 안에 서 있어요. 그 밖에는 밖에서 싸우고요.",
+   "th": "หกโมงเช้าถึงสิบโมง กับหกโมงเย็นถึงสี่ทุ่ม จะยืนอยู่ในหมู่บ้านค่ะ นอกนั้นออกไปสู้ข้างนอก",
+   "en": "From six to ten in the morning, and six to ten in the evening, I stand inside the village. The rest of the time I’m out fighting.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i346.ts:X346.muay.whenSay[1]",
+   "kind": "added",
+   "ko": "할머니가 그러셨어요. 해 뜰 때와 해 질 때는 사람을 만나라고.",
+   "th": "ยายบอกว่า ตอนตะวันขึ้นกับตะวันตกให้ไปเจอคน",
+   "en": "My grandmother used to say: at sunrise and sunset, go and meet people.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i346.ts:X346.muay.call[0]",
+   "kind": "added",
+   "ko": "밧줄 권갑 있어요. 지금은 안 싸워요.",
+   "th": "มีคาดเชือกนะคะ ตอนนี้ไม่ได้สู้",
+   "en": "Rope wraps for sale. I’m not fighting right now.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i346.ts:X346.muay.call[1]",
+   "kind": "added",
+   "ko": "(제자리에서 무릎을 올려 찬다)",
+   "th": "(ตีเข่าอยู่กับที่)",
+   "en": "(Drives a knee up on the spot)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i346.ts:X346.muay.call[2]",
+   "kind": "added",
+   "ko": "저녁 먹기 전까지는 여기 있을게요.",
+   "th": "จะอยู่ตรงนี้ก่อนถึงเวลาข้าวเย็นค่ะ",
+   "en": "I’ll be here until supper.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i346.ts:X346.muay.call[3]",
+   "kind": "added",
+   "ko": "매듭은 공짜로 다시 묶어 드려요.",
+   "th": "มัดปมใหม่ให้ฟรีค่ะ",
+   "en": "I’ll retie your knots for free.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i346.ts:X346.muay.busy[1]",
+   "kind": "added",
+   "ko": "아침저녁 여섯 시에서 열 시 사이에 마을로 와요. 그땐 서 있을게요.",
+   "th": "ช่วงหกโมงถึงสิบโมง ทั้งเช้าและค่ำ จะเข้าไปยืนในหมู่บ้านค่ะ",
+   "en": "Six to ten, morning and evening, I’m in the village. I’ll be standing still then.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i346.ts:X346.box.when",
+   "kind": "added",
+   "ko": "언제 마을에 있지?",
+   "th": "อยู่ในหมู่บ้านตอนไหน?",
+   "en": "When are you in the village?",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i346.ts:X346.box.whenSay[0]",
+   "kind": "added",
+   "ko": "낮 열 시부터 두 시, 밤 열 시부터 새벽 두 시. 그때는 마을 안에 있어.",
+   "th": "สิบโมงถึงบ่ายสอง กับสี่ทุ่มถึงตีสอง ช่วงนั้นอยู่ในหมู่บ้าน",
+   "en": "Ten in the morning till two, and ten at night till two. That’s when I’m inside the village.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i346.ts:X346.box.whenSay[1]",
+   "kind": "added",
+   "ko": "나머지는 마을 문 밖이야. 좁은 데서는 발이 안 풀리거든.",
+   "th": "นอกนั้นอยู่นอกประตู ที่แคบๆ ขยับเท้าไม่ออก",
+   "en": "Otherwise I’m outside the gate. My feet don’t loosen up in tight places.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i346.ts:X346.box.call[0]",
+   "kind": "added",
+   "ko": "글러브 볼 사람. 지금 쉬는 시간이야.",
+   "th": "ใครจะดูนวมบ้าง ตอนนี้พักยก",
+   "en": "Anyone for gloves? It’s the break between rounds.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i346.ts:X346.box.call[1]",
+   "kind": "added",
+   "ko": "마을 안은 바닥이 고르네. 발이 편해.",
+   "th": "พื้นในหมู่บ้านเรียบดี สบายเท้า",
+   "en": "The ground’s even in here. Easy on the feet.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i346.ts:X346.box.call[2]",
+   "kind": "added",
+   "ko": "종 울리기 전에 와.",
+   "th": "มาก่อนระฆังดังนะ",
+   "en": "Get here before the bell.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

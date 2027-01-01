@@ -98,7 +98,7 @@ export const HELP: Record<PageLang, HelpDoc> = {
         '현실의 돈은 그 나라의 실제 화폐입니다. 다른 나라로 건너가면 지갑의 돈은 저절로 그 나라 돈으로 바뀌지만, 은행에 맡긴 돈은 맡긴 나라의 은행에서만 찾을 수 있습니다.',
         '세금과 은행의 규칙은 나라마다 다릅니다. 공평하지 않아도 그대로 두었습니다.',
         '지옥의 돈은 노전입니다. 현실의 돈을 노전으로 바꿀 때는 1달러에 1닢, 노전을 다음 생의 돈으로 되바꿀 때는 2만 닢에 1달러입니다.',
-        '세계 사이로 돈이 오갈 때마다 타계자산세가 붙습니다. 10%에서 시작해 많이 옮길수록 무거워지되 60%를 넘지 않고, 지난 한 달 동안 옮긴 몫까지 함께 셉니다.',
+        '세계 사이로 돈이 오갈 때마다 타계자산세가 붙습니다. 10%에서 시작해 많이 옮길수록 무거워지되 60%를 넘지 않고, 지난 한 해(윤회력 · 현실 30일) 동안 옮긴 몫까지 함께 셉니다.',
         '세계의 경계를 넘어간 물건은 넘어간 세계의 것이 됩니다. 어떤 물건은 그곳에서 쓸모를 잃고, 어떤 물건은 뜻밖의 값을 합니다.',
       ] },
       { id: 'life', t: '살아가기', b: [
@@ -222,7 +222,7 @@ export const HELP: Record<PageLang, HelpDoc> = {
         'เงินในโลกจริงคือเงินตราจริงของประเทศนั้น เมื่อข้ามไปประเทศอื่น เงินในกระเป๋าจะแลกเป็นเงินของประเทศนั้นเอง แต่เงินที่ฝากธนาคาร ถอนได้เฉพาะที่ธนาคารในประเทศที่ฝากไว้',
         'ภาษีและกฎของธนาคารต่างกันไปในแต่ละประเทศ แม้ไม่ยุติธรรม เราก็ปล่อยไว้อย่างนั้น',
         'เงินของนรกคือโอบอล แลกเงินโลกจริงเป็นโอบอลได้ 1 ดอลลาร์ต่อ 1 โอบอล และแลกโอบอลกลับเป็นเงินของชาติหน้าได้ 20,000 โอบอลต่อ 1 ดอลลาร์',
-        'ทุกครั้งที่เงินข้ามโลก จะถูกหักภาษีทรัพย์ข้ามภพ เริ่มที่ 10% ยิ่งย้ายมากยิ่งหนัก แต่ไม่เกิน 60% และนับรวมยอดที่ย้ายไปในเดือนที่ผ่านมาด้วย',
+        'ทุกครั้งที่เงินข้ามโลก จะถูกหักภาษีทรัพย์ข้ามภพ เริ่มที่ 10% ยิ่งย้ายมากยิ่งหนัก แต่ไม่เกิน 60% และนับรวมยอดที่ย้ายไปในหนึ่งปีที่ผ่านมาด้วย (ปฏิทินเวียนเกิด · 30 วันในโลกจริง)',
         'ของที่ข้ามพรมแดนของโลกไปแล้วจะกลายเป็นของโลกนั้น บางชิ้นหมดประโยชน์ที่นั่น บางชิ้นกลับมีค่าเกินคาด',
       ] },
       { id: 'life', t: 'การใช้ชีวิต', b: [
@@ -346,7 +346,7 @@ export const HELP: Record<PageLang, HelpDoc> = {
         'Money in the living world is that country’s real currency. Cross into another country and the money in your wallet changes on its own, but money in a bank can only be withdrawn from a bank in the country where you deposited it.',
         'Taxes and bank rules differ from country to country. They are not fair, and we left them that way.',
         'Hell’s money is the obol. Living-world money changes into obols at one obol per dollar; obols change back into your next life’s money at 20,000 obols per dollar.',
-        'Every time money crosses between worlds, the afterlife estate tax applies. It starts at 10% and grows heavier the more you move, never above 60%, and it counts everything you moved in the past month.',
+        'Every time money crosses between worlds, the afterlife estate tax applies. It starts at 10% and grows heavier the more you move, never above 60%, and it counts everything you moved in the past Samsara year (30 real days).',
         'Anything that crosses a world’s border belongs to the world it crossed into. Some things lose their use there; others turn out to be worth far more than you expected.',
       ] },
       { id: 'life', t: 'Getting by', b: [

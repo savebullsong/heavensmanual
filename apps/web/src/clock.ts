@@ -38,6 +38,23 @@ export function calendar(at?: number): Calendar {
   const di = gameClock(at).dayIdx, yi = Math.floor(di / YEAR_DAYS), inY = di - yi * YEAR_DAYS;
   return { y: yi + 1, mo: Math.floor(inY / MONTH_DAYS) + 1, d: (inY % MONTH_DAYS) + 1 };
 }
+/**
+ * 348차: 은행 이자 · 나라 세금 · 리브레 A · 집값의 달력은 모두 윤회력이다 (예전엔 기기의 현실 달력이라 '[2027-01] 세금 출금'이 왔다).
+ * 통산 번호로 센다 — monthNo 달(30일 = 현실 이틀 반) · fortNo 보름 · yearNo 해(현실 30일)
+ */
+export const monthNo = (at?: number) => Math.floor(gameClock(at).dayIdx / MONTH_DAYS);
+export const fortNo = (at?: number) => Math.floor(gameClock(at).dayIdx / 15);
+export const yearNo = (at?: number) => Math.floor(gameClock(at).dayIdx / YEAR_DAYS);
+/** 통산 며칠째가 시작하는 현실 시각 */
+export const dayStartMs = (dayIdx: number) => EPOCH + (dayIdx * 864e5) / GAME_SPEED;
+export const monthStartMs = (n: number) => dayStartMs(n * MONTH_DAYS);
+const MONTHS = {
+  ko: ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'],
+  th: ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+} as const;
+/** 통산 달 번호 → 달 이름 */
+export const monthName = (n: number, lang: 'ko' | 'th' | 'en') => MONTHS[lang][((n % 12) + 12) % 12];
 /** 198차: 계절은 게임 달력(윤회력)의 달 · 날 — 예전엔 기기의 현실 달력이라 게임은 5월인데 뉴욕에 눈이 쌓였다 (한 해 = 현실 30일 · 한 달 = 현실 2.5일) */
 export function seasonDate(at?: number): { m: number; d: number } { const c = calendar(at); return { m: c.mo, d: c.d }; }
 /** 화면 줄에 쓰는 짧은 날짜 (그 나라 습관대로: 3월 17일 · 17/3 · 3/17) */

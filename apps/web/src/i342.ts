@@ -91,7 +91,8 @@ export const X342 = {
       },
       yard: '용암층 채굴장', yardSub: '재정국 소관 · 악마가 덤비지 않는다 · 영혼끼리 싸울 수 없다',
       shop: '수리 상업지구', shopSub: '쇠는 대장장이, 천과 가죽은 재단사, 활은 사수가 고친다',
-      parts: [['층층이 굳은 벽', '용암이 식을 때마다 한 겹씩 쌓였다. 사이사이에 노란 원석이 박혀 있다'], ['원석 바위', '갈라진 틈마다 에틸라가 굳어 있다'], ['착암기', '굳은 용암에 구멍을 낸다. 가까이 서면 이가 떨린다'], ['파쇄기', '바위를 씹어 자갈로 뱉는다'], ['진동 선별기', '돌은 흘려보내고 에틸라만 수레에 담는다']],
+      parts: [['용암 누적층', '반복적으로 용암이 쌓여 형성된 지층. 사이사이에 노란 원석이 박혀 있다'], ['원석 노출지', '암석이 갈라지면서 드러난 원석'], ['천공기', '단단한 암석층에 구멍을 뚫는 설비. 가까이 서면 이가 떨린다'], ['파쇄기', '채굴한 암석을 잘게 부수는 설비'], ['선별기 및 광차', '원석을 선별하고 운반하는 설비. 돌은 체 밑으로 빠지고 에틸라만 수레에 떨어진다'], ['용암 응고지', '잔열이 남아 있는 굳은 용암. 틈 사이는 아직 붉다'], ['컨베이어', '천공기가 깨 놓은 바위를 파쇄기로 올려 보낸다'], ['컨베이어', '부순 돌을 선별기로 올려 보낸다'], ['원석 야적장', '광차가 부려 놓은 원석. 여기서부터는 어깨로 나른다'], ['원석 덩이', '아직 부수지 않은 에틸라 원석']],
+      cart348: ['비켜. 이건 멈추면 다시 못 민다.', '레일 위에 서 있지 마. 발이 먼저 가루가 돼.', '앞에 누구야? 안 보여. 비켜 줘.', '하루에 서른 번을 왕복해. 너 때문에 스물아홉 번이 되겠어.'],
       names: { smith: '보르간', tailor: '헴나', arms: '오르벤', guard: '채굴장 경비병', clerk: '재정국 서기', hand: '채굴 인부' },
       subs: { smith: '대장장이 악마 · 쇠붙이를 고친다', tailor: '재단사 악마 · 천과 가죽을 고친다', arms: '사수 악마 · 활을 고치고 판다', guard: '원석을 지킨다', clerk: '캔 원석을 장부에 적는다', hand: '형기 대신 돌을 캔다' },
       hi: {
@@ -111,6 +112,8 @@ export const X342 = {
         mguard: ['주머니 털어 봐. 다 털어.', '교대까지 백 년 남았다.', '하나, 둘, 셋... 인부가 하나 모자란데.', '과장님 오신다. 똑바로 서.', '돌가루 때문에 창끝이 무뎌졌어.'],
         mclerk: ['이백십사, 이백십오...', '수레 하나당 도장 세 개. 세 개요.', '이 숫자는 어제도 안 맞았는데.', '잉크가 끓네. 오늘은 덥구나.', '재정국 본청에 보고할 게 산더미야. 진짜 산만 해.'],
         mhand: ['으라차.', '콜록. 콜록콜록.', '노란 거다! ...아니네. 이빨이네.', '허리야.', '한 수레만 더. 한 수레만 더.', '여기 물 좀 있나?'],
+        mcart: ['하나, 둘, 셋, 넷... 아직 덜 찼네.', '바퀴에 기름 좀 쳐 달라니까.', '내리막은 내가 끌려가고, 오르막은 내가 끌고.', '가득 차면 간다. 안 차면 못 가.', '살았을 때도 수레를 끌었지. 그땐 내 거였고.'],
+        mcarry: ['어깨가 한쪽만 내려앉았어.', '이거 하나가 열두 근이래. 누가 쟀는지.', '떨어뜨리면 형기가 이틀 는대.', '저울이 늘 모자라게 나와. 이상하지.', '벨트를 여기까지 놔 주면 좀 좋아.'],
       },
       fix: {
         smith: ['이리 줘. 쇠는 내가 본다.', '금이 갔군. 두드리면 붙어.', '자, 새것 같지. 새것은 아니야.'],
@@ -214,7 +217,8 @@ export const X342 = {
       },
       yard: 'เหมืองชั้นลาวา', yardSub: 'ในกำกับสำนักการคลัง · ปีศาจไม่บุก · วิญญาณสู้กันไม่ได้',
       shop: 'ย่านซ่อมของ', shopSub: 'เหล็กให้ช่างตีเหล็ก ผ้ากับหนังให้ช่างตัดเย็บ ธนูให้พลธนู',
-      parts: [['ผนังที่แข็งเป็นชั้นๆ', 'ลาวาเย็นลงทีก็ทับไปอีกชั้น มีแร่สีเหลืองฝังอยู่ตามรอย'], ['หินแร่', 'เอทิลาแข็งตัวอยู่ในทุกรอยแตก'], ['เครื่องเจาะหิน', 'เจาะลาวาที่แข็งแล้ว ยืนใกล้ๆ ฟันจะสั่น'], ['เครื่องบดหิน', 'เคี้ยวหินแล้วคายออกมาเป็นกรวด'], ['ตะแกรงสั่น', 'ปล่อยหินไหลไป เก็บแต่เอทิลาใส่รถเข็น']],
+      parts: [['ชั้นลาวาทับถม', 'ชั้นหินที่เกิดจากลาวาไหลทับกันซ้ำๆ มีแร่สีเหลืองฝังอยู่ตามรอย'], ['จุดที่แร่โผล่', 'แร่ที่เผยออกมาเมื่อหินแตกร้าว'], ['เครื่องเจาะ', 'เครื่องเจาะรูในชั้นหินแข็ง ยืนใกล้ๆ ฟันจะสั่น'], ['เครื่องบด', 'เครื่องบดหินที่ขุดได้ให้เป็นชิ้นเล็ก'], ['เครื่องคัดแร่และรถราง', 'เครื่องคัดแยกและขนแร่ หินร่วงลอดตะแกรง เหลือแต่เอทิลาตกลงรถ'], ['ลานลาวาแข็งตัว', 'ลาวาที่แข็งแล้วแต่ยังมีความร้อนหลงเหลือ ตามรอยแยกยังแดงอยู่'], ['สายพานลำเลียง', 'ส่งหินที่เครื่องเจาะกะเทาะไว้ขึ้นไปที่เครื่องบด'], ['สายพานลำเลียง', 'ส่งหินที่บดแล้วขึ้นไปที่เครื่องคัดแร่'], ['ลานกองแร่', 'แร่ที่รถรางเทไว้ จากตรงนี้ต้องแบกด้วยบ่า'], ['ก้อนแร่', 'แร่เอทิลาที่ยังไม่ได้บด']],
+      cart348: ['หลบหน่อย หยุดแล้วเข็นต่อไม่ไหวนะ', 'อย่ายืนบนราง เท้าจะแหลกก่อนใคร', 'ใครอยู่ข้างหน้า มองไม่เห็น หลบที', 'วันหนึ่งต้องวิ่งสามสิบเที่ยว เพราะแกจะเหลือยี่สิบเก้า'],
       names: { smith: 'บอร์กาน', tailor: 'เฮมนา', arms: 'ออร์เวน', guard: 'ยามเหมือง', clerk: 'เสมียนสำนักการคลัง', hand: 'คนงานเหมือง' },
       subs: { smith: 'ปีศาจช่างตีเหล็ก · ซ่อมของเหล็ก', tailor: 'ปีศาจช่างตัดเย็บ · ซ่อมผ้ากับหนัง', arms: 'ปีศาจพลธนู · ซ่อมและขายธนู', guard: 'เฝ้าแร่', clerk: 'จดแร่ที่ขุดได้ลงบัญชี', hand: 'ขุดหินแทนโทษ' },
       hi: {
@@ -234,6 +238,8 @@ export const X342 = {
         mguard: ['ล้วงกระเป๋าออกมา ออกมาให้หมด', 'อีกร้อยปีกว่าจะเปลี่ยนเวร', 'หนึ่ง สอง สาม... คนงานหายไปคนหนึ่ง', 'หัวหน้ามาแล้ว ยืนให้ตรง', 'ผงหินทำปลายหอกทื่อหมด'],
         mclerk: ['สองร้อยสิบสี่ สองร้อยสิบห้า...', 'รถหนึ่งคันประทับตราสามดวง สามดวงนะครับ', 'ตัวเลขนี้เมื่อวานก็ไม่ตรง', 'หมึกเดือดแล้ว วันนี้ร้อนนะ', 'เรื่องต้องรายงานสำนักใหญ่กองเป็นภูเขา ภูเขาจริงๆ'],
         mhand: ['ฮึบ', 'แค่ก แค่กๆ', 'สีเหลือง! ...ไม่ใช่ ฟันนี่นา', 'โอ๊ย เอว', 'อีกคันเดียว อีกคันเดียว', 'ใครมีน้ำบ้าง'],
+        mcart: ['หนึ่ง สอง สาม สี่... ยังไม่เต็ม', 'บอกแล้วไงว่าให้หยอดน้ำมันล้อหน่อย', 'ขาลงมันลากข้า ขาขึ้นข้าลากมัน', 'เต็มเมื่อไรถึงจะไป ไม่เต็มก็ไปไม่ได้', 'ตอนมีชีวิตก็ลากรถเข็น ตอนนั้นยังเป็นของตัวเอง'],
+        mcarry: ['ไหล่ทรุดไปข้างเดียวแล้ว', 'เขาว่าก้อนเดียวหนักเจ็ดกิโล ไม่รู้ใครชั่ง', 'ทำตกเพิ่มโทษสองวัน', 'ชั่งทีไรก็ขาดทุกที แปลกดีนะ', 'ถ้าต่อสายพานมาถึงตรงนี้ก็คงดี'],
       },
       fix: {
         smith: ['ส่งมา เหล็กข้าดูเอง', 'ร้าวนี่ ตีแล้วก็ติด', 'เอ้า เหมือนใหม่ แต่ไม่ใหม่นะ'],
@@ -336,7 +342,8 @@ export const X342 = {
       },
       yard: 'Lava-Bed Quarry', yardSub: "Under the Treasury · demons won't attack · souls cannot fight here",
       shop: 'Repair Quarter', shopSub: 'Iron to the smith, cloth and leather to the tailor, bows to the archer',
-      parts: [['Layered wall', 'Every time the lava cooled it left another layer. Yellow ore is stuck in between'], ['Ore boulders', 'Ethyla has hardened in every crack'], ['Rock drill', 'It bores into set lava. Stand close and your teeth rattle'], ['Crusher', 'It chews boulders and spits out gravel'], ['Shaker screen', 'Stone slides off and only the Ethyla drops into the cart']],
+      parts: [['Layered lava', 'Strata built up as lava flowed over lava, again and again. Yellow ore is stuck in between'], ['Exposed ore', 'Raw ore laid bare where the rock has split'], ['Rock drill', 'Bores holes into the hard rock. Stand close and your teeth rattle'], ['Crusher', 'Breaks the dug rock down to gravel'], ['Screen and ore cart', 'Sorts the ore and hauls it away. Stone drops through the sieve and only the Ethyla reaches the cart'], ['Hardened lava', 'Lava that has set but still holds its heat. The cracks are red underneath'], ['Conveyor', 'Carries the rock broken by the drills up to the crusher'], ['Conveyor', 'Carries the crushed stone up to the screen'], ['Ore yard', 'Ore tipped out by the cart. From here on it goes by shoulder'], ['Ore lumps', 'Ethyla ore that hasn’t been crushed yet']],
+      cart348: ['Move. Once this stops I can’t get it going again.', 'Don’t stand on the rails. Your feet will be the first thing to go.', 'Who’s there? I can’t see over the load. Step aside.', 'Thirty runs a day. Thanks to you it’ll be twenty-nine.'],
       names: { smith: 'Borgan', tailor: 'Hemna', arms: 'Orven', guard: 'Quarry guard', clerk: 'Treasury clerk', hand: 'Quarry hand' },
       subs: { smith: 'Demon smith · mends metal', tailor: 'Demon tailor · mends cloth and leather', arms: 'Demon archer · mends and sells bows', guard: 'Guards the ore', clerk: 'Writes the dug ore into the ledger', hand: 'Digs stone against a sentence' },
       hi: {
@@ -356,6 +363,8 @@ export const X342 = {
         mguard: ['Turn out your pockets. All of them.', 'A hundred years till my shift ends.', "One, two, three... we're a hand short.", 'Chief coming. Stand straight.', 'This dust is blunting my spear.'],
         mclerk: ['Two hundred fourteen, two hundred fifteen...', 'Three stamps per cart. Three.', "This number didn't match yesterday either.", "The ink's boiling. Must be hot today.", "I've a mountain to report to head office. An actual mountain."],
         mhand: ['Heave.', 'Cough. Cough, cough.', "Yellow! ...No. It's a tooth.", 'My back.', 'One more cart. One more cart.', 'Anyone got water?'],
+        mcart: ['One, two, three, four... not full yet.', 'I keep asking for grease on these wheels.', 'Downhill it drags me. Uphill I drag it.', 'I go when it’s full. Not before.', 'I pulled a cart when I was alive too. That one was mine.'],
+        mcarry: ['One shoulder’s lower than the other now.', 'Sixteen pounds a lump, they say. Who weighed it?', 'Drop one and it’s two more days on your sentence.', 'The scale always comes up short. Funny, that.', 'They could have run the belt all the way here.'],
       },
       fix: {
         smith: ["Give it here. Metal's mine.", "It's cracked. A few blows and it'll hold.", "There. Good as new. It isn't new."],

@@ -134,7 +134,8 @@ import { seoulProp } from './seoulprop.ts';
 import { X163, MYNA_LINES } from './i163.ts';
 import { mynaCharSet, MYNA_SIZE } from './myna.ts';
 import { FRONT308, bustSet } from './salon308.ts';
-import { loadMine, mineArt, mineDraw } from './mine342.ts'; // 342차 4층 용암층 채굴장
+import { loadMine, mineArt, mineDraw, mineZ, BENCH_H } from './mine342.ts'; // 342차 4층 용암층 채굴장
+import { MineWorks } from './mine348.ts'; // 348차 채굴장의 움직이는 것
 import { art308, piece308, makeFire, tickFire, lavaFloor, makeDevice, DEV308, DEV_AT, seatArt308, type Fire308, type Device308, type Dev308 } from './temple308.ts'; // 308차 12층 신전 · 하르덴의 형장
 import { ART308 } from './temple308art.ts';
 import { Q308T } from './quest308.ts'; // 308차 할 일
@@ -200,7 +201,7 @@ import { X213 } from './i213.ts';
 import { X214 } from './i214.ts';
 import { DANCE_BEAT, startDanceMusic, stopDanceMusic, danceMusicTime } from './dancemusic.ts';
 import type { City } from './nation.ts';
-import { fieldAcc, fieldHitP, BOSS_FEEL, FLOOR_FEEL, bossHitFloorMul, MONSTERS, GUARDS, staffGuardKey, floorDef, FLOORS, noVillage, HELL_MAX_FLOOR, GURMA_FULL, AGGRO, luckNotes, type NoteLuck, naveHp, NAVE_DMG, GURMA_RAGE_MAX, GURMA_RAGE_MS, gurmaRageDmg, gurmaRageSpd, fordWob, type MonsterDef, type GuardDef, raidState, raidForce, raidFloor, RAID, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY, monsterAcc, monsterEvade, guardAcc, GUARD_POW, cashFloorMul, OPEN_FLOORS } from './hell.ts';
+import { inTown348, townStand, fieldAcc, fieldHitP, BOSS_FEEL, FLOOR_FEEL, bossHitFloorMul, MONSTERS, GUARDS, staffGuardKey, floorDef, FLOORS, noVillage, HELL_MAX_FLOOR, GURMA_FULL, AGGRO, luckNotes, type NoteLuck, naveHp, NAVE_DMG, GURMA_RAGE_MAX, GURMA_RAGE_MS, gurmaRageDmg, gurmaRageSpd, fordWob, type MonsterDef, type GuardDef, raidState, raidForce, raidFloor, RAID, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY, monsterAcc, monsterEvade, guardAcc, GUARD_POW, cashFloorMul, OPEN_FLOORS } from './hell.ts';
 import { X322 } from './i322.ts';
 /** 322차 다시 쓰기까지: 구역을 드나들어도 이어진다 (장면마다 새로 재면 문을 들락거려 되살릴 수 있다) */
 const ACC_CD = { twin: 0, last: 0 };
@@ -668,7 +669,8 @@ interface Walker {
   bench?: boolean;
   ferum?: boolean; // 34차 칼드렉 → 342차 재정국 과장 (팔 넷은 몸에 함께 구웠다)
   /** 342차 4층 채굴장의 사람들: 고치는 악마 셋 · 경비병 · 재정국 서기 · 채굴 인부 */
-  mine342?: 'smith' | 'tailor' | 'arms' | 'guard' | 'clerk' | 'hand';
+  /** 348차 마지막으로 움직인 때 · 자리 */ movedAt348?: number; px348?: number; py348?: number;
+  mine342?: 'smith' | 'tailor' | 'arms' | 'guard' | 'clerk' | 'hand'; /** 348차 인부의 맡은 일: 단 위에서 캔다 · 광차를 민다 · 원석을 나른다 */ job348?: 'top' | 'push' | 'carry'; st348?: number; t348?: number;
   /** 342차 원석을 산 손님에게 다가와 고쳐 주는 중 */ fix342?: { s: number; t: number; n: number; home: [number, number]; dir: Dir };
   murmur?: number; // 34차: 유내의 혼잣말 (시절 0·1·2)
   /** 22차: 서큐버스의 뿔 (머리 위에 따라 그린다) */
@@ -3291,6 +3293,7 @@ export class WorldScene {
     const tt = Texture.from(txt.canvas); tt.source.scaleMode = 'linear';
     return this.strips(tt, dx + txt.x, dy + txt.y, i0, j0, w, d, bias, txt.k);
   }
+  private flatPart(base: Texture, x: number, y: number, z: number, k: number): Sprite[] { const s = new Sprite(base); s.position.set(x, y); s.scale.set(1 / k); s.zIndex = z; this.objects.addChild(s); return [s]; }
   private strips(base: Texture, dx: number, dy: number, i0: number, j0: number, bw: number, bd: number, bias = -0.2, k = 1, foot?: [number, number][]): Sprite[] {
     const i1 = i0 + bw, j1 = j0 + bd;
     const cornerX = foot ? -1e9 : (i1 - j1) * (TW / 2);
@@ -3348,7 +3351,8 @@ export class WorldScene {
     else if (art && k === 1) d = { ...d, canvas: art };
     const base = tex(art && k ? art : d.canvas);
     const W = d.canvas.width, H = d.canvas.height;
-    const parts = this.strips(base, d.x, d.y, b.i0, b.j0, b.w, b.d, b.hk === 'bunkerout' && b.n === 1 ? 0.56 : -0.2, /* 328차: 절벽 면에 박은 문은 그 산보다 앞에 */ k === 2 ? 2 : 1, b.foot);
+    const mz = b.hk === 'minepart' ? mineZ(b) : null; // 348차: 단은 맨 뒤 · 벨트는 앞줄만
+    const parts = mz?.flat !== undefined ? this.flatPart(base, d.x, d.y, mz.flat, art && k === 2 ? 2 : 1) : this.strips(base, d.x, d.y, mz?.i0 ?? b.i0, mz?.j0 ?? b.j0, mz?.w ?? b.w, mz?.d ?? b.d, mz ? mz.bias : b.hk === 'bunkerout' && b.n === 1 ? 0.56 : -0.2, /* 328차: 절벽 면에 박은 문은 그 산보다 앞에 */ k === 2 ? 2 : 1, b.foot);
     if (!(art && k)) parts.push(...this.textStrips((d as { txt?: TextLayer | null }).txt, d.x, d.y, b)); // 175차 간판 글씨 (3배 판)
     const top = bbd ? BB_TOP + 24 : lmk && this.realm === 'real' ? landmarkTop(b.h, lmk) + 40 : dal ? (isDalClinic(this.zone, b) ? CLINIC_TOP : 34 + 16 + Math.min(b.w, b.d) * 3) : b.cat === 'palace' ? b.h + 40 : b.cat === 'shipctr' ? b.h + 70 : b.cat === 'post' && this.realm === 'heaven' ? b.h + 30 : b.cat === 'attraction' ? b.h + 30 : b.cat === 'sanct' ? (SANCT_TOP[(b as { att?: string }).att ?? 'church'] ?? 260) + 20 : this.realm === 'heaven' && (b.cat === 'shop' || b.cat === 'hotel') ? b.h + 30 : b.cat === 'ujusae' && !b.inb ? COSMIC_TOP : b.cat === 'foodtruck' ? TRUCK_TOP : b.cat === 'loan' ? LOAN_TOP : b.cat === 'hbank' ? b.h + 26 + 16 + 18 + 40 : b.cat === 'hymnhall' ? b.h + 46 + 78 + 66 + 20 : b.cat === 'atone' ? b.h + 26 + 86 : b.cat === 'rebirth' ? b.h + 4 : hellTheme ? b.h : kitOk ? buildingTop(b, this.low) : buildingHeight(b.h);
     const [lx] = iso(b.i0 + b.w / 2, b.j0 + b.d / 2);
@@ -8198,17 +8202,25 @@ export class WorldScene {
     if ((this.t332 -= dt) > 0) return; this.t332 = 0.5;
     if (h.town && !this.qHas('mora')) { const f = h.town.houses.find((q) => q.role === 'mora')?.front; if (f) { const at: [number, number] = walkable(this.zone, f[0] - 2, f[1]) ? [f[0] - 2, f[1]] : [f[0], f[1]], w = this.qMake('mora', MORA_LOOK, at, X332[lang()].mora); w.speed = 0; w.wait = 1e9; w.dir = 'sw'; if (this.hooks.moraDown?.()) { w.down = 9999; w.act = { anim: 'fall', t: 9 }; } } }
     else if (h.town) { const w = this.qW('mora')!, dn = !!this.hooks.moraDown?.(); if (w.down > 0 && !dn) { w.down = 0; w.act = null; } }
-    this.onsaTick(h.floor); this.boxTick(h.floor);
+    this.onsaTick(h.floor); this.boxTick(h.floor); this.muayTown();
+  }
+  /** 348차 마을에 서 있는 무에타이 영혼: 제자리에서 발을 풀고 권갑을 권한다 (몸은 서버나 thinkFighter가 세워 둔다 — 여기는 몸짓과 말만) */
+  private muayTown() {
+    const w = this.walkers.find((x) => x.muay === 'f' && x.down <= 0), p = this.player; if (!w || w.target || this.villageRaid || !inTown348(0) || !this.inRest(w.x, w.y) || w.path.length || this.time - (w.movedAt348 ?? 0) < 1) { if (w && (Math.abs(w.x - (w.px348 ?? 0)) > 0.02 || Math.abs(w.y - (w.py348 ?? 0)) > 0.02)) { w.movedAt348 = this.time; w.px348 = w.x; w.py348 = w.y; } return; }
+    if (Math.abs(w.x - (w.px348 ?? 0)) > 0.02 || Math.abs(w.y - (w.py348 ?? 0)) > 0.02) { w.movedAt348 = this.time; w.px348 = w.x; w.py348 = w.y; return; }
+    const d = Math.hypot(p.x - w.x, p.y - w.y); if (d < 3.2) { w.dir = dirFromTile(p.x - w.x, p.y - w.y, w.dir); return; }
+    if (d < 14 && !w.act && Math.random() < 0.28) w.act = { anim: Math.random() < 0.6 ? 'kick' : 'punch', t: 0 };
+    if (d < 10 && !w.bubble && Math.random() < 0.04) { const l = X346[lang()].muay.call; this.bubble(w, l[Math.floor(Math.random() * l.length)]); }
   }
   /** 346차 권투하는 영혼 '나인': 마을이 있는 층을 하루마다 옮겨 다니며 허공에 주먹을 넣는다 — 평화로울 때만 (결계가 걷히면 없다) */
   private boxTick(floor: number) {
     const w = this.qW('box346'), on = boxerFloor() === floor && !this.villageRaid && !this.dead && !this.in16Lair() && !this.inBossDen(), p = this.player;
     if (!on) { if (w && (this.villageRaid || Math.hypot(p.x - w.x, p.y - w.y) > 7)) this.qGone('box346', 0xc8d8f0); return; }
     if (w) return;
-    const g = this.villageGate(2), at = walkable(this.zone, g[0], g[1]) ? g : this.nearestWalkable(g[0], g[1]); if (!at || this.terrainHz(at[0] + 0.5, at[1] + 0.5) > 0) return;
+    const st = inTown348(1) ? townStand(this.zone, 1) : null, g = st ?? this.villageGate(2), at = walkable(this.zone, g[0], g[1]) ? g : this.nearestWalkable(g[0], g[1]); if (!at || this.terrainHz(at[0] + 0.5, at[1] + 0.5) > 0) return;
     const n = this.qMake('box346', { sex: 'm', build: 2, skin: 1, hair: 5, hairColor: 0, top: 0, bottom: 0, outfit: 'casualS', cols: { 2: '#241c18', 3: '#c9c2b4', 4: '#7a1e22', 5: '#2a2220', 9: '#c9c2b4' } } as Look, at, X346[lang()].boxName);
     this.prioDress = true; this.dress(n, n.look, null, ['boxmitt#5a2a2a#a89c8a#2e1414']); this.prioDress = false;
-    n.home = [at[0], at[1]]; n.speed = 0.9; n.wait = 1; n.baseTint = 0xd6e4ff; n.sprite.alpha = 0.92;
+    n.home = [at[0], at[1]]; n.st348 = st ? 1 : 0; n.speed = 0.9; n.wait = 1; n.baseTint = 0xd6e4ff; n.sprite.alpha = 0.92;
   }
   private onsaTick(floor: number) {
     let w = this.qW('onsa'); const p = this.player, X = X332[lang()];
@@ -8269,7 +8281,9 @@ export class WorldScene {
     }
     if (w.q308 === 'box346') { // 346차: 허공에 잽 · 스트레이트 (발은 멈추지 않는다)
       if (d < 3) { w.path = []; this.qFace(w); } if (moving) return;
-      if (!w.bubble && d < 9 && Math.random() < dt * 0.08) { const l = X346[lang()].boxIdle; this.bubble(w, l[Math.floor(Math.random() * l.length)]); }
+      const in8 = inTown348(1), st = in8 ? townStand(this.zone, 1) : null; // 348차: 낮 10~14시 · 밤 22~2시엔 마을 안에 선다
+      if (d >= 3 && (w.st348 === 1) !== !!st) { const at = st ?? this.villageGate(2), pa = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), at[0], at[1]); w.home = [at[0], at[1]]; w.st348 = st ? 1 : 0; if (pa) { w.path = pa; return; } }
+      if (!w.bubble && d < 9 && Math.random() < dt * 0.08) { const X6 = X346[lang()], l = st && Math.random() < 0.6 ? X6.box.call : X6.boxIdle; this.bubble(w, l[Math.floor(Math.random() * l.length)]); }
       if (!w.act && d >= 3 && Math.random() < dt * 1.6) { w.act = { anim: 'punch', t: 0, alt: (w.punchAlt = !w.punchAlt) }; if (d < 9) { const s = this.spotOf(w); s.vol *= 0.4; sfx.swing('fist', s); } }
       if ((w.wait -= dt) <= 0) { w.wait = 5 + Math.random() * 6; const to = randomWalkTileNear(this.zone, w.home[0], w.home[1], 3); if (to && d >= 3) w.path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), to[0], to[1]) ?? []; }
       return;
@@ -8518,24 +8532,30 @@ export class WorldScene {
     }
   }
   // ───────── 342차 4층 용암층 채굴장 ─────────
-  private mineFx: { t: number; dust: { s: Sprite; x: number; y: number; vx: number; vy: number; l: number; m: number; k: number }[]; hum: number } | null = null;
-  /** 굳은 용암 밭(바닥 그림) · 지키는 이 · 재정국 서기 · 인부 */
+  private mineFx: { t: number; works: MineWorks | null; dust: { s: Sprite; x: number; y: number; vx: number; vy: number; l: number; m: number; k: number }[]; hum: number } | null = null;
+  /** 움직이는 기계(348차 mine348.ts) · 지키는 이 · 재정국 서기 · 인부 */
   private setupMine() {
     const q = this.zone.hell?.mine; if (!q) return;
-    this.mineFx = { t: 0, dust: [], hum: 0 };
+    this.mineFx = { t: 0, works: null, dust: [], hum: 0 };
     const lay = () => {
-      if (this.root.destroyed) return;
-      for (const [i, j, f] of q.crust) { const c = mineArt(5 + f * 10); if (!c) continue; const [x, y] = iso(i + 2, j + 2), s = new Sprite(tex(c)); s.scale.set(0.5); s.position.set(Math.round(x - 130), Math.round(y - 65)); s.zIndex = -9e5; s.eventMode = 'none'; this.objects.addChild(s); this.cullAdd(s, x - 130, y - 65, x + 130, y + 65); }
+      if (this.root.destroyed || !this.mineFx || this.mineFx.works) return;
+      this.mineFx.works = new MineWorks(this.objects, this.zone, this.glowTex());
+      // 단 위에 드러난 원석 (그림만 — 단이 이미 막고 있다)
+      const c = mineArt(9), i = q.bench[0] + 0.9, j = q.bench[1] + 7.1; if (c) { const d = mineDraw(i - 1, j - 1, 29), s = new Sprite(tex(c)); s.scale.set(0.5); s.position.set(d.x, d.y); s.zIndex = i + j; s.eventMode = 'none'; this.objects.addChild(s); this.cullAdd(s, d.x, d.y, d.x + c.width / 2, d.y + c.height / 2); }
     };
     if (loadMine(lay)) lay();
-    const put = (look: Look, i: number, j: number, dir: Dir, role: NonNullable<Walker['mine342']>, mut: string, weapon: string | null = null) => {
-      if (!walkable(this.zone, i, j)) return null;
-      const w = this.makeWalker(look, i, j, 'soul', weapon); w.mine342 = role; w.mut = mut; w.dir = dir; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999; w.home = [i, j]; this.walkers.push(w); return w;
+    const put = (look: Look, i: number, j: number, dir: Dir, role: NonNullable<Walker['mine342']>, mut: string, weapon: string | null = null, lift = false) => {
+      if (!walkable(this.zone, Math.floor(i), Math.floor(j)) && !lift) return null;
+      const w = this.makeWalker(look, i, j, 'soul', weapon); w.mine342 = role; if (lift) { w.x = i; w.y = j; w.airZ = BENCH_H; } w.mut = mut; w.dir = dir; w.wait = 1e9; w.speed = 0; w.maxHp = w.hp = 99999; w.home = [i, j]; this.walkers.push(w); return w;
     };
     const gd = GUARDS[floorDef(4).guard ?? ''] ?? Object.values(GUARDS)[0];
     for (const [i, j, d] of q.guards) { const w = put({ sex: 'm', build: 1, skin: 0, hair: 0, hairColor: 0, top: 0, bottom: 0, outfit: gd.body, cols: gd.cols }, i, j, d as Dir, 'guard', 'mguard', gd.weapon); if (w) w.size = 1.14; }
     q.clerks.forEach(([i, j, d], k) => put(clerkLook('hbank', 40 + k * 7), i, j, d as Dir, 'clerk', 'mclerk'));
     for (const [i, j] of q.hands) { const w = put(randomSoulLook(), i, j, 'se', 'hand', 'mhand', 'hammer'); if (w) { w.speed = 0.75; w.wait = 1 + Math.random() * 8; } }
+    // 348차: 단 위에서 캐는 둘 · 광차를 미는 하나 · 원석을 지고 오가는 둘
+    for (const [i, j, d] of q.top) { const w = put(randomSoulLook(), i, j, d as Dir, 'hand', 'mhand', 'hammer', true); if (w) { w.job348 = 'top'; w.t348 = Math.random() * 3; } }
+    { const w = put(randomSoulLook(), q.rail[0], q.rail[1], 'sw', 'hand', 'mcart'); if (w) { w.job348 = 'push'; w.st348 = 0; w.t348 = 0; w.speed = 0.9; } }
+    q.carry.forEach(([i, j], n) => { const w = put(randomSoulLook(), i, j, 'sw', 'hand', 'mcarry'); if (w) { w.job348 = 'carry'; w.st348 = n ? 2 : 0; w.t348 = n * 2; w.speed = 0.85; } });
   }
   /** 고치는 셋: 원석을 산 손님에게 걸어와 고쳐 주고 제자리로 · 인부: 일터 사이를 오간다 (참 = 여기서 다 정했다) */
   private thinkMine(w: Walker, moving: boolean, dt: number): boolean {
@@ -8560,6 +8580,7 @@ export class WorldScene {
       else if (Math.hypot(w.x - f.home[0] - 0.5, w.y - f.home[1] - 0.5) < 0.3 || f.t > 14) { w.x = f.home[0] + 0.5; w.y = f.home[1] + 0.5; w.path = []; w.speed = 0; w.wait = 1e9; w.dir = f.dir; w.fix342 = undefined; }
       return true;
     }
+    if (w.job348) return this.thinkMine348(w, moving, dt, go);
     if (w.mine342 === 'hand') {
       if (moving) return true;
       this.mutter(w, dt); if ((w.wait -= dt) > 0) return true;
@@ -8582,19 +8603,50 @@ export class WorldScene {
       w.speed = 3.2; w.wait = 0;
     }
   }
-  private updateMine(dt: number) {
-    const fx = this.mineFx; if (!fx || this.zone.interior) return; fx.t += dt;
-    for (const v of this.bViews.values()) {
-      const k = (v.b.n ?? 0) % 10; if (v.b.hk !== 'minepart' || k < 2) continue;
-      const s0 = v.parts[0]; if (!s0 || !s0.parent) continue; // 화면 밖
-      const jt = v as BView & { jit?: number }, rest = k === 2 && (fx.t + v.b.j0 * 0.61) % 9 > 6.6; // 착암기는 가끔 쉰다
-      const dy = rest ? 0 : k === 2 ? (Math.sin(fx.t * 52) > 0 ? 0.8 : 0) : k === 3 ? (Math.sin(fx.t * 31) > 0.2 ? 0.6 : 0) : Math.sin(fx.t * 44) * 0.7;
-      const dl = dy - (jt.jit ?? 0); if (dl) { for (const s of v.parts) s.y += dl; jt.jit = dy; }
-      if (!rest && fx.dust.length < (this.low ? 8 : 22) && Math.random() < dt * (k === 2 ? 5 : 3)) {
-        const [cx, cy] = iso(v.b.i0 + 2, v.b.j0 + 2), at = k === 2 ? [-37, 12] : k === 3 ? [-70, 14] : [78, -40];
-        const s = new Sprite(this.glowTex()); s.anchor.set(0.5); s.tint = k === 4 ? 0x8a7a60 : 0x7a7276; s.eventMode = 'none'; s.zIndex = v.b.i0 + v.b.j0 + 6; this.objects.addChild(s);
-        fx.dust.push({ s, x: cx + at[0] + (Math.random() - 0.5) * 16, y: cy + at[1], vx: (Math.random() - 0.5) * 14, vy: -6 - Math.random() * 10, l: 0, m: 1.2 + Math.random() * 1.2, k: 0.3 + Math.random() * 0.35 });
+  /** 348차 맡은 일이 있는 인부 셋: 캐기 · 광차 밀기 · 나르기 */
+  private thinkMine348(w: Walker, moving: boolean, dt: number, go: (i: number, j: number, near: boolean) => boolean): boolean {
+    const q = this.zone.hell!.mine!, W = this.mineFx?.works, p = this.player; w.t348 = (w.t348 ?? 0) - dt; w.hp = w.maxHp;
+    if (w.job348 === 'top') { // 망치질: 일곱 번 찍고 숨을 돌린다
+      this.mutter(w, dt);
+      if (w.t348 <= 0 && !w.act) { w.act = { anim: 'swing', t: 0 }; w.st348 = ((w.st348 ?? 0) + 1) % 7; w.t348 = w.st348 ? 1.05 : 2.5 + Math.random() * 3; if (Math.hypot(p.x - w.x, p.y - w.y) < 12) { this.later348(0.32, () => { if (w.down > 0 || this.root.destroyed) return; sfx.impact('blunt', this.spotOf(w), false, 'metal', 1.5 + Math.random() * 0.3, 0.22); const [x, y] = iso(w.x, w.y), f = w.dir === 'nw' ? [-16, -8] : [16, -8]; for (let k = 0; k < 4; k++) this.sparks.push({ x: x + f[0], y: y - BENCH_H - 8 + f[1], vx: (Math.random() - 0.5) * 60, vy: -20 - Math.random() * 30, t: 0.3 + Math.random() * 0.2, col: 0xffc060 }); }); } }
+      return true;
+    }
+    if (w.job348 === 'push') { // 광차는 늘 그의 한 칸 앞(아래쪽)에 있다 — 내려갈 땐 밀고, 올라올 땐 끈다
+      if (W) W.moveCart(w.y + 1.15);
+      const [ri, j0, j1] = q.rail, end = j1 - 2, walk = (to: number) => { const a: [number, number][] = [], s = Math.floor(w.y), d = Math.sign(to - s); for (let j = s + d; d && j !== to + d; j += d) a.push([ri, j]); w.path = a; };
+      if (w.st348 === 1 || w.st348 === 3) {
+        // 레일 위에 누가 서 있으면 멈춘다
+        const down = w.st348 === 1, ahead = down ? p.y - w.y : w.y - p.y, on = Math.abs(p.x - ri - 0.5) < 0.75 && !this.dead, near = on && ahead > 0 && ahead < (down ? 2.5 : 1.2);
+        if (near) { if (w.path.length) { w.path = []; w.wait = 1e9; } if (w.t348 <= 0) { w.t348 = 4.5; const L = X342[lang()].mine.cart348; this.bubble(w, L[Math.floor(Math.random() * L.length)]); } return true; }
+        if (!w.path.length && !moving) { const to = down ? end : j0; if (Math.floor(w.y) === to) { w.st348 = down ? 2 : 0; w.t348 = down ? 0.5 : 1; w.dir = down ? 'se' : 'sw'; if (!down && W) W.docked = true; } else walk(to); }
+        if (moving && this.time % 0.9 < dt && Math.hypot(p.x - w.x, p.y - w.y) < 9) sfx.impact('blunt', this.spotOf(w), false, 'metal', 0.8 + Math.random() * 0.2, 0.12);
+        return true;
       }
+      this.mutter(w, dt);
+      if (w.st348 === 0) { if (W?.full && w.t348 <= 0) { W.docked = false; w.st348 = 1; w.t348 = 0; w.dir = 'sw'; } return true; }
+      if (w.t348 <= 0 && W) { if (w.t348 > -1) { W.dump(); w.t348 = -1.5; if (Math.hypot(p.x - w.x, p.y - w.y) < 12) sfx.impact('blunt', this.spotOf(w), false, 'metal', 0.5, 0.35); } else if (!W.dumping) { w.st348 = 3; w.t348 = 0; } }
+      return true;
+    }
+    // 나르기: 야적장에서 한 덩이 지고 칼드렉의 저울 앞으로
+    const [A, B] = q.carry, has = w.st348 === 1; W?.carry(w, w.x, w.y, has);
+    if (moving) return true;
+    if (w.st348 === 1 || w.st348 === 3) { const to = has ? B : A; if (Math.hypot(w.x - to[0] - 0.5, w.y - to[1] - 0.5) < 1.3) { w.st348 = has ? 2 : 0; w.t348 = 1.6 + Math.random() * 1.5; w.dir = has ? 'nw' : 'se'; if (has && Math.hypot(p.x - w.x, p.y - w.y) < 10) sfx.impact('blunt', this.spotOf(w), false, 'flesh', 0.6, 0.25); } else if (w.t348 <= 0) { w.t348 = 1.5; go(to[0] + Math.floor(Math.random() * 2), to[1], false); } return true; }
+    this.mutter(w, dt); if (w.t348 <= 0) { w.st348 = w.st348 === 0 ? 1 : 3; w.t348 = 0; }
+    return true;
+  }
+  private late348: { t: number; f: () => void }[] = [];
+  private later348(t: number, f: () => void) { this.late348.push({ t, f }); }
+  private updateMine(dt: number) {
+    const fx = this.mineFx; if (!fx || this.zone.interior) return; fx.t += dt; const W = fx.works, q0 = this.zone.hell?.mine;
+    for (let n = this.late348.length - 1; n >= 0; n--) if ((this.late348[n].t -= dt) <= 0) this.late348.splice(n, 1)[0].f();
+    if (W && q0) { // 348차: 기계의 몸과 바닥은 가만히 — 도는 데만 움직인다 (멀리 있으면 떼어 둔다)
+      W.show(Math.hypot(W.cx - this.player.x, W.cy - this.player.y) < 40);
+      W.update(dt, this.low, (e) => {
+        if (e.kind === 'spark') { this.sparks.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 80, vy: -40 - Math.random() * 50, t: 0.3 + Math.random() * 0.3, col: 0xffb050 }); return; }
+        if (fx.dust.length >= (this.low ? 8 : 22)) return;
+        const s = new Sprite(this.glowTex()); s.anchor.set(0.5); s.tint = 0x7a7276; s.eventMode = 'none'; s.zIndex = e.z; this.objects.addChild(s);
+        fx.dust.push({ s, x: e.x, y: e.y, vx: (Math.random() - 0.5) * 14, vy: -6 - Math.random() * 10, l: 0, m: 1.1 + Math.random() * 1.1, k: 0.28 + Math.random() * 0.3 });
+      });
     }
     for (let n = fx.dust.length - 1; n >= 0; n--) {
       const q = fx.dust[n]; q.l += dt; const u = q.l / q.m;
@@ -8603,7 +8655,7 @@ export class WorldScene {
     }
     if ((fx.hum -= dt) <= 0) {
       fx.hum = 1.6 + Math.random() * 1.6;
-      const d = this.zone.buildings.filter((b) => b.hk === 'minepart' && (b.n ?? 0) % 10 >= 2 && Math.hypot(b.i0 + 2 - this.player.x, b.j0 + 2 - this.player.y) < 13), b = d[Math.floor(Math.random() * d.length)];
+      const d = this.zone.buildings.filter((b) => b.hk === 'minepart' && [2, 3, 4].includes((b.n ?? 0) % 10) && Math.hypot(b.i0 + 2 - this.player.x, b.j0 + 2 - this.player.y) < 13), b = d[Math.floor(Math.random() * d.length)];
       if (b) sfx.impact('blunt', this.spotAt(b.i0 + 2, b.j0 + 2), false, 'metal', 0.45 + Math.random() * 0.2, 0.35);
     }
   }
@@ -14378,6 +14430,9 @@ export class WorldScene {
     }
     if (home && w.hp < w.maxHp * 0.95) { w.target = null; return; }
     if (w.target) return;
+    if (w.muay && !this.villageRaid && inTown348(0)) { // 348차: 아침 · 저녁엔 마을 안에 서서 권갑을 판다 (서버 HellSim과 같게)
+      const s = townStand(this.zone, 0); if (s) { if (!moving && Math.hypot(w.x - s[0] - 0.5, w.y - s[1] - 0.5) > 0.9) { const path = findPath(this.zone, Math.floor(w.x), Math.floor(w.y), s[0], s[1]); if (path) w.path = path; } return; }
+    }
     if (Math.random() < dt * 3) {
       let best: Walker | null = null, bd = 7;
       for (const m of this.walkers) {
@@ -25878,8 +25933,8 @@ export class WorldScene {
       if (this.hooks.q308({ q308: w.q308, kind: w.kind, kwonsa: w.kwonsa, goat: !!w.henChase, fighter: w.kind === 'fighter' && w.down <= 0, bread: w.qBread, mq: w === this.mqKeep ? 'keep' : w.folk && this.mqKeep ? w.mq319 : undefined, dx: w.dx, civ: w.civ, tour: !!w.tour, shoe: w.shoe319, dxl: !!w.dxl, gang: !!w.gang, at: [w.x, w.y], name: this.npcName(w) }, pd.kind === 'look', () => { w.qBread = true; })) { face(); return; }
     }
     if (w.muay === 'f' && w.kind === 'fighter' && pd.kind === 'talk' && w.down <= 0 && this.hooks.fistTalk) { // 346차: 평화로울 때 밧줄 권갑을 판다
-      if (w.target || this.villageRaid) { const b = X346[lang()].muay.busy; if (!w.bubble) this.bubble(w, b[Math.floor(Math.random() * b.length)]); return; }
-      w.path = []; w.wait = 12; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); this.hooks.fistTalk('muay', this.npcName(w)); return;
+      if (w.target || this.villageRaid) { const b = X346[lang()].muay.busy; if (!w.bubble) this.bubble(w, b[this.villageRaid ? 0 : Math.floor(Math.random() * b.length)]); return; } // 348차: 결계가 걷힌 동안엔 '마을에 서 있겠다'고 하지 않는다
+      w.path = []; w.wait = 12; w.dir = dirFromTile(this.player.x - w.x, this.player.y - w.y, w.dir); if (w.mirror) this.mobOut?.srv?.('sv', { a: 'muayhold' }); /* 348차: 말하는 동안 서버의 몸도 선다 */ this.hooks.fistTalk('muay', this.npcName(w)); return;
     }
     if (pd.kind === 'look' && this.hooks.inspectCard) { // 170차: 캐릭터 이미지 창
       const slot = this.charSlotOf(w);
