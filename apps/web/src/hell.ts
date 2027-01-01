@@ -2520,6 +2520,17 @@ const WEAK: Record<string, readonly Weak[]> = {
 export function weaksOf(key: string): readonly Weak[] { return WEAK[key] ?? [(['blade', 'blunt', 'arrow', 'fist'] as const)[[...key].reduce((s, c) => s + c.charCodeAt(0), 0) % 4]]; }
 /** 치는 갈래 가운데 이 몹의 약점에 닿는 것 (없으면 null) */
 export function weakAny(key: string, kinds: readonly Weak[]): Weak | null { if (!kinds.length) return null; const w = weaksOf(key); return kinds.find((k) => w.includes(k)) ?? null; }
+/**
+ * 351차 구리선 화살: 꽂힌 몸에서 곁의 적에게 전기가 튄다 (기기 · 서버가 같은 셈).
+ * 3칸 안에서 지금 싸우고 있는 것 가운데 가장 가까운 하나에게, 준 피해의 2할 — 꽂힌 몸이 전기에 약하면 둘에게. 방어는 다시 셈하지 않는다 (이미 뚫고 들어간 피해의 몫).
+
+ * 몫은 진짜 서버로 재서 정했다 (한 자리에 선 활잡이 · 한 시간에 잡는 수, 흑요석 화살 = 100): 불화살 7층 131 · 9층 139 · 12층 126 / 구리선 2할 150 · 139 · 121 (3할이면 163 · 156 · 129 — 어디서나 불화살을 이겨 버린다). 하나만 상대하면 100 ~ 113으로 불화살(128)이 낫다.
+ */
+export const ARC_R = 3, ARC_SHARE = 0.2;
+export function arcPick<T extends { x: number; y: number }>(src: T, key: string, near: Iterable<T>, ok: (o: T) => boolean): T[] {
+  const d = (o: T) => Math.hypot(o.x - src.x, o.y - src.y);
+  return [...near].filter((o) => o !== src && d(o) <= ARC_R && ok(o)).sort((a, b) => d(a) - d(b)).slice(0, weaksOf(key).includes('elec') ? 2 : 1);
+}
 /** 약점 갈래 ↔ 서버에 알리는 수 (첫째 + 10 × 둘째 · 1부터) */
 export const weakCode = (kinds: readonly Weak[]) => (WEAK_KEYS.indexOf(kinds[0]) + 1) + 10 * (WEAK_KEYS.indexOf(kinds[1]) + 1);
 export function weakFrom(code: number): Weak[] { const c = Math.max(0, Math.floor(code) || 0); return [WEAK_KEYS[(c % 10) - 1], WEAK_KEYS[Math.floor(c / 10) - 1]].filter((x): x is Weak => !!x); }

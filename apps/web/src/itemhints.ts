@@ -55,6 +55,7 @@ const ARROW: Record<string, L3> = {
   pierce: { ko: '촉이 유난히 단단하다. 껍데기 두른 것도 뚫을 것 같다.', th: 'หัวลูกธนูแข็งเป็นพิเศษ น่าจะทะลวงของที่มีเปลือกได้', en: 'Unusually hard heads. They might punch through armor-shelled things.' },
   fire: { ko: '맞으면 한동안 타오를 것 같다.', th: 'โดนแล้วน่าจะลุกไหม้ไปสักพัก', en: 'Whatever they hit might burn for a while.' },
   slow: { ko: '맞으면 발이 붙잡힐 것 같다.', th: 'โดนแล้วเท้าน่าจะถูกตรึงไว้', en: 'A hit might leave the feet stuck.' },
+  zap: { ko: '맞은 것 곁에 몰려 있던 것에게도 무언가 튈 것 같다.', th: 'ตัวที่ยืนเบียดอยู่ข้างๆ ตัวที่โดน น่าจะโดนลูกหลงไปด้วย', en: 'Whatever crowds around the one it hits might catch a share.' },
   drain: { ko: '맞힌 만큼 기운이 돌아올 것 같다.', th: 'ยิงโดนเท่าไรพลังน่าจะกลับมาเท่านั้น', en: 'What they take might flow back to you.' },
 };
 const PLAIN_ARROW: L3 = { ko: '평범한 화살이다. 특별한 기운은 느껴지지 않는다.', th: 'ลูกธนูธรรมดา ไม่รู้สึกถึงพลังอะไรเป็นพิเศษ', en: 'Ordinary arrows. Nothing special about them.' };

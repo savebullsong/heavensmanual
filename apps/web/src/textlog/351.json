@@ -1,0 +1,150 @@
+{
+ "game": "Heaven's Manual",
+ "round": 351,
+ "made": "2027-01-01T23:37:16.274Z",
+ "counts": {
+  "added": 10,
+  "changed": 1,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "helptext.ts:HELP.secs[arrow].id",
+   "kind": "added",
+   "ko": "arrow",
+   "th": "arrow",
+   "en": "arrow",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[arrow].t",
+   "kind": "added",
+   "ko": "화살",
+   "th": "ลูกธนู",
+   "en": "Arrows",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[arrow].b[0]",
+   "kind": "added",
+   "ko": "활로 쏘면 화살의 공격력도 함께 셉니다. 화살마다 하는 일이 다릅니다.",
+   "th": "เมื่อยิงธนู พลังโจมตีของลูกธนูจะนับรวมด้วย ลูกธนูแต่ละชนิดทำหน้าที่ต่างกัน",
+   "en": "A bow shot counts the attack of the arrow as well. Each arrow does something different.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[arrow].b[1]",
+   "kind": "added",
+   "ko": "- 흑요석 화살: 가장 쌉니다. 따로 하는 일은 없습니다",
+   "th": "- ลูกธนูหินออบซิเดียน: ถูกที่สุด ไม่มีผลพิเศษ",
+   "en": "- Obsidian arrows: the cheapest. Nothing extra",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[arrow].b[2]",
+   "kind": "added",
+   "ko": "- 뼈 화살, 철갑 화살: 층주와 기사 악마와 경비병에게 1.3배",
+   "th": "- ลูกธนูกระดูก ลูกธนูหัวเหล็ก: แรงขึ้น 1.3 เท่ากับเจ้าชั้น อัศวินปีศาจ และยาม",
+   "en": "- Bone and steel arrows: 1.3 times the damage to floor lords, demon knights and guards",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[arrow].b[3]",
+   "kind": "added",
+   "ko": "- 불화살: 맞은 몸이 3초 동안 탑니다. 1초에 그 한 대의 30%",
+   "th": "- ลูกธนูไฟ: ตัวที่โดนติดไฟ 3 วินาที วินาทีละ 30% ของความเสียหายนัดนั้น",
+   "en": "- Fire arrows: the target burns for 3 seconds, 30% of that hit every second",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[arrow].b[4]",
+   "kind": "added",
+   "ko": "- 봉랍 화살: 맞은 몸의 걸음이 2.5초 동안 절반이 됩니다",
+   "th": "- ลูกธนูตราครั่ง: ตัวที่โดนเดินช้าลงครึ่งหนึ่ง 2.5 วินาที",
+   "en": "- Waxseal arrows: the target walks at half speed for 2.5 seconds",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[arrow].b[5]",
+   "kind": "added",
+   "ko": "- 거머리 화살: 준 피해의 20%를 되찾습니다",
+   "th": "- ลูกธนูปลิง: ได้พลังชีวิตคืน 20% ของความเสียหายที่ทำได้",
+   "en": "- Leech arrows: you regain 20% of the damage dealt",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[arrow].b[6]",
+   "kind": "added",
+   "ko": "- 구리선 화살: 맞은 몸에서 3칸 안의 싸우던 적 하나에게 전기가 튑니다. 준 피해의 20%입니다. 맞은 몸이 전기에 약하면 둘에게 튑니다",
+   "th": "- ลูกธนูลวดทองแดง: ไฟฟ้ากระโดดจากตัวที่โดนไปหาศัตรูที่กำลังสู้อยู่ในระยะ 3 ช่อง 1 ตัว แรง 20% ของความเสียหายที่ทำได้ ถ้าตัวที่โดนแพ้ไฟฟ้าจะกระโดดไป 2 ตัว",
+   "en": "- Copper-wire arrows: a spark jumps to 1 enemy already fighting within 3 tiles, for 20% of the damage dealt. It jumps to 2 if the one you hit is weak to electricity",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[arrow].b[7]",
+   "kind": "added",
+   "ko": "하나를 오래 상대할 땐 불화살, 떼에 둘러싸였을 땐 구리선 화살, 층주 앞에서는 뼈 화살이 낫습니다. 층주와 필드 보스는 화살의 피해를 30% 덜 받습니다.",
+   "th": "สู้กับตัวเดียวนาน ๆ ใช้ลูกธนูไฟ ถูกรุมใช้ลูกธนูลวดทองแดง อยู่หน้าเจ้าชั้นใช้ลูกธนูกระดูก เจ้าชั้นและบอสสนามรับความเสียหายจากลูกธนูน้อยลง 30%",
+   "en": "Fire suits a long fight with one enemy, copper wire suits a crowd, and bone suits a floor lord. Floor lords and field bosses take 30% less damage from arrows.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i330h.ts:HINT330.coilarrows",
+   "kind": "changed",
+   "ko": "촉 뒤에 구리선을 촘촘히 감았다. 꽂히고 나면 파란 불똥이 곁에 선 것에게까지 건너뛴다.",
+   "th": "พันลวดทองแดงถี่ ๆ ไว้หลังหัวธนู ปักแล้วประกายไฟสีฟ้ากระโดดไปถึงตัวที่ยืนอยู่ข้าง ๆ",
+   "en": "Copper wire is wound tight behind the head. Once it sticks, a blue spark jumps to whatever stands beside it.",
+   "old": {
+    "ko": "촉 뒤에 구리선을 촘촘히 감았다. 꽂히고 나서 한 박자 뒤에 파랗게 튄다.",
+    "th": "พันลวดทองแดงถี่ ๆ ไว้หลังหัวธนู ปักแล้วอีกจังหวะหนึ่งถึงจะแตกเป็นประกายฟ้า",
+    "en": "Copper wire is wound tight behind the head. It sticks first, then a beat later it spits blue."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

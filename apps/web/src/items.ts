@@ -27,7 +27,7 @@ export interface ItemDef {
   qty?: number;
   note?: 'rope' | 'needsAmmo' | 'ammo' | 'needsArrows' | 'arrows' | 'fuel' | 'needsRifle' | 'rifleammo' | 'needsShell';
   /** 44차 화살 종류의 효과: pierce 꿰뚫기(층주·필드 보스·경비병에게 1.3배) · fire 불붙이기(3초 동안 타오른다) · slow 붙잡기(느려진다) · drain 거머리(준 피해의 2할을 되찾는다) */
-  arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain' | 'zap' /* 346차 구리선 화살: 전기 약점 · 가끔 굼떠진다 */;
+  arrowFx?: 'pierce' | 'fire' | 'slow' | 'drain' | 'zap' /* 346차 구리선 화살: 전기 약점 · 351차 곁의 적에게 튄다 */;
   /** 26차: 쏘는 거리(칸, 없으면 5) · 쏘는 간격 배수 (저격총) */
   range?: number; rate?: number;
   /** 25차: 세계를 건너가도 봉인되지 않고 몸에 남는다 (마스크 팔이 소녀의 검은 마스크) */
@@ -726,7 +726,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'harrows', cat: 'weapon', price: 45, qty: 100, atk: 3, note: 'arrows', hell: true, store: 'harms', icon: 'arrows', name: { ko: '흑요석 화살 100대', th: 'ลูกธนูหินออบซิเดียน 100 ดอก', en: 'Obsidian arrows ×100' } },
   // 44차 화살 종류 (지옥 무기상): 뼈 화살(꿰뚫기) · 유황 불화살(불) · 봉랍 화살(붙잡기) · 거머리 화살(되찾기)
   { key: 'boneharrows', cat: 'weapon', price: 100, qty: 100, atk: 5, note: 'arrows', arrowFx: 'pierce', hell: true, store: 'harms', icon: 'arrows', tint: '#e8dcc0', name: { ko: '뼈 화살 100대', th: 'ลูกธนูกระดูก 100 ดอก', en: 'Bone arrows ×100' } },
-  { key: 'coilarrows', cat: 'weapon', price: 210, qty: 100, atk: 3, note: 'arrows', arrowFx: 'zap', hell: true, store: 'harms', icon: 'arrows', tint: '#5ab8e8', name: { ko: '구리선 화살 100대', th: 'ลูกธนูลวดทองแดง 100 ดอก', en: '100 copper-wire arrows' } },
+  { key: 'coilarrows', cat: 'weapon', price: 190, qty: 100, atk: 3, note: 'arrows', arrowFx: 'zap', hell: true, store: 'harms', icon: 'arrows', tint: '#5ab8e8', name: { ko: '구리선 화살 100대', th: 'ลูกธนูลวดทองแดง 100 ดอก', en: '100 copper-wire arrows' } },
   { key: 'brimarrows', cat: 'weapon', price: 175, qty: 100, atk: 4, note: 'arrows', arrowFx: 'fire', hell: true, store: 'harms', icon: 'arrows', tint: '#ffb020', name: { ko: '유황 불화살 100대', th: 'ลูกธนูไฟกำมะถัน 100 ดอก', en: 'Brimstone arrows ×100' } },
   { key: 'sealarrows', cat: 'weapon', price: 150, qty: 100, atk: 3, note: 'arrows', arrowFx: 'slow', hell: true, store: 'harms', icon: 'arrows', tint: '#c8281e', name: { ko: '봉랍 화살 100대', th: 'ลูกธนูตราครั่ง 100 ดอก', en: 'Waxseal arrows ×100' } },
   { key: 'leecharrows', cat: 'weapon', price: 225, qty: 100, atk: 3, note: 'arrows', arrowFx: 'drain', hell: true, store: 'harms', icon: 'arrows', tint: '#6a8a3a', name: { ko: '거머리 화살 100대', th: 'ลูกธนูปลิง 100 ดอก', en: 'Leech arrows ×100' } },
@@ -1149,9 +1149,9 @@ export function gearFx(it: ItemDef, l: Lang, sleep = false): string {
   return out.filter(Boolean).join(' · ');
 }
 const GEARFX: Record<Lang, { haste: string; dr: string; burn: string; reach: string; steal: string; quiet: string; hazard: string; arrow: Record<string, string> }> = {
-  ko: { haste: '공격속도 +{n}%', dr: '받는 피해 −{n}', burn: '맞은 적이 3초 동안 탄다', reach: '{n}칸 밖에서 닿는다', steal: '훔치기 +{n}%', quiet: '악마가 {n}% 늦게 알아챈다', hazard: '불길 · 용암 · 가시 피해 −{n}%', arrow: { pierce: '층주 · 기사 악마 · 경비병에게 1.3배', fire: '3초 동안 탄다', slow: '2.5초 동안 느려진다', drain: '준 피해의 20%를 되찾는다' } },
-  th: { haste: 'ความเร็วโจมตี +{n}%', dr: 'รับความเสียหาย −{n}', burn: 'ศัตรูที่โดนติดไฟ 3 วินาที', reach: 'เอื้อมถึง {n} ช่อง', steal: 'ลักขโมย +{n}%', quiet: 'ปีศาจรู้ตัวช้าลง {n}%', hazard: 'ความเสียหายจากไฟ · ลาวา · หนาม −{n}%', arrow: { pierce: '1.3 เท่ากับเจ้าชั้น · อัศวินปีศาจ · ยาม', fire: 'ติดไฟ 3 วินาที', slow: 'ช้าลง 2.5 วินาที', drain: 'ดูดคืน 20% ของความเสียหาย' } },
-  en: { haste: 'Attack speed +{n}%', dr: 'Damage taken −{n}', burn: 'Sets the target alight for 3 s', reach: 'Reaches {n} tiles', steal: 'Stealing +{n}%', quiet: 'Demons notice you {n}% later', hazard: 'Fire · lava · thorn damage −{n}%', arrow: { pierce: '×1.3 vs floor lords · demon knights · guards', fire: 'Burns for 3 s', slow: 'Slows for 2.5 s', drain: 'Regain 20% of damage dealt' } },
+  ko: { haste: '공격속도 +{n}%', dr: '받는 피해 −{n}', burn: '맞은 적이 3초 동안 탄다', reach: '{n}칸 밖에서 닿는다', steal: '훔치기 +{n}%', quiet: '악마가 {n}% 늦게 알아챈다', hazard: '불길 · 용암 · 가시 피해 −{n}%', arrow: { pierce: '층주 · 기사 악마 · 경비병에게 1.3배', fire: '3초 동안 탄다', slow: '2.5초 동안 느려진다', drain: '준 피해의 20%를 되찾는다', zap: '싸우던 적 하나에게 전기가 튄다 (피해의 20%) · 전기에 약한 몸에서는 둘' } },
+  th: { haste: 'ความเร็วโจมตี +{n}%', dr: 'รับความเสียหาย −{n}', burn: 'ศัตรูที่โดนติดไฟ 3 วินาที', reach: 'เอื้อมถึง {n} ช่อง', steal: 'ลักขโมย +{n}%', quiet: 'ปีศาจรู้ตัวช้าลง {n}%', hazard: 'ความเสียหายจากไฟ · ลาวา · หนาม −{n}%', arrow: { pierce: '1.3 เท่ากับเจ้าชั้น · อัศวินปีศาจ · ยาม', fire: 'ติดไฟ 3 วินาที', slow: 'ช้าลง 2.5 วินาที', drain: 'ดูดคืน 20% ของความเสียหาย', zap: 'ไฟฟ้ากระโดดไปหาศัตรูที่กำลังสู้อยู่ 1 ตัว (20% ของความเสียหาย) · ถ้าตัวที่โดนแพ้ไฟฟ้า กระโดด 2 ตัว' } },
+  en: { haste: 'Attack speed +{n}%', dr: 'Damage taken −{n}', burn: 'Sets the target alight for 3 s', reach: 'Reaches {n} tiles', steal: 'Stealing +{n}%', quiet: 'Demons notice you {n}% later', hazard: 'Fire · lava · thorn damage −{n}%', arrow: { pierce: '×1.3 vs floor lords · demon knights · guards', fire: 'Burns for 3 s', slow: 'Slows for 2.5 s', drain: 'Regain 20% of damage dealt', zap: 'Arcs to 1 more fighting enemy (20% of damage) · 2 if the one hit is weak to electricity' } },
 };
 export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   const E = EFFECT[l];
@@ -1188,7 +1188,7 @@ export function effectText(it: ItemDef, l: Lang, skipStats = false): string {
   if (it.arrowFx) parts.push(({ pierce: { ko: '꿰뚫기: 층주 · 기사 악마 · 경비병에게 1.3배', th: 'ทะลวง: แรงขึ้น 1.3 เท่ากับเจ้าชั้น อัศวินปีศาจ และยาม', en: 'Pierce: ×1.3 vs floor lords, demon knights, guards' },
     fire: { ko: '불붙이기: 3초 동안 타오른다', th: 'ติดไฟ: ไหม้ 3 วินาที', en: 'Ignite: burns for 3s' },
     slow: { ko: '붙잡기: 2.5초 동안 느려진다', th: 'ตรึง: ช้าลง 2.5 วินาที', en: 'Bind: slows for 2.5s' },
-    zap: { ko: '감전: 전기 약점에 통한다 · 가끔 2.5초 동안 굼떠진다', th: 'ช็อต: ได้ผลกับตัวที่แพ้ไฟฟ้า · บางครั้งทำให้ช้าลง 2.5 วินาที', en: 'Shock: counts against a weakness to electricity · sometimes slows for 2.5s' },
+    zap: { ko: '감전: 맞힌 몸에서 3칸 안의 싸우던 적 하나에게 전기가 튄다 (준 피해의 20%) · 전기에 약한 몸에서는 둘에게 · 전기 약점에 통한다 · 층주에게는 튀지 않는다', th: 'ช็อต: ไฟฟ้ากระโดดจากตัวที่โดนไปหาศัตรูที่กำลังสู้อยู่ในระยะ 3 ช่อง 1 ตัว (20% ของความเสียหายที่ทำได้) · ถ้าตัวที่โดนแพ้ไฟฟ้า กระโดด 2 ตัว · ได้ผลกับตัวที่แพ้ไฟฟ้า · ไม่กระโดดไปหาเจ้าชั้น', en: 'Shock: arcs from the one you hit to 1 enemy already fighting within 3 tiles (20% of the damage dealt) · to 2 if the one hit is weak to electricity · counts against that weakness · never arcs to a floor lord' },
     drain: { ko: '거머리: 준 피해의 2할을 되찾는다', th: 'ปลิง: ดูดคืน 20% ของความเสียหาย', en: 'Leech: regain 20% of damage dealt' } } as Record<string, Record<Lang, string>>)[it.arrowFx][l]); // 44차
   if (it.steal) parts.push(E.steal.replace('{n}', String(Math.round(it.steal * 100))));
   if (it.quest) return Q308T[l].note[it.key] ?? ''; // 308차 할 일의 물건: 한마디만

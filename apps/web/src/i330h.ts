@@ -10,7 +10,7 @@ export const HINT330: Record<string, Record<Lang, string>> = {
   tencount: { ko: "심판이 열을 다 세는 동안 바닥에 닿아 있던 글러브. 그 뒤로 다시는 바닥에 닿지 않았다고 한다.", th: "นวมที่แนบพื้นอยู่ตอนกรรมการนับครบสิบ เขาว่าหลังจากนั้นมันไม่เคยแตะพื้นอีกเลย", en: "These gloves lay on the canvas while the referee counted all ten. They say they never touched it again." },
   ethylagloves: { ko: "정제하지 않은 에틸라를 빻아 겉에 발라 구웠다. 보랏빛 가루가 아니라 유리 조각이다. 끼는 사람도 조심해야 한다.", th: "บดเอทิลาที่ยังไม่ได้กลั่นมาเคลือบแล้วอบ ที่เห็นเป็นสีม่วงไม่ใช่ผง แต่เป็นเศษคมเหมือนแก้ว คนสวมก็ต้องระวัง", en: "Unrefined Ethyla, crushed and baked onto the leather. That violet isn't dust, it's shards. Mind your own face." },
   bloodwraps: { ko: "여러 사람의 것이 한 빛깔로 말랐다. 물에 담가도 풀리지 않는다.", th: "ของหลายคนแห้งรวมเป็นสีเดียว แช่น้ำก็ไม่ละลาย", en: "Many people's, dried to one colour. Soaking doesn't loosen it." },
-  coilarrows: { ko: "촉 뒤에 구리선을 촘촘히 감았다. 꽂히고 나서 한 박자 뒤에 파랗게 튄다.", th: "พันลวดทองแดงถี่ ๆ ไว้หลังหัวธนู ปักแล้วอีกจังหวะหนึ่งถึงจะแตกเป็นประกายฟ้า", en: "Copper wire is wound tight behind the head. It sticks first, then a beat later it spits blue." },
+  coilarrows: { ko: "촉 뒤에 구리선을 촘촘히 감았다. 꽂히고 나면 파란 불똥이 곁에 선 것에게까지 건너뛴다.", th: "พันลวดทองแดงถี่ ๆ ไว้หลังหัวธนู ปักแล้วประกายไฟสีฟ้ากระโดดไปถึงตัวที่ยืนอยู่ข้าง ๆ", en: "Copper wire is wound tight behind the head. Once it sticks, a blue spark jumps to whatever stands beside it." },
   // 342차 천국의 식료품점 · 온사의 마늘밥
   hvokmi: { ko: "옥처럼 속이 비치는 쌀. 씻어도 물이 흐려지지 않는다.", th: "ข้าวใสเหมือนหยก ซาวแล้วน้ำก็ไม่ขุ่น", en: "Rice as clear as jade. Wash it and the water stays clean." },
   hvgarlic: { ko: "껍질을 까면 작은 종소리가 난다. 맵지 않고 조금 슬프다.", th: "พอแกะเปลือกจะมีเสียงกระดิ่งเบาๆ ไม่เผ็ด แต่เศร้านิดหน่อย", en: "Peel it and a tiny bell rings. It is not hot, only a little sad." },

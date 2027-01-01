@@ -201,7 +201,7 @@ import { X213 } from './i213.ts';
 import { X214 } from './i214.ts';
 import { DANCE_BEAT, startDanceMusic, stopDanceMusic, danceMusicTime } from './dancemusic.ts';
 import type { City } from './nation.ts';
-import { inTown348, townStand, fieldAcc, fieldHitP, BOSS_FEEL, FLOOR_FEEL, bossHitFloorMul, MONSTERS, GUARDS, staffGuardKey, floorDef, FLOORS, noVillage, HELL_MAX_FLOOR, GURMA_FULL, AGGRO, luckNotes, type NoteLuck, naveHp, NAVE_DMG, GURMA_RAGE_MAX, GURMA_RAGE_MS, gurmaRageDmg, gurmaRageSpd, fordWob, type MonsterDef, type GuardDef, raidState, raidForce, raidFloor, RAID, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY, monsterAcc, monsterEvade, guardAcc, GUARD_POW, cashFloorMul, OPEN_FLOORS } from './hell.ts';
+import { arcPick, ARC_SHARE, inTown348, townStand, fieldAcc, fieldHitP, BOSS_FEEL, FLOOR_FEEL, bossHitFloorMul, MONSTERS, GUARDS, staffGuardKey, floorDef, FLOORS, noVillage, HELL_MAX_FLOOR, GURMA_FULL, AGGRO, luckNotes, type NoteLuck, naveHp, NAVE_DMG, GURMA_RAGE_MAX, GURMA_RAGE_MS, gurmaRageDmg, gurmaRageSpd, fordWob, type MonsterDef, type GuardDef, raidState, raidForce, raidFloor, RAID, FIELD_BOSS, floorCurve, knightMul, fieldHpMul, fieldDmgMul, BOSS_PAY, monsterAcc, monsterEvade, guardAcc, GUARD_POW, cashFloorMul, OPEN_FLOORS } from './hell.ts';
 import { X322 } from './i322.ts';
 /** 322차 다시 쓰기까지: 구역을 드나들어도 이어진다 (장면마다 새로 재면 문을 들락거려 되살릴 수 있다) */
 const ACC_CD = { twin: 0, last: 0 };
@@ -1168,7 +1168,7 @@ export interface WorldHooks {
   /** 228차 마귀 권속이 가방의 화살 한 대를 쓴다 (비싼 것부터) — 없으면 null */
   famArrow?(): { atk: number; fx?: string } | null;
   /** 228차 마귀가 쏠 화살이 남았나 */
-  famArrowLeft?(): boolean;
+  famArrowLeft?(): boolean; /** 351차 마귀 권속이 다음에 쏠 화살의 효과 */ famArrowKind?(): string | undefined;
   /** 228차 천궁대 양궁장 마귀에게 말을 걸었다 */
   magwi?(): void;
   /** 228차 해방결사: 내 결사 번호 · 해방 결속한 사람인가 · 나도 해방 결속했나 (결사가 없으면 null) */
@@ -10328,7 +10328,7 @@ export class WorldScene {
     if (this.srvFrom(host) && ev.e === 'bcl') { this.hooks.bossCalled?.(String(ev.by ?? '')); return; } // 342차 누가 뇌물로 층주를 불렀다
     if (this.srvFrom(host) && ev.e === 'rst') { const f = this.zone.hell?.floor; this.srvRaid = { on: !!ev.on, ov: !!ev.ov }; if (f) { if (ev.on) { WorldScene.RAID_END.delete(f); this.raidEarly = -1; } else if (raidState(f).on) { this.raidEarly = this.raidCycle(f); WorldScene.RAID_END.set(f, this.raidEarly); } } return; } // 342차 서버의 습격이 지금 어떤지 (들어올 때 · 바뀔 때)
     if (this.srvFrom(host) && ev.e === 'rov') { if (this.zone.hell) this.hooks.notice(t().raidOver); return; } // 2-2b(5) 서버의 습격이 끝났다 (증원이 다 쓸었다)
-    if (this.srvFrom(host) && ev.e === 'afx') { if (m && m.down <= 0) { const b = Math.min(3, Number(ev.b) || 0), sl = Math.min(3, Number(ev.s) || 0); if (b > 0) { m.burnT = Math.max(m.burnT ?? 0, b); m.burnVis = true; } if (sl > 0) m.slowT = Math.max(m.slowT ?? 0, sl); } return; } // 228차 후속 3-2: 누가 쏜 불화살 · 봉랍 화살이든 서버 괴물의 불길 · 발밑 봉랍이 모두에게 보인다
+    if (this.srvFrom(host) && ev.e === 'afx') { if (m && ev.z) { this.arcShow(m, ev.z, ev.by); return; } /* 351차 */ if (m && m.down <= 0) { const b = Math.min(3, Number(ev.b) || 0), sl = Math.min(3, Number(ev.s) || 0); if (b > 0) { m.burnT = Math.max(m.burnT ?? 0, b); m.burnVis = true; } if (sl > 0) m.slowT = Math.max(m.slowT ?? 0, sl); } return; } // 228차 후속 3-2: 누가 쏜 불화살 · 봉랍 화살이든 서버 괴물의 불길 · 발밑 봉랍이 모두에게 보인다
     if (this.srvFrom(host) && ev.e === 'tal') { if (m) this.talusShotAt(m); return; } // 2-2b(5) 서버의 탈루스가 쐈다 (쓰러뜨림은 서버의 mk) // 144차 2-2b: 서버 층주의 일
     if (ev.e === 'lx' && ev.to === this.myNetId && !this.dead) { this.rewardEv(ev); return; }
     if (ev.e === 'rx') { const f = this.zone.hell?.floor; if (f && this.raid && Number(ev.c) === this.raidCycle(f)) this.endRaidEarly(f, false); return; } // 139차: 방장 기기에서 습격이 일찍 끝났다
@@ -21578,12 +21578,12 @@ export class WorldScene {
       ah: this.zone.hell ? this.hooks.autoHealNet?.() ?? undefined : undefined, // 241차: 끊긴 몸의 자동 회복 (서버가 짐작에 쓴다)
       hz: this.awayFight() ? 1 : undefined, // 242차 후속: 자리를 비운 채 싸우는 몸은 위험한 땅을 피해 쫓는다 — 남의 화면도 그 길로
       ...(this.zone.hell && !this.zone.interior ? { per: [Math.round(100 * elemMul('fire', this.gear.res)), Math.round((100 * elemMul('elec', this.gear.res) * (1 - guardDR(this.gear.def) * ELEC_DR)) / Math.max(0.1, 1 - guardDR(this.gear.def)))] as [number, number] } : {}), /* 330차: 자리를 비운 몸의 불 · 전기 (물리에 견준 배수 %) */
-      ...(this.zone.hell && !this.zone.interior ? { pev: Math.round(this.evade()) /* 322차: 회피(방어력 + 민첩 ½) — 예전 pac(회피 등급) */, pdp: Math.round(Math.min(0.9, 1 - (1 - guardDR(this.gear.def)) * (1 - this.fv('folder'))) * 1000) / 1000 /* 254차 두꺼운 서류철도 (서버는 0.9를 넘으면 버린다) */, pdr: Math.round(this.gear.dr ?? 0), pcr: Math.round(foeCritChance(true) * 100) / 100, mac: Math.round(accOf(this.rank, this.gear.atk) * 10) / 10, fma: this.mercWalker() ? Math.round(this.famAcc() * 10) / 10 : undefined /* 325차: 자리를 비운 몸 · 권속의 한 대도 기기처럼 빗나간다 */, pat: this.atkNet(), pgr: this.gunPlanNet(), fl: this.famLootNet(), fal: this.mercWalker()?.merc?.kind === 'magwi' ? this.hooks.famArrowsLeft?.() : undefined } : {}), // 249차: 끊긴 몸 · 252차 그 몸이 칠 한 대 · 줍기를 켠 권속이 맞을 때 서버가 이 몸의 회피 · 막기 · 악마의 치명타로 굴린다 (돌아와 셈하는 것과 같게)
+      ...(this.zone.hell && !this.zone.interior ? { pev: Math.round(this.evade()) /* 322차: 회피(방어력 + 민첩 ½) — 예전 pac(회피 등급) */, pdp: Math.round(Math.min(0.9, 1 - (1 - guardDR(this.gear.def)) * (1 - this.fv('folder'))) * 1000) / 1000 /* 254차 두꺼운 서류철도 (서버는 0.9를 넘으면 버린다) */, pdr: Math.round(this.gear.dr ?? 0), pcr: Math.round(foeCritChance(true) * 100) / 100, mac: Math.round(accOf(this.rank, this.gear.atk) * 10) / 10, fma: this.mercWalker() ? Math.round(this.famAcc() * 10) / 10 : undefined /* 325차: 자리를 비운 몸 · 권속의 한 대도 기기처럼 빗나간다 */, pat: this.atkNet(), pgr: this.gunPlanNet(), fl: this.famLootNet(), fal: this.mercWalker()?.merc?.kind === 'magwi' ? this.hooks.famArrowsLeft?.() : undefined, fxa: this.mercWalker()?.merc?.kind === 'magwi' ? ({ fire: 1, slow: 2, zap: 3 } as Record<string, number>)[this.hooks.famArrowKind?.() ?? ''] : undefined /* 351차 마귀 권속이 쏠 화살의 효과 · 권속이 맞히는 약점 갈래 — 비운 몸의 권속도 같은 셈으로 (예전엔 약점을 보지 않았다) */, fwk: this.famWeak() } : {}), // 249차: 끊긴 몸 · 252차 그 몸이 칠 한 대 · 줍기를 켠 권속이 맞을 때 서버가 이 몸의 회피 · 막기 · 악마의 치명타로 굴린다 (돌아와 셈하는 것과 같게)
     };
   }
   /**
    * 252차 자리를 비운 몸이 서버에서 칠 한 대 — 지금 든 무기로 fight()와 같은 셈 (보통 악마 · 몹 방어 전):
-   * [가장 약한 · 가장 센 한 대, 치명타(%), 한 대 간격(ms), 쏘기, 닿는 거리×10, 쏘는 갈래(1 화살 · 4 불화살 · 3 총 · 2 불길 · 0 근접), 약점 갈래(1 화살 · 2 베기 · 3 둔기 · 4 주먹 · 5 불 · 6 전기 — 첫째 + 10 × 둘째, 346차), 총(방어 무시), 화살 효과(1 불 · 2 봉랍)].
+   * [가장 약한 · 가장 센 한 대, 치명타(%), 한 대 간격(ms), 쏘기, 닿는 거리×10, 쏘는 갈래(1 화살 · 4 불화살 · 3 총 · 2 불길 · 0 근접), 약점 갈래(1 화살 · 2 베기 · 3 둔기 · 4 주먹 · 5 불 · 6 전기 — 첫째 + 10 × 둘째, 346차), 총(방어 무시), 화살 효과(1 불 · 2 봉랍 · 3 구리선, 351차)].
    * 예전엔 서버가 무기의 공격력 숫자 하나로 쳐서 한 대가 한 자리 — 악마 체력이 닳지 않았다. 서버는 그 사람 장비로 낼 수 있는 상한까지만 믿는다
    */
   private atkNet(): number[] | undefined {
@@ -21595,7 +21595,7 @@ export class WorldScene {
     const iv = ATK_INTERVAL * (two ? TWO_GAP : 1) * (ranged ? g.rate ?? 1 : 1) * (g.haste ?? 1) * (1 + Math.min(0.1, this.inj216 * 0.2)) / (1 + this.fv('quick')); // 254차
     const k = flame ? 2 : ranged ? (this.bowOn() ? (g.arrowFx === 'fire' ? 4 : 1) : 3) : 0;
     const wk = weakCode(this.weakKinds(p));
-    const fx = this.bowOn() ? (g.arrowFx === 'fire' ? 1 : g.arrowFx === 'slow' ? 2 : 0) : 0;
+    const fx = this.bowOn() ? (g.arrowFx === 'fire' ? 1 : g.arrowFx === 'slow' ? 2 : g.arrowFx === 'zap' ? 3 : 0) : 0;
     // 252차 킵: 쏠 수 있는 수 · 그게 다 떨어지면 칠 주먹 한 대 (기기 231차: 화살이 떨어지면 주먹으로)
     const left = ranged || flame ? Math.max(0, Math.floor(this.hooks.ammoLeft?.() ?? 0)) : -1;
     const fist = (r: number) => r + statDamage(this.stats, false) + (g.bump ?? 0);
@@ -27512,7 +27512,7 @@ export class WorldScene {
       if (afx === 'pierce' && (to.mdef?.boss || to.fb || to.gdef)) dmg = Math.round(dmg * 1.3);
       else if (afx === 'fire') { to.burnT = 3; if (to.mirror) { to.burnVis = true; srvFx = 'b'; } else to.burnDps = Math.max(2, dmg * 0.3); this.emberBurst(to); }
       else if (afx === 'slow') { to.slowT = Math.max(to.slowT ?? 0, 2.5); if (to.mirror) srvFx = 's'; }
-      else if (afx === 'zap') { if (!to.mdef?.boss && Math.random() < 0.12) { to.slowT = Math.max(to.slowT ?? 0, 2.5); if (to.mirror) srvFx = 's'; } this.zapFx(to); } // 346차 구리선 화살: 여덟에 하나꼴로 굼떠진다
+      else if (afx === 'zap') { this.zapFx(to); if (to.mirror) srvFx = 'z'; else if (to.mdef) this.arcLocal(from, to, dmg); } // 351차 구리선 화살: 곁의 적에게 튄다 (서버 괴물은 서버가 고르고 셈한다)
       else if (afx === 'drain' && !(from.isPlayer && this.dead)) { const g = Math.max(1, Math.round(dmg * 0.2)); from.hp = Math.min(from.maxHp, from.hp + g); if (from.isPlayer) this.hooks.hp(from.hp, from.maxHp); this.float(from, `+${g}`, '#8ae07a'); }
     }
     // 88차 불붙은 냄비: 근접으로 맞힌 상대에게 불이 옮겨 붙는다 (3초 · 0.5초마다 · 내 몫)
@@ -30305,6 +30305,39 @@ export class WorldScene {
     if (this.time - this.zapSnd > 0.18) { this.zapSnd = this.time; sfx.crack(); }
   }
   private zapSnd = 0;
+  /** 351차 구리선 화살: 몸에서 몸으로 건너뛰는 전기 한 줄기 (합선의 불똥 — 가늘고 짧게) */
+  private arcLine(a: Walker, b: Walker) {
+    const [x0, y0] = iso(a.x, a.y), [x1, y1] = iso(b.x, b.y), ay = y0 - 30 * bk(a), by = y1 - 30 * bk(b), L = Math.hypot(x1 - x0, by - ay) || 1, n = Math.max(4, Math.round(L / 11));
+    const g = new Graphics(), nx = -(by - ay) / L, ny = (x1 - x0) / L;
+    const run = (amp: number) => { const pts: number[] = [x0, ay]; for (let k = 1; k < n; k++) { const t = k / n, o = (Math.random() - 0.5) * amp; pts.push(x0 + (x1 - x0) * t + nx * o, ay + (by - ay) * t + ny * o - Math.sin(t * Math.PI) * 5); } pts.push(x1, by); return pts; };
+    for (const [amp, width, color, alpha] of [[15, 4.5, 0x4aa8ff, 0.3], [13, 1.8, 0xe8f6ff, 0.95], [20, 1, 0x9ad8ff, 0.6]] as const) { const p = run(amp); g.moveTo(p[0], p[1]); for (let k = 2; k < p.length; k += 2) g.lineTo(p[k], p[k + 1]); g.stroke({ width, color, alpha, join: 'bevel' }); }
+    g.zIndex = 1e6 - 6; this.objects.addChild(g);
+    this.later(0.08, () => { if (!g.destroyed) g.alpha = 0.4; }); this.later(0.15, () => { if (!g.destroyed) g.destroy(); });
+    for (let k = 0; k < 7; k++) { const an = Math.random() * Math.PI * 2, v = 24 + Math.random() * 46; this.sparks.push({ x: x1 + (Math.random() - 0.5) * 10, y: by + (Math.random() - 0.5) * 14, vx: Math.cos(an) * v, vy: Math.sin(an) * v - 16, t: 0.14 + Math.random() * 0.2, col: k % 3 ? 0xbfe6ff : 0xfff2a0 }); }
+  }
+  /** 351차: 이 기기가 굴리는 지옥의 적(집 안 · 인스턴스)끼리 튀는 전기 — 셈은 서버의 HellSim.arc와 같다 */
+  private arcLocal(from: Walker, to: Walker, dmg: number) {
+    const near = arcPick(to, to.mdef!.key, this.walkers, (o) => !!o.mdef && !o.mdef.boss && !o.fb && !o.insitor && !o.judge && !o.mirror && !o.merc && o.down <= 0 && o.hp > 0 && !!o.target && !o.spar), d = Math.max(1, Math.round(dmg * ARC_SHARE));
+    if (!near.length) return;
+    this.later(0.07, () => {
+      if (to.sprite.destroyed) return;
+      for (const o of near) {
+        if (o.down > 0 || o.sprite.destroyed) continue;
+        this.arcLine(to, o); o.hp = Math.max(0, o.hp - d); o.barT = 5; o.hurtT = 0.12; o.pdmg = (o.pdmg ?? 0) + d; this.noteDmg(o, this.meId(), d); this.float(o, `-${d}`, '#9ad8ff');
+        if (o.hp <= 0) this.knockDown(o, from.isPlayer || from.merc ? this.player : from);
+      }
+    });
+  }
+  /** 351차: 서버가 셈한 전기가 건너뛴다 — 누가 쏜 것이든 모두에게 보이고, 깎인 수는 쏜 사람에게만 */
+  private arcShow(m: Walker, z: unknown, by: unknown) {
+    if (!Array.isArray(z)) return;
+    for (const q of z.slice(0, 2) as unknown[]) {
+      const [id, d] = Array.isArray(q) ? q.map(Number) : [NaN, 0], o = this.walkers.find((w) => w.nid === id && w.mirror);
+      if (!o) continue;
+      this.arcLine(m, o); o.barT = 5; o.hurtT = 0.12;
+      if (by === this.myNetId && d > 0) this.float(o, `-${Math.round(d)}`, '#9ad8ff');
+    }
+  }
   /** 254차 들어오는 피해의 갈래: 물리(두꺼운 서류철) · 총 · 폭발(방탄 서류) · 불 · 빛(우주의 쓰레기 −90%) */
   private elemIn(dmg: number, el: Elem): number {
     if (!(dmg > 0)) return dmg;
@@ -30606,7 +30639,16 @@ export class WorldScene {
     } else if (from.merc?.arFx === 'fire') out.push('fire'); else if (from.merc?.arFx === 'zap') out.push('elec');
     return out;
   }
+  /** 351차: 내 권속의 한 대가 닿는 약점 갈래 (서버의 비운 몸에게 알린다) */
+  private famWeak(): number | undefined {
+    const m = this.mercWalker(); if (!m?.merc) return undefined;
+    const k = this.hooks.famArrowKind?.(), was = m.merc.arFx;
+    if (m.merc.kind === 'magwi') m.merc.arFx = k; // 다음에 쏠 화살로 본다
+    const c = weakCode(this.weakKinds(m)); m.merc.arFx = was;
+    return c > 0 ? c : undefined;
+  }
   private weakKind(from: Walker, kind?: sfx.HitKind): Weak | null {
+    if (from.merc?.kind === 'magwi' && !from.merc.fist) return 'arrow'; // 351차: 마귀 권속의 활도 화살 약점에 통한다
     if (from.isPlayer && this.gear.ranged) return this.bowOn() ? 'arrow' : null;
     const k = kind ?? this.kindOf(from);
     return k === 'blade' || k === 'whip' ? 'blade' : k === 'blunt' ? 'blunt' : k === 'fist' ? 'fist' : null;
