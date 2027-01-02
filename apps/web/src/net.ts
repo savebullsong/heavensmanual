@@ -898,6 +898,7 @@ const netDevice = (() => {
 const NET_CFG_KEY = 'heavensmanual.netcfg';
 let netMode: 'sb' | 'coly' = netDevice ?? (() => { try { return localStorage.getItem(NET_CFG_KEY) === 'coly' ? 'coly' : 'sb'; } catch { return 'sb'; } })();
 let colyUrl = (() => { try { const u = new URLSearchParams(location.search).get('colyurl'); return import.meta.env.DEV && u && /^https?:\/\/[a-z0-9.:-]+$/i.test(u) ? u : COLY_URL; } catch { return COLY_URL; } })(); // 개발 중에만 ?colyurl= 로 내 컴퓨터 서버
+export const colyUrlNow = () => colyUrl;
 /** 관리자 설정(net: { mode, url })을 읽은 뒤 — 이 기기에서 정해 둔 것이 있으면 그것이 먼저. 다음 구역부터 적용 */
 export function setNetCfg(c: { mode?: unknown; url?: unknown; srvmobs?: unknown } | null) {
   if (c && typeof c.url === 'string' && /^https:\/\/[a-z0-9.-]+$/i.test(c.url) && colyUrl === COLY_URL) colyUrl = c.url; // 143차: 개발 중 ?colyurl= 로 고른 내 컴퓨터 서버는 설정이 덮지 않는다
@@ -919,7 +920,7 @@ let joinedZone = '';
 let netModeHook: (() => void) | null = null;
 export function onNetMode(f: (() => void) | null) { netModeHook = f; }
 export function netModeNow() { return netMode; }
-let colyPick: { want?: number; party?: string[]; need?: number } = {}; // 146차 need: 파티 입장 — 파티가 다 들어갈 자리가 남은 채널
+let colyPick: { want?: number; party?: string[]; need?: number; seat?: unknown } = {}; // 146차 need: 파티 입장 — 파티가 다 들어갈 자리가 남은 채널
 /** 개발용: 전용 서버에서 받은 것 세기 */
 export const colyStat: Record<string, number> = {};
 let colyCh = 0, colyKey = '';
@@ -931,6 +932,16 @@ let colyVer = 1;
 let colyCounts = new Map<number, number>();
 let colyTimer = 0;
 let chanHook: ((c: number) => void) | null = null;
+/** 352차: 꽉 찬 채널을 기다린다 (0 = 안 기다린다) · 서버의 알림 (open 새로 열렸다 · call 자리가 났다 · gone 줄이 사라졌다) */
+let colyWait = 0;
+let chanEvHook: ((e: 'open' | 'call' | 'gone', ch: number, seat?: unknown) => void) | null = null;
+export function onChannelEv(f: typeof chanEvHook) { chanEvHook = f; }
+export function waitChannel(ch: number): boolean { const co = channel as unknown as { __coly?: boolean; cw?: (c: number) => boolean } | null; if (!co?.__coly || !co.cw?.(ch)) return false; colyWait = ch; return true; }
+export function waitingChannel() { return netMode === 'coly' && !LOOP ? colyWait : 0; }
+/** 이 구역이 채널로 나뉘는 곳인가 (혼자 가는 곳 · 대회당 공대는 아니다) */
+export function channelSplits() { return !!colyKey && !colyKey.includes('~solo~') && !colyKey.startsWith('hell-13nave~'); }
+export function channelSeat(seat: unknown, ch: number) { colySeat = { seat, ch }; }
+let colySeat: { seat: unknown; ch: number } | null = null;
 /** 채널에 들어갔다 (번호가 정해졌다) — 상단 표시 · 'n채널로 옮겼습니다' */
 export function onChannel(f: ((c: number) => void) | null) { chanHook = f; }
 type ColyRoomInfo = { roomId: string; ch: number; n: number; cap: number; ids?: string[] };
@@ -946,6 +957,8 @@ async function colyRefresh(key: string) {
   colyCounts = new Map(list.map((x) => [x.ch, x.n]));
   lobbyHook?.();
 }
+/** 352차: 채널 고르기를 열 때 지금 수를 다시 센다 */
+export async function channelRefresh() { if (netMode === 'coly' && !LOOP && colyKey) await colyRefresh(colyKey); }
 /** Colyseus 방을 Supabase 방과 같은 꼴로 감싼다 (joinZone 은 그대로 쓴다) */
 function colyChannel(key: string, id: string) {
   const state: Record<string, unknown[]> = {};
@@ -962,10 +975,11 @@ function colyChannel(key: string, id: string) {
       const pick = colyPick; colyPick = {};
       const opts = { key, id, ...(import.meta.env.DEV && !location.search.includes('oneseat') ? {} : { dv: deviceId(), ...(seatFree() ? { xm: 1 } : {}) }) }; // 308차 한 기기에 한 접속
       let r: any = null;
-      const list = pick.want || pick.party?.length || pick.need ? await colyChannels(key) : [];
-      if (pick.want) {
+      if (pick.seat) try { r = await client.consumeSeatReservation(pick.seat as never); } catch { r = null; } // 352차: 줄을 서서 받은 자리
+      const list = !r && (pick.want || pick.party?.length || pick.need) ? await colyChannels(key) : [];
+      if (!r && pick.want) { // 352차: 새 채널은 서버만 연다 — 그 사이 닫혔거나 찼으면 여느 때처럼 앞 채널로
         const hit = list.find((x) => x.ch === pick.want);
-        try { r = hit ? (hit.n < hit.cap ? await client.joinById(hit.roomId, opts) : null) : await client.create('zone', opts); } catch { r = null; }
+        try { r = hit && hit.n < hit.cap ? await client.joinById(hit.roomId, opts) : null; } catch { r = null; }
       }
       if (!r) for (const pid of pick.party ?? []) {
         const hit = list.find((x) => x.ids?.includes(pid) && x.n < x.cap);
@@ -973,7 +987,7 @@ function colyChannel(key: string, id: string) {
       }
       if (!r && pick.need) { // 146차 파티 입장: 파티원이 아직 아무도 없으면 — 파티가 다 들어갈 자리가 남은 앞 채널, 없으면 새 채널
         const hit = list.find((x) => x.n + (pick.need ?? 1) <= x.cap);
-        try { r = hit ? await client.joinById(hit.roomId, opts) : await client.create('zone', opts); } catch { r = null; }
+        try { r = hit ? await client.joinById(hit.roomId, opts) : await client.create('zone', { ...opts, need: pick.need }); } catch { r = null; }
       }
       if (!r) r = await client.joinOrCreate('zone', opts);
       if (closed) { void r.leave(); return; }
@@ -995,6 +1009,9 @@ function colyChannel(key: string, id: string) {
       });
       r.onMessage('pr', (p: { id: string; info?: unknown; pos: unknown; since: number }) => { cnt('pr'); if (!p?.id) return; if (!state[p.id]) colyRefreshSoon(key); state[p.id] = [{ info: p.info ?? (state[p.id]?.[0] as { info?: unknown } | undefined)?.info, pos: p.pos, since: p.since }]; fire('presence', 'sync', {}); }); // 253차: 서버는 생김새를 바뀌었을 때 · 3초마다만 싣는다 — 빠지면 지난 것
       r.onMessage('pl', (p: { id: string }) => { cnt('pl'); if (!p?.id) return; colyRefreshSoon(key); delete state[p.id]; fire('presence', 'leave', { key: p.id }); });
+      r.onMessage('cn', (m: { ch?: unknown; l?: unknown }) => { cnt('cn'); if (Array.isArray(m?.l)) { colyCounts = new Map((m.l as [number, number][]).map((x) => [Number(x[0]), Number(x[1])])); lobbyHook?.(); } chanEvHook?.('open', Number(m?.ch) || 0); }); // 352차 다음 채널이 미리 열렸다
+      r.onMessage('cv', (m: { ch?: unknown; seat?: unknown }) => { cnt('cv'); if (m?.seat) chanEvHook?.('call', Number(m.ch) || 0, m.seat); }); // 기다리던 채널에 자리가 났다
+      r.onMessage('cz', (m: { ch?: unknown }) => { cnt('cz'); colyWait = 0; chanEvHook?.('gone', Number(m?.ch) || 0); });
       r.onMessage('host', () => { /* 방장은 들어온 때(since)로 같이 고른다 */ });
       r.onMessage('b', (m: { e: string; p: unknown }) => { cnt('b'); if (m && typeof m.e === 'string') cnt('b:' + m.e.slice(0, 8)); if (m && typeof m.e === 'string') fire('broadcast', m.e, { payload: m.p }); });
       r.onMessage('aq', (m: { n?: unknown; l?: unknown; pk?: unknown; rw?: unknown; xy?: unknown; fxy?: unknown; dn?: unknown; dnBy?: unknown; hp?: unknown; dnAt?: unknown }) => { cnt('aq'); if (m && typeof m === 'object') { const xy = Array.isArray(m.xy) && m.xy.length === 2 && m.xy.every((v) => Number.isFinite(Number(v))) ? [Number(m.xy[0]), Number(m.xy[1])] as [number, number] : undefined; const fxy = Array.isArray(m.fxy) && m.fxy.length === 2 && m.fxy.every((v) => Number.isFinite(Number(v))) ? [Number(m.fxy[0]), Number(m.fxy[1])] as [number, number] : undefined; /* 255차: 권속 자리를 빠뜨려(253차부터) 돌아온 기기의 권속이 서버가 맡던 자리로 옮겨지지 않았다 — 남의 화면에서 순간이동해 보인 까닭 */ awayQ?.({ ...(typeof m.n === 'string' ? { n: m.n.slice(0, 40) } : {}), l: Array.isArray(m.l) ? (m.l as AwayHitIn[]).slice(-4000) : [], pk: Array.isArray(m.pk) ? (m.pk as AwayPickIn[]).slice(-40) : [], rw: Array.isArray(m.rw) ? (m.rw as AwayRewardIn[]).slice(-1500) : [], ...(xy ? { xy } : {}), ...(fxy ? { fxy } : {}), ...(m.dn === 1 ? { dn: 1 as const } : {}), ...(Number(m.hp) > 0 && Number(m.hp) <= 1 ? { hp: Number(m.hp) } : {}), ...(Number(m.dnAt) > 0 ? { dnAt: Number(m.dnAt) } : {}), ...(Array.isArray((m as { bb?: unknown }).bb) ? { bb: ((m as { bb: unknown[] }).bb).slice(-3) } : {}), ...(m.dnBy && typeof m.dnBy === 'object' && ['pk', 'mob', 'hz'].includes(String((m.dnBy as { k?: unknown }).k)) ? { dnBy: { k: String((m.dnBy as { k: unknown }).k) as 'pk' | 'mob' | 'hz', n: String((m.dnBy as { n?: unknown }).n ?? '').slice(0, 24) || undefined } } : {}) }); } }); // 213차: 끊긴 동안 맞은 것 · 털린 것 · 받은 몫
@@ -1045,6 +1062,8 @@ function colyChannel(key: string, id: string) {
     renew() { try { room?.send('renew'); } catch { /* 끊김 */ } },
     /** 250차: 창을 내린 채 지옥 전투 필드 — 서버가 이 몸을 자동 사냥으로 맡는다(on) · 돌아왔다(off, 장부 'aq'를 받는다) */
     hh(on: boolean) { try { room?.send('hh', { on: on ? 1 : 0 }); } catch { /* 끊김 */ } },
+    /** 352차: 꽉 찬 채널을 기다린다 (0 = 그만) */
+    cw(ch2: number): boolean { if (!room) return false; try { room.send('cw', { ch: ch2 }); return true; } catch { return false; } },
     /** 304차: 자리 비움 장부를 셈했다 */
     aqk(n: string) { try { room?.send('aqk', { n }); } catch { /* 끊김 */ } },
     close() { closed = true; const r = room; room = null; try { void r?.leave(); } catch { /* 무시 */ } },
@@ -1061,7 +1080,7 @@ export function joinZone(zoneId: string, me: () => { info: RemoteInfo; pos: NetP
   joinedZone = zoneId;
   const id = myId();
   const ch = (LOOP ? loopChannel(`zone:${zoneId}`, id) : netMode === 'coly' ? colyChannel(zoneId, id) : sb.channel(`zone:${zoneId}`, { config: { presence: { key: id }, broadcast: { self: false } } })) as ReturnType<typeof sb.channel>;
-  if (netMode === 'coly' && !LOOP) { colyKey = zoneId; colyCh = 0; colyCounts = new Map(); if (colyTimer) clearInterval(colyTimer); colyTimer = window.setInterval(() => void colyRefresh(zoneId), 20000); }
+  if (netMode === 'coly' && !LOOP) { colyKey = zoneId; colyCh = 0; colyWait = 0; colyCounts = new Map(); if (colyTimer) clearInterval(colyTimer); colyTimer = window.setInterval(() => void colyRefresh(zoneId), 20000); }
   channel = ch;
   // 133차: '묵은 자리' 거르기 — 누가 들어오거나 6초마다 자기 정보를 다시 올릴 때(sync) 모든 사람의 presence가 다시 오는데,
   //   그 안의 자리는 그 사람이 마지막으로 올린 때(최대 6초 전)의 것이다. 그걸 그대로 받아 걷던 사람을 뒤로 끌어가거나(12칸 넘으면 '휙')
@@ -1249,7 +1268,7 @@ function leaveLobby() {
  */
 export async function pickChannel(base: string, opt: { want?: number; party?: string[]; hidden?: boolean; need?: number } = {}): Promise<number> {
   leaveLobby();
-  if (netMode === 'coly' && !LOOP) { colyPick = { want: opt.want, party: opt.party, need: opt.need }; return 1; } // 전용 서버: 채널은 서버가 고른다 (방 이름은 구역 그대로)
+  if (netMode === 'coly' && !LOOP) { colyPick = { want: opt.want, party: opt.party, need: opt.need, ...(colySeat && colySeat.ch === opt.want ? { seat: colySeat.seat } : {}) }; colySeat = null; return 1; } // 전용 서버: 채널은 서버가 고른다 (방 이름은 구역 그대로)
   const id = myId();
   const ch = (LOOP ? loopChannel(`lobby:${base}`, id) : sb.channel(`lobby:${base}`, { config: { presence: { key: id } } })) as RealtimeChannel;
   lobby = ch;

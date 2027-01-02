@@ -84,6 +84,7 @@ import { GHOST_DMG } from './ghostbldg.ts'; // 303차
 import { XP as XPIT, PIT_FOES, PIT_RING, PIT_STAFF, PIT_GUNS, PIT_ME, PIT_FOE_AT, PIT_MC, PIT_MATES, PIT_STOMP, PIT_STOMP_CHAMP, PIT_STOMP_WAIT, isPit, pitFans, type PitFoeKey, type PitFoeDef, type PitMob } from './pit288.ts';
 import { P346 } from './i346p.ts';
 import { MALL_ID, MALL_SW, MALL_WATER, mallWet, XMALL, SHOCK_CD, SHOCK_FAST, SHOCK_WARN, SHOCK_ME, SHOCK_FOE } from './mall346.ts'; // 346차 다우쁘라답 백화점
+import { R352, S352 } from './i352.ts'; // 352차
 import { X346, boxerFloor } from './i346.ts';
 import { gloveStat, gloveAvg, GLOVE_KICK, GLOVE_KICK_P, type GloveKind } from './glove346.ts'; // 288차 방콕 얼음 밑 링
 import { ciOf, ciKind } from './cityinsts.ts'; // 295차~ 도시 인스턴스의 공통 틀
@@ -192,7 +193,7 @@ import { X328 } from './i328.ts'; // 328차
 import * as sfx from './sfx.ts';
 import { X139 } from './i139.ts';
 import { X141 } from './i141.ts';
-import { gateOpenMs, bossReturnAt, BOSS_DROP, CLOUD_NAP_MS, HALFLOAF_DROP, METER_DROP, gateWaveCount, gateWaveSpots, weaksOf, weakAny, weakCode, wispy, armorMulOf, xpMultOf, gunDropAt, type Weak } from './hell.ts';
+import { fireResOf, gateOpenMs, bossReturnAt, BOSS_DROP, CLOUD_NAP_MS, HALFLOAF_DROP, METER_DROP, gateWaveCount, gateWaveSpots, weaksOf, weakAny, weakCode, wispy, armorMulOf, xpMultOf, gunDropAt, type Weak } from './hell.ts';
 import { X208 } from './i208.ts';
 import { X209, type Promo } from './i209.ts';
 import { X210, X210_CITY, NATIVE } from './i210.ts';
@@ -764,7 +765,7 @@ interface Walker {
   /** 20차: 천국을 침공한 악마 (지옥문에서 나왔다) */
   invader?: boolean;
   /** 247차: 약점 글자를 이미 띄운 몹 */
-  weakShown?: boolean;
+  weakShown?: boolean; /** 352차 '불 저항'을 한 번 알렸다 */ fireShown?: boolean;
   /** 246차: 침공에서 쓰러져 빛으로 사라지는 천사 */
   lightGone?: boolean;
   pHitAt?: number; // 93차: 내가 마지막으로 때린 때 (구르마)
@@ -1100,6 +1101,7 @@ export interface WorldHooks {
   /** 168차 why: interest = 사채 수금원의 이자 (알림 글이 다르다) */
   stolen(n: number, why?: 'pick' | 'interest' | 'scam' | 'thief', quiet?: boolean): number; // 213차 quiet: 알림은 돌아온 뒤 한 번에 (자리 비움 · 끊긴 동안)
   deed(key: DeedKey, opt?: { floor?: number; share?: number }): void;
+  /** 352차 인스턴스의 적을 쓰러뜨렸다 (boss = 그곳의 우두머리) */ instFoe?(boss: boolean): void;
   /** 94차: 지옥에서 영혼(사람)을 쓰러뜨렸다 — 그 수만큼 죽음으로 쌓은 씻김이 지워진다 */
   hellKill?(): void;
   hp(hp: number, max: number): void;
@@ -8370,7 +8372,7 @@ export class WorldScene {
       const got = !this.dead && Math.hypot(a.x - p.x, a.y - p.y) < 0.75;
       // 224차: 줍기가 켜진 권속도 싸우지 않을 때 손 닿는 화살을 줍는다 (다른 더미보다 나중 — famFetch)
       const f = got ? undefined : this.mercWalker(), fGot = !!f?.merc?.loot && !this.dead && f.down <= 0 && !f.target && !f.sprite.destroyed && Math.hypot(a.x - f.x, a.y - f.y) < FAM_REACH && this.famLootOk(a as unknown as Coin);
-      if (got || fGot) { this.hooks.arrowBack?.(); this.float(got ? p : f!, t().arrowBack, '#e8e2d4'); if (fGot && f!.merc!.fetch === a) f!.merc!.fetch = undefined; }
+      if (got || fGot) { this.hooks.arrowBack?.(); /* 352차: 주먹질하던 중이면 활을 다시 든다 (main.ts) */ this.float(got ? p : f!, t().arrowBack, '#e8e2d4'); if (fGot && f!.merc!.fetch === a) f!.merc!.fetch = undefined; }
       if (got || fGot || a.t <= 0) { a.g.destroy(); this.arrowsDown.splice(k, 1); }
     }
   }
@@ -21497,6 +21499,9 @@ export class WorldScene {
     walk(this.root);
     return { walkers: this.walkers.length, objects: this.objects.children.length, sprites, zone: this.zone.id, W: this.zone.W, H: this.zone.H, room: this.zone.interior?.kind ?? '' };
   }
+  /** 352차: 쏠 것이 떨어져 활 · 총을 내린 채인가 */
+  get dryNow() { return !!this.gear.dry; }
+  get heldNow() { return { ranged: !!this.gear.ranged, fist: !!this.gear.fist, weapon: this.gear.weapon ?? null }; }
   setGear(g: Gear) {
     // 45차: 천국에서도 천국의 무기는 든다 (침공한 악마와 싸우려고) — 다른 세계의 무기는 gear()가 이미 뺐다
     const changed = g.weapon !== this.gear.weapon || g.armor.join() !== this.gear.armor.join();
@@ -23515,6 +23520,17 @@ export class WorldScene {
   }
   private lastHitBy: string | null = null;
   /** 129차 채널을 옮길 수 있는가: 싸움 중(마지막 싸움 뒤 잠깐) · 죽음 · 탈것 · 앉음 · 일하는 중에는 안 된다 (싸우다 채널로 도망가지 못하게) */
+  /** 352차 시험용: 같은 한 대를 흑요석 화살과 불화살로 (그 몸의 불 저항만큼 줄어드나) */
+  fireTest(key: string, txt: string) {
+    const p = this.player, m = this.walkers.find((w) => w.mdef && !w.mdef.boss && w.down <= 0); if (!p || !m?.mdef) return null;
+    const g = this.gear as unknown as Record<string, unknown>, keep = { ...g }, md = m.mdef, old = [m.mirror, m.hp, m.maxHp] as const;
+    m.mirror = undefined; m.mdef = { ...md, key }; m.maxHp = 1e7; m.fireShown = false; this.fireTxtAt = -9; Object.assign(g, { ranged: true, weapon: 'bow', gun: undefined, realGun: undefined, fx: undefined });
+    const one = (fx?: string) => { g.arrowFx = fx; for (let n = 0; n < 60; n++) { m.hp = 1e7; this.hit(p, m, 1000, false); if (m.hp < 1e7) return 1e7 - m.hp; } return 0; };
+    const a = one(), b = one('fire'), out = { a, b, ratio: b / Math.max(1, a), r: fireResOf(key), txt, shown: !!m.fireShown };
+    for (const k of Object.keys(g)) if (!(k in keep)) delete g[k]; Object.assign(g, keep); m.mdef = md; [m.mirror, m.hp, m.maxHp] = old; m.burnT = 0; return out;
+  }
+  /** 352차 가상 유저가 걸어갈 자리 (그 둘레 9칸) */
+  crowdSpot(x: number, y: number) { const a = randomWalkTileNear(this.zone, Math.floor(x), Math.floor(y), 9); return a ? { x: a[0] + 0.5, y: a[1] + 0.5 } : null; }
   canSwitchChannel(): 'ok' | 'fight' | 'busy' {
     if (this.combatT < OUT_OF_COMBAT_S || this.hzKind || this.player.target) return 'fight';
     if (this.dead || this.riding || this.seat || this.working?.on || this.workIn) return 'busy';
@@ -24509,7 +24525,7 @@ export class WorldScene {
     const rt = this.resumeTgt, p = this.player;
     if (p && this.sideOf && !p.target && !this.dead) { // 308차: 곁의 놈을 먼저 치웠다 — 내가 골랐던 상대로 돌아간다 (그새 멈췄거나 멀어졌으면 그만)
       const back = this.sideOf;
-      if (this.time - this.sideAt > 40 || this.stopAt > this.sideAt || !this.lockOk(back) || !this.canHitFoe(back)) this.sideOf = null;
+      if (this.time - this.sideAt > 40 || this.stopAt > this.sideAt || !this.lockOk(back) || !this.canHitFoe(back) || this.sheltered(p, back, this.myReach())) this.sideOf = null;
       else if (!p.act && !p.path.length && !this.keyDir.on) { this.sideOf = null; this.resumeTgt = null; this.attack(back); return; }
     }
     if (!rt || !p) return;
@@ -24520,6 +24536,20 @@ export class WorldScene {
     p.target = w; this.lock = w; this.mark = { w, t: 0 };
     p.atkT = Math.max(Math.min(p.atkT, 0.25), this.lastSwing + this.lastSwingInt - this.time);
   }
+  /**
+   * 352차: 안전구역(마을 · 층계 대기소 · 광산 작업장) 안에서는 밖의 악마를 멀리서 치지 못한다 — 악마는 들어오지 못하니 맞기만 하던 것.
+   *   활 · 총 · 불, 창 · 채찍처럼 팔보다 긴 무기, 권속의 활도. 결계가 걷힌 동안과 안까지 들어와 나를 칠 수 있는 것(습격 괴물 · 인시토르)은 뺀다. 사람 · 영혼 · 경비병은 상관없다. 서버 HellSim.sheltered 와 같은 셈
+   */
+  private sheltered(w: Walker, tg: Walker, reach: number): boolean {
+    if (!this.zone.hell || this.zone.interior || this.villageRaid || !tg.mdef || tg.raider || tg.invader || tg.insitor || tg.instId) return false;
+    return reach > MELEE + 0.3 && this.inRest(w.x, w.y) && !this.inRest(tg.x, tg.y);
+  }
+  /** 안전구역 안에서 내가 직접 누른 적 (이 적에게만 걸어 나간다) */
+  private shelGo: Walker | null = null;
+  private shelSaid = -99;
+  private shelSay() { if (this.time - this.shelSaid < 2.5) return; this.shelSaid = this.time; this.float(this.player, S352[lang()].shelter, '#f2e6a8'); }
+  /** 시험: 이 적을 지금 자리에서 못 치나 */
+  shelNow(w: Walker) { return this.sheltered(this.player, w, this.myReach()); }
   private canHitFoe(w: Walker) {
     if (w.kind === 'remote') return false;
     if (this.realm === 'heaven') return !!w.invader || (!!w.hguard && (w.landT ?? 0) > -50); // 81차: 나를 치는 치안 천사
@@ -25608,7 +25638,7 @@ export class WorldScene {
   /** 내 무기가 닿는 거리 */
   private myReach() { return this.flames(this.player) ? FLAME_P : this.gear.ranged ? this.gear.range ?? RANGED : this.gear.reach ?? MELEE; }
   /** 자동 반격은 무기가 닿는 곳(밀려난 만큼 2칸 여유)에 선 상대에게만 */
-  private counterNear(w: Walker) { const d = Math.hypot(w.x - this.player.x, w.y - this.player.y), r = this.myReach(); return d <= r + AUTO_PAD || (d <= r + AUTO_LEASH - 0.5 && w.swungT !== undefined && this.time - w.swungT < 1 && !this.walkers.some((o) => o !== w && o.swungT !== undefined && this.time - o.swungT < 1.5 && o.down <= 0 && Math.hypot(o.x - this.player.x, o.y - this.player.y) <= r + AUTO_PAD)); } // 308차: 몇 걸음 밖에서 던지고 쏘는 놈에게도 (곁에 붙어 치는 놈이 없을 때 · 반격을 놓는 거리 안에서)
+  private counterNear(w: Walker) { if (this.sheltered(this.player, w, this.myReach())) return false; /* 352차 */ const d = Math.hypot(w.x - this.player.x, w.y - this.player.y), r = this.myReach(); return d <= r + AUTO_PAD || (d <= r + AUTO_LEASH - 0.5 && w.swungT !== undefined && this.time - w.swungT < 1 && !this.walkers.some((o) => o !== w && o.swungT !== undefined && this.time - o.swungT < 1.5 && o.down <= 0 && Math.hypot(o.x - this.player.x, o.y - this.player.y) <= r + AUTO_PAD)); } // 308차: 몇 걸음 밖에서 던지고 쏘는 놈에게도 (곁에 붙어 치는 놈이 없을 때 · 반격을 놓는 거리 안에서)
   /** 자동 반격: 싸우는 상대가 없을 때 나를 친 자에게 — 제자리에서 */
   /** 247차: 내가 직접 눌러 싸우던 상대가 아직 곁에 살아 있다 — 다른 몹에게 같이 맞아도 대상을 바꾸지 않는다 */
   private atkPickAt = -1e9;
@@ -25645,7 +25675,7 @@ export class WorldScene {
   private sideAt = -99;
   private autoHit(from: Walker) {
     if (this.awayFight() && this.autoCounter && !this.player.target && this.time >= this.awayEscT && from.down <= 0) { this.player.target = from; this.autoTgt = null; this.player.repathT = 0; return; } // 239차
-    if (!this.awayNow() && this.manualHold(from)) { if (!this.player.target && this.autoCounter && !this.fleeing() && this.canHitFoe(this.lock!)) this.attack(this.lock!); return; } // 247차: 직접 고른 상대로 돌아간다
+    if (!this.awayNow() && this.manualHold(from)) { if (!this.player.target && this.autoCounter && !this.fleeing() && this.canHitFoe(this.lock!) && !this.sheltered(this.player, this.lock!, this.myReach())) this.attack(this.lock!); return; } // 247차: 직접 고른 상대로 돌아간다
     if (!this.autoCounter || this.player.target || this.awayNow() || this.fleeing() || !this.counterNear(from)) return;
     this.attack(from);
     if (this.player.target === from) { this.autoTgt = from; this.autoAt = [this.player.x, this.player.y]; }
@@ -26926,6 +26956,7 @@ export class WorldScene {
     this.cancelActs();
     this.mark = { w, t: 0 };
     this.player.target = w;
+    this.shelGo = this.sheltered(this.player, w, this.myReach()) ? w : null; // 352차
     this.resumeTgt = null;
     this.lock = w; this.atkPickAt = this.time; this.pickW = w; // 61차: 싸우는 상대 = 고정 대상 (멈춰도 남는다)
     this.talkTgt = null;
@@ -27496,6 +27527,11 @@ export class WorldScene {
       dmg = Math.max(1, Math.round(armored(dmg, this.armorOf(to, wk) * (1 - (fx?.pierce ?? 0))) * (fx?.exec && to.hp < to.maxHp * EXEC_AT ? 1 + fx.exec : 1)));
       if (weak && from.isPlayer && !to.weakShown && this.time - this.weakTxtAt > 1.4) { this.weakTxtAt = this.time; to.weakShown = true; /* 247차: 약점 글자는 그 몹에게 처음 한 번만 (대상을 바꿨다 돌아와도 다시 뜨지 않는다) */ const X = X217[lang()]; this.float(to, X.weakTag.replace('{w}', X.weakName[wk!]), '#ffd88a', 10); } // 222차: '약점!' 대신 작은 글씨로 무슨 약점인지 ('둔기 약점')
     }
+    // 352차 불 저항: 불화살 · 화염방사기 · 화염병의 피해가 줄어든다 (그 한 대로 붙는 불은 줄어든 피해에서 셈하니 함께 줄어든다)
+    if (dmg > 0 && from !== to && to.mdef && this.fireBlow(from)) {
+      const fr = fireResOf(to.mdef.key);
+      if (fr) { dmg = Math.max(1, Math.round(dmg * (1 - fr))); if (from.isPlayer && !to.fireShown && this.time - this.fireTxtAt > 1.4) { this.fireTxtAt = this.time; to.fireShown = true; this.float(to, R352[lang()].fireRes, '#c8d2e0', 10); } }
+    }
     // 44차 층계 대기소 · 광산 작업장: 영혼끼리는 싸울 수 없다 (치는 쪽이든 맞는 쪽이든 그 안에 있으면)
     if (to.kind === 'remote' && from.isPlayer && (this.inSafe(from.x, from.y) || this.inSafe(to.x, to.y))) { this.float(from, t().safeNoFight, '#e8e0c8'); from.target = null; return; }
     // 55차 오르멧: 치면 세 번 벤다 (다른 무엇에도 다치지 않는다)
@@ -27520,7 +27556,7 @@ export class WorldScene {
       to.slowT = Math.max(to.slowT ?? 0, 2.5); if (to.mirror) srvFx = 's'; this.zapFx(to);
     }
     if (from.isPlayer && to !== from && this.gear.burn && !this.gear.ranged && dmg > 0 && !to.mirror && to.kind !== 'remote') {
-      to.burnT = 3; to.burnDps = Math.max(2, dmg * 0.3);
+      to.burnT = 3; to.burnDps = Math.max(2, dmg * 0.3 * (1 - fireResOf(to.mdef?.key))); // 352차: 쇠로 맞은 몫은 그대로, 옮겨 붙은 불만 줄어든다
       const [bx, by] = iso(to.x, to.y); for (let n = 0; n < 6; n++) this.sparks.push({ x: bx + (Math.random() - 0.5) * 12, y: by - 26, vx: (Math.random() - 0.5) * 50, vy: -60 - Math.random() * 60, t: 0.3 + Math.random() * 0.2, col: n % 2 ? 0xffb43a : 0xff6a1a });
     }
     // 43차 마리오네트: 곁(3칸 안)에 있으면 괴물이 나를 칠 때 셋 중 하나쯤은 대신 맞는다
@@ -27856,6 +27892,7 @@ export class WorldScene {
     if (by.isPlayer) {
       by.target = null;
       if (!w.mdef && !w.gdef && !w.fb && !w.isPlayer && (this.hfl ? (w.hn || w.kind === 'fighter' || NAMED_PK.has(w.kind)) : this.realm === 'real' && w.firstBy === by && !w.blCrim && (w.kind === 'passer' || w.kind === 'muay' || w.kind === 'clerk' || w.bl === 'jus' || !!w.stiffBoss || !!w.sevCrew || NAMED_PK.has(w.kind)))) this.hooks.deed('npcKill'); // 290차: 먼저 쳐서 쓰러뜨린 거리의 영웅도 // 275차: 중립 NPC를 쓰러뜨리면 0.4 (치기만은 없음) // 273차 규칙: 지옥의 중립 영혼을 죽이면 악업 (예전엔 경비병만 오고 악업은 오르지 않았다)
+      if (w.instId && !w.instId.startsWith('R')) this.hooks.instFoe?.(this.isInstBoss(w)); // 352차: 인스턴스의 적은 경험치가 더 크다
       if (w.instId && w.ciKey && w.instId.startsWith('R')) { /* 296차 불려 나온 것(기동반 · 틀린 이름의 유골): 경험치도 없다 — 일부러 불러 되풀이하지 않게 */ }
       else if (w.kind === 'thug' && w.sevCrew) { /* 299차 본 사람: 악업뿐이다 */ }
       else if (w.kind === 'thug' && w.stiffBoss) { if (w.sevB) setTimeout(() => { if (!this.dead) this.sevRiot(); }, 700); /* 47차 떼먹은 사장: 쓰러뜨려도 선업은 아니다 (먼저 친 악업은 이미 셈했다) */ }
@@ -29752,7 +29789,13 @@ export class WorldScene {
     const dist = Math.hypot(tg.x - w.x, tg.y - w.y);
     const flame = this.flames(w);
     const ranged = w.isPlayer ? this.gear.ranged : w.weapon === 'pistol' || flame || !!w.spar?.ranged || !!w.shooter;
-    const reach = flame ? (w.isPlayer ? FLAME_P : FLAME) : ranged ? (w.isPlayer ? this.gear.range ?? RANGED : RANGED) : w.isPlayer ? this.gear.reach ?? MELEE : w.spar?.reach ?? w.mdef?.reach ?? MELEE; // 259차 길목의 거인은 팔이 길다
+    const reach0 = flame ? (w.isPlayer ? FLAME_P : FLAME) : ranged ? (w.isPlayer ? this.gear.range ?? RANGED : RANGED) : w.isPlayer ? this.gear.reach ?? MELEE : w.spar?.reach ?? w.mdef?.reach ?? MELEE; // 259차 길목의 거인은 팔이 길다
+    // 352차: 안전구역 안에서는 쏘지 않는다 — 나는 밖으로 걸어 나가서 쏘고(그동안 닿는 거리를 0으로), 권속은 그 적을 잠깐 잊는다. 자동 반격은 걸어 나가지 않는다
+    const shel = (w.isPlayer || !!w.merc || !!w.noeulAlly || !!w.marion) && this.sheltered(w, tg, reach0);
+    if (shel && !w.isPlayer) { if (w.merc) this.famDrop(w, 2); else { w.target = null; w.path = []; } return; }
+    if (shel && (this.shelGo !== tg || (this.kite && w.path.length > 0 && this.inRest(w.path[w.path.length - 1][0] + 0.5, w.path[w.path.length - 1][1] + 0.5)))) { w.target = null; if (!this.kite) w.path = []; this.kite = false; this.autoTgt = null; this.shelGo = null; return; } // 밖에서 싸우다 들어온 것 · 자동 반격은 여기서 놓는다 (저 혼자 다시 나가지 않게) — 안에서 내가 직접 누른 적만 걸어 나가 친다
+    if (shel) this.shelSay(); else if (w.isPlayer) this.shelGo = null;
+    const reach = shel ? 0.1 : reach0;
     if (w.isPlayer && this.autoTgt) { if (this.autoTgt !== tg) this.autoTgt = null; else if (Math.hypot(tg.x - this.autoAt[0], tg.y - this.autoAt[1]) > reach + AUTO_LEASH) { w.target = null; w.path = []; this.autoTgt = null; return; } } // 228차 후속: 자동 반격은 시작한 자리 둘레에서만 (멀리 쫓아가지 않는다 · 잠깐 물러선다고 멈추지도 않는다)
     // 불량배는 자기 골목에서 너무 멀어지면 포기한다
     if (w.kind === 'thug' && !w.q308 && w.bl !== 'squad' && w.bl !== 'office' && w.bl !== 'amb' && w.bl !== 'ally' && w.bl !== 'jus' && w.bl !== 'bg' && w.bl !== 'dues' && w.bl !== 'esc' && w.bl !== 'debt' && w.bl !== 'minst' /* 335차: 인스턴스의 적은 방 끝까지 쫓는다 — 자리에서 14칸을 넘으면 표적을 놓고, 맞은 몸이라 바로 다시 잡고, 또 놓아 그 자리에 굳은 채 맞기만 하던 것 */ && Math.hypot(w.x - w.home[0], w.y - w.home[1]) > (this.gangZone() ? 22 : 14)) { w.target = null; w.path = []; return; } // 231차: 찾아온 조직원은 끝까지 쫓는다
@@ -29788,9 +29831,9 @@ export class WorldScene {
     const veiled = ranged && !w.isPlayer && !!w.merc && dist > 1.2 && !this.shotClear(w, tg);
     // 252차: 둘레의 다른 몹 몸에 막혀 한 뼘(사거리 + 0.6칸 안)에서 더 다가서지 못하고 0.35초가 지나면 — 그 자리에서 친다.
     //   예전엔 막힌 채로 계속 그 칸을 향해 걷기만 해(길이 비지 않아 225차 규칙도 닿지 않았다) 공격 명령을 내렸는데 중간에 멈춘 듯 서 있었다
-    const stall = w.isPlayer && !ranged && !kiting && dist > reach && this.chaseStalled(tg, dist, reach);
+    const stall = w.isPlayer && !shel && !ranged && !kiting && dist > reach && this.chaseStalled(tg, dist, reach);
     // 253차: 그래도 다가서지 못한 채(0.8초째 거리가 줄지 않는다) 상대가 다른 몹 뒤에 있으면 — 내 사거리 안에서 길을 막은 적부터 친다 (몹 몸에 막혀 공격하다 멈춘 듯 서 있던 것)
-    if (w.isPlayer && this.autoTgt === tg && !kiting && dist > reach && dist < reach + 4 && this.chaseStuckFor(tg, dist) > 0.8) { // 285차: 내가 직접 고른 상대(공격 명령)는 바꾸지 않는다 — 곁에 다가오는 몹으로 조준이 옮겨 가던 것 (자동 반격 상대만)
+    if (w.isPlayer && !shel && this.autoTgt === tg && !kiting && dist > reach && dist < reach + 4 && this.chaseStuckFor(tg, dist) > 0.8) { // 285차: 내가 직접 고른 상대(공격 명령)는 바꾸지 않는다 — 곁에 다가오는 몹으로 조준이 옮겨 가던 것 (자동 반격 상대만)
       const pr = ranged ? reach : reach + 0.3;
       let blk: Walker | null = null, bd = pr;
       for (const o of this.walkers) { if (o === tg || o.isPlayer || o.down > 0 || o.hp <= 0 || o.kind === 'remote' || o.merc || o.noeulAlly || o.sprite.destroyed || !this.canHitFoe(o)) continue; const d2 = Math.hypot(o.x - w.x, o.y - w.y); if (d2 < bd) { bd = d2; blk = o; } }
@@ -29821,7 +29864,7 @@ export class WorldScene {
       // 38차: 같은 칸(길이 비어 나온다)이나 막힌 칸에 선 상대에게는 곧장 다가간다 — 둘 다 사거리 밖에서 멈춰 서던 것
       const moved = !w.path.length ? this.closeIn(w, tg, dt, reach) : true;
       // 225차: 내 캐릭터가 막힌 칸 · 모서리 때문에 한 뼘 모자란 채로 더 다가가지 못하면 — 그 자리에서 친다 (치다가 가만히 서 있던 것)
-      if (!(w.isPlayer && !moved && !w.path.length && dist <= reach + 0.8)) return;
+      if (shel || !(w.isPlayer && !moved && !w.path.length && dist <= reach + 0.8)) return;
     }
     if (!kiting) w.path = [];
     // 공격 장면이 대각선으로만 있으면 대각선 넷 중에서, 상하좌우까지 있으면(2배 그림) 8방향으로 바라본다
@@ -29923,6 +29966,7 @@ export class WorldScene {
     }
     if (tg.down > 0 || tg.hp <= 0) return;
     const reach = this.gear.ranged ? this.gear.range ?? RANGED : this.gear.reach ?? MELEE;
+    if (this.sheltered(p, tg, reach)) return; // 352차: 안전구역 안에서 밖으로 걸어 나가는 중
     const d = Math.hypot(tg.x - p.x, tg.y - p.y);
     if (d > reach + 0.8 || p.path.length > 1) return;
     const idle = this.time - this.lastSwing;
@@ -30514,8 +30558,8 @@ export class WorldScene {
         if ((m.mdef?.boss && !m.helperOf && !m.insitor) || m.fb) high ??= m;
         if (kind === 'flash') { if (!m.mirror) { m.atkT = Math.max(m.atkT, 4); m.slowT = Math.max(m.slowT ?? 0, 4); m.path = []; } this.float(m, X218[lang()].blind, '#fff6c8'); continue; }
         m.boomHit = true;
-        try { this.hit(p, m, dmg, false, 'gun'); } finally { m.boomHit = false; }
-        if (kind === 'fire' && !m.mirror && m.down <= 0) { m.burnT = 3; m.burnDps = Math.max(2, dmg * 0.04); }
+        this.throwFire = kind === 'fire'; try { this.hit(p, m, dmg, false, 'gun'); } finally { m.boomHit = false; this.throwFire = false; }
+        if (kind === 'fire' && !m.mirror && m.down <= 0) { m.burnT = 3; m.burnDps = Math.max(2, dmg * 0.04 * (1 - fireResOf(m.mdef?.key))); }
       }
     } finally { this.cbNow = ''; }
     this.gunNoise(x, y);
@@ -30630,6 +30674,9 @@ export class WorldScene {
   }
   /** 217차: 치는 쪽의 갈래 (약점을 맞히나) — 화살 · 베기 · 둔기 · 주먹 */
   /** 346차: 이 한 대가 닿을 수 있는 약점 갈래 — 손에 든 것의 갈래 + 붙은 것(불 · 전기) · 파편을 바른 글러브는 날붙이도 */
+  /** 352차: 이 한 대가 불로 입히는 피해인가 (불화살 · 불길 · 화염병) */
+  private fireBlow(from: Walker): boolean { return from.isPlayer ? this.throwFire || (!!this.gear.ranged && (this.flames(from) || (this.bowOn() && this.gear.arrowFx === 'fire'))) : from.merc?.arFx === 'fire'; }
+  private throwFire = false; private fireTxtAt = -9;
   private weakKinds(from: Walker, kind?: sfx.HitKind): Weak[] {
     const out: Weak[] = [], b = this.weakKind(from, kind); if (b) out.push(b);
     if (from.isPlayer) {

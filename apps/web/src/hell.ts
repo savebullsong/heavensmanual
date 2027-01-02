@@ -2521,6 +2521,26 @@ export function weaksOf(key: string): readonly Weak[] { return WEAK[key] ?? [(['
 /** 치는 갈래 가운데 이 몹의 약점에 닿는 것 (없으면 null) */
 export function weakAny(key: string, kinds: readonly Weak[]): Weak | null { if (!kinds.length) return null; const w = weaksOf(key); return kinds.find((k) => w.includes(k)) ?? null; }
 /**
+ * 352차 불 저항: 이미 타 버렸거나 · 불 속에서 일하거나 · 젖었거나 · 흙과 소금으로 된 몸은 불의 피해를 덜 받는다 (막지는 못한다 — 가장 높아도 −60%).
+ *   듣는 것: 불화살(마귀 권속의 것도) · 화염방사기 · 화염병의 피해와, 몸에 붙어 타는 불. 불붙은 냄비로 때린 몫은 쇠로 맞은 것이라 그대로이고 옮겨 붙은 불만 줄어든다.
+ *   불에 약한 몸(WEAK의 fire)에는 두지 않는다. 얕은 층은 조금(2할) · 용광로와 화덕의 것은 많이 — 새 몬스터를 만들 때 모습이 맞으면 한 줄.
+ *   머리 위에는 처음 한 번만 '불 저항', 서른 마리를 잡으면 살펴보기에 몇 %인지.
+ */
+const FIRE_RES: Record<string, number> = {
+  ashbug: 0.2 /* 숯 판갑 */, ashen: 0.2 /* 재가 된 사람 */, ashgal: 0.35 /* 숯이 된 바위 */, // 1층 재의 문턱
+  mudworm: 0.2 /* 젖은 진흙 */, bogdead: 0.25, // 2층 늪
+  merk: 0.25 /* 걸어 다니는 금고 */, // 3층
+  cinderimp: 0.6 /* 불씨로 된 꼬마 */, hammerman: 0.35 /* 모루 곁에서 사는 몸 */, ironclad: 0.3, chainbones: 0.2, barkan: 0.45, ferron: 0.6 /* 굴뚝 달린 용광로 */, // 4층 비명의 용광로
+  drownedwraith: 0.35 /* 물에 잠긴 */, drownbones: 0.35, varg: 0.3, // 7층 젖은 감옥해
+  temrok: 0.25 /* 걷는 종 */, // 9층
+  inkbones: 0.25 /* 잉크에 젖은 뼈 */, // 11층
+  ovenbones: 0.5 /* 화덕에서 나온 뼈 */, ovenboar: 0.45, // 14층 화덕 골목
+  cracklurk: 0.3 /* 흙 판갑 */, saltgolem: 0.35 /* 소금은 타지 않는다 */, bucketcat: 0.3 /* 젖은 메기 */, // 15층
+};
+export const fireResOf = (key?: string): number => (key ? FIRE_RES[key] ?? 0 : 0);
+/** 시험용: 불에 약하면서 불 저항도 있는 것 (없어야 한다) */
+export const fireClash = (): string[] => Object.keys(FIRE_RES).filter((k) => !WEAK[k] || weaksOf(k).includes('fire') || FIRE_RES[k] > 0.6);
+/**
  * 351차 구리선 화살: 꽂힌 몸에서 곁의 적에게 전기가 튄다 (기기 · 서버가 같은 셈).
  * 3칸 안에서 지금 싸우고 있는 것 가운데 가장 가까운 하나에게, 준 피해의 2할 — 꽂힌 몸이 전기에 약하면 둘에게. 방어는 다시 셈하지 않는다 (이미 뚫고 들어간 피해의 몫).
 

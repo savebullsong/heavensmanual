@@ -1,0 +1,975 @@
+{
+ "game": "Heaven's Manual",
+ "round": 352,
+ "made": "2027-01-02T02:31:19.118Z",
+ "counts": {
+  "added": 69,
+  "changed": 12,
+  "removed": 0
+ },
+ "guide": [
+  "Heaven's Manual — 현실(방콕 · 서울 · 홍콩 · 파리 · 뉴욕 · 두바이) · 천국 · 지옥을 오가는 2D 도트 웹 MMO의 게임 안 텍스트입니다.",
+  "한 줄 = 같은 열쇠(key)의 한국어(ko) · 태국어(th) · 영어(en). 한국어가 원문이고 th · en은 같은 뜻 · 같은 말투로 맞춥니다.",
+  "고칠 줄만 ko_fix · th_fix · en_fix 칸에 고친 글 전체를 적고, 왜 고쳤는지는 note에 짧게. 고칠 것이 없으면 빈칸으로 둡니다.",
+  "{n} {name} {a} 같은 중괄호 자리표시는 바꾸거나 지우지 말고 세 언어에 똑같이 남깁니다. 줄바꿈 · 따옴표 · 이모지도 그대로.",
+  "인물마다 말투가 다릅니다 (예: 파샤르 · 템포 · 성직자는 존댓말, 오볼로 · 밀수꾼은 반말, 대사제는 하게체). 한 인물 안에서 말투가 바뀌면 고칩니다.",
+  "용어: 선업 · 악업(선행 · 악행 아님), 노전(지옥 돈, th โอบอล · en obol), 윤회력(게임 시간 — 현실 2시간 = 윤회력 하루, 현실 하루 = 윤회력 12일), 영격(영혼 레벨) · 육격(현실 몸 레벨).",
+  "AI가 쓴 티(번역투 · 과한 수식 · 같은 문장 틀의 반복)를 걷고, 짧고 자연스러운 게임 말로. 실존 상표 · 가게 · 기관 이름은 넣지 않습니다.",
+  "fn=true 인 줄은 코드가 숫자를 넣어 만드는 글이라 본보기(숫자 1)로 보입니다 — 숫자는 무시하고 문장만 봅니다.",
+  "issues 칸은 자동 점검이 짚은 곳입니다 (자리표시 불일치 · 번역 안 됨 · 빈 칸 · 옛 용어 · 시간 표기). 먼저 봐 주세요."
+ ],
+ "rows": [
+  {
+   "id": "i181.ts:X181.rebuyNote[1]",
+   "kind": "changed",
+   "ko": "새 계약은 체력도 숨은 힘도 새로 타고나요. 지금 계약은 그대로 남고요.",
+   "th": "สัญญาใหม่จะได้พลังชีวิตกับพลังแฝงใหม่ทั้งหมดค่ะ สัญญาเดิมยังอยู่เหมือนเดิมนะคะ",
+   "en": "A new familiar gets its own HP and hidden strength. You keep your old contracts.",
+   "old": {
+    "ko": "새 계약은 체력도 숨은 힘도 새로 타고나. 지금 계약은 그대로 남아.",
+    "th": "สัญญาใหม่ได้พลังชีวิตกับพลังแฝงใหม่หมด สัญญาเดิมยังอยู่",
+    "en": "A new familiar gets its own HP and hidden strength. You keep your old contracts."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i181.ts:X181.renameAsk[1]",
+   "kind": "changed",
+   "ko": "새로 불러 줄 이름을 적으세요. 깃털은 받지 않아요.",
+   "th": "เขียนชื่อใหม่ที่จะเรียกนะคะ ไม่คิดขนนกค่ะ",
+   "en": "Write the new name. No feathers.",
+   "old": {
+    "ko": "새로 불러 줄 이름을 적어. 깃털은 안 받아.",
+    "th": "เขียนชื่อใหม่ที่จะเรียก ไม่เอาขนนก",
+    "en": "Write the new name. No feathers."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "items.ts:ITEMS[reedmail].name",
+   "kind": "added",
+   "ko": "물 먹인 갈대 갑옷",
+   "th": "เกราะต้นอ้อชุ่มน้ำ",
+   "en": "Soaked-reed armour",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "items.ts:ITEMS[fleecetee].name",
+   "kind": "added",
+   "ko": "냉골살이 기모 티셔츠",
+   "th": "เสื้อยืดบุขนของคนห้องหนาว",
+   "en": "Cold-room fleece tee",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[weak].b[7]",
+   "kind": "changed",
+   "ko": "이미 타 버렸거나 불 속에서 일하거나 젖었거나 흙과 소금으로 된 몸은 거꾸로 불에 강합니다. 불화살, 화염방사기, 화염병의 피해와 몸에 붙은 불이 20~60% 줄어듭니다. 아예 듣지 않는 몸은 없습니다.",
+   "th": "ตรงกันข้าม ร่างที่ไหม้ไปแล้ว ทำงานอยู่กลางไฟ เปียกน้ำ หรือเป็นดินกับเกลือ จะทนไฟ ความเสียหายจากลูกธนูไฟ เครื่องพ่นไฟ ระเบิดขวด และไฟที่ติดตัวจะลดลง 20~60% แต่ไม่มีร่างไหนที่ไฟทำอะไรไม่ได้เลย",
+   "en": "The other way round, bodies already burnt, working in flame, soaked, or made of earth and salt resist fire. Fire arrows, flamethrowers, Molotovs and the fire left on them do 20~60% less. None of them is immune.",
+   "old": {
+    "ko": "약점으로 처음 칠 때 머리 위에 한 번 뜹니다. 같은 악마를 서른 마리 쓰러트리면 살펴보기에도 적힙니다. 총은 방어를 아예 무시하니 약점을 따지지 않습니다.",
+    "th": "ครั้งแรกที่ตีโดนจุดอ่อนจะมีข้อความขึ้นเหนือหัวหนึ่งครั้ง ถ้าล้มปีศาจชนิดเดียวกันครบสามสิบตัว จะเห็นในหน้าสำรวจด้วย ปืนทะลุพลังป้องกันอยู่แล้ว จึงไม่คิดจุดอ่อน",
+    "en": "The first time you hit a weakness, it shows once above the demon. Bring down thirty of the same kind and it is written when you examine one too. Guns ignore defense altogether, so weaknesses do not apply to them."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[weak].b[8]",
+   "kind": "added",
+   "ko": "약점과 불 저항은 처음 칠 때 머리 위에 한 번 뜹니다. 같은 악마를 서른 마리 쓰러트리면 살펴보기에도 적힙니다. 총은 방어를 아예 무시하니 약점을 따지지 않습니다.",
+   "th": "ครั้งแรกที่ตีโดนจุดอ่อนหรือการต้านไฟจะมีข้อความขึ้นเหนือหัวหนึ่งครั้ง ถ้าล้มปีศาจชนิดเดียวกันครบสามสิบตัว จะเห็นในหน้าสำรวจด้วย ปืนทะลุพลังป้องกันอยู่แล้ว จึงไม่คิดจุดอ่อน",
+   "en": "The first time you hit a weakness or a fire resistance, it shows once above the demon. Bring down thirty of the same kind and it is written when you examine one too. Guns ignore defense altogether, so weaknesses do not apply to them.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[arrow].b[8]",
+   "kind": "added",
+   "ko": "안전구역(마을, 층계 대기소, 광산 작업장) 안에서는 밖에 있는 악마를 쏠 수 없습니다. 창이나 채찍처럼 긴 무기도 같습니다. 악마를 누르면 밖으로 걸어 나가서 공격합니다. 결계가 걷힌 동안은 안에서도 쏠 수 있고, 사람은 어디서든 공격할 수 있습니다.",
+   "th": "ในเขตปลอดภัย (หมู่บ้าน จุดพักบันได ลานงานเหมือง) ยิงปีศาจที่อยู่ข้างนอกไม่ได้ อาวุธยาวอย่างหอกหรือแส้ก็เช่นกัน ถ้าแตะปีศาจ ตัวละครจะเดินออกไปข้างนอกก่อนแล้วจึงโจมตี ช่วงที่ม่านพลังเปิดอยู่ยิงจากข้างในได้ ส่วนคนโจมตีได้ทุกที่",
+   "en": "Inside a safe area (village, stair room, mine workshop) you cannot shoot demons that are outside. Long weapons such as spears and whips follow the same rule. Tap a demon and you walk out first, then attack. While the barrier is down you can shoot from inside, and people can be attacked anywhere.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[resist].b[3]",
+   "kind": "changed",
+   "ko": "- 더위: 더위가 덮칠 때 구르는 주사위의 피해 (70%까지). 주사위가 구르는 횟수는 그대로입니다",
+   "th": "- ความร้อน: ความเสียหายจากลูกเต๋าเมื่อความร้อนเล่นงาน (สูงสุด 70%) จำนวนครั้งที่ทอยยังเท่าเดิม",
+   "en": "- Heat: damage from the die that rolls when the heat hits you (up to 70%). It still rolls just as often",
+   "old": {
+    "ko": "- 더위: 더위에 체온이 오르는 것을 늦춥니다 (70%까지)",
+    "th": "- ร้อน: อุณหภูมิร่างกายขึ้นช้าลงเมื่ออากาศร้อน (สูงสุด 70%)",
+    "en": "- Heat: slows your body warming up in hot weather (up to 70%)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "helptext.ts:HELP.secs[resist].b[4]",
+   "kind": "changed",
+   "ko": "- 추위: 추위가 덮칠 때 구르는 주사위의 피해 (70%까지). 주사위가 구르는 횟수는 그대로입니다",
+   "th": "- ความหนาว: ความเสียหายจากลูกเต๋าเมื่อความหนาวเล่นงาน (สูงสุด 70%) จำนวนครั้งที่ทอยยังเท่าเดิม",
+   "en": "- Cold: damage from the die that rolls when the cold hits you (up to 70%). It still rolls just as often",
+   "old": {
+    "ko": "- 추위: 추위에 체온이 내리는 것을 늦춥니다 (70%까지)",
+    "th": "- หนาว: อุณหภูมิร่างกายลดช้าลงเมื่ออากาศหนาว (สูงสุด 70%)",
+    "en": "- Cold: slows your body cooling down in the cold (up to 70%)"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.dupWarn[0]",
+   "kind": "changed",
+   "ko": "잠깐만요. {item}, 이미 가지고 계세요 ({have}). 기간 연장은 가방에서 하실 수 있어요. 그래도 사시면 하나가 더 생기고, 다른 분께 선물하시거나 파실 수 있어요.",
+   "th": "เดี๋ยวก่อนค่ะ — {item} คุณมีอยู่แล้วนะคะ ({have}) ต่ออายุได้ในกระเป๋าค่ะ ถ้ายังซื้ออีก จะได้เพิ่มมาอีกชิ้น เอาไปให้หรือขายให้คนอื่นได้ค่ะ",
+   "en": "One moment — you already have {item} ({have}). You can extend it from your bag. If you still buy, you get one more — to give or sell to someone else.",
+   "old": {
+    "ko": "잠깐만요 — {item}은(는) 이미 가지고 계세요 ({have}). 기간 연장은 가방에서 하실 수 있어요. 그래도 사시면 하나가 더 생기고, 다른 분께 선물하시거나 파실 수 있어요.",
+    "th": "เดี๋ยวก่อนค่ะ — {item} คุณมีอยู่แล้วนะคะ ({have}) ต่ออายุได้ในกระเป๋าค่ะ ถ้ายังซื้ออีก จะได้เพิ่มมาอีกชิ้น เอาไปให้หรือขายให้คนอื่นได้ค่ะ",
+    "en": "One moment — you already have {item} ({have}). You can extend it from your bag. If you still buy, you get one more — to give or sell to someone else."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.dupWarn[1]",
+   "kind": "changed",
+   "ko": "잠깐만요. {item}, 이미 가지고 계시네요 ({have}). 기간은 가방에서 늘리시면 돼요. 그래도 사시면 한 장이 더 생겨요. 남에게 주셔도, 파셔도 돼요.",
+   "th": "เดี๋ยวก่อนค่ะ {item} มีอยู่แล้วนะคะ ({have}) ต่ออายุได้ในกระเป๋าค่ะ ถ้ายังจะซื้อก็ได้เพิ่มอีกใบ จะให้คนอื่นหรือขายก็ได้ค่ะ",
+   "en": "One moment. You already have {item} ({have}). You can add days from your bag. If you still want it, you will have one more to use, give or sell.",
+   "old": {
+    "ko": "잠깐 — {item}은(는) 이미 있잖아 ({have}). 연장은 가방에서 해. 그래도 사면 하나 더 생기고, 남한테 주든 팔든 네 마음이야.",
+    "th": "เดี๋ยว — {item} มีอยู่แล้วนี่ ({have}) ต่ออายุในกระเป๋าเอา ถ้ายังซื้ออีกก็ได้เพิ่มอีกชิ้น จะให้ใครหรือขายก็เรื่องของแก",
+    "en": "Hold on — you’ve already got {item} ({have}). Extend it in your bag. Buy anyway and you get another one — give it away or sell it, your call."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.boughtWorn[1]",
+   "kind": "changed",
+   "ko": "바로 입혀 드렸어요. {d}일 동안 짐은 외골격이 져요.",
+   "th": "ใส่ให้แล้วค่ะ {d} วันนี้ โครงเสริมจะแบกน้ำหนักให้เอง",
+   "en": "It is on you now. For {d} days the frame carries your load.",
+   "old": {
+    "ko": "바로 입혀 놨어. {d}일 동안 무게는 외골격이 진다.",
+    "th": "ใส่ให้แล้ว {d} วัน น้ำหนักโครงเสริมแบกเอง",
+    "en": "Strapped on. {d} days of the frame carrying your load."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.boughtBag[1]",
+   "kind": "changed",
+   "ko": "30일권 {n}장은 가방에 넣었어요. 직접 쓰셔도 되고, 남에게 주거나 파셔도 돼요.",
+   "th": "บัตร 30 วัน {n} ใบใส่กระเป๋าแล้วค่ะ จะใช้เอง จะให้ หรือจะขายก็ได้ค่ะ",
+   "en": "{n} 30-day pass(es), in your bag. Use them, give them or sell them, as you like.",
+   "old": {
+    "ko": "30일권 {n}장은 가방에 넣었어. 가방에서 늘리든, 남한테 주든 팔든.",
+    "th": "บัตร 30 วัน {n} ใบใส่กระเป๋าแล้ว จะต่อเอง จะให้ หรือจะขายก็ได้",
+    "en": "{n} 30-day pass(es) in your bag. Extend, give or sell — up to you."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i289.ts:X289.boughtOld[1]",
+   "kind": "changed",
+   "ko": "남은 날에 30일을 붙였어요. 이제 {d}일이에요.",
+   "th": "บวกให้อีก 30 วันแล้วค่ะ ตอนนี้เหลือ {d} วัน",
+   "en": "I have added 30 days. That makes {d}.",
+   "old": {
+    "ko": "남은 날에 30일 붙였어 — {d}일.",
+    "th": "บวกให้อีก 30 วันแล้ว — {d} วัน",
+    "en": "Tacked on 30 days — {d} now."
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i330h.ts:HINT330.reedmail",
+   "kind": "added",
+   "ko": "우물이 마르기 전에 베어 둔 갈대를 아홉 겹으로 엮었다. 물을 먹여 입으면 걸을 때마다 물기가 날아가며 등이 식는다. 물장수들은 이 옷을 벗고는 땡볕에 나서지 않았다.",
+   "th": "ต้นอ้อที่เกี่ยวไว้ก่อนบ่อน้ำจะแห้ง นำมาสานซ้อนกันเก้าชั้น ชุบน้ำแล้วสวม ทุกก้าวที่เดินน้ำจะระเหยและแผ่นหลังจะเย็นลง พ่อค้าน้ำไม่เคยออกไปกลางแดดโดยไม่สวมชุดนี้",
+   "en": "Reeds cut before the well ran dry, woven nine layers deep. Soak it, put it on, and your back cools with every step as the water leaves. The water sellers never went out under that glare without it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i330h.ts:HINT330.fleecetee",
+   "kind": "added",
+   "ko": "보일러가 끊긴 첫 겨울에 안쪽을 긁어 털을 세운 옷. 목둘레에 이름을 적었다가 지운 자국이 세 번 겹쳐 있다. 누가 입었든 몸이 데운 만큼은 남겨 둔다.",
+   "th": "เสื้อที่ถูกขูดด้านในให้ขนฟูขึ้นในหน้าหนาวแรกหลังหม้อต้มน้ำถูกตัด ที่คอเสื้อมีรอยเขียนชื่อแล้วลบทับกันสามครั้ง ใครสวมก็ตาม มันจะเก็บความอุ่นของร่างไว้เท่าที่ร่างนั้นให้",
+   "en": "Someone scratched the inside into a nap the first winter after the boiler was cut off. Around the collar, a name has been written and rubbed out three times over. Whoever wears it, it keeps what warmth they give it.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "resist.ts:RES_NAME.heat",
+   "kind": "changed",
+   "ko": "더위 저항",
+   "th": "ต้านความร้อน",
+   "en": "Heat resist",
+   "old": {
+    "ko": "내서성",
+    "th": "ทนร้อน",
+    "en": "Heat tolerance"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "resist.ts:RES_NAME.cold",
+   "kind": "changed",
+   "ko": "추위 저항",
+   "th": "ต้านความหนาว",
+   "en": "Cold resist",
+   "old": {
+    "ko": "내한성",
+    "th": "ทนหนาว",
+    "en": "Cold tolerance"
+   },
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:C352.ask",
+   "kind": "added",
+   "ko": "같은 채널에 있는 사람끼리만 보이고, 괴물도 채널마다 따로 나옵니다. 한 채널이 차기 전에 다음 채널이 저절로 열립니다.",
+   "th": "จะเห็นเฉพาะคนในแชนแนลเดียวกัน และมอนสเตอร์ก็แยกกันในแต่ละแชนแนล ก่อนที่แชนแนลจะเต็ม แชนแนลถัดไปจะเปิดเอง",
+   "en": "You only see people in the same channel, and each channel has its own monsters. The next channel opens by itself before one fills up.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:C352.only",
+   "kind": "added",
+   "ko": "이 구역은 지금 CH1 하나뿐입니다. 사람이 {n}명 모이면 CH2가 저절로 열립니다.",
+   "th": "ตอนนี้โซนนี้มีแค่ CH1 เมื่อมีคนครบ {n} คน CH2 จะเปิดเอง",
+   "en": "This area has only CH1 right now. CH2 opens by itself once {n} people are here.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:C352.line",
+   "kind": "added",
+   "ko": "CH{n} · {p}/{c}명",
+   "th": "CH{n} · {p}/{c} คน",
+   "en": "CH{n} · {p}/{c}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:C352.here",
+   "kind": "added",
+   "ko": " (지금)",
+   "th": " (ตอนนี้)",
+   "en": " (here)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:C352.full",
+   "kind": "added",
+   "ko": " · 꽉 참, 자리가 나면 옮기기",
+   "th": " · เต็ม ย้ายให้เมื่อมีที่ว่าง",
+   "en": " · full, move me when a place opens",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:C352.waiting",
+   "kind": "added",
+   "ko": " · 기다리는 중",
+   "th": " · กำลังรอ",
+   "en": " · waiting",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:C352.stay",
+   "kind": "added",
+   "ko": "그대로 있기",
+   "th": "อยู่ที่เดิม",
+   "en": "Stay",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:C352.stopWait",
+   "kind": "added",
+   "ko": "그만 기다리기",
+   "th": "เลิกรอ",
+   "en": "Stop waiting",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:C352.opened",
+   "kind": "added",
+   "ko": "새 채널이 열렸습니다: CH{n}. 자리가 넉넉합니다.",
+   "th": "CH{n} เปิดใหม่แล้ว ยังมีที่ว่างอีกมาก",
+   "en": "CH{n} has just opened. Plenty of room there.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:C352.queued",
+   "kind": "added",
+   "ko": "CH{n}에 자리가 나면 알아서 옮겨 드립니다.",
+   "th": "เมื่อ CH{n} มีที่ว่าง จะย้ายให้เอง",
+   "en": "You will be moved when CH{n} has a place.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:C352.calledBusy",
+   "kind": "added",
+   "ko": "CH{n}에 자리가 났지만 지금은 옮길 수 없습니다. 손이 비면 다시 부르겠습니다.",
+   "th": "CH{n} มีที่ว่างแล้ว แต่ตอนนี้ย้ายไม่ได้ พอมือว่างจะเรียกอีกครั้ง",
+   "en": "CH{n} has a place, but you cannot move right now. You will be called again.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:C352.gone",
+   "kind": "added",
+   "ko": "기다리던 채널(CH{n})이 닫혔거나 차례가 지나갔습니다.",
+   "th": "CH{n} ที่รออยู่ปิดไปแล้ว หรือเลยคิวแล้ว",
+   "en": "CH{n} has closed, or your turn has passed.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:C352.stopped",
+   "kind": "added",
+   "ko": "더는 기다리지 않습니다.",
+   "th": "เลิกรอแล้ว",
+   "en": "No longer waiting.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:C352.tip",
+   "kind": "added",
+   "ko": "채널 고르기",
+   "th": "เลือกแชนแนล",
+   "en": "Choose a channel",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.cut",
+   "kind": "added",
+   "ko": " (세금 · 보험료 {t} 뺌)",
+   "th": " (หักภาษีและเงินสมทบ {t})",
+   "en": " ({t} taken for tax and insurance)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.cutFee",
+   "kind": "added",
+   "ko": " (세금 · 보험료 {t}, 취업 허가 수수료 {f} 뺌)",
+   "th": " (หักภาษีและเงินสมทบ {t} ค่าใบอนุญาตทำงาน {f})",
+   "en": " ({t} taken for tax and insurance, {f} for the work permit)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.feeOnly",
+   "kind": "added",
+   "ko": " (취업 허가 수수료 {f} 뺌)",
+   "th": " (หักค่าใบอนุญาตทำงาน {f})",
+   "en": " ({f} taken for the work permit)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.gigCut",
+   "kind": "added",
+   "ko": " · 원천징수 {r} {t} 뺌",
+   "th": " · หัก ณ ที่จ่าย {r} {t}",
+   "en": " · {r} withheld, {t}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.net",
+   "kind": "added",
+   "ko": "8시간을 채우면 세금을 떼고 {a} ~ {b}쯤 손에 쥡니다.",
+   "th": "ทำครบ 8 ชั่วโมง หักภาษีแล้วได้ราว {a} ~ {b}",
+   "en": "A full 8 hours leaves you about {a} ~ {b} after tax.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.slip",
+   "kind": "added",
+   "ko": "최근 급여 명세",
+   "th": "สลิปเงินเดือนล่าสุด",
+   "en": "Latest pay slip",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.slipOf",
+   "kind": "added",
+   "ko": "{name} · {d}",
+   "th": "{name} · {d}",
+   "en": "{name} · {d}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.gross",
+   "kind": "added",
+   "ko": "받기로 한 돈",
+   "th": "ค่าจ้างตามตกลง",
+   "en": "Agreed pay",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.fee",
+   "kind": "added",
+   "ko": "취업 허가 수수료",
+   "th": "ค่าใบอนุญาตทำงาน",
+   "en": "Work permit fee",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.got",
+   "kind": "added",
+   "ko": "실제로 받은 돈",
+   "th": "ได้รับจริง",
+   "en": "What you received",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.hist",
+   "kind": "added",
+   "ko": "급여 · 의뢰에서 미리 뗀 세금",
+   "th": "ภาษีที่หักจากค่าจ้างและงานจ้าง",
+   "en": "Tax withheld from wages and contracts",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.credit",
+   "kind": "added",
+   "ko": "지난달 급여 · 의뢰에서 미리 낸 {x}만큼 잔고에 붙는 세금을 뺐습니다.",
+   "th": "หักภาษีบนยอดเงินฝากออก {x} เพราะจ่ายล่วงหน้าจากค่าจ้างเดือนก่อนแล้ว",
+   "en": "{x} already paid from last month’s wages and contracts was taken off the tax on your balance.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.rule",
+   "kind": "added",
+   "ko": "일자리와 경호회사 의뢰로 번 돈은 받는 순간 그 나라의 세금과 보험료를 먼저 뗍니다. 외국인의 취업 허가 수수료와 합쳐 25%를 넘지 않습니다. 이렇게 미리 낸 만큼은 다음 달 잔고에 붙는 세금에서 빼 줍니다. 거리에서 주운 돈에는 붙지 않습니다.",
+   "th": "เงินจากงานประจำและงานของบริษัทรักษาความปลอดภัยจะถูกหักภาษีและเงินสมทบของประเทศนั้นทันทีที่ได้รับ รวมกับค่าใบอนุญาตทำงานของชาวต่างชาติแล้วไม่เกิน 25% ส่วนที่จ่ายล่วงหน้านี้จะถูกหักออกจากภาษีบนยอดเงินฝากของเดือนถัดไป เงินที่เก็บได้ตามถนนไม่เสียภาษี",
+   "en": "Money from a job or a security contract has that country’s tax and insurance taken out the moment you are paid. Together with a foreigner’s work permit fee it never passes 25%. What you pay this way is taken off next month’s tax on your balance. Money found on the street is not taxed.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.name.pen",
+   "kind": "added",
+   "ko": "국민연금",
+   "th": "เงินบำนาญแห่งชาติ",
+   "en": "National pension",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.name.hlt",
+   "kind": "added",
+   "ko": "건강보험 · 장기요양",
+   "th": "ประกันสุขภาพและดูแลระยะยาว",
+   "en": "Health and long-term care",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.name.emp",
+   "kind": "added",
+   "ko": "고용보험",
+   "th": "ประกันการจ้างงาน",
+   "en": "Employment insurance",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.name.ss",
+   "kind": "added",
+   "ko": "사회보험",
+   "th": "ประกันสังคม",
+   "en": "Social insurance",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.name.mpf",
+   "kind": "added",
+   "ko": "강제퇴직적립금(MPF)",
+   "th": "กองทุนสำรองเลี้ยงชีพภาคบังคับ (MPF)",
+   "en": "Mandatory Provident Fund (MPF)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.name.inc",
+   "kind": "added",
+   "ko": "소득세",
+   "th": "ภาษีเงินได้",
+   "en": "Income tax",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.name.day",
+   "kind": "added",
+   "ko": "일용근로 소득세",
+   "th": "ภาษีเงินได้ลูกจ้างรายวัน",
+   "en": "Day-labour income tax",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.name.fl",
+   "kind": "added",
+   "ko": "원천징수세",
+   "th": "ภาษีหัก ณ ที่จ่าย",
+   "en": "Withholding tax",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.ss.bkk",
+   "kind": "added",
+   "ko": "사회보장기금",
+   "th": "กองทุนประกันสังคม",
+   "en": "Social Security Fund",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.ss.paris",
+   "kind": "added",
+   "ko": "사회보장분담금",
+   "th": "เงินสมทบประกันสังคม",
+   "en": "Social contributions",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.ss.nyc",
+   "kind": "added",
+   "ko": "사회보장 · 메디케어 · 가족휴가",
+   "th": "ประกันสังคม · เมดิแคร์ · ลาดูแลครอบครัว",
+   "en": "Social Security · Medicare · family leave",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.ss.baba",
+   "kind": "added",
+   "ko": "사회보험(IESS)",
+   "th": "ประกันสังคม (IESS)",
+   "en": "Social insurance (IESS)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.inc.seoul",
+   "kind": "added",
+   "ko": "소득세(지방세 포함)",
+   "th": "ภาษีเงินได้ (รวมภาษีท้องถิ่น)",
+   "en": "Income tax (with local tax)",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.inc.paris",
+   "kind": "added",
+   "ko": "소득세 원천징수",
+   "th": "ภาษีเงินได้หัก ณ ที่จ่าย",
+   "en": "Income tax at source",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:P352.inc.nyc",
+   "kind": "added",
+   "ko": "연방 · 뉴욕주 · 뉴욕시 소득세",
+   "th": "ภาษีเงินได้รัฐบาลกลาง · รัฐ · เมืองนิวยอร์ก",
+   "en": "Federal · state · city income tax",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:R352.fireRes",
+   "kind": "added",
+   "ko": "불 저항",
+   "th": "ต้านไฟ",
+   "en": "Resists fire",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:R352.fireResN",
+   "kind": "added",
+   "ko": "불 저항 {n}%",
+   "th": "ต้านไฟ {n}%",
+   "en": "Fire resist {n}%",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:S352.shelter",
+   "kind": "added",
+   "ko": "안전구역 밖으로 나가서 공격한다",
+   "th": "ต้องออกนอกเขตปลอดภัยก่อนถึงจะโจมตี",
+   "en": "You step outside the safe area to attack",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:S352.ammoApart",
+   "kind": "added",
+   "ko": "화살과 탄은 ‘전체’에 들어가지 않습니다. 팔려면 따로 고르세요.",
+   "th": "ลูกธนูกับกระสุนไม่รวมอยู่ใน \"ทั้งหมด\" ถ้าจะขายต้องเลือกเอง",
+   "en": "Arrows and ammunition are not part of \"All\". Pick them yourself to sell them.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.tab",
+   "kind": "added",
+   "ko": "채널 시험",
+   "th": "ทดสอบแชนแนล",
+   "en": "Channel test",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.note",
+   "kind": "added",
+   "ko": "이 브라우저가 가상 유저를 들여보냅니다. 진짜 손님의 화면에도 보이니 한가할 때 쓰세요. 5분이 지나거나 게임을 나가면 모두 떠납니다.",
+   "th": "เบราว์เซอร์นี้จะส่งผู้เล่นจำลองเข้าไป ผู้เล่นจริงก็มองเห็นด้วย จึงควรใช้ตอนคนน้อย ครบห้านาทีหรือออกจากเกมแล้วทุกคนจะออกเอง",
+   "en": "This browser sends in virtual players. Real players can see them too, so use it at a quiet time. They all leave after five minutes, or when you leave the game.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.many",
+   "kind": "added",
+   "ko": "몇 명",
+   "th": "กี่คน",
+   "en": "How many",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.people",
+   "kind": "added",
+   "ko": "{n}명",
+   "th": "{n} คน",
+   "en": "{n}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.where",
+   "kind": "added",
+   "ko": "어디에",
+   "th": "ที่ไหน",
+   "en": "Where",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.here",
+   "kind": "added",
+   "ko": "지금 이 구역",
+   "th": "โซนนี้",
+   "en": "This area",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.all",
+   "kind": "added",
+   "ko": "모든 구역",
+   "th": "ทุกโซน",
+   "en": "Every area",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.hop",
+   "kind": "added",
+   "ko": "채널 바꾸기",
+   "th": "เปลี่ยนแชนแนล",
+   "en": "Change channel",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.hopNo",
+   "kind": "added",
+   "ko": "안 바꾼다",
+   "th": "ไม่เปลี่ยน",
+   "en": "Never",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.hopSec",
+   "kind": "added",
+   "ko": "{n}초마다",
+   "th": "ทุก {n} วินาที",
+   "en": "Every {n} s",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.start",
+   "kind": "added",
+   "ko": "들여보내기",
+   "th": "ส่งเข้าไป",
+   "en": "Send them in",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.stop",
+   "kind": "added",
+   "ko": "모두 내보내기",
+   "th": "เอาออกทั้งหมด",
+   "en": "Send them away",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.outside",
+   "kind": "added",
+   "ko": "건물 밖에서 시작하세요.",
+   "th": "เริ่มจากนอกอาคาร",
+   "en": "Start from outside a building.",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.name",
+   "kind": "added",
+   "ko": "가상 {n}",
+   "th": "จำลอง {n}",
+   "en": "Virtual {n}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.s1",
+   "kind": "added",
+   "ko": "들어와 있음 {on} / {want} · 들어온 횟수 {j}",
+   "th": "อยู่ในเกม {on} / {want} · เข้ามา {j} ครั้ง",
+   "en": "Inside {on} / {want} · entered {j} times",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.s2",
+   "kind": "added",
+   "ko": "채널 이동 {m} · 꽉 차서 줄 섬 {w} · 자리가 나서 불림 {c}",
+   "th": "ย้ายแชนแนล {m} · เต็มจึงต่อคิว {w} · ถูกเรียกเมื่อมีที่ว่าง {c}",
+   "en": "Channel moves {m} · queued for a full one {w} · called in {c}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  },
+  {
+   "id": "i352.ts:V352.s3",
+   "kind": "added",
+   "ko": "들어가지 못함 {f} · 끊김 {l}",
+   "th": "เข้าไม่ได้ {f} · หลุด {l}",
+   "en": "Could not enter {f} · dropped {l}",
+   "ko_fix": "",
+   "th_fix": "",
+   "en_fix": "",
+   "note": ""
+  }
+ ],
+ "removed": []
+}

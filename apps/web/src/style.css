@@ -1304,6 +1304,8 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 #hud .hud-left .where { min-width: 0; flex: 1 1 auto; }
 #hud .where b { font-size: 12px; color: #eadfc8; max-width: 100%; }
 #hud .where small { max-width: 100%; }
+/* 352차: 한 줄에 다 들어가지 않는 긴 지명(태국어 · 영어의 층 이름 …)은 글씨를 지나치게 줄이지 않고 두 줄로 */
+#hud .where b.two { white-space: pre-wrap; word-break: keep-all; overflow-wrap: break-word; line-height: 1.14; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; text-overflow: clip; }
 #hud .hud-left .clock { flex: 0 0 auto; font-size: 11px; }
 /* 153차 기온: 시계 옆 — 알맞으면 흐린 베이지, 서늘 · 추위 · 극한 추위는 점점 차가운 빛, 더위 · 극한 더위는 점점 붉게 */
 #hud .hud-time .tmp { font-weight: 700; }
@@ -1317,10 +1319,14 @@ canvas.emblem { flex: 0 0 auto; image-rendering: auto; filter: drop-shadow(0 2px
 #hud .hud-time .t-cold { color: #9fcfff; }
 #hud .hud-time .t-freeze { color: #e2f3ff; text-shadow: 0 0 6px rgba(160, 215, 255, 0.7); animation: tmppulse 2s ease-in-out infinite; }
 @keyframes tmppulse { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
-/* 129차 채널 표시: 시각 곁의 작은 금빛 알약 (누르면 채널 고르기) */
+/* 129차 채널 표시: 지역 이름 줄 오른쪽 끝의 작은 금빛 알약 (누르면 채널 고르기) */
 #hud .hud-left .ch-chip { flex: 0 0 auto; align-self: center; height: 18px; padding: 0 7px; font-size: 10.5px; font-weight: 700; line-height: 16px; letter-spacing: 0.02em; color: #f0c85a; background: rgba(224, 180, 55, 0.12); border: 1px solid rgba(224, 180, 55, 0.55); border-radius: 9px; cursor: pointer; white-space: nowrap; }
 #hud .hud-left .ch-chip:hover { background: rgba(224, 180, 55, 0.22); }
 #hud .hud-left .ch-chip[hidden] { display: none; }
+/* 352차: 새 채널이 열렸다 — 잠깐 빛난다 · 줄 서는 중 */
+#hud .hud-left .ch-chip.glow { animation: ch-glow 1.6s ease-in-out infinite; }
+#hud .hud-left .ch-chip.wait { border-style: dashed; }
+@keyframes ch-glow { 50% { background: rgba(240, 200, 90, 0.42); box-shadow: 0 0 8px rgba(240, 200, 90, 0.5); } }
 #hud .hud-left.working { flex-wrap: wrap; }
 #hud .hud-left .work-stop { padding: 2px 8px; font-size: 11px; }
 /* PK: 영격 메달 오른쪽 아래에 붙은 작은 단추 */
@@ -2348,6 +2354,7 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 @keyframes chillin { from { opacity: 0; transform: translate(-50%, -6px); } }
 @keyframes frostspin { to { transform: rotate(360deg); } }
 /* 153차 주사위: 구르다 멈추면 깎인 체력 — 더위는 불빛 주사위, 추위는 서리 주사위 */
+.env-dice b small { display: block; margin-top: 2px; font-size: 0.62em; font-weight: 600; opacity: 0.85; }
 .env-dice { position: fixed; z-index: 59; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 124px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 8px; border-radius: 12px; background: rgba(14, 10, 8, 0.86); border: 1px solid rgba(232, 214, 170, 0.3); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); transition: opacity 0.5s, transform 0.5s; pointer-events: none; }
 .env-dice.out { opacity: 0; transform: translate(-50%, -8px); }
 .env-dice b { font-size: 14px; font-weight: 900; color: #ffb08a; font-variant-numeric: tabular-nums; min-width: 1px; }
@@ -2407,9 +2414,10 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 @media (max-width: 520px) and (orientation: portrait) {
   .hud-stat .hs-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; align-items: center; }
   #hud .hs-body > .hpbox, #hud .hs-body > .needs { grid-column: 1 / -1; }
-  #hud .hud-time { position: static; margin: 0; font-size: 9.5px; }
+  #hud .hs-body > .hud-left, #hud .hs-body > .hud-time { grid-column: 1 / -1; } /* 352차: 채널 단추가 늘 보이니 이름과 단추가 한 줄을 다 쓰고 시각 · 기온은 그 아랫줄로 */
+  #hud .hud-time { position: static; margin: -1px 0 0; padding-left: 11px; font-size: 9.5px; }
   #hud .hud-time .gd { display: none; } /* 312차: 날짜 대신 장소 이름이 다 보이게 (날짜는 가로 화면 · PC에) */
-  #hud .hud-money { top: calc(max(8px, env(safe-area-inset-top)) + 82px); }
+  #hud .hud-money { top: calc(max(8px, env(safe-area-inset-top)) + 94px); }
   #hud .live { top: calc(max(8px, env(safe-area-inset-top)) + 80px); }
   .nav-chip { top: calc(max(8px, env(safe-area-inset-top)) + 134px); }
   body:has(#hud .live) .party-chip { top: calc(max(8px, env(safe-area-inset-top)) + 130px); }
@@ -2904,6 +2912,7 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 /* 346차: 대상 창에 약점 표를 붙이지 않는다 — 이름을 다 가렸다 (약점은 살펴보기에서) */
 
 /* ───────── 219차 팔기 창: 맨 위 전체 · 팔기 / 물품마다 체크 · 위아래 수량 ───────── */
+.cage-note.sell-apart { margin: 8px 2px 6px; word-break: keep-all; text-wrap: balance; } /* 352차 */
 .sell-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 6px 8px; margin-bottom: 4px; background: rgb(24, 17, 12); border-bottom: 1px solid #4a3424; }
 .sell-bar .sb-all { display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px; background: transparent; border: 1px solid #5a4430; border-radius: 5px; color: #e8dcc4; font-size: 13px; }
 .sell-bar .sb-all i, .sell-row .sr-chk { width: 18px; height: 18px; border-radius: 4px; border: 2px solid #8a6a3a; background: rgba(0, 0, 0, 0.35); position: relative; flex: 0 0 auto; padding: 0; }
@@ -2943,6 +2952,8 @@ body.typing .chat-key, body:has(.set-panel) .chat-key { display: none !important
 .tp-panel .tp-sec::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201, 162, 62, 0.45), transparent); }
 .tp-panel .tp-grid { display: flex; flex-wrap: wrap; gap: 5px; }
 .tp-panel .tp-grid.floors .tp-chip { min-width: 52px; text-align: center; }
+.tp-panel .tp-tab { word-break: keep-all; padding-left: 4px; padding-right: 4px; font-size: 12px; }
+.tp-panel .tp-crowd { margin: 8px 2px; font: 12px/1.55 inherit; font-family: inherit; color: #d8c9a8; white-space: pre-wrap; }
 .tp-panel .tp-chip { padding: 6px 10px; border-radius: 6px; border: 1px solid #4f3a28; background: rgba(42, 31, 24, 0.8); color: #e8dcc4; font-size: 13px; line-height: 1.2; }
 .tp-panel .tp-chip:hover { border-color: #c9a23e; color: #fff2c8; }
 .tp-panel .tp-chip.key { border-color: #8a6a3a; color: #f2d27a; }

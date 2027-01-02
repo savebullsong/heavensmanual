@@ -20,7 +20,7 @@ export const OSS_ZONE = 'paris-champs';
 /** 촛대 빛이 닿는 칸 · 어둠 속 유골이 다시 일어서는 데 걸리는 초 (사이 무작위) · 일어설 때의 체력 몫 */
 export const OSS_LIGHT = 6.5, OSS_RISE: [number, number] = [11, 17], OSS_RISE_HP = 0.65;
 /** 이름을 돌려준 사례금 (방콕 바트 값 — 유로로 보인다) · 틀릴 때마다 반 · 명부를 팔아넘긴 값 */
-export const OSS_PAY = 18_000, OSS_SELL = 34_000;
+export const OSS_PAY = 26_000, OSS_SELL = 42_000; // 352차: 파리의 물가만큼 (예전 18,000 · 34,000)
 /** 틀렸을 때 해골 둘레에서 일어서는 수 */
 export const OSS_WRONG_RISE = 5;
 

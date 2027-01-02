@@ -14,8 +14,8 @@
  * ── 저항 (ResK) ─────────────────────────────────────────────────────
  *   burn   광열 저항   빛 · 불 · 복사열의 직접 피해 −N (용암 · 불길 위 · 불화살이 붙은 뒤의 불도)
  *   elec   전기 저항   전기 피해 −N. 따로 만든 장비는 없다 — 금속이 아닌 방어구 하나마다 2%
- *   heat   내서성      더위에 체온이 오르는 것을 늦춘다 (더위의 피해 · 더위먹음)
- *   cold   내한성      추위에 체온이 내리는 것을 늦춘다 (추위의 피해 · 감기)
+ *   heat   더위 저항   더위가 덮칠 때 구르는 주사위의 피해 −N (352차: 덮치는 횟수 · 더위먹을 확률은 그대로 — 피해만 줄인다. 이름도 내서성에서 고쳤다)
+ *   cold   추위 저항   추위가 덮칠 때 구르는 주사위의 피해 −N (감기에 걸릴 확률은 그대로)
  *   sick   질병 저항   앓는 동안 잃는 체력 −N
  *   inj    부상 저항   다칠 때 부상의 깊이 −N
  *   poison 독 저항     중독의 피해 −N
@@ -61,9 +61,9 @@ export const elemMul = (el: Elem, r?: ResSum | null): number => !r ? 1 : el === 
 
 // ───────── 글 ─────────
 export const RES_NAME: Record<Lang, Record<ResK, string>> = {
-  ko: { burn: '광열 저항', elec: '전기 저항', heat: '내서성', cold: '내한성', sick: '질병 저항', inj: '부상 저항', poison: '독 저항' },
-  th: { burn: 'ต้านแสงและไฟ', elec: 'ต้านไฟฟ้า', heat: 'ทนร้อน', cold: 'ทนหนาว', sick: 'ต้านโรค', inj: 'ต้านบาดเจ็บ', poison: 'ต้านพิษ' },
-  en: { burn: 'Radiant resist', elec: 'Shock resist', heat: 'Heat tolerance', cold: 'Cold tolerance', sick: 'Disease resist', inj: 'Injury resist', poison: 'Poison resist' },
+  ko: { burn: '광열 저항', elec: '전기 저항', heat: '더위 저항', cold: '추위 저항', sick: '질병 저항', inj: '부상 저항', poison: '독 저항' },
+  th: { burn: 'ต้านแสงและไฟ', elec: 'ต้านไฟฟ้า', heat: 'ต้านความร้อน', cold: 'ต้านความหนาว', sick: 'ต้านโรค', inj: 'ต้านบาดเจ็บ', poison: 'ต้านพิษ' },
+  en: { burn: 'Radiant resist', elec: 'Shock resist', heat: 'Heat resist', cold: 'Cold resist', sick: 'Disease resist', inj: 'Injury resist', poison: 'Poison resist' },
 };
 const pct = (v: number) => String(Math.round(v * 1000) / 10);
 /** '광열 저항 15% · 부상 저항 5%' — 물건 하나에는 전기의 2%를 적지 않는다 (천 · 가죽이면 다 같으니 영혼 창의 합으로만) */

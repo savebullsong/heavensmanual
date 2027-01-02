@@ -88,7 +88,7 @@ export const BL_RANK_MUL = [1, 1.1, 1.2, 1.3, 1.45, 1.6]; // 303차: 계급이 �
  */
 export const BL_PAY: Record<BlKind, number> = { hit: 7_500, steal: 6_000, raid: 10_000, collect: 5_000, courier: 5_500, abroad: 9_000, ...MI_PAY }; // 232차 해외 배송 (+ 비행기표 값) · 303차 새 값 (예전: 7,000 · 4,000 · 12,000 · 2,500 · 3,500 · 18,000 · 인스턴스 26,000까지)
 /** 303차 장부회 · 테메나크 보수가 넘지 않는 폭 (방콕 바트 — 도시 배수를 곱하기 전) */
-export const BL_PAY_RANGE: [number, number] = [5_000, 20_000], TM_PAY_RANGE: [number, number] = [2_000, 15_000];
+export const BL_PAY_RANGE: [number, number] = [5_000, 20_000], TM_PAY_RANGE: [number, number] = [3_000, 16_000];
 /** 303차 의뢰 값의 도시 배수 (방콕 1): 그 도시의 하루 품삯과 물가 사이 — 면죄부 값(DONATE_LOCAL · 뉴욕 7배)을 그대로 쓰면 비싼 도시의 의뢰만 도는 게 낫다 */
 export const JOB_CITY: Record<BlCity, number> = { bkk: 1, seoul: 2, hk: 2, paris: 3, nyc: 3.5, dubai: 1.5, baba: 1.6 };
 export const jobCityMul = (city?: string) => JOB_CITY[city as BlCity] ?? 1;

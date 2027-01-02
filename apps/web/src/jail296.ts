@@ -18,7 +18,7 @@ export const JAIL_ZONE = 'nyc-madison';
 /** 감방 수 · 그중 억울한 이 */
 export const JAIL_CELLS = 6, JAIL_GOOD = 4;
 /** 석방 명부: 억울한 이 한 사람 몫 (방콕 바트 값) · 위험한 자를 풀었을 때 빠지는 몫 · 넷 모두 맞혔을 때 덤 · 소장의 금고 */
-export const JAIL_PER = 5_000, JAIL_BAD = 3_000, JAIL_ALL = 4_000, JAIL_SAFE = 33_000;
+export const JAIL_PER = 6_500, JAIL_BAD = 3_500, JAIL_ALL = 6_000, JAIL_SAFE = 44_000; // 352차: 뉴욕의 물가만큼 (예전 5,000 · 3,000 · 4,000 · 33,000 — 뉴욕의 이틀 일당만 못했다)
 /** 탐조등: 불빛 반지름(칸) · 이만큼 서 있으면 걸린다(초) · 다음 경보까지(초) · 한 층에서 부르는 기동반의 횟수 · 한 번에 몇 */
 export const JAIL_LIGHT_R = 1.35, JAIL_SPOT_S = 0.35, JAIL_ALARM_CD = 22, JAIL_WAVES = 3, JAIL_WAVE_N = 3;
 /** 풀려난 이의 체력 */

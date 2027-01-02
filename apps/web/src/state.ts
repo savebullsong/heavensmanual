@@ -142,7 +142,8 @@ export interface Save {
   diedAge?: number;
   rebornNote?: { rows: { city: BankCity; gross: number; levy: number; nat: number; net: number }[]; side?: 'heaven' | 'hell'; /** 257차 '하늘의 공증서' — 윤회세 0% */ free?: boolean };
   /** 156차(4) 매달 세금 내역 (최근 36건) — 달(348차: 윤회력의 통산 달 번호 gm · 예전 줄은 현실 달 ym) · 통장 나라 · 합계 · 항목별 */
-  taxLog?: { ym?: string; gm?: number; city: BankCity; total: number; items: [string, number][]; /** 157차: 투자금을 찾을 때 낸 세금 */ inv?: 1 }[];
+  taxLog?: { ym?: string; gm?: number; city: BankCity; total: number; items: [string, number][]; /** 157차: 투자금을 찾을 때 낸 세금 */ inv?: 1; /** 352차: 급여 · 의뢰에서 미리 뗀 세금 (한 달에 한 줄) */ pay?: 1 }[];
+  /** 352차 마지막 급여 명세 (바트) */ payslip?: { at: number; city: string; name: string; g: number; net: number; fee: number; it: [string, number][] };
   /** 이자와 세금을 마지막으로 셈한 윤회력의 달 (통산 번호 — clock.ts monthNo · 348차: 예전엔 현실 달 bankMon '2026-11') · 한 해(윤회력 · 현실 30일) 투자 상품 (만기 시각 ms) */
   bankGm?: number; bankMon?: string;
   invest?: { amt: number; at: number; due: number; kind?: 'safe' | 'mid' | 'risky'; /** 156차(3): 넣은 나라 */ rg?: BankCity; /** 157차: 넣어 둔 채 죽어 다시 태어났다 — 찾을 때 윤회 상속세(어디서 다시 태어났는지) · 나라 상속세를 뗀다 */ est?: 'heaven' | 'hell' }[];

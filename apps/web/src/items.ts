@@ -490,6 +490,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'dregwater', cat: 'goods', price: 160, heal: 1150, hell: true, floor: 15, store: 'drop', icon: 'water', name: { ko: '우물 바닥물', th: 'น้ำก้นบ่อ', en: 'Well-bottom water' } },
   { key: 'chansaemwater', cat: 'goods', price: 2400, heal: 3200, hell: true, floor: 15, store: 'chansaem', icon: 'water', name: { ko: '찬샘물', th: 'น้ำจากตาน้ำเย็น', en: 'Cold-spring water' } },
   { key: 'dewshirt', cat: 'armor', price: 900_000, def: 3, hell: true, floor: 15, store: 'drop', clothes: { part: 'top', col: '#9ab4b6' }, icon: 'tee', tint: '#9ab4b6', heatRes: 0.3, thirstSlow: 0.2, name: { ko: '응로복', th: 'เสื้อน้ำค้างเกาะ', en: 'Dewbound shirt' } }, // 216차 15층 드문 상의 (凝露服 · 이슬이 맺힌 듯 엷은 회청빛)
+  { key: 'reedmail', cat: 'armor', price: 1_950_000, def: 21, kg: 4.2, hell: true, floor: 15, store: 'drop', sprite: 'jacket', icon: 'jacket', tint: '#8c9a58', res: { heat: 0.35 }, name: { ko: '물 먹인 갈대 갑옷', th: 'เกราะต้นอ้อชุ่มน้ำ', en: 'Soaked-reed armour' } }, // 352차 15층 드랍: 더위 저항 갑옷 (방어력은 13층 심연 사슬갑옷 24보다 낮다)
   { key: 'foulwater', cat: 'goods', price: 40, heal: 300, hell: true, floor: 15, store: 'drop', icon: 'water', tint: '#8a9a5a', foul: true, name: { ko: '오염된 물', th: 'น้ำปนเปื้อน', en: 'Fouled water' } }, // 216차 15층: 갈증은 풀리지만 1분 동안 중독
   // 332차 모라의 공짜 딤섬 세 가지 (가게 · 노점에는 없다 — 사람끼리만, 같은 것을 가진 사람과는 거래되지 않는다) · 온사의 보리죽
   // 334차 모라의 딤섬 게임: 열둘까지 — 어느 것이 꽝인지는 판(state.dimg)만 안다. 이름 · 그림 · 살펴본 글은 모두 같다
@@ -500,6 +501,7 @@ export const ITEMS: ItemDef[] = [
   { key: 'onsaporridge', cat: 'goods', price: 60, heal: 1700, hell: true, store: 'gift', icon: 'porridge', name: { ko: '온사의 보리죽', th: 'โจ๊กข้าวบาร์เลย์ของออนซา', en: 'Onsa’s barley porridge' } },
   // 331차 16층 지워진 문패길: 저항 · 특수 효과가 붙은 것은 방어력이 그때까지의 가장 좋은 것보다 낮다 (방패 6 · 장갑 4 가 가장 높다)
   { key: 'coldbun', cat: 'goods', price: 180, heal: 2000, hell: true, floor: 16, store: 'drop', icon: 'cake', name: { ko: '식은 이사떡', th: 'ขนมขึ้นบ้านใหม่เย็นชืด', en: 'Cold moving-day rice cake' } },
+  { key: 'fleecetee', cat: 'armor', price: 950_000, def: 3, hell: true, floor: 16, store: 'drop', clothes: { part: 'top', col: '#a4643c' }, icon: 'tee', tint: '#a4643c', res: { cold: 0.3 }, name: { ko: '냉골살이 기모 티셔츠', th: 'เสื้อยืดบุขนของคนห้องหนาว', en: 'Cold-room fleece tee' } }, // 352차 16층 드랍: 추위 저항
   { key: 'scratchplate', cat: 'goods', price: 260, hell: true, floor: 16, store: 'drop', icon: 'note', kg: 0.3, name: { ko: '이름이 긁힌 문패', th: 'ป้ายชื่อที่ถูกขูด', en: 'Scratched nameplate' } },
   { key: 'plateshield', cat: 'armor', price: 1_050_000, def: 4, hell: true, floor: 16, store: 'drop', sprite: 'shield', icon: 'shield', tint: '#8a6a44', metal: '#c8b890', res: { burn: 0.15 }, name: { ko: '문패 방패', th: 'โล่ป้ายชื่อ', en: 'Nameplate shield' } },
   { key: 'rubberglove', cat: 'armor', price: 1_000_000, def: 2, hell: true, floor: 16, store: 'drop', sprite: 'gloves', icon: 'gloves', tint: '#d8a02a', haste: 0.04, name: { ko: '전기기사의 고무장갑', th: 'ถุงมือยางช่างไฟ', en: 'Lineman’s rubber gloves' } },
@@ -3105,7 +3107,7 @@ const NOT_FOOD = new Set(['bandage', 'hbandage', 'plaster', 'painkiller', 'first
 export type ArmorMat = 'cloth' | 'leather' | 'chain' | 'plate';
 const MAT_KEY: Record<string, ArmorMat> = {
   // 천: 옷 · 가운 · 외투 · 망토 · 장갑 · 치마 · 모자
-  dewshirt: 'cloth', stabshirt: 'cloth', trenchcoat: 'cloth', labcoat: 'cloth', raincoatlong: 'cloth', hjeoksam: 'cloth', hpants: 'cloth', workpants: 'cloth', gloves: 'cloth', blankcloak: 'cloth', butlercoat: 'cloth', parchmentrobe: 'cloth', inkshirt: 'cloth', starsilk: 'cloth', jailcoat: 'cloth', threadmail: 'cloth',
+  dewshirt: 'cloth', fleecetee: 'cloth', reedmail: 'leather' /* 352차: 마른 풀 줄기 — 쇠가 아니다 */, stabshirt: 'cloth', trenchcoat: 'cloth', labcoat: 'cloth', raincoatlong: 'cloth', hjeoksam: 'cloth', hpants: 'cloth', workpants: 'cloth', gloves: 'cloth', blankcloak: 'cloth', butlercoat: 'cloth', parchmentrobe: 'cloth', inkshirt: 'cloth', starsilk: 'cloth', jailcoat: 'cloth', threadmail: 'cloth',
   h10skirt: 'cloth', h11feathercap: 'cloth', hvrobe: 'cloth', hvjeoksam: 'cloth', blanket: 'cloth', poncho: 'cloth', wrapcoat: 'cloth', hshroud: 'cloth', hfeather: 'cloth', hvshawl: 'cloth', hvgloves: 'cloth', hvsandals: 'cloth', starcloak: 'cloth', blackmask: 'cloth', tacpants: 'cloth',
   // 가죽: 가죽옷 · 조끼 · 장화 · 짐승 가죽 · 뼈와 도자기 가면처럼 가벼운 굳은 것
   jacket: 'leather', leathercoat: 'leather', hvest: 'leather', ashhidecoat: 'leather', sealvest: 'leather', bloodvest: 'leather', ashshell: 'leather', ashpants: 'leather', bogpants: 'leather', bogboots: 'leather', banquetboots: 'leather', waxpants: 'leather', slagpants: 'leather', mossboots: 'leather', hboots: 'leather', boots: 'leather', tacboots: 'leather', tacgloves: 'leather',
@@ -3181,8 +3183,8 @@ export const FLOOR_LOOT: Record<number, [string, number][]> = {
   12: [['royalcrumb', 8], ['gildedplate', 0.26], ['usurperblade', 0.24], ['nationseal', 0.18], ['gildedboots', 0.26]], // 124차 신발
   13: [['starcrust', 8], ['abysscore', 0.8], ['abyssmail', 0.24], ['voidsaber', 0.22], ['fallenstar', 0.16], ['starsilk', 0.28], ['ethylagloves', 0.2]],
   14: [['burntcrust', 8], ['halfloaf', 7], ['twinmoon', 0.2], ['halfmoonpendant', 0.16]],
-  16: [['coldbun', 7], ['scratchplate', 5], ['foulwater', 1.6], ['plateshield', 0.18], ['rubberglove', 0.16], ['wirelash', 0.07], ['bloodwraps', 0.07]], // 331차 지워진 문패길
-  15: [['saltcrust', 8], ['dregwater', 1.2], ['foulwater', 1.6], ['sawpail', 0.2], ['dripring', 0.15], ['dewshirt', 0.18]], // 216차 오염된 물 · 응로복 // 206차 15층: 물은 아주 드물게 // 147차 14층 반쪽빵 골목 (반쪽빵은 괴물이 따로 떨군다) // 122차 상의
+  16: [['coldbun', 7], ['scratchplate', 5], ['foulwater', 1.6], ['plateshield', 0.18], ['rubberglove', 0.16], ['fleecetee', 0.18], ['wirelash', 0.07], ['bloodwraps', 0.07]], // 331차 지워진 문패길
+  15: [['saltcrust', 8], ['dregwater', 1.2], ['foulwater', 1.6], ['sawpail', 0.2], ['dripring', 0.15], ['dewshirt', 0.18], ['reedmail', 0.2]], // 216차 오염된 물 · 응로복 // 206차 15층: 물은 아주 드물게 // 147차 14층 반쪽빵 골목 (반쪽빵은 괴물이 따로 떨군다) // 122차 상의
 };
 /** 25차: 깊을수록 무기·방어구가 잘 나온다 (층마다 장비 무게 +35%) */
 /** 253차: 비싼 물건(사는 값 120,000닢 이상 — 되팔면 3만 닢 넘게)은 무게를 0.35배로 — 6층부터 물건 드랍 수입의 거의 전부가 이 몇 가지에서 나왔다.
@@ -3192,7 +3194,7 @@ const gearW = (k: string, w: number, f: number) => { const it = ITEMS.find((x) =
 /** 31차: 그 층에서 파는 층 장비도 그 층 괴물이 가끔 떨어뜨린다 · 다른 층 전용 장비(예전 공통이던 흑철 검 등)는 그 층에서만 */
 const saleLoot = (f: number): [string, number][] => ITEMS.filter((x) => x.hell && x.sale?.includes(f) && !x.shopOnly && (x.cat === 'weapon' || x.cat === 'armor')).map((x) => [x.key, 2]);
 const commonFor = (f: number) => COMMON_LOOT.filter(([k]) => { const it = ITEMS.find((x) => x.key === k); return !it?.sale || it.sale.includes(f); });
-export const HELL_LOOT: Record<number, [string, number][]> = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((f) => [f, [...FLOOR_LOOT[f], ...saleLoot(f), ...commonFor(f)].map(([k, w]) => [k, gearW(k, w, f)] as [string, number])]));
+export const HELL_LOOT: Record<number, [string, number][]> = Object.fromEntries(Object.keys(FLOOR_LOOT).map(Number) /* 352차: 층을 손으로 적어 두어 16층이 빠져 있었다 — 16층의 물건이 331차부터 하나도 떨어지지 않았다 */.map((f) => [f, [...FLOOR_LOOT[f], ...saleLoot(f), ...commonFor(f)].map(([k, w]) => [k, gearW(k, w, f)] as [string, number])]));
 export function rollLoot(floor: number, rnd = Math.random, over?: Record<string, number>): string {
   let t = HELL_LOOT[floor] ?? COMMON_LOOT;
   // 50차: 관리자가 고친 무게 (0이면 빼고, 없던 물건은 더한다)
